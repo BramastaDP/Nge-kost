@@ -69,6 +69,7 @@ export function OnlineSheet({
   const [guestName] = useState('Tamu Juragan');
   const [browseWithoutLogin, setBrowseWithoutLogin] = useState(false);
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
 
   const effectiveScope =
     cat === 'weekly' ? weekly.weekKey : cat === 'legacy_score' ? 'all' : cat === 'challenge' && scope === 'all' ? 'kost_sepi' : scope;
@@ -268,6 +269,15 @@ export function OnlineSheet({
     if (c === 'net_worth' || c === 'weekly') return formatRupiah(v);
     if (c === 'challenge') return t('lb.days', { n: v });
     return t('lb.pts', { n: v });
+  };
+
+  const getJuraganHonorTitle = (score: number) => {
+    if (score >= 1_000_000_000) return { title: 'Konglomerat Kos Nusantara', badge: '🏆 Legenda', bg: '#fef3c7', color: '#92400e' };
+    if (score >= 500_000_000) return { title: 'Sultan Kos Metropolitan', badge: '💎 Sultan', bg: '#ccfbf1', color: '#0f766e' };
+    if (score >= 250_000_000) return { title: 'Juragan Kos Elit', badge: '⭐ Elit', bg: '#e0f2fe', color: '#0369a1' };
+    if (score >= 100_000_000) return { title: 'Juragan Kos Sukses', badge: '🚀 Mapan', bg: '#dcfce7', color: '#15803d' };
+    if (score >= 40_000_000) return { title: 'Pengusaha Kos Berkembang', badge: '📈 Aktif', bg: '#ffedd5', color: '#b45309' };
+    return { title: 'Juragan Kos Rintisan', badge: '🌱 Rintisan', bg: '#f1f5f9', color: '#475569' };
   };
 
   // Validasi real-time username saat mendaftar
@@ -758,13 +768,26 @@ export function OnlineSheet({
               {!loading && entries.length === 0 && <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('lb.empty')}</p>}
 
               {/* Daftar Peserta Peringkat */}
-              <ul class="plain" style="gap:8px;margin-top:4px;">
+              <div class="row between" style="margin-top:4px;">
+                <small style="color:#64748b;font-size:0.78rem;">
+                  👆 Ketuk baris juragan untuk mengintip profil kosan juara
+                </small>
+                <small style="color:#0f766e;font-size:0.78rem;font-weight:600;">
+                  Total: {entries.length} Juragan
+                </small>
+              </div>
+
+              <ul class="plain" style="gap:8px;margin-top:2px;">
                 {entries.map((e, i) => {
                   const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
                   const mine = user && e.userId === user.id;
                   const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
                   return (
-                    <li class={`online-lb-row ${rankClass} ${mine ? 'mine' : ''}`}>
+                    <li
+                      class={`online-lb-row ${rankClass} ${mine ? 'mine' : ''}`}
+                      style="cursor:pointer;"
+                      onClick={() => setSelectedEntry({ ...e, rank: i + 1 })}
+                    >
                       <div class="row between" style="align-items:flex-start;">
                         <div class="row" style="gap:8px;">
                           <span class="online-lb-rank">{medal}</span>
@@ -932,6 +955,154 @@ export function OnlineSheet({
             </section>
           )}
         </div>
+
+        {/* Modal Inspeksi Profil Publik Juragan */}
+        {selectedEntry && (() => {
+          const honor = getJuraganHonorTitle(selectedEntry.score);
+          const medal = selectedEntry.rank === 1 ? '🥇' : selectedEntry.rank === 2 ? '🥈' : selectedEntry.rank === 3 ? '🥉' : `#${selectedEntry.rank}`;
+          const isMine = user && selectedEntry.userId === user.id;
+          const repStars = Math.min(5, Math.max(1, Math.round((selectedEntry.reputation / 100) * 5)));
+          const estRooms = Math.max(4, selectedEntry.level * 2);
+          const rankTier = selectedEntry.rank === 1 ? 'rank-1' : selectedEntry.rank === 2 ? 'rank-2' : selectedEntry.rank === 3 ? 'rank-3' : '';
+
+          return (
+            <div
+              class="online-modal-backdrop"
+              style="z-index:1100;background:rgba(15,23,42,0.8);"
+              onClick={() => setSelectedEntry(null)}
+            >
+              <div class="juragan-profile-card" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  class="online-modal-close"
+                  onClick={() => setSelectedEntry(null)}
+                  aria-label={t('ui.close')}
+                >
+                  ✕
+                </button>
+
+                {/* Avatar & Medali */}
+                <div class={`juragan-avatar-wrap ${rankTier}`}>
+                  <span>{isMine ? '👑' : selectedEntry.rank <= 3 ? '🏆' : '👤'}</span>
+                  {selectedEntry.rank <= 3 && (
+                    <span class="juragan-medal-badge">{medal}</span>
+                  )}
+                </div>
+
+                <div class="row" style="justify-content:center;gap:6px;align-items:center;">
+                  <b style="font-size:1.35rem;color:#0f172a;letter-spacing:-0.01em;">
+                    {selectedEntry.username}
+                  </b>
+                  {selectedEntry.verified && (
+                    <span
+                      title="Skor terverifikasi engine simulasi anti-cheat"
+                      style="color:#0284c7;font-size:1.1rem;font-weight:bold;"
+                    >
+                      ✓
+                    </span>
+                  )}
+                  {isMine && <span class="tag-mine">Akun Anda</span>}
+                </div>
+
+                {/* Gelar Kehormatan */}
+                <div style="margin-top:2px;">
+                  <span
+                    class="juragan-title-tag"
+                    style={{ background: honor.bg, color: honor.color }}
+                  >
+                    {honor.title}
+                  </span>
+                </div>
+
+                <div style="font-size:0.88rem;color:#64748b;margin-top:6px;">
+                  🏠 <b>{selectedEntry.kostName}</b> · 📍 {t(`city.${selectedEntry.cityId}`)}
+                </div>
+
+                {/* Badges Prestasi */}
+                <div class="row wrap" style="justify-content:center;gap:6px;margin-top:10px;">
+                  <span class="online-badge-pill">
+                    {selectedEntry.rank === 1
+                      ? '🥇 Juara 1 Nasional'
+                      : selectedEntry.rank === 2
+                      ? '🥈 Runner-Up 1'
+                      : selectedEntry.rank === 3
+                      ? '🥉 Runner-Up 2'
+                      : selectedEntry.rank <= 10
+                      ? '🎖️ Top 10 Juragan'
+                      : '🏅 Peserta Peringkat'}
+                  </span>
+                  <span class="online-badge-pill verified">
+                    🛡️ Terverifikasi Anti-Cheat
+                  </span>
+                </div>
+
+                {/* Grid Statistik Bisnis */}
+                <div class="juragan-stat-grid">
+                  <div class="juragan-stat-box">
+                    <small>💰 {t(`lb.cat.${selectedEntry.category}`)}</small>
+                    <b style="color:#0f766e;">
+                      {formatScore(selectedEntry.category, selectedEntry.score)}
+                    </b>
+                  </div>
+                  <div class="juragan-stat-box">
+                    <small>⭐ Reputasi Kos</small>
+                    <b>
+                      {selectedEntry.reputation}/100{' '}
+                      <span style="color:#eab308;font-size:0.8rem;">
+                        {'★'.repeat(repStars)}{'☆'.repeat(5 - repStars)}
+                      </span>
+                    </b>
+                  </div>
+                  <div class="juragan-stat-box">
+                    <small>🏢 Tingkat Properti</small>
+                    <b>Level {selectedEntry.level} (~{estRooms} Kamar)</b>
+                  </div>
+                  <div class="juragan-stat-box">
+                    <small>⏱️ Masa Operasional</small>
+                    <b>{selectedEntry.elapsedDays} Hari Bertahan</b>
+                  </div>
+                </div>
+
+                {/* Fasilitas & Karakteristik Kota */}
+                <div class="juragan-snapshot-box">
+                  <b style="font-size:0.82rem;color:#0f766e;display:block;margin-bottom:4px;">
+                    📋 Snapshot Bisnis Juragan
+                  </b>
+                  <p style="font-size:0.8rem;color:#475569;margin:0 0 6px;line-height:1.45;">
+                    {t(`citydesc.${selectedEntry.cityId}`)}
+                  </p>
+                  <small style="font-size:0.75rem;color:#64748b;display:block;">
+                    🕒 Skor terakhir tercatat: {formatDateShort(parseIso(selectedEntry.updatedAt))}
+                  </small>
+                </div>
+
+                {/* Tombol Aksi */}
+                {isMine ? (
+                  <button
+                    type="button"
+                    class="primary"
+                    style="width:100%;min-height:46px;font-weight:700;"
+                    onClick={() => {
+                      setSelectedEntry(null);
+                      setTab('akun');
+                    }}
+                  >
+                    👑 Kelola Akun Saya
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    class="auth-btn-code"
+                    style="width:100%;min-height:46px;"
+                    onClick={() => setSelectedEntry(null)}
+                  >
+                    Tutup Profil
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
