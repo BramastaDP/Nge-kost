@@ -1,17 +1,21 @@
+import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
-import { formatRupiah } from '../../i18n/format';
+import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
 import { choiceCost } from '../../engine/events/runtime';
 import { store, useStore } from '../store';
 import { TenantDetail } from '../panels/TenantDetail';
 import { staffSkill } from '../../systems/staff';
+import { RentNegotiationModal } from '../modals/RentNegotiationModal';
 
 export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) => void }) {
   const s = useStore();
   const g = s.state!;
+  const [negotiateInv, setNegotiateInv] = useState<string | null>(null);
   const r = findRoom(g, roomId);
   if (!r) return null;
   const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+  const openInvoice = tenant ? g.invoices.find((i) => i.tenantId === tenant.id && i.status === 'open') : null;
   return (
     <div class="stack">
       <div class="card">
@@ -47,6 +51,19 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
         <div class="card">
           <div class="row between"><b>{tenant.name}</b><span class="tag">{t(`occupation.${tenant.occupation}`)}</span></div>
           <small class="hint">{t(`region.${tenant.region}`)} · {tenant.age} {t('tenants.years')} · {t('tenants.rent')} {formatRupiah(tenant.rent)}</small>
+          {openInvoice && (
+            <div class="card" style="background:#fef2f2;border:1.5px solid #fecaca;padding:10px 12px;margin:6px 0;">
+              <div class="row between">
+                <div>
+                  <b style="color:#b91c1c;font-size:0.95rem;">⚠️ Tunggakan: {formatRupiah(openInvoice.amount - openInvoice.paid)}</b>
+                  <small style="color:#7f1d1d;display:block;">Jatuh tempo: {formatDateShort(openInvoice.due)}</small>
+                </div>
+                <button class="primary" style="font-weight:700;" onClick={() => setNegotiateInv(openInvoice.id)}>
+                  💬 Tagih Sewa
+                </button>
+              </div>
+            </div>
+          )}
           <TenantDetail g={g} x={tenant} />
           {tenant.status === 'tinggal' && (
             <button class="danger" onClick={() => { if (confirm(t('tenants.evict_confirm', { name: tenant.name }))) store.dispatch({ type: 'evict', tenantId: tenant.id }); }}>
@@ -55,6 +72,7 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
           )}
         </div>
       ) : <p class="hint">{t('room.vacant_hint')}</p>}
+      {negotiateInv && <RentNegotiationModal invoiceId={negotiateInv} onClose={() => setNegotiateInv(null)} />}
     </div>
   );
 }

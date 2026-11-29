@@ -491,4 +491,67 @@ export default defineEvents([
     ],
     ignore: { result: 'Tak ada keputusan. Dimas terus main, {name} sesekali pasrah tapi mulai lelah.', fx: [{ t: 'stress', to: 'subject', v: 4 }] },
   },
+  {
+    id: 'sosial_pungli_ormas_sumbangan',
+    cat: 'sosial',
+    weight: 5,
+    cooldown: 60,
+    world: { minTenants: 2 },
+    from: 'Pria Berseragam Loreng (Pagar Depan)',
+    text: '{bu}, ada tiga pria berseragam ormas berdiri di depan pagar sambil bawa map tebal: "Permisi bos, kami dari Forum Warga Peduli Wilayah mau silaturahmi & minta partisipasi uang keamanan bulanan Rp 150.000."',
+    choices: [
+      {
+        label: 'Beri uang damai Rp 100.000 + 2 bungkus rokok',
+        cost: 135_000,
+        outcomes: [
+          { result: 'Mereka tersenyum lebar dan menempelkan stiker ormas di pagar: "Aman bos, kalau ada apa-apa kontak kita."', fx: [{ t: 'rep', v: 1 }, { t: 'sat', to: 'all', v: 1 }] },
+        ],
+      },
+      {
+        label: 'Ajak bicara tegas: "Kami sudah bayar iuran resmi ke RT & Polsek"',
+        outcomes: [
+          { w: 2, result: 'Melihat juragan tidak gentar dan bawa nama aparat, mereka berpamitan sambil menggerutu pelan. Uang kas selamat!', fx: [{ t: 'rep', v: 2 }] },
+          { w: 1, result: 'Mereka mendengus sinis. Malamnya ada suara knalpot bising digeber di depan gang.', fx: [{ t: 'stress', to: 'all', v: 4 }] },
+        ],
+      },
+      {
+        label: 'Hubungi Babinsa / Bhabinkamtibmas setempat',
+        outcomes: [
+          { result: 'Pak Babinsa datang naik motor trail. Oknum ormas langsung salim cium tangan dan bubar jalan. Reputasi kost naik!', fx: [{ t: 'rep', v: 3 }, { t: 'sat', to: 'all', v: 3 }] },
+        ],
+      },
+    ],
+    ignore: { result: 'Pintu pagar ditutup tanpa jawaban. Mereka menendang kaleng di jalan sebelum pergi.', fx: [{ t: 'rep', v: -1 }] },
+  },
+  {
+    id: 'sosial_razia_satpol_pp_tertib_kost',
+    cat: 'sosial',
+    weight: 4,
+    cooldown: 75,
+    world: { minTenants: 3 },
+    from: 'Pak RT & Petugas Ketertiban',
+    text: '{bu}, ada sidak gabungan penertiban administrasi kependudukan & ketertiban kost dari kelurahan. Mereka meminta data buku tamu dan memeriksa KTP seluruh penghuni.',
+    choices: [
+      {
+        label: 'Sambut hangat, hidangkan kopi, dan tunjukkan buku data penghuni',
+        cost: 20_000,
+        outcomes: [
+          { result: 'Petugas terkesan dengan kerapian administrasi kost {bu}. "Kost ini jadi percontohan di RW kita," puji Pak RT.', fx: [{ t: 'rep', v: 4 }, { t: 'sat', to: 'all', v: 2 }] },
+        ],
+      },
+      {
+        label: 'Dampingi anak kost yang belum sempat lapor KTP & jamin ke petugas',
+        outcomes: [
+          { result: 'Ada anak kost yang panik karena KTP ketinggalan di kampung, tapi {bu} pasang badan menjamin. Seluruh anak kost merasa sangat dilindungi!', fx: [{ t: 'sat', to: 'all', v: 6 }, { t: 'rep', v: 2 }] },
+        ],
+      },
+      {
+        label: 'Biarkan petugas keliling sendiri mengetuk tiap pintu kamar',
+        outcomes: [
+          { result: 'Pemeriksaan selesai, tapi beberapa anak kost merasa kaget dan terganggu saat istirahat siang.', fx: [{ t: 'sat', to: 'all', v: -4 }] },
+        ],
+      },
+    ],
+    ignore: { result: 'Pemeriksaan berjalan canggung dan petugas memberi catatan peringatan administratif ke kost.', fx: [{ t: 'rep', v: -2 }] },
+  },
 ]);

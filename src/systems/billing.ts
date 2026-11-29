@@ -141,3 +141,84 @@ export function reliefInvoice(state: GameState, ctx: Ctx, id: string, pct: numbe
   });
   return OK;
 }
+
+export type NegotiationApproach = 'coffee' | 'strict' | 'gembok' | 'barter';
+
+/** Minigame negosiasi tagih sewa alot dengan 4 pendekatan strategis */
+export function negotiateInvoice(
+  state: GameState,
+  ctx: Ctx,
+  id: string,
+  approach: NegotiationApproach,
+): CommandResult {
+  const g = getOpen(state, id);
+  if (!g) return fail('err.invoice_gone');
+  const { inv, t } = g;
+
+  if (approach === 'coffee') {
+    // Pendekatan ngopi santai: Dengarkan curhat & beri kelonggaran
+    t.satisfaction = clamp(t.satisfaction + 8, 0, 100);
+    addMemory(t, state, 'diajak_ngopi_saat_bokek', 3);
+    const half = Math.round(remaining(inv) / 2);
+    if (t.cash >= half && half > 0) {
+      t.cash -= half;
+      inv.paid += half;
+      inv.payOn = addDays(state.clock.date, 4);
+      book(state, { kind: 'income', category: 'sewa', amount: half, note: `${t.name} (Cicil 50%)` });
+    } else {
+      inv.payOn = addDays(state.clock.date, 5);
+    }
+    return OK;
+  }
+
+  if (approach === 'strict') {
+    // Pendekatan formal surat peringatan
+    t.payReliability = Math.min(1, t.payReliability + 0.15);
+    if (t.cash >= remaining(inv)) {
+      payInvoice(state, inv, t);
+    } else {
+      inv.due = addDays(state.clock.date, 3);
+      inv.payOn = addDays(state.clock.date, 3);
+      t.satisfaction = clamp(t.satisfaction - 3, 0, 100);
+    }
+    return OK;
+  }
+
+  if (approach === 'gembok') {
+    // Pendekatan gertak gembok kamar
+    if (t.cash >= remaining(inv)) {
+      payInvoice(state, inv, t);
+      t.satisfaction = clamp(t.satisfaction - 10, 0, 100);
+      addMemory(t, state, 'diancam_gembok_bayar', -2);
+    } else {
+      t.satisfaction = clamp(t.satisfaction - 18, 0, 100);
+      t.stress = clamp((t.stress ?? 0) + 20, 0, 100);
+      addMemory(t, state, 'diancam_gembok', -5);
+      inv.payOn = addDays(state.clock.date, 2);
+    }
+    return OK;
+  }
+
+  if (approach === 'barter') {
+    // Barter bantuan: bersihkan kost
+    const discount = Math.min(remaining(inv), 100_000);
+    inv.amount = Math.max(0, inv.amount - discount);
+    t.satisfaction = clamp(t.satisfaction + 10, 0, 100);
+    state.reputation = clamp(state.reputation + 2, 0, 100);
+    addMemory(t, state, 'barter_kerjaan', 4);
+    for (const prop of state.properties) {
+      for (const r of prop.rooms) {
+        r.cleanliness = 100;
+      }
+    }
+    if (t.cash >= remaining(inv) && remaining(inv) > 0) {
+      payInvoice(state, inv, t);
+    } else {
+      inv.payOn = addDays(state.clock.date, 4);
+    }
+    return OK;
+  }
+
+  return OK;
+}
+

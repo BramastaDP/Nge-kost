@@ -3,7 +3,7 @@ import { makeCtx } from './game';
 import { chooseEvent, repairRoom } from './events/runtime';
 import { fail, OK, type CommandResult } from './helpers';
 import type { GameState } from './types';
-import { collectInvoice, deferInvoice, reliefInvoice } from '../systems/billing';
+import { collectInvoice, deferInvoice, reliefInvoice, negotiateInvoice, type NegotiationApproach } from '../systems/billing';
 import { startCampaign, stopCampaign } from '../systems/marketing';
 import { cleanRoom, setRent } from '../systems/rooms';
 import { setRule, warnTenant } from '../systems/rules';
@@ -55,6 +55,7 @@ export type Command =
   | { type: 'collect_all' }
   | { type: 'defer'; invoiceId: string; days: number }
   | { type: 'relief'; invoiceId: string; pct: number }
+  | { type: 'negotiate_rent'; invoiceId: string; approach: NegotiationApproach }
   | { type: 'evict'; tenantId: string }
   | { type: 'set_rent'; roomId: string; rent: number }
   | { type: 'clean_room'; roomId: string }
@@ -138,6 +139,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     }
     case 'defer': return deferInvoice(state, ctx, cmd.invoiceId, cmd.days);
     case 'relief': return reliefInvoice(state, ctx, cmd.invoiceId, cmd.pct);
+    case 'negotiate_rent': return negotiateInvoice(state, ctx, cmd.invoiceId, cmd.approach);
     case 'evict': return evictTenant(state, ctx, cmd.tenantId);
     case 'set_rent': return setRent(state, cmd.roomId, cmd.rent);
     case 'clean_room': return cleanRoom(state, cmd.roomId);

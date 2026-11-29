@@ -935,6 +935,44 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
   margin-bottom: 14px;
 }
 
+/* Tombol Pilihan Strategi Negosiasi */
+.online-choice-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 14px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: 100%;
+}
+.online-choice-btn:hover {
+  background: #f8fafc !important;
+  border-color: #0f766e !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.online-choice-btn.danger:hover {
+  background: #fef2f2 !important;
+  border-color: #ef4444 !important;
+}
+.online-choice-btn b {
+  font-size: 0.92rem;
+  color: #0f172a;
+  display: block;
+}
+.online-choice-btn small {
+  font-size: 0.76rem;
+  color: #64748b;
+  display: block;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+
 
 
 

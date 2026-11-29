@@ -69,6 +69,7 @@ describe('M6 — fasilitas kamar dan renovasi', () => {
     const r = vacantRoom(g);
     r.renovation = { id: 'renovasi_total', untilDay: 9999 };
     for (let i = 0; i < 200; i++) {
+      for (const t of livingTenants(g)) t.satisfaction = 100;
       advanceDay(g);
       expect(g.prospects.every((p) => p.roomId !== r.id)).toBe(true);
       g.prospects = [];

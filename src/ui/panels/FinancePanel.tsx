@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatPeriod, formatRupiah } from '../../i18n/format';
 import { periodOf } from '../../engine/calendar';
@@ -5,10 +6,12 @@ import { buildReport } from '../../systems/finance';
 import { store, useStore } from '../store';
 import { NetBarChart } from './Charts';
 import { UtilitiesCard } from './UtilitiesCard';
+import { RentNegotiationModal } from '../modals/RentNegotiationModal';
 
 export function FinancePanel() {
   const s = useStore();
   const g = s.state!;
+  const [negotiateInv, setNegotiateInv] = useState<string | null>(null);
   const cur = buildReport(g, periodOf(g.clock.date));
   const open = g.invoices.filter((i) => i.status === 'open');
   const reports = [...g.finance.reports].reverse().slice(0, 12);
@@ -40,6 +43,7 @@ export function FinancePanel() {
               </div>
               <div>{formatRupiah(i.amount - i.paid)} · {formatPeriod(i.period)}</div>
               <div class="row wrap">
+                <button class="primary" onClick={() => setNegotiateInv(i.id)}>💬 Negosiasi</button>
                 <button onClick={() => store.dispatch({ type: 'collect', invoiceId: i.id })}>{t('fin.collect')}</button>
                 <button onClick={() => store.dispatch({ type: 'defer', invoiceId: i.id, days: 7 })}>{t('fin.defer')}</button>
                 <button onClick={() => store.dispatch({ type: 'relief', invoiceId: i.id, pct: 0.5 })}>{t('fin.relief')}</button>
@@ -73,6 +77,7 @@ export function FinancePanel() {
           </tbody>
         </table>
       )}
+      {negotiateInv && <RentNegotiationModal invoiceId={negotiateInv} onClose={() => setNegotiateInv(null)} />}
     </section>
   );
 }
