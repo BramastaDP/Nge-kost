@@ -345,3 +345,10 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 .tag.silver { background: #cfd8df; color: #1f2a33; }
 .tag.gold { background: var(--lampu); color: #3a2f00; }
 .mini-chart { width: 100%; height: auto; display: block; }
+
+/* ===== Auth & OAuth ===== */
+.btn-oauth { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; padding: .55rem .8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; transition: background .15s; }
+.btn-oauth:hover { background: #0001; }
+.btn-link { background: none; border: none; padding: 0; color: var(--tosca-d); text-decoration: underline; cursor: pointer; font-size: .8rem; }
+.auth-divider { text-align: center; font-size: .75rem; color: var(--muted); margin: .25rem 0; }
+

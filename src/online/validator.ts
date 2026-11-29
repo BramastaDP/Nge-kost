@@ -7,6 +7,7 @@ import { CHALLENGE_BY_ID } from '../data/challenges';
 import { levelOf, MAX_LEVEL } from '../data/progress';
 import { netWorth } from '../systems/invest';
 import { legacySummary } from '../systems/legacy';
+import { containsProfanity } from './profanity';
 import type {
   LeaderboardCategory,
   ReplayLog,
@@ -23,6 +24,9 @@ export const MAX_REPLAY_ACTIONS = 2000;
 export function validateSanity(req: SubmitScoreRequest): ValidationResult {
   if (!req.kostName || req.kostName.trim().length < 2 || req.kostName.length > 40) {
     return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
+  }
+  if (containsProfanity(req.kostName)) {
+    return { ok: false, verified: false, reason: 'err.auth_profanity' };
   }
   if (!Number.isFinite(req.score) || !Number.isFinite(req.elapsedDays) || req.elapsedDays < 0) {
     return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };

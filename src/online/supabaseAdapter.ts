@@ -1,6 +1,7 @@
 import type { CityId, GameState } from '../engine/types';
 import { parseSave, type StorageLike } from '../save';
 import { netWorth } from '../systems/invest';
+import { containsProfanity } from './profanity';
 import type {
   CloudSaveMeta,
   LeaderboardCategory,
@@ -24,6 +25,7 @@ export interface SupabaseConfig {
 export class SupabaseOnlineAdapter implements OnlineAdapter {
   readonly mode = 'supabase' as const;
   private readonly sessionKey: string;
+  private readonly recoveryKey: string;
 
   constructor(
     private readonly cfg: SupabaseConfig,
@@ -31,6 +33,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     prefix = 'nge-kost',
   ) {
     this.sessionKey = `${prefix}:supabase:session`;
+    this.recoveryKey = `${prefix}:supabase:recovery`;
+    void this.handleUrlAuthHash();
   }
 
   currentUser(): OnlineUser | null {
@@ -41,6 +45,10 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     } catch {
       return null;
     }
+  }
+
+  hasRecoverySession(): boolean {
+    return Boolean(this.storage.getItem(this.recoveryKey));
   }
 
   private setSession(user: OnlineUser | null): void {
@@ -56,13 +64,97 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     };
   }
 
+  private async handleUrlAuthHash(): Promise<void> {
+    if (typeof window === 'undefined' || !window.location.hash) return;
+    const hash = window.location.hash.replace(/^#/, '');
+    const params = new URLSearchParams(hash);
+    const accessToken = params.get('access_token');
+    const type = params.get('type');
+
+    if (!accessToken) return;
+
+    if (type === 'recovery') {
+      this.storage.setItem(this.recoveryKey, accessToken);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return;
+    }
+
+    try {
+      const userRes = await fetch(`${this.cfg.url}/auth/v1/user`, {
+        headers: this.headers(accessToken),
+      });
+      if (!userRes.ok) return;
+      const authUser = (await userRes.json()) as {
+        id: string;
+        email?: string;
+        user_metadata?: { full_name?: string; username?: string; name?: string; city_id?: CityId };
+      };
+      if (!authUser.id) return;
+
+      const profRes = await fetch(
+        `${this.cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=username,city_id`,
+        { headers: this.headers(accessToken) },
+      );
+      const profs = profRes.ok ? ((await profRes.json()) as { username: string; city_id: CityId }[]) : [];
+      let profile = profs[0];
+
+      if (!profile) {
+        let candidateName = (
+          authUser.user_metadata?.username ??
+          authUser.user_metadata?.full_name ??
+          authUser.user_metadata?.name ??
+          (authUser.email ? authUser.email.split('@')[0]! : 'Juragan')
+        ).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+
+        if (candidateName.length < 2 || containsProfanity(candidateName)) {
+          candidateName = `Juragan_${Math.floor(1000 + Math.random() * 9000)}`;
+        }
+
+        const cityId: CityId = authUser.user_metadata?.city_id ?? 'bandung';
+        await fetch(`${this.cfg.url}/rest/v1/profiles`, {
+          method: 'POST',
+          headers: { ...this.headers(accessToken), Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify({ id: authUser.id, username: candidateName, city_id: cityId }),
+        });
+        profile = { username: candidateName, city_id: cityId };
+      }
+
+      const user: OnlineUser = {
+        id: authUser.id,
+        username: profile.username,
+        email: authUser.email ?? null,
+        isGuest: false,
+        cityId: profile.city_id ?? 'bandung',
+        accessToken,
+      };
+      this.setSession(user);
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      /* abaikan error hash */
+    }
+  }
+
   async signUp(email: string, password: string, username: string, cityId: CityId = 'bandung'): Promise<OnlineActionResult<OnlineUser>> {
     const cleanEmail = email.trim().toLowerCase();
     const cleanUser = username.trim();
     if (!cleanEmail.includes('@') || password.length < 6) return { ok: false, error: 'err.auth_invalid' };
     if (cleanUser.length < 2 || cleanUser.length > 24) return { ok: false, error: 'err.auth_username' };
+    if (containsProfanity(cleanUser)) return { ok: false, error: 'err.auth_profanity' };
 
     try {
+      // 1. Cek ketersediaan nama juragan (unik & tidak case-sensitive)
+      const checkRes = await fetch(
+        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser)}&select=id`,
+        { headers: this.headers() },
+      );
+      if (checkRes.ok) {
+        const existing = (await checkRes.json()) as { id: string }[];
+        if (existing.length > 0) {
+          return { ok: false, error: 'err.auth_username_taken' };
+        }
+      }
+
+      // 2. Buat akun auth
       const res = await fetch(`${this.cfg.url}/auth/v1/signup`, {
         method: 'POST',
         headers: this.headers(),
@@ -79,11 +171,14 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       }
 
       if (body.access_token) {
-        await fetch(`${this.cfg.url}/rest/v1/profiles`, {
+        const profSave = await fetch(`${this.cfg.url}/rest/v1/profiles`, {
           method: 'POST',
           headers: { ...this.headers(body.access_token), Prefer: 'resolution=merge-duplicates' },
           body: JSON.stringify({ id: body.user.id, username: cleanUser, city_id: cityId }),
         });
+        if (!profSave.ok) {
+          return { ok: false, error: 'err.auth_username_taken' };
+        }
       }
 
       const user: OnlineUser = {
@@ -133,6 +228,55 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       };
       this.setSession(user);
       return { ok: true, data: user };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async signInWithOAuth(provider: 'google' = 'google'): Promise<OnlineActionResult> {
+    if (typeof window === 'undefined') return { ok: false, error: 'err.network' };
+    const redirectUrl = window.location.origin + window.location.pathname;
+    window.location.href = `${this.cfg.url}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(redirectUrl)}`;
+    return { ok: true };
+  }
+
+  async resetPassword(email: string): Promise<OnlineActionResult> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) return { ok: false, error: 'err.auth_invalid' };
+    try {
+      const redirectUrl = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
+      const res = await fetch(`${this.cfg.url}/auth/v1/recover`, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ email: cleanEmail, ...(redirectUrl ? { redirect_to: redirectUrl } : {}) }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { msg?: string; error_description?: string };
+        return { ok: false, error: body.error_description ?? body.msg ?? 'err.network' };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async updatePassword(newPassword: string): Promise<OnlineActionResult> {
+    if (newPassword.length < 6) return { ok: false, error: 'err.auth_invalid' };
+    const token = this.storage.getItem(this.recoveryKey) || this.currentUser()?.accessToken;
+    if (!token) return { ok: false, error: 'err.auth_required' };
+
+    try {
+      const res = await fetch(`${this.cfg.url}/auth/v1/user`, {
+        method: 'PUT',
+        headers: this.headers(token),
+        body: JSON.stringify({ password: newPassword }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { msg?: string; error_description?: string };
+        return { ok: false, error: body.error_description ?? body.msg ?? 'err.network' };
+      }
+      this.storage.removeItem(this.recoveryKey);
+      return { ok: true };
     } catch {
       return { ok: false, error: 'err.network' };
     }

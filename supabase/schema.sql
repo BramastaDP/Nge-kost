@@ -45,6 +45,9 @@ create table if not exists public.leaderboard_entries (
 create index if not exists idx_lb_cat_scope_score
   on public.leaderboard_entries (category, scope_key, score desc);
 
+create unique index if not exists idx_profiles_username_lower
+  on public.profiles (lower(username));
+
 -- Row Level Security (RLS)
 alter table public.profiles enable row level security;
 alter table public.cloud_saves enable row level security;

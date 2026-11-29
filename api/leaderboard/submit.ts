@@ -13,9 +13,33 @@ interface ApiRes {
   json(body: unknown): void;
 }
 
+// In-memory rate limiting per identifier (IP / User ID)
+const submitHistory = new Map<string, number>();
+
+function isRateLimited(id: string, windowMs = 10_000): boolean {
+  const now = Date.now();
+  const last = submitHistory.get(id);
+  if (last && now - last < windowMs) return true;
+  submitHistory.set(id, now);
+  if (submitHistory.size > 1000) {
+    for (const [k, v] of submitHistory.entries()) {
+      if (now - v > 60_000) submitHistory.delete(k);
+    }
+  }
+  return false;
+}
+
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  // Rate limit berdasarkan IP client
+  const rawIp = String(req.headers?.['x-forwarded-for'] ?? req.headers?.['x-real-ip'] ?? '127.0.0.1');
+  const ip = rawIp.split(',')[0]!.trim();
+  if (isRateLimited(`ip:${ip}`, 5000)) {
+    res.status(429).json({ error: 'err.rate_limit' });
     return;
   }
 
@@ -60,6 +84,11 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       return;
     }
 
+    if (isRateLimited(`uid:${authUser.id}`, 10_000)) {
+      res.status(429).json({ error: 'err.rate_limit' });
+      return;
+    }
+
     // 2. Ambil nama juragan dari tabel profiles
     const profRes = await fetch(
       `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=username`,
@@ -77,6 +106,10 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const finalScore = check.computedScore ?? body.score;
     const prev = prevRows[0];
     if (prev) {
+      if (Date.now() - new Date(String(prev.updated_at)).getTime() < 10_000) {
+        res.status(429).json({ error: 'err.rate_limit' });
+        return;
+      }
       const prevScore = Number(prev.score);
       const isBetter = body.category === 'challenge' ? finalScore <= prevScore : finalScore >= prevScore;
       if (!isBetter) {

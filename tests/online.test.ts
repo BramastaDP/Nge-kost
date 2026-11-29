@@ -207,4 +207,44 @@ describe('v1.3: Online Client (Auth, Cloud Save, Leaderboard)', () => {
     await api.signInGuest('Pengunjung');
     expect(await api.listCloudSaves()).toMatchObject({ ok: false, error: 'err.auth_required' });
   });
+
+  it('Prioritas 1: Filter kata kasar menolak nama kotor di pendaftaran dan submit', async () => {
+    const api = new LocalOnlineAdapter(memStorage());
+    const badUser = await api.signUp('test@kost.id', 'rahasia123', 'k0nt0l_juragan');
+    expect(badUser).toMatchObject({ ok: false, error: 'err.auth_profanity' });
+
+    // Sanity check validasi nama kost mengandung kata kasar
+    const badKostSanity = validateSanity({
+      category: 'net_worth',
+      scopeKey: 'bandung',
+      kostName: 'Kost Bajingan',
+      cityId: 'bandung',
+      seed: 'TEST',
+      score: 10_000_000,
+      elapsedDays: 10,
+      roomsCount: 4,
+      level: 1,
+      reputation: 50,
+    });
+    expect(badKostSanity).toMatchObject({ ok: false, reason: 'err.auth_profanity' });
+  });
+
+  it('Prioritas 1: Alur lupa kata sandi & masuk OAuth berjalan mulus', async () => {
+    const api = new LocalOnlineAdapter(memStorage());
+    await api.signUp('pemilik@kost.id', 'passwordLama', 'Juragan_Baik');
+    await api.signOut();
+
+    // Lupa kata sandi
+    const forgot = await api.resetPassword?.('pemilik@kost.id');
+    expect(forgot?.ok).toBe(true);
+
+    // Masuk via OAuth Google
+    const google = await api.signInWithOAuth?.('google');
+    expect(google?.ok).toBe(true);
+    expect(api.currentUser()?.username).toContain('Google');
+
+    // Update kata sandi
+    const update = await api.updatePassword?.('passwordBaru123');
+    expect(update?.ok).toBe(true);
+  });
 });

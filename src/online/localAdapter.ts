@@ -2,6 +2,7 @@ import { allRooms } from '../engine/helpers';
 import type { CityId, GameState } from '../engine/types';
 import { parseSave, type StorageLike } from '../save';
 import { netWorth } from '../systems/invest';
+import { containsProfanity } from './profanity';
 import { validateSubmission } from './validator';
 import { weeklyChallengeInfo } from './weekly';
 import type {
@@ -98,9 +99,15 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     if (cleanUser.length < 2 || cleanUser.length > 24) {
       return { ok: false, error: 'err.auth_username' };
     }
+    if (containsProfanity(cleanUser)) {
+      return { ok: false, error: 'err.auth_profanity' };
+    }
     const db = this.load();
-    if (db.accounts.some((a) => a.email === cleanEmail || a.username.toLowerCase() === cleanUser.toLowerCase())) {
+    if (db.accounts.some((a) => a.email === cleanEmail)) {
       return { ok: false, error: 'err.auth_exists' };
+    }
+    if (db.accounts.some((a) => a.username.toLowerCase() === cleanUser.toLowerCase())) {
+      return { ok: false, error: 'err.auth_username_taken' };
     }
     const acc: LocalAccount = {
       id: `usr_${Date.now().toString(36)}_${db.accounts.length + 1}`,
@@ -125,6 +132,45 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     db.session = user;
     this.save(db);
     return { ok: true, data: user };
+  }
+
+  async signInWithOAuth(provider: 'google' = 'google'): Promise<OnlineActionResult<OnlineUser>> {
+    const db = this.load();
+    const username = `Juragan_${provider === 'google' ? 'Google' : 'User'}`;
+    const email = `juragan.${provider}@demo.local`;
+    let acc = db.accounts.find((a) => a.email === email);
+    if (!acc) {
+      acc = {
+        id: `oauth_${Date.now().toString(36)}`,
+        email,
+        username,
+        passwordHash: simpleHash('oauth-dummy'),
+        cityId: 'bandung',
+      };
+      db.accounts.push(acc);
+    }
+    const user: OnlineUser = { id: acc.id, username: acc.username, email: acc.email, isGuest: false, cityId: acc.cityId };
+    db.session = user;
+    this.save(db);
+    return { ok: true, data: user };
+  }
+
+  async resetPassword(email: string): Promise<OnlineActionResult> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) return { ok: false, error: 'err.auth_invalid' };
+    return { ok: true };
+  }
+
+  async updatePassword(newPassword: string): Promise<OnlineActionResult> {
+    if (newPassword.length < 6) return { ok: false, error: 'err.auth_invalid' };
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    const acc = db.accounts.find((a) => a.id === db.session?.id);
+    if (acc) {
+      acc.passwordHash = simpleHash(newPassword);
+      this.save(db);
+    }
+    return { ok: true };
   }
 
   async signInGuest(username = 'Tamu Juragan'): Promise<OnlineActionResult<OnlineUser>> {

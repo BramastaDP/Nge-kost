@@ -37,9 +37,10 @@ export function OnlineSheet({
   const [err, setErr] = useState('');
 
   // Form auth
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [username, setUsername] = useState('');
   const [cityId, setCityId] = useState<CityId>('bandung');
   const [guestName, setGuestName] = useState('Tamu Juragan');
@@ -68,6 +69,16 @@ export function OnlineSheet({
     if (tab === 'peringkat') void refreshLeaderboard();
     else if (tab === 'cloud') void refreshCloud();
   }, [tab, cat, effectiveScope, user?.id]);
+
+  useEffect(() => {
+    // Deteksi jika pengguna baru saja membuka tautan reset kata sandi dari email
+    const adapter = s.online as unknown as { hasRecoverySession?: () => boolean };
+    if (adapter.hasRecoverySession?.()) {
+      setTab('akun');
+      setAuthMode('reset');
+      setMsg(t('auth.reset_title'));
+    }
+  }, []);
 
   const handleSubmitScore = async () => {
     if (!g) return;
@@ -107,6 +118,50 @@ export function OnlineSheet({
     setPassword('');
     setMsg(t('auth.welcome', { name: r.data?.username ?? '' }));
     s.notifyOnline();
+  };
+
+  const handleGoogleLogin = async () => {
+    setErr('');
+    setMsg('');
+    setLoading(true);
+    const r = await s.online.signInWithOAuth?.('google');
+    setLoading(false);
+    if (r && !r.ok) {
+      setErr(t(r.error ?? 'err.network'));
+    } else if (r?.data && typeof r.data === 'object' && 'username' in r.data) {
+      setMsg(t('auth.welcome', { name: (r.data as { username: string }).username }));
+      s.notifyOnline();
+    }
+  };
+
+  const handleForgotPassword = async (e: Event) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    setLoading(true);
+    const r = await s.online.resetPassword?.(email);
+    setLoading(false);
+    if (!r?.ok) {
+      setErr(t(r?.error ?? 'err.network'));
+      return;
+    }
+    setMsg(t('auth.forgot_sent'));
+  };
+
+  const handleResetPassword = async (e: Event) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    setLoading(true);
+    const r = await s.online.updatePassword?.(newPassword);
+    setLoading(false);
+    if (!r?.ok) {
+      setErr(t(r?.error ?? 'err.network'));
+      return;
+    }
+    setMsg(t('auth.reset_success'));
+    setNewPassword('');
+    setAuthMode('login');
   };
 
   const handleGuest = async () => {
@@ -306,30 +361,86 @@ export function OnlineSheet({
               <small class="hint">{t('start.city')}: {t(`city.${user.cityId}`)}</small>
               <button class="danger" onClick={() => void handleLogout()}>{t('auth.logout')}</button>
             </div>
+          ) : authMode === 'forgot' ? (
+            <form class="card stack" onSubmit={handleForgotPassword}>
+              <b>{t('auth.forgot_title')}</b>
+              <small class="hint">{t('auth.forgot_desc')}</small>
+              <label>
+                {t('auth.email')}
+                <input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
+              </label>
+              <button type="submit" class="primary" disabled={loading}>{t('auth.forgot_btn')}</button>
+              <button
+                type="button"
+                class="btn-link"
+                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+              >
+                ← {t('auth.back_to_login')}
+              </button>
+            </form>
+          ) : authMode === 'reset' ? (
+            <form class="card stack" onSubmit={handleResetPassword}>
+              <b>{t('auth.reset_title')}</b>
+              <label>
+                {t('auth.new_password')}
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onInput={(e) => setNewPassword((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <button type="submit" class="primary" disabled={loading}>{t('auth.reset_btn')}</button>
+              <button
+                type="button"
+                class="btn-link"
+                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+              >
+                ← {t('auth.back_to_login')}
+              </button>
+            </form>
           ) : (
             <>
               <div class="seg">
                 <button type="button" class={authMode === 'login' ? 'on' : ''} onClick={() => setAuthMode('login')}>{t('auth.login')}</button>
                 <button type="button" class={authMode === 'register' ? 'on' : ''} onClick={() => setAuthMode('register')}>{t('auth.register')}</button>
               </div>
-              <form class="card stack" onSubmit={handleAuth}>
-                {authMode === 'register' && (
-                  <label>{t('auth.username')}<input required value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} /></label>
-                )}
-                <label>{t('auth.email')}<input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
-                <label>{t('auth.password')}<input type="password" required minLength={6} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} /></label>
-                {authMode === 'register' && (
-                  <label>
-                    {t('start.city')}
-                    <select value={cityId} onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}>
-                      {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
-                    </select>
-                  </label>
-                )}
-                <button type="submit" class="primary" disabled={loading}>
-                  {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
+              <div class="card stack">
+                <button type="button" class="btn-oauth" disabled={loading} onClick={() => void handleGoogleLogin()}>
+                  🌐 {t('auth.google_btn')}
                 </button>
-              </form>
+                <div class="auth-divider">{t('auth.or_divider')}</div>
+                <form class="stack" onSubmit={handleAuth}>
+                  {authMode === 'register' && (
+                    <label>{t('auth.username')}<input required value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} /></label>
+                  )}
+                  <label>{t('auth.email')}<input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
+                  <label>{t('auth.password')}<input type="password" required minLength={6} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} /></label>
+                  {authMode === 'login' && (
+                    <div class="row right">
+                      <button
+                        type="button"
+                        class="btn-link"
+                        onClick={() => { setAuthMode('forgot'); setErr(''); setMsg(''); }}
+                      >
+                        {t('auth.forgot_pwd')}
+                      </button>
+                    </div>
+                  )}
+                  {authMode === 'register' && (
+                    <label>
+                      {t('start.city')}
+                      <select value={cityId} onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}>
+                        {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <button type="submit" class="primary" disabled={loading}>
+                    {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
+                  </button>
+                </form>
+              </div>
               <div class="card stack">
                 <b>{t('auth.guest_title')}</b>
                 <small class="hint">{t('auth.guest_desc')}</small>

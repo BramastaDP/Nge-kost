@@ -4689,6 +4689,18 @@ const dictionaries = { id: {
 	"auth.logout": "Keluar dari Akun",
 	"auth.welcome": "Selamat datang, {name}!",
 	"auth.logged_out": "Sudah keluar dari akun.",
+	"auth.forgot_pwd": "Lupa kata sandi?",
+	"auth.forgot_title": "Atur Ulang Kata Sandi",
+	"auth.forgot_desc": "Masukkan email akunmu. Tautan untuk mengatur ulang kata sandi akan dikirim ke email.",
+	"auth.forgot_btn": "Kirim Tautan Atur Ulang",
+	"auth.forgot_sent": "Tautan atur ulang kata sandi telah dikirim ke email kamu.",
+	"auth.reset_title": "Buat Kata Sandi Baru",
+	"auth.new_password": "Kata sandi baru (min. 6 karakter)",
+	"auth.reset_btn": "Simpan Kata Sandi Baru",
+	"auth.reset_success": "Kata sandi berhasil diperbarui! Silakan masuk kembali.",
+	"auth.back_to_login": "Kembali ke Masuk",
+	"auth.google_btn": "Masuk dengan Google",
+	"auth.or_divider": "— atau gunakan email —",
 	"auth.guest_tag": "Tamu",
 	"auth.guest_title": "Masuk Cepat sebagai Tamu",
 	"auth.guest_desc": "Langsung coba lihat papan peringkat. Buat akun penuh untuk menyimpan ke Cloud Save antar perangkat.",
@@ -4720,8 +4732,11 @@ const dictionaries = { id: {
 	"err.auth_invalid": "Email tidak valid atau kata sandi kurang dari 6 karakter.",
 	"err.auth_username": "Nama juragan harus 2–24 karakter.",
 	"err.auth_exists": "Email atau nama juragan sudah terdaftar.",
+	"err.auth_username_taken": "Nama juragan ini sudah dipakai pemain lain. Silakan pilih nama lain.",
+	"err.auth_profanity": "Nama tidak boleh mengandung kata-kata yang tidak pantas atau kasar.",
 	"err.auth_wrong": "Email atau kata sandi salah.",
 	"err.auth_required": "Masuk dengan akun terlebih dahulu untuk aksi ini.",
+	"err.rate_limit": "Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa detik.",
 	"err.cloud_missing": "Slot save Cloud tidak ditemukan.",
 	"err.cloud_corrupt": "Data save Cloud rusak atau tidak valid.",
 	"err.network": "Gagal terhubung ke server. Periksa koneksi internetmu.",
@@ -32940,6 +32955,99 @@ function createNewGame(opts) {
 	state.missions.monthly = createMonthlyMission(state);
 	return state;
 }
+// src/online/profanity.ts
+const BLOCKED_WORDS = /* @__PURE__ */ new Set([
+	"anjing",
+	"ajg",
+	"anjir",
+	"anjrit",
+	"babi",
+	"bego",
+	"tolol",
+	"goblok",
+	"idiot",
+	"bodoh",
+	"bangsat",
+	"bajingan",
+	"kampret",
+	"brengsek",
+	"bejat",
+	"kontol",
+	"kntl",
+	"peler",
+	"pepek",
+	"memek",
+	"itil",
+	"jembut",
+	"tetek",
+	"toket",
+	"ngentot",
+	"ngewe",
+	"sange",
+	"bokep",
+	"porno",
+	"mesum",
+	"pantek",
+	"puki",
+	"jancuk",
+	"jancok",
+	"dancok",
+	"cuk",
+	"lonte",
+	"perek",
+	"pelacur",
+	"bencong",
+	"banci",
+	"fuck",
+	"fucking",
+	"fucker",
+	"shit",
+	"bitch",
+	"bastard",
+	"asshole",
+	"cunt",
+	"dick",
+	"pussy",
+	"whore",
+	"slut",
+	"nigger",
+	"nigga",
+	"faggot"
+]);
+const EXACT_TOKENS = /* @__PURE__ */ new Set([
+	"tai",
+	"taik",
+	"tae",
+	"asu",
+	"cok",
+	"sex",
+	"porn"
+]);
+function normalizeLeetspeak(input) {
+	return input.toLowerCase().replace(/[@4]/g, "a").replace(/[8]/g, "b").replace(/[3]/g, "e").replace(/[1!|]/g, "i").replace(/[0]/g, "o").replace(/[$5]/g, "s").replace(/[7+]/g, "t");
+}
+function collapseRepeats(str) {
+	return str.replace(/(.)\1{2,}/g, "$1$1");
+}
+/**
+* Mengecek apakah teks mengandung kata yang tidak pantas/kasar.
+* Menghindari false positive pada kata-kata umum (seperti Pantai, Masuk, Cocok, Pempek).
+*/
+function containsProfanity(text) {
+	if (!text || typeof text !== "string") return false;
+	const raw = text.trim();
+	if (raw.length === 0) return false;
+	const leetText = normalizeLeetspeak(raw);
+	const tokens = leetText.replace(/[^a-z0-9]/g, " ").split(/\s+/).filter(Boolean);
+	for (const token of tokens) {
+		const collapsed = collapseRepeats(token);
+		if (EXACT_TOKENS.has(token) || EXACT_TOKENS.has(collapsed)) return true;
+		if (BLOCKED_WORDS.has(token) || BLOCKED_WORDS.has(collapsed)) return true;
+	}
+	const strippedLeet = collapseRepeats(leetText.replace(/[^a-z0-9]/g, ""));
+	for (const word of BLOCKED_WORDS) if (word.length >= 4 && strippedLeet.includes(word)) return true;
+	return false;
+}
 // src/online/validator.ts
 const MAX_REPLAY_DAYS = 730;
 const MAX_REPLAY_ACTIONS = 2e3;
@@ -32951,6 +33059,11 @@ function validateSanity(req) {
 		ok: false,
 		verified: false,
 		reason: "err.cheat_invalid_payload"
+	};
+	if (containsProfanity(req.kostName)) return {
+		ok: false,
+		verified: false,
+		reason: "err.auth_profanity"
 	};
 	if (!Number.isFinite(req.score) || !Number.isFinite(req.elapsedDays) || req.elapsedDays < 0) return {
 		ok: false,

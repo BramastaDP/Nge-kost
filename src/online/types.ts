@@ -84,6 +84,9 @@ export interface OnlineAdapter {
   currentUser(): OnlineUser | null;
   signUp(email: string, password: string, username: string, cityId?: CityId): Promise<OnlineActionResult<OnlineUser>>;
   signIn(email: string, password: string): Promise<OnlineActionResult<OnlineUser>>;
+  signInWithOAuth?(provider: 'google'): Promise<OnlineActionResult<OnlineUser | void>>;
+  resetPassword?(email: string): Promise<OnlineActionResult>;
+  updatePassword?(newPassword: string): Promise<OnlineActionResult>;
   signInGuest(username?: string): Promise<OnlineActionResult<OnlineUser>>;
   signOut(): Promise<void>;
   listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>>;
