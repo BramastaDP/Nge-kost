@@ -1629,6 +1629,26 @@ const FACADE_BY_ID = Object.fromEntries([
 		id: "kuning",
 		wall: "#f4e08a",
 		dark: "#9a7a1a"
+	},
+	{
+		id: "sage",
+		wall: "#c1d0b5",
+		dark: "#526e48"
+	},
+	{
+		id: "monokrom",
+		wall: "#d6d9dc",
+		dark: "#495057"
+	},
+	{
+		id: "terracotta",
+		wall: "#d48c68",
+		dark: "#6e3b23"
+	},
+	{
+		id: "lavender",
+		wall: "#dcd3e8",
+		dark: "#5e4b78"
 	}
 ].map((f) => [f.id, f]));
 const SIGN_BY_ID = Object.fromEntries([
@@ -1652,10 +1672,34 @@ const SIGN_BY_ID = Object.fromEntries([
 		border: "#5a3a24",
 		title: "#3a2410",
 		sub: "#fff1d0"
+	},
+	{
+		id: "neon",
+		bg: "#111827",
+		border: "#06b6d4",
+		title: "#22d3ee",
+		sub: "#f472b6",
+		glow: "rgba(6,182,212,0.45)"
+	},
+	{
+		id: "akrilik",
+		bg: "#f8fafc",
+		border: "#0284c7",
+		title: "#0369a1",
+		sub: "#0891b2"
+	},
+	{
+		id: "emas_elite",
+		bg: "#1c1917",
+		border: "#eab308",
+		title: "#fef08a",
+		sub: "#ca8a04",
+		glow: "rgba(234,179,8,0.4)"
 	}
 ].map((s) => [s.id, s]));
 const FACADE_COST = 7e5;
 const SIGN_COST = 3e5;
+const RENAME_KOST_COST = 5e4;
 const DEFAULT_DECOR = {
 	owned: [],
 	facade: "mint",
@@ -1723,11 +1767,105 @@ const COMMAND_XP = {
 };
 /** Apakah fitur sudah terbuka untuk XP tertentu. */
 const gateOpen = (xp, feature) => levelOf(xp) >= GATES[feature];
+// src/online/profanity.ts
+const BLOCKED_WORDS = /* @__PURE__ */ new Set([
+	"anjing",
+	"ajg",
+	"anjir",
+	"anjrit",
+	"babi",
+	"bego",
+	"tolol",
+	"goblok",
+	"idiot",
+	"bodoh",
+	"bangsat",
+	"bajingan",
+	"kampret",
+	"brengsek",
+	"bejat",
+	"kontol",
+	"kntl",
+	"peler",
+	"pepek",
+	"memek",
+	"itil",
+	"jembut",
+	"tetek",
+	"toket",
+	"ngentot",
+	"ngewe",
+	"sange",
+	"bokep",
+	"porno",
+	"mesum",
+	"pantek",
+	"puki",
+	"jancuk",
+	"jancok",
+	"dancok",
+	"cuk",
+	"lonte",
+	"perek",
+	"pelacur",
+	"bencong",
+	"banci",
+	"fuck",
+	"fucking",
+	"fucker",
+	"shit",
+	"bitch",
+	"bastard",
+	"asshole",
+	"cunt",
+	"dick",
+	"pussy",
+	"whore",
+	"slut",
+	"nigger",
+	"nigga",
+	"faggot"
+]);
+const EXACT_TOKENS = /* @__PURE__ */ new Set([
+	"tai",
+	"taik",
+	"tae",
+	"asu",
+	"cok",
+	"sex",
+	"porn"
+]);
+function normalizeLeetspeak(input) {
+	return input.toLowerCase().replace(/[@4]/g, "a").replace(/[8]/g, "b").replace(/[3]/g, "e").replace(/[1!|]/g, "i").replace(/[0]/g, "o").replace(/[$5]/g, "s").replace(/[7+]/g, "t");
+}
+function collapseRepeats(str) {
+	return str.replace(/(.)\1{2,}/g, "$1$1");
+}
+/**
+* Mengecek apakah teks mengandung kata yang tidak pantas/kasar.
+* Menghindari false positive pada kata-kata umum (seperti Pantai, Masuk, Cocok, Pempek).
+*/
+function containsProfanity(text) {
+	if (!text || typeof text !== "string") return false;
+	const raw = text.trim();
+	if (raw.length === 0) return false;
+	const leetText = normalizeLeetspeak(raw);
+	const tokens = leetText.replace(/[^a-z0-9]/g, " ").split(/\s+/).filter(Boolean);
+	for (const token of tokens) {
+		const collapsed = collapseRepeats(token);
+		if (EXACT_TOKENS.has(token) || EXACT_TOKENS.has(collapsed)) return true;
+		if (BLOCKED_WORDS.has(token) || BLOCKED_WORDS.has(collapsed)) return true;
+	}
+	const strippedLeet = collapseRepeats(leetText.replace(/[^a-z0-9]/g, ""));
+	for (const word of BLOCKED_WORDS) if (word.length >= 4 && strippedLeet.includes(word)) return true;
+	return false;
+}
 // src/systems/decor.ts
 const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
 const decorCost = (state, id) => money$3(state, DECOR_BY_ID[id]?.cost ?? 0);
 const facadeCost = (state) => money$3(state, FACADE_COST);
 const signCost = (state) => money$3(state, SIGN_COST);
+const renameKostCost = (state) => money$3(state, RENAME_KOST_COST);
 const hasDecor = (state, id) => state.decor.owned.includes(id);
 function decorEffects(state) {
 	const out = {
@@ -1807,6 +1945,24 @@ function setSign(state, style) {
 		note: `papan_${style}`
 	});
 	state.decor.sign = style;
+	return OK;
+}
+function renameKost(state, name) {
+	const clean = name.trim();
+	if (clean.length < 3 || clean.length > 30) return fail("err.name_length");
+	if (containsProfanity(clean)) return fail("err.profanity");
+	const prop = state.properties[0];
+	if (!prop) return fail("err.generic");
+	if (prop.name === clean) return fail("err.already_has");
+	const cost = renameKostCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "hias",
+		amount: cost,
+		note: `ganti_nama_${clean}`
+	});
+	prop.name = clean;
 	return OK;
 }
 // src/systems/facilities.ts
@@ -4437,9 +4593,21 @@ const dictionaries = { id: {
 	"facade.biru": "Biru langit",
 	"facade.bata": "Bata",
 	"facade.kuning": "Kuning",
+	"facade.sage": "Hijau sage estetik",
+	"facade.monokrom": "Abu semen modern",
+	"facade.terracotta": "Terakota hangat",
+	"facade.lavender": "Lavender pastel",
 	"sign.klasik": "Klasik",
 	"sign.modern": "Modern",
-	"sign.kayu": "Kayu",
+	"sign.kayu": "Kayu ukir",
+	"sign.neon": "Neon gemerlap",
+	"sign.akrilik": "Akrilik bening",
+	"sign.emas_elite": "Plat kuningan emas",
+	"decor.rename_title": "Papan Nama Kosan",
+	"decor.rename_desc": "Sesuaikan nama kosan yang terpampang di plang atas bangunan dan papan peringkat.",
+	"decor.rename_btn": "Pasang Plang Baru",
+	"decor.rename_cost": "Biaya pembuatan plang: {cost}",
+	"decor.preview": "Pratinjau Plang Atap",
 	"hud.level": "Level {n}: {into}/{need} XP",
 	"mission.bangun_warung": "Buka warung",
 	"tab.medali": "Medali",
@@ -32905,6 +33073,7 @@ function run(state, ctx, cmd) {
 		case "buy_decor": return buyDecor(state, cmd.id);
 		case "set_facade": return setFacade(state, cmd.color);
 		case "set_sign": return setSign(state, cmd.style);
+		case "rename_kost": return renameKost(state, cmd.name);
 		case "take_loan": return takeLoan(state, cmd.kind, cmd.amount, cmd.months);
 		case "repay_loan": return repayLoan(state, cmd.id, cmd.amount);
 		case "buy_lot": return buyLot(state, cmd.lotId);
@@ -33151,99 +33320,6 @@ function createNewGame(opts) {
 	if (opts.mode === "tantangan") applyChallengeSetup(state, opts.challengeId ?? "kost_sepi");
 	state.missions.monthly = createMonthlyMission(state);
 	return state;
-}
-// src/online/profanity.ts
-const BLOCKED_WORDS = /* @__PURE__ */ new Set([
-	"anjing",
-	"ajg",
-	"anjir",
-	"anjrit",
-	"babi",
-	"bego",
-	"tolol",
-	"goblok",
-	"idiot",
-	"bodoh",
-	"bangsat",
-	"bajingan",
-	"kampret",
-	"brengsek",
-	"bejat",
-	"kontol",
-	"kntl",
-	"peler",
-	"pepek",
-	"memek",
-	"itil",
-	"jembut",
-	"tetek",
-	"toket",
-	"ngentot",
-	"ngewe",
-	"sange",
-	"bokep",
-	"porno",
-	"mesum",
-	"pantek",
-	"puki",
-	"jancuk",
-	"jancok",
-	"dancok",
-	"cuk",
-	"lonte",
-	"perek",
-	"pelacur",
-	"bencong",
-	"banci",
-	"fuck",
-	"fucking",
-	"fucker",
-	"shit",
-	"bitch",
-	"bastard",
-	"asshole",
-	"cunt",
-	"dick",
-	"pussy",
-	"whore",
-	"slut",
-	"nigger",
-	"nigga",
-	"faggot"
-]);
-const EXACT_TOKENS = /* @__PURE__ */ new Set([
-	"tai",
-	"taik",
-	"tae",
-	"asu",
-	"cok",
-	"sex",
-	"porn"
-]);
-function normalizeLeetspeak(input) {
-	return input.toLowerCase().replace(/[@4]/g, "a").replace(/[8]/g, "b").replace(/[3]/g, "e").replace(/[1!|]/g, "i").replace(/[0]/g, "o").replace(/[$5]/g, "s").replace(/[7+]/g, "t");
-}
-function collapseRepeats(str) {
-	return str.replace(/(.)\1{2,}/g, "$1$1");
-}
-/**
-* Mengecek apakah teks mengandung kata yang tidak pantas/kasar.
-* Menghindari false positive pada kata-kata umum (seperti Pantai, Masuk, Cocok, Pempek).
-*/
-function containsProfanity(text) {
-	if (!text || typeof text !== "string") return false;
-	const raw = text.trim();
-	if (raw.length === 0) return false;
-	const leetText = normalizeLeetspeak(raw);
-	const tokens = leetText.replace(/[^a-z0-9]/g, " ").split(/\s+/).filter(Boolean);
-	for (const token of tokens) {
-		const collapsed = collapseRepeats(token);
-		if (EXACT_TOKENS.has(token) || EXACT_TOKENS.has(collapsed)) return true;
-		if (BLOCKED_WORDS.has(token) || BLOCKED_WORDS.has(collapsed)) return true;
-	}
-	const strippedLeet = collapseRepeats(leetText.replace(/[^a-z0-9]/g, ""));
-	for (const word of BLOCKED_WORDS) if (word.length >= 4 && strippedLeet.includes(word)) return true;
-	return false;
 }
 // src/online/validator.ts
 const MAX_REPLAY_DAYS = 730;

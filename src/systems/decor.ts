@@ -1,14 +1,16 @@
 import { book, clamp, fail, livingTenants, OK, type CommandResult } from '../engine/helpers';
 import type { GameState, Tenant } from '../engine/types';
-import { DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, SIGN_BY_ID, SIGN_COST } from '../data/decor';
+import { DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, SIGN_BY_ID, SIGN_COST, RENAME_KOST_COST } from '../data/decor';
 import { inflationFactor } from '../data/economy';
 import { gateOpen } from '../data/progress';
+import { containsProfanity } from '../online/profanity';
 
 const money = (state: GameState, base: number): number => Math.round((base * inflationFactor(state.clock.elapsedDays)) / 1000) * 1000;
 
 export const decorCost = (state: GameState, id: string): number => money(state, DECOR_BY_ID[id]?.cost ?? 0);
 export const facadeCost = (state: GameState): number => money(state, FACADE_COST);
 export const signCost = (state: GameState): number => money(state, SIGN_COST);
+export const renameKostCost = (state: GameState): number => money(state, RENAME_KOST_COST);
 export const hasDecor = (state: GameState, id: string): boolean => state.decor.owned.includes(id);
 
 export interface DecorEffects {
@@ -76,5 +78,19 @@ export function setSign(state: GameState, style: string): CommandResult {
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'hias', amount: cost, note: `papan_${style}` });
   state.decor.sign = style;
+  return OK;
+}
+
+export function renameKost(state: GameState, name: string): CommandResult {
+  const clean = name.trim();
+  if (clean.length < 3 || clean.length > 30) return fail('err.name_length');
+  if (containsProfanity(clean)) return fail('err.profanity');
+  const prop = state.properties[0];
+  if (!prop) return fail('err.generic');
+  if (prop.name === clean) return fail('err.already_has');
+  const cost = renameKostCost(state);
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'hias', amount: cost, note: `ganti_nama_${clean}` });
+  prop.name = clean;
   return OK;
 }

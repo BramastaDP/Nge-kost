@@ -208,6 +208,18 @@ describe('Hias kost', () => {
     expect(g.decor.sign).toBe('kayu');
     expect(applyCommand(g, { type: 'set_sign', style: 'xx' })).toMatchObject({ ok: false, error: 'err.bad_decor' });
   });
+  it('mengubah nama kosan berbayar dengan validasi panjang dan kata kasar', () => {
+    const g = rich(game());
+    expect(applyCommand(g, { type: 'rename_kost', name: 'ab' })).toMatchObject({ ok: false, error: 'err.name_length' });
+    expect(applyCommand(g, { type: 'rename_kost', name: 'Kost Anjing' })).toMatchObject({ ok: false, error: 'err.profanity' });
+    const oldName = g.properties[0]!.name;
+    expect(applyCommand(g, { type: 'rename_kost', name: oldName })).toMatchObject({ ok: false, error: 'err.already_has' });
+    const cash = g.finance.cash;
+    const r = applyCommand(g, { type: 'rename_kost', name: 'Kost Lavender Indah' });
+    expect(r.ok).toBe(true);
+    expect(g.properties[0]!.name).toBe('Kost Lavender Indah');
+    expect(g.finance.cash).toBeLessThan(cash);
+  });
   it('kamus lengkap untuk hiasan, warna, papan, warung, dan gerbang', () => {
     for (const d of DECOR_ITEMS) { expect(hasKey(`decoritem.${d.id}`), d.id).toBe(true); expect(hasKey(`decordesc.${d.id}`), d.id).toBe(true); }
     for (const f of FACADES) expect(hasKey(`facade.${f.id}`), f.id).toBe(true);

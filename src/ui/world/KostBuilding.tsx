@@ -254,7 +254,17 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
       {pills}
       {/* papan nama di atap */}
       <g transform={`translate(${roofC.sx},${roofC.sy - 14})`} class="tap" onClick={tap(onEnter)}>
-        <rect x={-48} y={-22} width={96} height={26} rx={5} fill={sign.bg} stroke={sign.border} stroke-width={2} />
+        <rect
+          x={-48}
+          y={-22}
+          width={96}
+          height={26}
+          rx={5}
+          fill={sign.bg}
+          stroke={sign.border}
+          stroke-width={2}
+          style={sign.glow ? { filter: `drop-shadow(0 0 4px ${sign.glow})` } : undefined}
+        />
         <text y={-9} text-anchor="middle" font-size={9} font-weight={800} fill={sign.title}>{prop.name.toUpperCase()}</text>
         <text y={0} text-anchor="middle" font-size={6.3} font-weight={700} fill={sign.sub}>{t('scene.sign', { type: t(`roomtype.${type}`).toUpperCase() })}</text>
         <rect x={-30} y={4} width={2.5} height={7} fill="#8a5a3c" /><rect x={28} y={4} width={2.5} height={7} fill="#8a5a3c" />

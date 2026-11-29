@@ -250,7 +250,17 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
           <g transform={`translate(${bx + kostW / 2},${bTop - 25})`}>
             <rect x={-60} y={-1} width={3.5} height={10} fill={C.kayu} />
             <rect x={56.5} y={-1} width={3.5} height={10} fill={C.kayu} />
-            <rect x={-76} y={-31} width={152} height={31} rx={5.5} fill={sign.bg} stroke={sign.border} stroke-width={2.2} />
+            <rect
+              x={-76}
+              y={-31}
+              width={152}
+              height={31}
+              rx={5.5}
+              fill={sign.bg}
+              stroke={sign.border}
+              stroke-width={2.2}
+              style={sign.glow ? { filter: `drop-shadow(0 0 6px ${sign.glow})` } : undefined}
+            />
             <text y={-16} text-anchor="middle" font-size={11} font-weight={800} fill={sign.title}>{prop.name.toUpperCase()}</text>
             <text y={-5.5} text-anchor="middle" font-size={7} font-weight={700} fill={sign.sub}>
               {t('scene.sign', { type: t(`roomtype.${prop.rooms[0]?.type ?? 'campur'}`).toUpperCase() })}
