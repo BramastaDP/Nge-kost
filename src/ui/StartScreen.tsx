@@ -4,7 +4,6 @@ import { formatDateShort, formatRupiah } from '../i18n/format';
 import { parseIso } from '../engine/calendar';
 import { CITIES, CITY_BY_ID } from '../data/cities';
 import type { CityId, PlayerGender, RoomType } from '../engine/types';
-import { weeklyChallengeInfo } from '../online';
 import { useInstallPrompt } from './pwa';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { store, useStore } from './store';
@@ -115,7 +114,6 @@ export function StartScreen() {
   const [err, setErr] = useState('');
   const slots = s.saves.list();
   const pwa = useInstallPrompt();
-  const weekly = weeklyChallengeInfo();
   const onlineUser = s.online.currentUser();
 
   const selectedCity = CITY_BY_ID[cityId] ?? CITY_BY_ID.bandung;
@@ -297,26 +295,10 @@ export function StartScreen() {
                 <h2>{t('online.title')}</h2>
                 <span class="tag alt">{onlineUser ? onlineUser.username : t('auth.not_logged_in')}</span>
               </div>
-              <small class="hint">{t('weekly.info', { week: weekly.weekKey, seed: weekly.seed, city: t(`city.${weekly.cityId}`) })}</small>
-              <div class="row wrap">
-                <button type="button" onClick={() => setShowOnline(true)}>🏆 {t('online.open_btn')}</button>
-                <button
-                  type="button"
-                  class="primary"
-                  onClick={() => store.newGame({
-                    seed: weekly.seed,
-                    playerName: displayOwner,
-                    playerGender: gender,
-                    kostName: kost.trim() || 'Kost Pekanan',
-                    kostType: type,
-                    difficulty: 'normal',
-                    mode: 'bebas',
-                    cityId: weekly.cityId,
-                  })}
-                >
-                  📅 {t('weekly.play_btn')}
-                </button>
-              </div>
+              <small class="hint">Simpan progres kosan ke Cloud Save & bersaing di Peringkat Nasional.</small>
+              <button type="button" class="primary" onClick={() => setShowOnline(true)}>
+                🏆 {t('online.open_btn')}
+              </button>
             </section>
 
             {archive.generations > 0 && (

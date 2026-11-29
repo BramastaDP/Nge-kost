@@ -60,13 +60,12 @@ export function OnlineSheet({
   const [err, setErr] = useState('');
 
   // Mode Auth
-  const [authMode, setAuthMode] = useState<'hero' | 'login' | 'register' | 'forgot' | 'reset'>('hero');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [username, setUsername] = useState('');
   const [cityId, setCityId] = useState<CityId>('bandung');
-  const [guestName] = useState('Tamu Juragan');
   const [browseWithoutLogin, setBrowseWithoutLogin] = useState(false);
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
@@ -209,19 +208,6 @@ export function OnlineSheet({
     setMsg(t('auth.reset_success'));
     setNewPassword('');
     setAuthMode('login');
-  };
-
-  const handleGuest = async () => {
-    setErr('');
-    setMsg('');
-    setLoading(true);
-    const r = await s.online.signInGuest(guestName);
-    setLoading(false);
-    if (r.ok) {
-      s.notifyOnline();
-      // Langsung tutup modal agar pemain bisa lanjut bermain sebagai tamu
-      onClose?.();
-    }
   };
 
   const handleLogout = async () => {
@@ -417,90 +403,31 @@ export function OnlineSheet({
                 </button>
               </form>
             </div>
-          ) : authMode === 'hero' ? (
-            /* Dialog Referensi Asli Papi Kos */
-            <>
-              <div class="auth-hero-icon" aria-hidden="true">🏠</div>
-              <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
-              <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
-
-              <div class="auth-hero-actions">
-                <button
-                  type="button"
-                  class="auth-btn-google"
-                  disabled={loading}
-                  onClick={() => void handleGoogleLogin()}
-                >
-                  <GoogleIcon />
-                  <span>{t('auth.btn_google')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="auth-btn-code"
-                  disabled={loading}
-                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
-                >
-                  <span style="font-size:1.15rem;line-height:1">🔢</span>
-                  <span>{t('auth.btn_code')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="auth-btn-guest"
-                  disabled={loading}
-                  onClick={() => void handleGuest()}
-                >
-                  <span>👤</span>
-                  <span>{t('auth.btn_guest')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="auth-btn-browse"
-                  onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
-                >
-                  🏆 {t('auth.browse_lb')} →
-                </button>
-              </div>
-
-              <hr class="auth-divider-line" />
-
-              <div class="auth-hero-footer">
-                <p class="auth-footer-text">
-                  <strong>Nge Kost Simulator</strong> {t('auth.about_desc')}
-                </p>
-                <div class="auth-footer-links">
-                  <button
-                    type="button"
-                    class="link-btn"
-                    onClick={() => setInfoModal('about')}
-                  >
-                    {t('auth.about_link')}
-                  </button>
-                  <span>·</span>
-                  <button
-                    type="button"
-                    class="link-btn"
-                    onClick={() => setInfoModal('privacy')}
-                  >
-                    {t('auth.privacy_link')}
-                  </button>
-                </div>
-              </div>
-            </>
           ) : (
-            /* Formulir Masuk / Daftar via Email */
+            /* Tampilan Utama: Masuk / Daftar via Google atau Email */
             <div style="text-align:left;animation:fadeIn 0.15s ease;">
-              <div class="row between" style="margin-bottom:1rem;">
-                <button
-                  type="button"
-                  class="btn-link"
-                  style="font-size:0.9rem;font-weight:600;color:#64748b;"
-                  onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
-                >
-                  ← {t('auth.back')}
-                </button>
+              <div style="text-align:center;margin-bottom:1.1rem;">
+                <div class="auth-hero-icon" aria-hidden="true" style="font-size:3rem;margin-bottom:4px;">🏠</div>
+                <h2 class="auth-hero-title" style="margin:0 0 6px!important;">{t('auth.hero_title')}</h2>
+                <p class="auth-hero-subtitle" style="margin:0 auto 10px;">{t('auth.hero_subtitle')}</p>
+              </div>
+
+              <button
+                type="button"
+                class="auth-btn-google"
+                disabled={loading}
+                onClick={() => void handleGoogleLogin()}
+                style="margin-bottom:0.8rem;"
+              >
+                <GoogleIcon />
+                <span>{t('auth.btn_google')}</span>
+              </button>
+
+              <div class="auth-divider-line-label">
+                <span>{t('auth.or_divider')}</span>
+              </div>
+
+              <div style="display:flex;justify-content:center;margin-bottom:0.9rem;">
                 <div class="auth-seg-toggle">
                   <button
                     type="button"
@@ -519,22 +446,7 @@ export function OnlineSheet({
                 </div>
               </div>
 
-              <button
-                type="button"
-                class="auth-btn-google"
-                disabled={loading}
-                onClick={() => void handleGoogleLogin()}
-                style="margin-bottom:1rem;"
-              >
-                <GoogleIcon />
-                <span>{t('auth.btn_google')}</span>
-              </button>
-
-              <div class="auth-divider-line-label">
-                <span>{t('auth.or_divider')}</span>
-              </div>
-
-              <form class="stack" onSubmit={handleAuth} style="margin-top:0.8rem;">
+              <form class="stack" onSubmit={handleAuth} style="margin-top:0.2rem;">
                 {authMode === 'register' && (
                   <label style="color:#334155;font-weight:600;font-size:0.88rem;">
                     {t('auth.username')}
@@ -606,11 +518,45 @@ export function OnlineSheet({
                   type="submit"
                   class="primary"
                   style="margin-top:0.6rem;min-height:48px;font-weight:700;"
-                  disabled={loading || usernameIsProfane}
+                  disabled={loading || (authMode === 'register' && usernameIsProfane)}
                 >
                   {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
                 </button>
               </form>
+
+              <button
+                type="button"
+                class="auth-btn-browse"
+                style="display:block;width:100%;text-align:center;margin-top:12px;"
+                onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
+              >
+                🏆 {t('auth.browse_lb')} →
+              </button>
+
+              <hr class="auth-divider-line" />
+
+              <div class="auth-hero-footer">
+                <p class="auth-footer-text">
+                  <strong>Nge Kost Simulator</strong> {t('auth.about_desc')}
+                </p>
+                <div class="auth-footer-links">
+                  <button
+                    type="button"
+                    class="link-btn"
+                    onClick={() => setInfoModal('about')}
+                  >
+                    {t('auth.about_link')}
+                  </button>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    class="link-btn"
+                    onClick={() => setInfoModal('privacy')}
+                  >
+                    {t('auth.privacy_link')}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

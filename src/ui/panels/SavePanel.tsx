@@ -16,7 +16,7 @@ export function SavePanel() {
     const blob = new Blob([s.saves.exportJson(g)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `nge-kost-${g.meta.seed}.json`;
+    a.download = `nge-kost-${g.player.name.replace(/\s+/g, '_')}-save.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -24,7 +24,6 @@ export function SavePanel() {
   return (
     <section>
       <h2>{t('save.title')}</h2>
-      <p class="hint">{t('save.seed_info', { seed: g.meta.seed })}</p>
       <ul class="plain">
         {SLOTS.map((slot) => {
           const m = metas.get(slot);
