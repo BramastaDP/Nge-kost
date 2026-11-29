@@ -1,4 +1,4 @@
-import { validateSubmission } from '../../src/online/validator';
+import { validateSubmission } from '../_lib/validator.js';
 import type { LeaderboardEntry, SubmitScoreRequest } from '../../src/online/types';
 import type { CityId } from '../../src/engine/types';
 
