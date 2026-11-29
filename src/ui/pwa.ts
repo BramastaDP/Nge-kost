@@ -28,12 +28,12 @@ if (typeof window !== 'undefined') {
 
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
-  if (!import.meta.env.PROD) return;
-  window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('./sw.js').catch(() => {
-      /* abaikan bila browser tidak mengizinkan pendaftaran SW */
-    });
-  });
+  // Unregister service workers agar permainan selalu live online langsung dari server
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    for (const reg of registrations) {
+      void reg.unregister();
+    }
+  }).catch(() => {});
 }
 
 export function useInstallPrompt(): {

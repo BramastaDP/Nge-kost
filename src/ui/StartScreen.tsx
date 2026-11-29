@@ -4,7 +4,6 @@ import { formatDateShort, formatRupiah } from '../i18n/format';
 import { parseIso } from '../engine/calendar';
 import { CITIES, CITY_BY_ID } from '../data/cities';
 import type { CityId, PlayerGender, RoomType } from '../engine/types';
-import { useInstallPrompt } from './pwa';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { store, useStore } from './store';
 
@@ -113,7 +112,6 @@ export function StartScreen() {
   const [showOnline, setShowOnline] = useState(false);
   const [err, setErr] = useState('');
   const slots = s.saves.list();
-  const pwa = useInstallPrompt();
   const onlineUser = s.online.currentUser();
 
   const selectedCity = CITY_BY_ID[cityId] ?? CITY_BY_ID.bandung;
@@ -122,6 +120,11 @@ export function StartScreen() {
   const displayOwner = `${titlePrefix} ${name.trim() || '...'}`;
 
   const start = () => {
+    if (!onlineUser) {
+      setErr('Game Full Online: Silakan masuk dengan Google atau Email terlebih dahulu agar data permainan tersimpan aman.');
+      setShowOnline(true);
+      return;
+    }
     store.newGame({
       seed: randomSeed(),
       playerName: displayOwner,
@@ -134,16 +137,6 @@ export function StartScreen() {
       generation: archive.generations + 1,
       legacyPerks: useLegacy ? archive.unlockedPerks : [],
     });
-  };
-
-  const importFile = async (e: Event) => {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (!f) return;
-    try {
-      store.loadState(store.saves.importJson(await f.text()));
-    } catch (x) {
-      setErr((x as Error).message);
-    }
   };
 
   const opt = <T extends string>(cur: T, set: (v: T) => void, values: T[], prefix: string) => (
@@ -277,28 +270,34 @@ export function StartScreen() {
                   </li>
                 ))}
               </ul>
-              <label class="file-btn">
-                <span>📂 {t('save.import')}</span>
-                <input type="file" class="sr-only" accept=".json,application/json" onChange={importFile} />
-              </label>
-              {pwa.canInstall && (
-                <button type="button" class="primary" onClick={() => void pwa.install()}>
-                  📲 {t('pwa.install')}
-                </button>
-              )}
-              <small class="hint">{pwa.installed ? `✅ ${t('pwa.installed')}` : t('pwa.offline_ready')}</small>
+              <button type="button" onClick={() => setShowOnline(true)} style="margin-top:0.6rem;width:100%;">
+                ☁️ Buka Cloud Save Online
+              </button>
               {err && <p class="error">{err}</p>}
             </section>
 
             <section class="card start-card stack">
               <div class="row between">
                 <h2>{t('online.title')}</h2>
-                <span class="tag alt">{onlineUser ? onlineUser.username : t('auth.not_logged_in')}</span>
+                <span class="tag alt">{onlineUser ? `🟢 ${onlineUser.username}` : t('auth.not_logged_in')}</span>
               </div>
-              <small class="hint">Simpan progres kosan ke Cloud Save & bersaing di Peringkat Nasional.</small>
-              <button type="button" class="primary" onClick={() => setShowOnline(true)}>
-                🏆 {t('online.open_btn')}
-              </button>
+              {onlineUser ? (
+                <>
+                  <small class="hint">✅ Akun online aktif. Progres permainan tersinkronisasi ke server Supabase Cloud & Leaderboard.</small>
+                  <button type="button" class="primary" onClick={() => setShowOnline(true)}>
+                    🏆 {t('online.open_btn')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <small class="hint" style="color:#0f766e;font-weight:600;">
+                    🌐 Game Full Online: Masuk dengan Google atau Email agar seluruh data permainan tersimpan aman di server Cloud & masuk ke Peringkat Nasional.
+                  </small>
+                  <button type="button" class="primary" onClick={() => setShowOnline(true)}>
+                    🔑 Masuk dengan Google / Email
+                  </button>
+                </>
+              )}
             </section>
 
             {archive.generations > 0 && (
