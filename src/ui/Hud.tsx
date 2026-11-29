@@ -113,6 +113,19 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         <button class="chip" title={t('online.title')} aria-label={t('online.title')} onClick={() => open('online')}>
           <HudIcon name="trophy" size={14} />
         </button>
+        {!store.isOnline ? (
+          <span class="chip urgent" title="Koneksi internet terputus">📡 Offline</span>
+        ) : store.cloudSyncState === 'syncing' ? (
+          <span class="chip" title="Menyimpan ke server Supabase">☁️ Menyimpan...</span>
+        ) : store.cloudSyncState === 'error' ? (
+          <button class="chip urgent" title="Gagal sinkron ke Cloud, klik untuk coba lagi" onClick={() => void store.syncCloud('auto')}>
+            ⚠️ Sync Ulang
+          </button>
+        ) : (
+          <button class="chip" title="Simpan cepat ke Cloud Save" onClick={() => void store.syncCloud('auto')}>
+            ☁️ {store.cloudSyncState === 'synced' ? 'Tersimpan' : 'Cloud'}
+          </button>
+        )}
         <button
           class={`chip ${isDailyRewardClaimable() ? 'urgent' : ''}`}
           title="Absen Harian Juragan"

@@ -41,9 +41,11 @@ function GoogleIcon() {
 export function OnlineSheet({
   initialTab = 'peringkat',
   onClose,
+  embedded = false,
 }: {
   initialTab?: 'peringkat' | 'cloud' | 'akun';
   onClose?: () => void;
+  embedded?: boolean;
 }) {
   const s = useStore();
   const g = s.state;
@@ -269,11 +271,12 @@ export function OnlineSheet({
   // Validasi real-time username saat mendaftar
   const usernameIsProfane = authMode === 'register' && username.trim().length > 0 && containsProfanity(username.trim());
 
-  // 1. Tampilan Standalone Welcome Dialog (100% Sesuai Gambar Referensi Papi Kos) jika pengguna belum login
-  if (!user && !browseWithoutLogin) {
-    return (
-      <div class="online-modal-backdrop" onClick={onClose}>
-        <div class="online-welcome-card" onClick={(e) => e.stopPropagation()}>
+  // 1. Tampilan Standalone Welcome Dialog / Gerbang Login Wajib jika pengguna belum login
+  const needGate = !user || (embedded && user.isGuest);
+  if (needGate && (embedded || !browseWithoutLogin)) {
+    const card = (
+      <div class={`online-welcome-card ${embedded ? 'embedded-gate' : ''}`} onClick={(e) => e.stopPropagation()}>
+        {!embedded && (
           <button
             type="button"
             class="online-modal-close"
@@ -282,9 +285,10 @@ export function OnlineSheet({
           >
             ✕
           </button>
+        )}
 
-          {msg && <div class="online-alert pos">{msg}</div>}
-          {err && <div class="online-alert neg">{err}</div>}
+        {msg && <div class="online-alert pos">{msg}</div>}
+        {err && <div class="online-alert neg">{err}</div>}
 
           {/* Modal Info Tambahan: Tentang atau Kebijakan Privasi */}
           {infoModal === 'about' ? (
@@ -524,14 +528,16 @@ export function OnlineSheet({
                 </button>
               </form>
 
-              <button
-                type="button"
-                class="auth-btn-browse"
-                style="display:block;width:100%;text-align:center;margin-top:12px;"
-                onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
-              >
-                🏆 {t('auth.browse_lb')} →
-              </button>
+              {!embedded && (
+                <button
+                  type="button"
+                  class="auth-btn-browse"
+                  style="display:block;width:100%;text-align:center;margin-top:12px;"
+                  onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
+                >
+                  🏆 {t('auth.browse_lb')} →
+                </button>
+              )}
 
               <hr class="auth-divider-line" />
 
@@ -559,7 +565,12 @@ export function OnlineSheet({
               </div>
             </div>
           )}
-        </div>
+      </div>
+    );
+    if (embedded) return card;
+    return (
+      <div class="online-modal-backdrop" onClick={onClose}>
+        {card}
       </div>
     );
   }

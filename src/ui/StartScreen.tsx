@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
 import { parseIso } from '../engine/calendar';
 import { CITIES, CITY_BY_ID } from '../data/cities';
 import type { CityId, PlayerGender, RoomType } from '../engine/types';
+import type { CloudSaveMeta } from '../online';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { store, useStore } from './store';
 
@@ -111,8 +112,61 @@ export function StartScreen() {
   const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
   const [err, setErr] = useState('');
+  const [cloudSaves, setCloudSaves] = useState<CloudSaveMeta[]>([]);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudErr, setCloudErr] = useState('');
+  const [loadingSlot, setLoadingSlot] = useState<string | null>(null);
   const slots = s.saves.list();
   const onlineUser = s.online.currentUser();
+  const isLoggedIn = Boolean(onlineUser && !onlineUser.isGuest);
+  const restoringAuth = Boolean(s.online.isRestoringAuth?.());
+
+  const refreshCloudSaves = async () => {
+    if (!onlineUser || onlineUser.isGuest) {
+      setCloudSaves([]);
+      return;
+    }
+    setCloudLoading(true);
+    setCloudErr('');
+    const r = await s.online.listCloudSaves();
+    setCloudLoading(false);
+    if (!r.ok) {
+      setCloudErr(t(r.error ?? 'err.network'));
+      return;
+    }
+    setCloudSaves(r.data ?? []);
+  };
+
+  useEffect(() => {
+    if (isLoggedIn) void refreshCloudSaves();
+    else setCloudSaves([]);
+  }, [isLoggedIn, onlineUser?.id]);
+
+  const loadCloudSlot = async (slot: string) => {
+    setErr('');
+    setLoadingSlot(slot);
+    const r = await s.online.downloadCloudSave(slot);
+    setLoadingSlot(null);
+    if (!r.ok || !r.data) {
+      setErr(t(r.error ?? 'err.cloud_missing'));
+      return;
+    }
+    store.loadState(r.data);
+  };
+
+  const migrateLocalToCloud = async (slot: string) => {
+    const st = store.saves.load(slot as 'auto' | '1' | '2' | '3');
+    if (!st) return;
+    setErr('');
+    setLoadingSlot(`migrate:${slot}`);
+    const r = await s.online.uploadCloudSave(slot, st);
+    setLoadingSlot(null);
+    if (!r.ok) {
+      setErr(t(r.error ?? 'err.network'));
+      return;
+    }
+    await refreshCloudSaves();
+  };
 
   const selectedCity = CITY_BY_ID[cityId] ?? CITY_BY_ID.bandung;
   const titlePrefix = gender === 'ibu' ? 'Bu' : 'Pak';
@@ -120,7 +174,7 @@ export function StartScreen() {
   const displayOwner = `${titlePrefix} ${name.trim() || '...'}`;
 
   const start = () => {
-    if (!onlineUser) {
+    if (!isLoggedIn) {
       setErr('Game Full Online: Silakan masuk dengan Google atau Email terlebih dahulu agar data permainan tersimpan aman.');
       setShowOnline(true);
       return;
@@ -148,6 +202,44 @@ export function StartScreen() {
       ))}
     </div>
   );
+
+  if (restoringAuth) {
+    return (
+      <div class="start-screen">
+        <StartBackdrop />
+        <main class="start">
+          <header class="start-hero">
+            <div class="start-emblem">
+              <h1>{t('app.title').toUpperCase()}</h1>
+            </div>
+            <p class="tagline">{t('app.tagline')}</p>
+          </header>
+          <div class="online-welcome-card embedded-gate">
+            <div class="auth-hero-icon" aria-hidden="true">🔄</div>
+            <h2 class="auth-hero-title">Memverifikasi Sesi...</h2>
+            <p class="auth-hero-subtitle">Sedang menyambungkan akun online dan mengambil data juragan dari Supabase.</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div class="start-screen">
+        <StartBackdrop />
+        <main class="start">
+          <header class="start-hero">
+            <div class="start-emblem">
+              <h1>{t('app.title').toUpperCase()}</h1>
+            </div>
+            <p class="tagline">{t('app.tagline')}</p>
+          </header>
+          <OnlineSheet embedded />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div class="start-screen">
@@ -253,51 +345,85 @@ export function StartScreen() {
 
           <div class="start-side">
             <section class="card start-card">
-              <h2>{t('start.continue')}</h2>
-              {slots.length === 0 && <p class="hint">{t('start.no_saves')}</p>}
+              <div class="row between" style="align-items:center;">
+                <h2>{t('start.continue')} (Cloud)</h2>
+                <button
+                  type="button"
+                  onClick={() => void refreshCloudSaves()}
+                  disabled={cloudLoading}
+                  style="padding:4px 10px;font-size:0.78rem;"
+                >
+                  ↻ Segarkan
+                </button>
+              </div>
+              {cloudLoading && <p class="hint">☁️ Memuat simpanan Cloud...</p>}
+              {!cloudLoading && cloudErr && (
+                <div class="stack" style="gap:6px;">
+                  <p class="error">{cloudErr}</p>
+                  <button type="button" onClick={() => void refreshCloudSaves()}>Coba Lagi</button>
+                </div>
+              )}
+              {!cloudLoading && !cloudErr && cloudSaves.length === 0 && (
+                <p class="hint">Belum ada simpanan Cloud. Mulai kost baru di sebelah kiri — progres akan tersimpan otomatis ke server.</p>
+              )}
               <ul class="plain">
-                {slots.map((s) => (
+                {cloudSaves.map((cs) => (
                   <li class="save-item">
                     <div>
-                      <b>🏠 {s.kostName}</b>
+                      <b>🏠 {cs.kostName}</b>
                       <small class="hint">
-                        {formatDateShort(parseIso(s.date))} · {t(`slot.${s.slot}`, { n: s.slot })}
+                        {t(`city.${cs.cityId}`)} · {formatDateShort(parseIso(cs.gameDate))} · {formatRupiah(cs.netWorth)} · {t(`slot.${cs.slot}`, { n: cs.slot })}
                       </small>
                     </div>
-                    <button class="primary" onClick={() => { const st = store.saves.load(s.slot); if (st) store.loadState(st); }}>
-                      {t('save.load')}
+                    <button
+                      class="primary"
+                      disabled={loadingSlot !== null}
+                      onClick={() => void loadCloudSlot(cs.slot)}
+                    >
+                      {loadingSlot === cs.slot ? '...' : t('save.load')}
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => setShowOnline(true)} style="margin-top:0.6rem;width:100%;">
-                ☁️ Buka Cloud Save Online
-              </button>
+              {!cloudLoading && cloudSaves.length === 0 && slots.length > 0 && (
+                <div style="margin-top:8px;padding:10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;display:grid;gap:6px;">
+                  <small class="hint" style="color:#334155;">Ditemukan simpanan lama di perangkat ini. Migrasikan ke Cloud agar tersimpan online:</small>
+                  <div class="row wrap" style="gap:6px;">
+                    {slots.map((ls) => (
+                      <button
+                        type="button"
+                        disabled={loadingSlot !== null}
+                        onClick={() => void migrateLocalToCloud(ls.slot)}
+                        style="font-size:0.78rem;padding:5px 10px;"
+                      >
+                        {loadingSlot === `migrate:${ls.slot}` ? 'Mengunggah...' : `☁️ Migrasikan ${ls.kostName} (${t(`slot.${ls.slot}`, { n: ls.slot })})`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {err && <p class="error">{err}</p>}
             </section>
 
             <section class="card start-card stack">
               <div class="row between">
                 <h2>{t('online.title')}</h2>
-                <span class="tag alt">{onlineUser ? `🟢 ${onlineUser.username}` : t('auth.not_logged_in')}</span>
+                <span class="tag alt">🟢 {onlineUser!.username}</span>
               </div>
-              {onlineUser ? (
-                <>
-                  <small class="hint">✅ Akun online aktif. Progres permainan tersinkronisasi ke server Supabase Cloud & Leaderboard.</small>
-                  <button type="button" class="primary" onClick={() => setShowOnline(true)}>
-                    🏆 {t('online.open_btn')}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <small class="hint" style="color:#0f766e;font-weight:600;">
-                    🌐 Game Full Online: Masuk dengan Google atau Email agar seluruh data permainan tersimpan aman di server Cloud & masuk ke Peringkat Nasional.
-                  </small>
-                  <button type="button" class="primary" onClick={() => setShowOnline(true)}>
-                    🔑 Masuk dengan Google / Email
-                  </button>
-                </>
-              )}
+              <small class="hint">✅ Akun online aktif · Auto Cloud Save nyala. Progres tersinkronisasi ke Supabase Cloud & Leaderboard.</small>
+              <div class="row wrap" style="gap:8px;">
+                <button type="button" class="primary" style="flex:1;" onClick={() => setShowOnline(true)}>
+                  🏆 {t('online.open_btn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void s.online.signOut().then(() => s.notifyOnline());
+                  }}
+                >
+                  🚪 {t('auth.logout')}
+                </button>
+              </div>
             </section>
 
             {archive.generations > 0 && (

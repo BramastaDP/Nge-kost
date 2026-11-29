@@ -11,6 +11,8 @@ export interface OnlineUser {
   isGuest: boolean;
   cityId: CityId;
   accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: number; // epoch milliseconds
 }
 
 export interface CloudSaveMeta {
@@ -82,6 +84,8 @@ export interface OnlineActionResult<T = void> {
 export interface OnlineAdapter {
   readonly mode: 'local' | 'supabase';
   currentUser(): OnlineUser | null;
+  ensureValidSession?(): Promise<OnlineUser | null>;
+  isRestoringAuth?(): boolean;
   signUp(email: string, password: string, username: string, cityId?: CityId): Promise<OnlineActionResult<OnlineUser>>;
   signIn(email: string, password: string): Promise<OnlineActionResult<OnlineUser>>;
   signInWithOAuth?(provider: 'google'): Promise<OnlineActionResult<OnlineUser | void>>;

@@ -9,7 +9,14 @@ import { LegacyStore } from '../save/legacy';
 import { COMMAND_XP } from '../data/progress';
 import { t } from '../i18n';
 import { formatRupiah } from '../i18n/format';
-import { createOnlineClient, MAX_REPLAY_ACTIONS, type ReplayAction, type ReplayLog } from '../online';
+import {
+  createOnlineClient,
+  MAX_REPLAY_ACTIONS,
+  type CloudSaveMeta,
+  type OnlineActionResult,
+  type ReplayAction,
+  type ReplayLog,
+} from '../online';
 import { SoundEngine, triggerHaptic } from './audio';
 import type { GameState } from '../engine/types';
 
@@ -56,10 +63,31 @@ export class GameStore {
   /** Fase hari 0..1 (0 = 05.00). Hanya untuk tampilan, tidak memengaruhi simulasi. */
   private phaseAt = 0.12;
   private phaseStart = 0;
+  cloudSyncState: 'idle' | 'syncing' | 'synced' | 'error' = 'idle';
+  lastCloudSyncAt: string | null = null;
+  isOnline: boolean = typeof navigator === 'undefined' ? true : navigator.onLine;
+  private cloudSyncTimer: number | null = null;
+  private pendingCloudSync = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('online:session-changed', () => this.emit());
+      window.addEventListener('online', () => {
+        this.isOnline = true;
+        this.emit();
+        if (this.state && this.pendingCloudSync) void this.syncCloud('auto');
+      });
+      window.addEventListener('offline', () => {
+        this.isOnline = false;
+        this.emit();
+      });
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && this.state) {
+          void this.syncCloud('auto');
+        }
+      });
     }
   }
 
@@ -72,13 +100,44 @@ export class GameStore {
     this.listeners.forEach((fn) => fn());
   }
 
+  async syncCloud(slot = 'auto'): Promise<OnlineActionResult<CloudSaveMeta>> {
+    if (!this.state) return { ok: false, error: 'err.no_game' };
+    const u = this.online.currentUser();
+    if (!u || u.isGuest) return { ok: false, error: 'err.auth_required' };
+    this.cloudSyncState = 'syncing';
+    this.emit();
+    const r = await this.online.uploadCloudSave(slot, this.state);
+    if (r.ok) {
+      this.cloudSyncState = 'synced';
+      this.lastCloudSyncAt = r.data?.updatedAt ?? new Date().toISOString();
+      this.pendingCloudSync = false;
+    } else {
+      this.cloudSyncState = 'error';
+      this.pendingCloudSync = true;
+    }
+    this.emit();
+    return r;
+  }
+
+  scheduleCloudSync(delayMs = 1200): void {
+    if (typeof window === 'undefined') return;
+    if (this.cloudSyncTimer !== null) window.clearTimeout(this.cloudSyncTimer);
+    this.cloudSyncTimer = window.setTimeout(() => {
+      this.cloudSyncTimer = null;
+      void this.syncCloud('auto');
+    }, delayMs);
+  }
+
   newGame(opts: NewGameOptions): void {
     this.setSpeed(0);
     this.state = createNewGame(opts);
     this.replayOptions = { ...opts };
     this.replayActions = [];
     this.saves.save('auto', this.state, 'auto');
+    this.cloudSyncState = 'idle';
+    this.pendingCloudSync = false;
     this.emit();
+    void this.syncCloud('auto');
   }
 
   loadState(s: GameState): void {
@@ -86,15 +145,28 @@ export class GameStore {
     this.state = s;
     this.replayOptions = null;
     this.replayActions = [];
+    this.cloudSyncState = 'synced';
+    this.pendingCloudSync = false;
     this.emit();
   }
 
   quit(): void {
+    if (this.cloudSyncTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.cloudSyncTimer);
+      this.cloudSyncTimer = null;
+    }
+    const snap = this.state;
+    const u = this.online.currentUser();
+    if (snap && u && !u.isGuest) {
+      void this.online.uploadCloudSave('auto', snap);
+    }
     this.setSpeed(0);
     this.audio.setAmbienceMood('off');
     this.state = null;
     this.replayOptions = null;
     this.replayActions = [];
+    this.cloudSyncState = 'idle';
+    this.pendingCloudSync = false;
     this.emit();
   }
 
@@ -204,6 +276,7 @@ export class GameStore {
       this.legacy.record(this.state.legacy.record, this.state);
       this.saves.save('auto', this.state, 'auto');
       this.emit();
+      void this.syncCloud('auto');
     }
     return r;
   }
@@ -216,7 +289,10 @@ export class GameStore {
     this.phaseStart = performance.now();
     for (let i = 0; i < days; i++) {
       const out = advanceDay(s);
-      if (s.clock.date.d === 1) this.saves.save('auto', s, 'auto');
+      if (s.clock.date.d === 1) {
+        this.saves.save('auto', s, 'auto');
+        this.scheduleCloudSync(800);
+      }
       if (out.some((m) => m.textKey === 'msg.challenge_won')) {
         this.audio.play('win');
         triggerHaptic('success');

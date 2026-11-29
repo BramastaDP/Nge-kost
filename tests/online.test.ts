@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { createNewGame, type NewGameOptions } from '../src/engine/newGame';
 import {
   buildSubmissionFromState,
   LocalOnlineAdapter,
+  SupabaseOnlineAdapter,
   validateSanity,
   validateSubmission,
   verifyReplay,
@@ -246,5 +247,225 @@ describe('v1.3: Online Client (Auth, Cloud Save, Leaderboard)', () => {
     // Update kata sandi
     const update = await api.updatePassword?.('passwordBaru123');
     expect(update?.ok).toBe(true);
+  });
+});
+
+describe('Tahap 1: Supabase Token Refresh & Auto-Retry 401', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const cfg = {
+    url: 'https://demo.supabase.co',
+    anonKey: 'anon-key',
+    apiBase: '/api',
+  };
+
+  function jsonRes(data: unknown, status = 200): Response {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  it('signIn menyimpan refreshToken dan expiresAt di storage', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/auth/v1/token?grant_type=password')) {
+          return jsonRes({
+            access_token: 'tok-awal',
+            refresh_token: 'ref-awal',
+            expires_in: 3600,
+            user: { id: 'u1', email: 'juragan@kost.id' },
+          });
+        }
+        return jsonRes([{ username: 'Bu_Sri', city_id: 'bandung' }]);
+      }),
+    );
+
+    const api = new SupabaseOnlineAdapter(cfg, memStorage());
+    const r = await api.signIn('juragan@kost.id', 'rahasia123');
+    expect(r.ok).toBe(true);
+    expect(r.data?.refreshToken).toBe('ref-awal');
+    expect(typeof r.data?.expiresAt).toBe('number');
+    expect((r.data?.expiresAt ?? 0) > Date.now()).toBe(true);
+  });
+
+  it('proactive refresh memperbarui token sebelum kedaluwarsa saat memanggil listCloudSaves', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'juragan@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-lama',
+          refreshToken: 'ref-lama',
+          expiresAt: Date.now() + 30_000,
+        },
+      }),
+    );
+
+    const authHeaders: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/auth/v1/token?grant_type=refresh_token')) {
+        return jsonRes({ access_token: 'tok-baru', refresh_token: 'ref-baru', expires_in: 3600 });
+      }
+      if (url.includes('/rest/v1/cloud_saves')) {
+        const h = (init?.headers ?? {}) as Record<string, string>;
+        authHeaders.push(h.Authorization ?? '');
+        return jsonRes([]);
+      }
+      return jsonRes({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    await new Promise((r) => setTimeout(r, 0));
+    const res = await api.listCloudSaves();
+    expect(res.ok).toBe(true);
+    expect(authHeaders).toContain('Bearer tok-baru');
+    expect(api.currentUser()?.accessToken).toBe('tok-baru');
+    expect(api.currentUser()?.refreshToken).toBe('ref-baru');
+  });
+
+  it('reactive 401 retry me-refresh token dan mengulang request cloud_saves', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'juragan@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-lama',
+          refreshToken: 'ref-lama',
+          expiresAt: Date.now() + 3_000_000,
+        },
+      }),
+    );
+
+    let cloudCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/rest/v1/cloud_saves')) {
+        cloudCalls++;
+        if (cloudCalls === 1) return jsonRes({ message: 'JWT expired' }, 401);
+        return jsonRes([
+          {
+            slot: 'auto',
+            kost_name: 'Kost Melati',
+            city_id: 'bandung',
+            game_date: '2026-01-10',
+            elapsed_days: 5,
+            net_worth: 15_000_000,
+            updated_at: '2026-01-10T00:00:00Z',
+          },
+        ]);
+      }
+      if (url.includes('/auth/v1/token?grant_type=refresh_token')) {
+        return jsonRes({ access_token: 'tok-segar', refresh_token: 'ref-segar', expires_in: 3600 });
+      }
+      return jsonRes({}, 404);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    const res = await api.listCloudSaves();
+    expect(res.ok).toBe(true);
+    expect(res.data?.length).toBe(1);
+    expect(cloudCalls).toBe(2);
+    expect(api.currentUser()?.accessToken).toBe('tok-segar');
+  });
+
+  it('refresh token ditolak (401) menghapus sesi dan mengembalikan err.auth_required', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'juragan@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-lama',
+          refreshToken: 'ref-hangus',
+          expiresAt: Date.now() + 10_000,
+        },
+      }),
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonRes({ error: 'invalid_grant' }, 401)),
+    );
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    const res = await api.listCloudSaves();
+    expect(res).toMatchObject({ ok: false, error: 'err.auth_required' });
+    expect(api.currentUser()).toBeNull();
+  });
+
+  it('single-flight deduplication hanya mengirim 1 request refresh untuk panggilan paralel', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'juragan@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-lama',
+          refreshToken: 'ref-lama',
+          expiresAt: Date.now() + 3_000_000,
+        },
+      }),
+    );
+
+    let refreshCount = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/auth/v1/token?grant_type=refresh_token')) {
+        refreshCount++;
+        await new Promise((r) => setTimeout(r, 15));
+        return jsonRes({ access_token: 'tok-unik', refresh_token: 'ref-unik', expires_in: 3600 });
+      }
+      return jsonRes({});
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    // Paksa expiresAt masuk jendela refresh setelah konstruktor
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'juragan@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-lama',
+          refreshToken: 'ref-lama',
+          expiresAt: Date.now() + 10_000,
+        },
+      }),
+    );
+
+    const [a, b] = await Promise.all([api.ensureValidSession(), api.ensureValidSession()]);
+    expect(refreshCount).toBe(1);
+    expect(a?.accessToken).toBe('tok-unik');
+    expect(b?.accessToken).toBe('tok-unik');
   });
 });

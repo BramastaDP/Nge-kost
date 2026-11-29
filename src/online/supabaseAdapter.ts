@@ -26,6 +26,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
   readonly mode = 'supabase' as const;
   private readonly sessionKey: string;
   private readonly recoveryKey: string;
+  private refreshInFlight: Promise<OnlineUser | null> | null = null;
+  private restoringAuth = false;
 
   constructor(
     private readonly cfg: SupabaseConfig,
@@ -34,7 +36,24 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
   ) {
     this.sessionKey = `${prefix}:supabase:session`;
     this.recoveryKey = `${prefix}:supabase:recovery`;
-    void this.handleUrlAuthHash();
+    void this.initAuth();
+  }
+
+  private notifySessionChanged(): void {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('online:session-changed'));
+    }
+  }
+
+  isRestoringAuth(): boolean {
+    return this.restoringAuth;
+  }
+
+  private async initAuth(): Promise<void> {
+    await this.handleUrlAuthHash();
+    if (this.currentUser()) {
+      await this.ensureValidSession();
+    }
   }
 
   currentUser(): OnlineUser | null {
@@ -76,9 +95,11 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     if (type === 'recovery') {
       this.storage.setItem(this.recoveryKey, accessToken);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      this.notifySessionChanged();
       return;
     }
 
+    this.restoringAuth = true;
     try {
       const userRes = await fetch(`${this.cfg.url}/auth/v1/user`, {
         headers: this.headers(accessToken),
@@ -119,6 +140,13 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         profile = { username: candidateName, city_id: cityId };
       }
 
+      const rawExpiresAt = params.get('expires_at');
+      const rawExpiresIn = params.get('expires_in');
+      const expiresAt = rawExpiresAt
+        ? Number(rawExpiresAt) * 1000
+        : Date.now() + (rawExpiresIn ? Number(rawExpiresIn) : 3600) * 1000;
+      const refreshToken = params.get('refresh_token') ?? undefined;
+
       const user: OnlineUser = {
         id: authUser.id,
         username: profile.username,
@@ -126,12 +154,16 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         isGuest: false,
         cityId: profile.city_id ?? 'bandung',
         accessToken,
+        refreshToken,
+        expiresAt,
       };
       this.setSession(user);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      window.dispatchEvent(new CustomEvent('online:session-changed'));
     } catch {
       /* abaikan error hash */
+    } finally {
+      this.restoringAuth = false;
+      this.notifySessionChanged();
     }
   }
 
@@ -163,6 +195,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       });
       const body = (await res.json()) as {
         access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
         user?: { id: string; email?: string };
         msg?: string;
         error_description?: string;
@@ -189,6 +223,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         isGuest: false,
         cityId,
         accessToken: body.access_token,
+        refreshToken: body.refresh_token,
+        expiresAt: body.access_token ? Date.now() + (body.expires_in ?? 3600) * 1000 : undefined,
       };
       if (body.access_token) this.setSession(user);
       return { ok: true, data: user };
@@ -207,6 +243,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       });
       const body = (await res.json()) as {
         access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
         user?: { id: string; email?: string; user_metadata?: { username?: string; city_id?: CityId } };
       };
       if (!res.ok || !body.access_token || !body.user?.id) {
@@ -226,6 +264,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         isGuest: false,
         cityId: profile?.city_id ?? body.user.user_metadata?.city_id ?? 'bandung',
         accessToken: body.access_token,
+        refreshToken: body.refresh_token,
+        expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
       };
       this.setSession(user);
       return { ok: true, data: user };
@@ -295,6 +335,96 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     return { ok: true, data: user };
   }
 
+  async ensureValidSession(): Promise<OnlineUser | null> {
+    return this.refreshSession(false);
+  }
+
+  private async refreshSession(force = false): Promise<OnlineUser | null> {
+    const u = this.currentUser();
+    if (!u || !u.accessToken || u.isGuest) return null;
+
+    const expiringSoon = typeof u.expiresAt === 'number' && Date.now() >= u.expiresAt - 120_000;
+    if (!force && !expiringSoon) return u;
+
+    if (!u.refreshToken) {
+      if (force) {
+        this.setSession(null);
+        this.notifySessionChanged();
+        return null;
+      }
+      return u;
+    }
+
+    if (this.refreshInFlight) return this.refreshInFlight;
+
+    this.refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${this.cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: this.headers(),
+          body: JSON.stringify({ refresh_token: u.refreshToken }),
+        });
+        if (res.ok) {
+          const body = (await res.json()) as {
+            access_token?: string;
+            refresh_token?: string;
+            expires_in?: number;
+          };
+          if (body.access_token) {
+            const updated: OnlineUser = {
+              ...u,
+              accessToken: body.access_token,
+              refreshToken: body.refresh_token ?? u.refreshToken,
+              expiresAt: Date.now() + (body.expires_in ?? 3600) * 1000,
+            };
+            this.setSession(updated);
+            this.notifySessionChanged();
+            return updated;
+          }
+        } else if (res.status === 400 || res.status === 401) {
+          this.setSession(null);
+          this.notifySessionChanged();
+          return null;
+        }
+        return u;
+      } catch {
+        return u;
+      } finally {
+        this.refreshInFlight = null;
+      }
+    })();
+
+    return this.refreshInFlight;
+  }
+
+  private async fetchWithAuth(
+    url: string,
+    init: RequestInit = {},
+    opts: { supabaseHeaders?: boolean; extraHeaders?: Record<string, string> } = {},
+  ): Promise<{ res: Response; user: OnlineUser } | null> {
+    const u = await this.ensureValidSession();
+    if (!u || !u.accessToken) return null;
+
+    const buildHeaders = (token: string): Record<string, string> =>
+      opts.supabaseHeaders !== false
+        ? { ...this.headers(token), ...opts.extraHeaders }
+        : { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...opts.extraHeaders };
+
+    let res = await fetch(url, { ...init, headers: buildHeaders(u.accessToken) });
+    if (res.status === 401) {
+      const refreshed = await this.refreshSession(true);
+      if (!refreshed || !refreshed.accessToken) return null;
+      res = await fetch(url, { ...init, headers: buildHeaders(refreshed.accessToken) });
+      if (res.status === 401) {
+        this.setSession(null);
+        this.notifySessionChanged();
+        return null;
+      }
+      return { res, user: refreshed };
+    }
+    return { res, user: u };
+  }
+
   async signOut(): Promise<void> {
     const u = this.currentUser();
     if (u?.accessToken) {
@@ -303,16 +433,18 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       } catch { /* abaikan kesalahan jaringan saat logout */ }
     }
     this.setSession(null);
+    this.notifySessionChanged();
   }
 
   async listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>> {
-    const u = this.currentUser();
-    if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
     try {
-      const res = await fetch(
-        `${this.cfg.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(u.id)}&select=slot,kost_name,city_id,game_date,elapsed_days,net_worth,updated_at&order=updated_at.desc`,
-        { headers: this.headers(u.accessToken) },
+      const authUser = this.currentUser();
+      if (!authUser || !authUser.accessToken || authUser.isGuest) return { ok: false, error: 'err.auth_required' };
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(authUser.id)}&select=slot,kost_name,city_id,game_date,elapsed_days,net_worth,updated_at&order=updated_at.desc`,
       );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      const { res } = wrapped;
       if (!res.ok) return { ok: false, error: 'err.network' };
       const rows = (await res.json()) as {
         slot: string;
@@ -359,12 +491,13 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       updated_at: new Date().toISOString(),
     };
     try {
-      const res = await fetch(`${this.cfg.url}/rest/v1/cloud_saves?on_conflict=user_id,slot`, {
-        method: 'POST',
-        headers: { ...this.headers(u.accessToken), Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) return { ok: false, error: 'err.network' };
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/cloud_saves?on_conflict=user_id,slot`,
+        { method: 'POST', body: JSON.stringify(payload) },
+        { extraHeaders: { Prefer: 'resolution=merge-duplicates,return=representation' } },
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
       return {
         ok: true,
         data: {
@@ -386,12 +519,12 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     const u = this.currentUser();
     if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
     try {
-      const res = await fetch(
+      const wrapped = await this.fetchWithAuth(
         `${this.cfg.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(u.id)}&slot=eq.${encodeURIComponent(slot)}&select=state_json`,
-        { headers: this.headers(u.accessToken) },
       );
-      if (!res.ok) return { ok: false, error: 'err.network' };
-      const rows = (await res.json()) as { state_json: unknown }[];
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
+      const rows = (await wrapped.res.json()) as { state_json: unknown }[];
       if (!rows[0]) return { ok: false, error: 'err.cloud_missing' };
       return { ok: true, data: parseSave(JSON.stringify(rows[0].state_json)).state };
     } catch {
@@ -403,11 +536,12 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     const u = this.currentUser();
     if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
     try {
-      const res = await fetch(
+      const wrapped = await this.fetchWithAuth(
         `${this.cfg.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(u.id)}&slot=eq.${encodeURIComponent(slot)}`,
-        { method: 'DELETE', headers: this.headers(u.accessToken) },
+        { method: 'DELETE' },
       );
-      return res.ok ? { ok: true } : { ok: false, error: 'err.network' };
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      return wrapped.res.ok ? { ok: true } : { ok: false, error: 'err.network' };
     } catch {
       return { ok: false, error: 'err.network' };
     }
@@ -454,16 +588,15 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
   }
 
   async submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>> {
-    const u = this.currentUser();
-    if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
     try {
-      const res = await fetch(`${this.cfg.apiBase}/leaderboard/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${u.accessToken}` },
-        body: JSON.stringify(req),
-      });
-      const body = (await res.json()) as { entry?: LeaderboardEntry; error?: string };
-      if (!res.ok || !body.entry) return { ok: false, error: body.error ?? 'err.cheat_sanity' };
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.apiBase}/leaderboard/submit`,
+        { method: 'POST', body: JSON.stringify(req) },
+        { supabaseHeaders: false },
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      const body = (await wrapped.res.json()) as { entry?: LeaderboardEntry; error?: string };
+      if (!wrapped.res.ok || !body.entry) return { ok: false, error: body.error ?? 'err.cheat_sanity' };
       return { ok: true, data: body.entry };
     } catch {
       return { ok: false, error: 'err.network' };
