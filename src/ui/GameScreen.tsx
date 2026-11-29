@@ -18,13 +18,10 @@ import { JuraganSheet } from './sheets/JuraganSheet';
 import { ProspectsSheet } from './sheets/ProspectsSheet';
 import { RoomSheet } from './sheets/RoomSheet';
 import { DecorSheet } from './sheets/DecorSheet';
-import { InvestSheet } from './sheets/InvestSheet';
 import { MissionsSheet } from './sheets/MissionsSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
-import { StokSheet } from './sheets/StokSheet';
-import { WarungSheet } from './sheets/WarungSheet';
-import { LoansSheet } from './sheets/LoansSheet';
+import { UsahaSheet } from './sheets/UsahaSheet';
 import { TokoSheet } from './sheets/TokoSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
@@ -101,17 +98,20 @@ export function GameScreen() {
   else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
   else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
   else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
-  else if (sheet === 'keuangan') { title = t('nav.keuangan'); body = <FinancePanel />; }
+  else if (sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
+    title = t('nav.keuangan');
+    body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : sheet} />;
+  }
   else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
   else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
   else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
   else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
   // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
-  else if (sheet === 'stok') { title = t('side.stok'); body = <StokSheet />; }
-  else if (sheet === 'warung') { title = t('side.warung'); body = <WarungSheet />; }
+  else if (sheet === 'stok' || sheet === 'warung') {
+    title = t('side.usaha');
+    body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
+  }
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
-  else if (sheet === 'pinjaman') { title = t('side.pinjaman'); body = <LoansSheet />; }
-  else if (sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') { title = t('side.investasi'); body = <InvestSheet initialTab={sheet === 'investasi' ? 'aset' : sheet} />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
   else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
   else if (sheet === 'juragan' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {

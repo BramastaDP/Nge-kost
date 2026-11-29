@@ -5,11 +5,13 @@ import type { CommandResult } from '../engine/helpers';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
 import { SaveManager, type StorageLike } from '../save';
-import { LegacyStore } from '../save/legacy';
+import { LegacyStore, type LegacyArchive } from '../save/legacy';
 import { COMMAND_XP } from '../data/progress';
 import { t } from '../i18n';
 import { formatRupiah } from '../i18n/format';
+import { syncDailyRewardFromRemote } from '../systems/dailyReward';
 import {
+  buildSubmissionFromState,
   createOnlineClient,
   MAX_REPLAY_ACTIONS,
   type CloudSaveMeta,
@@ -68,10 +70,17 @@ export class GameStore {
   isOnline: boolean = typeof navigator === 'undefined' ? true : navigator.onLine;
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
+  private lastAutoLbSubmitAt = 0;
+  private lastHydratedUserId: string | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      window.addEventListener('online:session-changed', () => this.emit());
+      window.addEventListener('online:session-changed', () => {
+        const u = this.online.currentUser();
+        if (!u || u.isGuest) this.lastHydratedUserId = null;
+        else void this.hydratePlayerMeta();
+        this.emit();
+      });
       window.addEventListener('online', () => {
         this.isOnline = true;
         this.emit();
@@ -88,6 +97,37 @@ export class GameStore {
           void this.syncCloud('auto');
         }
       });
+    }
+    const u = this.online.currentUser();
+    if (u && !u.isGuest) void this.hydratePlayerMeta();
+  }
+
+  async hydratePlayerMeta(): Promise<void> {
+    const u = this.online.currentUser();
+    if (!u || u.isGuest) return;
+    if (this.lastHydratedUserId === u.id) return;
+    this.lastHydratedUserId = u.id;
+    const r = await this.online.fetchPlayerMeta?.();
+    if (r?.ok && r.data) {
+      if (r.data.dailyReward) syncDailyRewardFromRemote(r.data.dailyReward);
+      if (r.data.legacyArchive) this.legacy.mergeRemote(r.data.legacyArchive as Partial<LegacyArchive>);
+      this.emit();
+    }
+  }
+
+  async autoSubmitLeaderboard(category: 'net_worth' | 'legacy_score' = 'net_worth'): Promise<void> {
+    if (!this.state || !this.isOnline) return;
+    const u = this.online.currentUser();
+    if (!u || u.isGuest) return;
+    if (category === 'net_worth' && this.state.clock.elapsedDays < 7) return;
+    const now = Date.now();
+    if (category === 'net_worth' && now - this.lastAutoLbSubmitAt < 60_000) return;
+    this.lastAutoLbSubmitAt = now;
+    const req = buildSubmissionFromState(this.state, category, this.getReplayLog());
+    const r = await this.online.submitScore(req);
+    if (r.ok) {
+      this.pushToast('🏆 Peringkat online diperbarui!', 'pos');
+      this.emit();
     }
   }
 
@@ -276,7 +316,9 @@ export class GameStore {
       this.legacy.record(this.state.legacy.record, this.state);
       this.saves.save('auto', this.state, 'auto');
       this.emit();
+      void this.online.savePlayerMeta?.({ legacyArchive: this.legacy.load() });
       void this.syncCloud('auto');
+      void this.autoSubmitLeaderboard('legacy_score');
     }
     return r;
   }
@@ -292,6 +334,7 @@ export class GameStore {
       if (s.clock.date.d === 1) {
         this.saves.save('auto', s, 'auto');
         this.scheduleCloudSync(800);
+        void this.autoSubmitLeaderboard('net_worth');
       }
       if (out.some((m) => m.textKey === 'msg.challenge_won')) {
         this.audio.play('win');

@@ -81,6 +81,31 @@ export interface OnlineActionResult<T = void> {
   data?: T;
 }
 
+export interface DailyRewardSync {
+  lastClaimDate: string;
+  streak: number;
+  totalClaimed: number;
+}
+
+export interface LegacyArchiveSync {
+  generations: number;
+  bestScore: number;
+  unlockedPerks: string[];
+  history: unknown[];
+}
+
+export interface PlayerMetaSync {
+  dailyReward?: DailyRewardSync;
+  legacyArchive?: LegacyArchiveSync;
+}
+
+export interface ServerDailyClaimResult {
+  serverDate: string;
+  day?: number;
+  state?: DailyRewardSync;
+  fallback?: boolean;
+}
+
 export interface OnlineAdapter {
   readonly mode: 'local' | 'supabase';
   currentUser(): OnlineUser | null;
@@ -91,6 +116,10 @@ export interface OnlineAdapter {
   signInWithOAuth?(provider: 'google'): Promise<OnlineActionResult<OnlineUser | void>>;
   resetPassword?(email: string): Promise<OnlineActionResult>;
   updatePassword?(newPassword: string): Promise<OnlineActionResult>;
+  updateProfile?(username: string, cityId: CityId): Promise<OnlineActionResult<OnlineUser>>;
+  fetchPlayerMeta?(): Promise<OnlineActionResult<PlayerMetaSync>>;
+  savePlayerMeta?(meta: PlayerMetaSync): Promise<OnlineActionResult<PlayerMetaSync>>;
+  claimServerDailyReward?(): Promise<OnlineActionResult<ServerDailyClaimResult>>;
   signInGuest(username?: string): Promise<OnlineActionResult<OnlineUser>>;
   signOut(): Promise<void>;
   listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>>;

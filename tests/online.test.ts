@@ -15,6 +15,7 @@ import {
   type ReplayAction,
 } from '../src/online';
 import type { StorageLike } from '../src/save';
+import { LegacyStore } from '../src/save/legacy';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -467,5 +468,193 @@ describe('Tahap 1: Supabase Token Refresh & Auto-Retry 401', () => {
     expect(refreshCount).toBe(1);
     expect(a?.accessToken).toBe('tok-unik');
     expect(b?.accessToken).toBe('tok-unik');
+  });
+});
+
+describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const cfg = {
+    url: 'https://demo.supabase.co',
+    anonKey: 'anon-key',
+    apiBase: '/api',
+  };
+
+  function jsonRes(data: unknown, status = 200): Response {
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  it('schema.sql menyertakan player_meta dan endpoint api/daily-reward/claim.ts tersedia', () => {
+    expect(existsSync(join(ROOT, 'api/daily-reward/claim.ts'))).toBe(true);
+    const sql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8');
+    expect(sql).toContain('player_meta');
+    expect(sql).toContain('daily_reward');
+    expect(sql).toContain('legacy_archive');
+  });
+
+  it('LocalOnlineAdapter.updateProfile memvalidasi nama unik, profanity, dan memperbarui sesi', async () => {
+    const api = new LocalOnlineAdapter(memStorage());
+    await api.signUp('satu@kost.id', 'rahasia123', 'JuraganSatu', 'bandung');
+    await api.signOut();
+    await api.signUp('dua@kost.id', 'rahasia123', 'JuraganDua', 'jakarta');
+
+    const bad = await api.updateProfile('anjing_kasar', 'bandung');
+    expect(bad).toMatchObject({ ok: false, error: 'err.auth_profanity' });
+
+    const dup = await api.updateProfile('juragansatu', 'bandung');
+    expect(dup).toMatchObject({ ok: false, error: 'err.auth_username_taken' });
+
+    const ok = await api.updateProfile('Bu_Sari_Baru', 'yogyakarta');
+    expect(ok.ok).toBe(true);
+    expect(api.currentUser()?.username).toBe('Bu_Sari_Baru');
+    expect(api.currentUser()?.cityId).toBe('yogyakarta');
+  });
+
+  it('SupabaseOnlineAdapter.updateProfile mengecek duplikat neq dan melakukan PATCH profiles', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'NamaLama',
+          email: 'u1@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-valid',
+          refreshToken: 'ref-valid',
+          expiresAt: Date.now() + 3_000_000,
+        },
+      }),
+    );
+
+    const calls: { url: string; method: string }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calls.push({ url, method: init?.method ?? 'GET' });
+        if (url.includes('/rest/v1/profiles') && (!init?.method || init.method === 'GET')) {
+          return jsonRes([]);
+        }
+        if (url.includes('/rest/v1/profiles') && init?.method === 'PATCH') {
+          return jsonRes({});
+        }
+        return jsonRes({}, 404);
+      }),
+    );
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    const res = await api.updateProfile('Juragan_Keren', 'surabaya');
+    expect(res.ok).toBe(true);
+    expect(api.currentUser()?.username).toBe('Juragan_Keren');
+    expect(api.currentUser()?.cityId).toBe('surabaya');
+    expect(calls.some((c) => c.url.includes('id=neq.u1'))).toBe(true);
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.includes('id=eq.u1'))).toBe(true);
+  });
+
+  it('SupabaseOnlineAdapter.fetchPlayerMeta dan savePlayerMeta menangani 200 & fallback 404 dengan aman', async () => {
+    const store = memStorage();
+    store.setItem(
+      'nge-kost:supabase:session',
+      JSON.stringify({
+        user: {
+          id: 'u1',
+          username: 'Bu_Sri',
+          email: 'u1@kost.id',
+          isGuest: false,
+          cityId: 'bandung',
+          accessToken: 'tok-valid',
+          refreshToken: 'ref-valid',
+          expiresAt: Date.now() + 3_000_000,
+        },
+      }),
+    );
+
+    let mode: '404' | '200' = '404';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        if (mode === '404') return jsonRes({ message: 'Not Found' }, 404);
+        return jsonRes([
+          {
+            daily_reward: { lastClaimDate: '2026-11-30', streak: 3, totalClaimed: 3 },
+            legacy_archive: { generations: 2, bestScore: 700, unlockedPerks: ['nama_harum'], history: [] },
+          },
+        ]);
+      }),
+    );
+
+    const api = new SupabaseOnlineAdapter(cfg, store);
+    const fallbackFetch = await api.fetchPlayerMeta();
+    expect(fallbackFetch).toEqual({ ok: true, data: {} });
+
+    const fallbackSave = await api.savePlayerMeta({
+      dailyReward: { lastClaimDate: '2026-11-30', streak: 1, totalClaimed: 1 },
+    });
+    expect(fallbackSave.ok).toBe(true);
+
+    mode = '200';
+    const okFetch = await api.fetchPlayerMeta();
+    expect(okFetch.ok).toBe(true);
+    expect(okFetch.data?.dailyReward?.streak).toBe(3);
+    expect(okFetch.data?.legacyArchive?.generations).toBe(2);
+  });
+
+  it('LegacyStore.mergeRemote menggabungkan generasi, bestScore, perks, dan history tanpa duplikat', () => {
+    const legacy = new LegacyStore(memStorage());
+    const rec1 = {
+      id: 'leg-1',
+      generation: 1,
+      kostName: 'Kost Melati',
+      playerName: 'Bu Sri',
+      years: 1,
+      netWorth: 25_000_000,
+      reputation: 70,
+      level: 4,
+      achievements: 2,
+      storiesDone: 1,
+      score: 420,
+      grade: 'terpercaya' as const,
+      style: 'perintis' as const,
+      retiredAt: { y: 2027, m: 1, d: 5 },
+    };
+    legacy.record(rec1);
+
+    const merged = legacy.mergeRemote({
+      generations: 2,
+      bestScore: 680,
+      unlockedPerks: ['modal_warisan'],
+      history: [
+        rec1,
+        {
+          id: 'leg-2',
+          generation: 2,
+          kostName: 'Kost Mawar',
+          playerName: 'Bu Sri',
+          years: 2,
+          netWorth: 65_000_000,
+          reputation: 84,
+          level: 8,
+          achievements: 5,
+          storiesDone: 3,
+          score: 680,
+          grade: 'panutan' as const,
+          style: 'juragan_rakyat' as const,
+          retiredAt: { y: 2029, m: 1, d: 5 },
+        },
+      ],
+    });
+
+    expect(merged.generations).toBe(2);
+    expect(merged.bestScore).toBe(680);
+    expect(merged.unlockedPerks).toContain('nama_harum');
+    expect(merged.unlockedPerks).toContain('modal_warisan');
+    expect(merged.history.length).toBe(2);
   });
 });

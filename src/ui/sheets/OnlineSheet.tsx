@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
-import { CHALLENGES } from '../../data/challenges';
 import { CITIES } from '../../data/cities';
 import { parseIso } from '../../engine/calendar';
 import type { CityId } from '../../engine/types';
 import { containsProfanity } from '../../online/profanity';
 import {
   buildSubmissionFromState,
-  weeklyChallengeInfo,
   type CloudSaveMeta,
   type LeaderboardCategory,
   type LeaderboardEntry,
@@ -50,7 +48,6 @@ export function OnlineSheet({
   const s = useStore();
   const g = s.state;
   const user = s.online.currentUser();
-  const weekly = weeklyChallengeInfo();
 
   const [tab, setTab] = useState<'peringkat' | 'cloud' | 'akun'>(initialTab);
   const [cat, setCat] = useState<LeaderboardCategory>('net_worth');
@@ -68,12 +65,13 @@ export function OnlineSheet({
   const [newPassword, setNewPassword] = useState('');
   const [username, setUsername] = useState('');
   const [cityId, setCityId] = useState<CityId>('bandung');
-  const [browseWithoutLogin, setBrowseWithoutLogin] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editUsername, setEditUsername] = useState(user?.username ?? '');
+  const [editCityId, setEditCityId] = useState<CityId>(user?.cityId ?? 'bandung');
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
 
-  const effectiveScope =
-    cat === 'weekly' ? weekly.weekKey : cat === 'legacy_score' ? 'all' : cat === 'challenge' && scope === 'all' ? 'kost_sepi' : scope;
+  const effectiveScope = cat === 'legacy_score' ? 'all' : scope;
 
   // Tutup dengan tombol Escape
   useEffect(() => {
@@ -119,11 +117,8 @@ export function OnlineSheet({
     if (!g) return;
     setMsg('');
     setErr('');
-    let submitCat: LeaderboardCategory = cat;
-    if (submitCat === 'weekly' && !g.meta.seed.startsWith('PEKAN-')) submitCat = 'net_worth';
-    if (submitCat === 'challenge' && g.challenge?.status !== 'won') submitCat = 'net_worth';
-
-    const req = buildSubmissionFromState(g, submitCat, s.getReplayLog(), weekly.weekKey);
+    const submitCat: LeaderboardCategory = cat === 'legacy_score' ? 'legacy_score' : 'net_worth';
+    const req = buildSubmissionFromState(g, submitCat, s.getReplayLog());
     setLoading(true);
     const r = await s.online.submitScore(req);
     setLoading(false);
@@ -215,7 +210,31 @@ export function OnlineSheet({
   const handleLogout = async () => {
     await s.online.signOut();
     setMsg(t('auth.logged_out'));
-    setBrowseWithoutLogin(false);
+    s.notifyOnline();
+  };
+
+  const handleSaveProfile = async (e: Event) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    const clean = editUsername.trim();
+    if (clean.length < 2 || clean.length > 24) {
+      setErr(t('err.auth_username'));
+      return;
+    }
+    if (containsProfanity(clean)) {
+      setErr(t('err.auth_profanity'));
+      return;
+    }
+    setLoading(true);
+    const r = await s.online.updateProfile?.(clean, editCityId);
+    setLoading(false);
+    if (!r?.ok) {
+      setErr(t(r?.error ?? 'err.network'));
+      return;
+    }
+    setEditingProfile(false);
+    setMsg(t('auth.profile_saved'));
     s.notifyOnline();
   };
 
@@ -272,8 +291,8 @@ export function OnlineSheet({
   const usernameIsProfane = authMode === 'register' && username.trim().length > 0 && containsProfanity(username.trim());
 
   // 1. Tampilan Standalone Welcome Dialog / Gerbang Login Wajib jika pengguna belum login
-  const needGate = !user || (embedded && user.isGuest);
-  if (needGate && (embedded || !browseWithoutLogin)) {
+  const needGate = !user || user.isGuest;
+  if (needGate) {
     const card = (
       <div class={`online-welcome-card ${embedded ? 'embedded-gate' : ''}`} onClick={(e) => e.stopPropagation()}>
         {!embedded && (
@@ -528,17 +547,6 @@ export function OnlineSheet({
                 </button>
               </form>
 
-              {!embedded && (
-                <button
-                  type="button"
-                  class="auth-btn-browse"
-                  style="display:block;width:100%;text-align:center;margin-top:12px;"
-                  onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
-                >
-                  🏆 {t('auth.browse_lb')} →
-                </button>
-              )}
-
               <hr class="auth-divider-line" />
 
               <div class="auth-hero-footer">
@@ -585,13 +593,7 @@ export function OnlineSheet({
             <b style="font-size:1.15rem;color:#0f172a;letter-spacing:-0.01em;">
               {t('online.title')}
             </b>
-            {user ? (
-              <span class={`online-user-pill ${user.isGuest ? 'guest' : ''}`}>
-                {user.isGuest ? `👤 ${user.username}` : `👑 ${user.username}`}
-              </span>
-            ) : (
-              <span class="online-user-pill guest">👀 Tamu</span>
-            )}
+            <span class="online-user-pill">👑 {user.username}</span>
           </div>
           <button
             type="button"
@@ -636,28 +638,15 @@ export function OnlineSheet({
           {/* TAB 1: PERINGKAT */}
           {tab === 'peringkat' && (
             <section class="stack" style="gap:10px;">
-              {!user && (
-                <div class="online-banner-guest">
-                  <small style="color:#1e293b;font-weight:600;">{t('auth.guest_browsing')}</small>
-                  <button
-                    type="button"
-                    class="primary btn-sm"
-                    onClick={() => setBrowseWithoutLogin(false)}
-                  >
-                    🔑 {t('auth.login')}
-                  </button>
-                </div>
-              )}
-
               {/* Pemilih Kategori */}
               <div class="online-cat-seg">
-                {(['net_worth', 'legacy_score', 'challenge', 'weekly'] as LeaderboardCategory[]).map((c) => (
+                {(['net_worth', 'legacy_score'] as LeaderboardCategory[]).map((c) => (
                   <button
                     type="button"
                     class={cat === c ? 'active' : ''}
                     onClick={() => {
                       setCat(c);
-                      setScope(c === 'challenge' ? 'kost_sepi' : 'all');
+                      setScope('all');
                     }}
                   >
                     {t(`lb.cat.${c}`)}
@@ -681,43 +670,16 @@ export function OnlineSheet({
                 </label>
               )}
 
-              {cat === 'challenge' && (
-                <label class="stack-label" style="font-size:0.85rem;color:#475569;font-weight:600;">
-                  {t('lb.filter_challenge')}
-                  <select
-                    value={scope === 'all' ? 'kost_sepi' : scope}
-                    onChange={(e) => setScope((e.target as HTMLSelectElement).value)}
-                    style="margin-top:3px;"
-                  >
-                    {CHALLENGES.map((c) => (
-                      <option value={c.id}>{t(`challenge.${c.id}`)}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              {cat === 'weekly' && (
-                <div class="online-callout-box">
-                  <small style="color:#0369a1;line-height:1.4;display:block;">
-                    📅 {t('weekly.info', {
-                      week: weekly.weekKey,
-                      seed: weekly.seed,
-                      city: t(`city.${weekly.cityId}`),
-                    })}
-                  </small>
-                </div>
-              )}
-
               {/* Tombol Kirim Skor */}
               {g && (
                 <button
                   type="button"
                   class="primary"
                   style="min-height:44px;font-weight:700;margin-top:2px;"
-                  disabled={!user || loading || (user.isGuest && s.online.mode === 'supabase')}
+                  disabled={loading}
                   onClick={() => void handleSubmitScore()}
                 >
-                  🚀 {user ? t('lb.submit_btn') : t('lb.login_to_submit')}
+                  🚀 {t('lb.submit_btn')}
                 </button>
               )}
 
@@ -772,79 +734,59 @@ export function OnlineSheet({
           {/* TAB 2: CLOUD SAVE */}
           {tab === 'cloud' && (
             <section class="stack" style="gap:12px;">
-              {!user || user.isGuest ? (
-                <div class="online-card-empty stack" style="text-align:center;padding:2rem 1.2rem;">
-                  <div style="font-size:2.8rem;line-height:1;margin-bottom:0.4rem;">☁️</div>
-                  <b style="font-size:1.1rem;color:#0f172a;">Cloud Save Membutuhkan Akun</b>
-                  <p style="font-size:0.88rem;color:#64748b;margin:0 0 1rem;line-height:1.5;">
-                    {t('cloud.need_account')}
-                  </p>
-                  <button
-                    type="button"
-                    class="primary"
-                    style="align-self:center;min-height:44px;padding:0 1.5rem;font-weight:700;"
-                    onClick={() => setBrowseWithoutLogin(false)}
-                  >
-                    🔑 {t('auth.login')} / {t('auth.register')}
-                  </button>
+              {g && (
+                <div class="online-card stack">
+                  <b style="color:#0f172a;">{t('cloud.upload_title')}</b>
+                  <div class="row wrap" style="gap:8px;margin-top:4px;">
+                    {['auto', '1', '2', '3'].map((slot) => (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void handleUpload(slot)}
+                        style="flex:1;min-width:70px;font-size:0.85rem;font-weight:600;"
+                      >
+                        {t('cloud.save_slot', { slot: t(`slot.${slot}`, { n: slot }) })}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              ) : (
-                <>
-                  {g && (
-                    <div class="online-card stack">
-                      <b style="color:#0f172a;">{t('cloud.upload_title')}</b>
-                      <div class="row wrap" style="gap:8px;margin-top:4px;">
-                        {['auto', '1', '2', '3'].map((slot) => (
-                          <button
-                            type="button"
-                            disabled={loading}
-                            onClick={() => void handleUpload(slot)}
-                            style="flex:1;min-width:70px;font-size:0.85rem;font-weight:600;"
-                          >
-                            {t('cloud.save_slot', { slot: t(`slot.${slot}`, { n: slot }) })}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+              )}
 
-                  {cloudSaves.length === 0 ? (
-                    <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('cloud.empty')}</p>
-                  ) : (
-                    <ul class="plain" style="gap:8px;">
-                      {cloudSaves.map((cs) => (
-                        <li class="online-card row between">
-                          <div>
-                            <b style="color:#0f172a;font-size:0.95rem;">
-                              {t(`slot.${cs.slot}`, { n: cs.slot })} · {cs.kostName}
-                            </b>
-                            <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">
-                              {t(`city.${cs.cityId}`)} · {formatDateShort(parseIso(cs.gameDate))} · {formatRupiah(cs.netWorth)}
-                            </div>
-                          </div>
-                          <div class="row" style="gap:6px;">
-                            <button
-                              type="button"
-                              class="primary btn-sm"
-                              disabled={loading}
-                              onClick={() => void handleDownload(cs.slot)}
-                            >
-                              {t('save.load')}
-                            </button>
-                            <button
-                              type="button"
-                              class="danger btn-sm"
-                              disabled={loading}
-                              onClick={() => void handleDelete(cs.slot)}
-                            >
-                              {t('save.delete')}
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+              {cloudSaves.length === 0 ? (
+                <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('cloud.empty')}</p>
+              ) : (
+                <ul class="plain" style="gap:8px;">
+                  {cloudSaves.map((cs) => (
+                    <li class="online-card row between">
+                      <div>
+                        <b style="color:#0f172a;font-size:0.95rem;">
+                          {t(`slot.${cs.slot}`, { n: cs.slot })} · {cs.kostName}
+                        </b>
+                        <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">
+                          {t(`city.${cs.cityId}`)} · {formatDateShort(parseIso(cs.gameDate))} · {formatRupiah(cs.netWorth)}
+                        </div>
+                      </div>
+                      <div class="row" style="gap:6px;">
+                        <button
+                          type="button"
+                          class="primary btn-sm"
+                          disabled={loading}
+                          onClick={() => void handleDownload(cs.slot)}
+                        >
+                          {t('save.load')}
+                        </button>
+                        <button
+                          type="button"
+                          class="danger btn-sm"
+                          disabled={loading}
+                          onClick={() => void handleDelete(cs.slot)}
+                        >
+                          {t('save.delete')}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
           )}
@@ -852,63 +794,89 @@ export function OnlineSheet({
           {/* TAB 3: AKUN JURAGAN */}
           {tab === 'akun' && (
             <section class="stack" style="gap:12px;">
-              {user ? (
-                <div class="online-card stack" style="text-align:center;padding:1.8rem 1.2rem;">
-                  <div style="font-size:3.5rem;line-height:1;margin-bottom:0.4rem;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.1));">
-                    {user.isGuest ? '👤' : '👑'}
-                  </div>
-                  <b style="font-size:1.35rem;color:#0f172a;margin:0;">
-                    {user.username}
-                  </b>
-                  <div style="font-size:0.88rem;color:#64748b;">
-                    {user.email || t('auth.guest_tag')} · {t(`city.${user.cityId}`)}
-                  </div>
-
-                  {user.isGuest && (
-                    <div class="online-warning-card">
-                      <b style="color:#92400e;font-size:0.95rem;display:block;margin-bottom:4px;">
-                        ⚠️ {t('auth.guest_warning_title')}
-                      </b>
-                      <p style="font-size:0.84rem;color:#78350f;margin:0 0 10px;line-height:1.45;">
-                        {t('auth.guest_warning_desc')}
-                      </p>
-                      <button
-                        type="button"
-                        class="auth-btn-google"
-                        style="min-height:44px;font-size:0.92rem;"
-                        disabled={loading}
-                        onClick={() => void handleGoogleLogin()}
-                      >
-                        <GoogleIcon />
-                        <span>{t('auth.link_google')}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  <div style="margin-top:1.2rem;border-top:1px solid #e2e8f0;padding-top:1.2rem;">
-                    <button
-                      type="button"
-                      class="danger"
-                      style="width:100%;min-height:44px;font-weight:700;"
-                      onClick={() => void handleLogout()}
-                    >
-                      🚪 {t('auth.logout')}
-                    </button>
-                  </div>
+              <div class="online-card stack" style="text-align:center;padding:1.8rem 1.2rem;">
+                <div style="font-size:3.5rem;line-height:1;margin-bottom:0.4rem;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.1));">
+                  👑
                 </div>
-              ) : (
-                <div class="online-card stack" style="text-align:center;padding:2rem 1.2rem;">
-                  <p style="color:#64748b;margin:0 0 1rem;">{t('auth.not_logged_in')}</p>
+                <b style="font-size:1.35rem;color:#0f172a;margin:0;">
+                  {user.username}
+                </b>
+                <div style="font-size:0.88rem;color:#64748b;">
+                  {user.email || 'Akun Online'} · {t(`city.${user.cityId}`)}
+                </div>
+
+                {!editingProfile ? (
                   <button
                     type="button"
-                    class="primary"
-                    style="align-self:center;min-height:44px;padding:0 1.5rem;font-weight:700;"
-                    onClick={() => setBrowseWithoutLogin(false)}
+                    style="align-self:center;margin-top:0.6rem;padding:6px 14px;font-size:0.86rem;"
+                    onClick={() => {
+                      setEditUsername(user.username);
+                      setEditCityId(user.cityId);
+                      setEditingProfile(true);
+                      setErr('');
+                      setMsg('');
+                    }}
                   >
-                    🔑 {t('auth.login')} / {t('auth.register')}
+                    ✏️ {t('auth.edit_profile')}
+                  </button>
+                ) : (
+                  <form class="stack" onSubmit={handleSaveProfile} style="text-align:left;margin-top:0.9rem;padding-top:0.9rem;border-top:1px solid #e2e8f0;">
+                    <label style="color:#334155;font-weight:600;font-size:0.85rem;">
+                      {t('auth.username')}
+                      <input
+                        required
+                        minLength={2}
+                        maxLength={24}
+                        value={editUsername}
+                        onInput={(e) => setEditUsername((e.target as HTMLInputElement).value)}
+                      />
+                      {containsProfanity(editUsername) && (
+                        <small style="color:#dc2626;font-size:0.78rem;margin-top:2px;display:block;">
+                          ⚠️ Mengandung kata tidak pantas. Gunakan nama yang santun.
+                        </small>
+                      )}
+                    </label>
+                    <label style="color:#334155;font-weight:600;font-size:0.85rem;">
+                      {t('start.city')}
+                      <select
+                        value={editCityId}
+                        onChange={(e) => setEditCityId((e.target as HTMLSelectElement).value as CityId)}
+                      >
+                        {CITIES.map((c) => (
+                          <option value={c.id}>{t(`city.${c.id}`)}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div class="row" style="gap:8px;margin-top:4px;">
+                      <button
+                        type="submit"
+                        class="primary"
+                        style="flex:1;"
+                        disabled={loading || containsProfanity(editUsername)}
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setEditingProfile(false); setErr(''); }}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div style="margin-top:1.2rem;border-top:1px solid #e2e8f0;padding-top:1.2rem;">
+                  <button
+                    type="button"
+                    class="danger"
+                    style="width:100%;min-height:44px;font-weight:700;"
+                    onClick={() => void handleLogout()}
+                  >
+                    🚪 {t('auth.logout')}
                   </button>
                 </div>
-              )}
+              </div>
             </section>
           )}
         </div>

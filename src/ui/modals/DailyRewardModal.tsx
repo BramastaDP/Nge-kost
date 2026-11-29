@@ -2,10 +2,12 @@ import { useState } from 'preact/hooks';
 import { formatRupiah } from '../../i18n/format';
 import { DAILY_REWARDS, type DailyRewardItem } from '../../data/dailyRewards';
 import {
+  applyDailyRewardGrant,
   claimDailyReward,
   getDailyRewardState,
   getNextRewardDay,
   isDailyRewardClaimable,
+  saveDailyRewardState,
 } from '../../systems/dailyReward';
 import { store, useStore } from '../store';
 import { triggerHaptic } from '../audio';
@@ -15,21 +17,60 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
   const g = s.state;
   const [rewardState, setRewardState] = useState(() => getDailyRewardState());
   const [claimedReward, setClaimedReward] = useState<DailyRewardItem | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [errMsg, setErrMsg] = useState('');
 
   if (!g) return null;
 
   const claimable = isDailyRewardClaimable();
   const nextDay = getNextRewardDay(rewardState);
 
-  const handleClaim = () => {
-    if (!claimable) return;
-    const res = claimDailyReward(g);
-    if (res.result.ok && res.reward) {
-      setClaimedReward(res.reward);
+  const handleClaim = async () => {
+    if (!claimable || claiming) return;
+    setErrMsg('');
+    setClaiming(true);
+
+    let granted: DailyRewardItem | null = null;
+    if (s.online.claimServerDailyReward) {
+      const r = await s.online.claimServerDailyReward();
+      if (!r.ok) {
+        if (r.error === 'err.already_has') {
+          if (r.data?.state) saveDailyRewardState(r.data.state);
+          setRewardState(getDailyRewardState());
+          setErrMsg('Kamu sudah klaim absen harian hari ini.');
+        } else {
+          setErrMsg('Gagal menghubungi server. Periksa koneksi internetmu.');
+        }
+        setClaiming(false);
+        return;
+      }
+
+      if (r.data?.fallback) {
+        if (rewardState.lastClaimDate === r.data.serverDate) {
+          setErrMsg('Kamu sudah klaim absen harian hari ini.');
+          setClaiming(false);
+          return;
+        }
+        granted = applyDailyRewardGrant(g, nextDay, r.data.serverDate, rewardState.totalClaimed + 1);
+        void s.online.savePlayerMeta?.({ dailyReward: getDailyRewardState() });
+      } else if (r.data?.day && r.data?.state) {
+        granted = applyDailyRewardGrant(g, r.data.day, r.data.serverDate, r.data.state.totalClaimed);
+      }
+    } else {
+      const res = claimDailyReward(g);
+      if (res.result.ok && res.reward) {
+        granted = res.reward;
+      }
+    }
+
+    setClaiming(false);
+    if (granted) {
+      setClaimedReward(granted);
       setRewardState(getDailyRewardState());
       store.audio.play('tingting');
       triggerHaptic('coin');
-      store.pushToast(`🎁 Klaim Berhasil! +${formatRupiah(res.reward.cash)} & +${res.reward.xp} XP`, 'pos');
+      store.pushToast(`🎁 Klaim Berhasil! +${formatRupiah(granted.cash)} & +${granted.xp} XP`, 'pos');
+      void store.syncCloud('auto');
     }
   };
 
@@ -69,7 +110,12 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        {/* Feedback Sukses Klaim */}
+        {/* Feedback Sukses / Error Klaim */}
+        {errMsg && (
+          <div class="online-alert neg" style="margin-bottom:1rem;text-align:center;">
+            {errMsg}
+          </div>
+        )}
         {claimedReward && (
           <div
             class="online-alert pos"
@@ -162,10 +208,11 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             class="primary"
+            disabled={claiming}
             style="width:100%;min-height:50px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg, #059669 0%, #0d9488 100%);border:none;box-shadow:0 4px 14px rgba(5,150,105,0.35);"
-            onClick={handleClaim}
+            onClick={() => void handleClaim()}
           >
-            🎁 KLAIM HADIAH HARI KE-{nextDay}
+            {claiming ? '⏳ Memverifikasi server...' : `🎁 KLAIM HADIAH HARI KE-${nextDay}`}
           </button>
         ) : (
           <div style="text-align:center;">

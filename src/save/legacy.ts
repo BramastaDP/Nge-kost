@@ -65,4 +65,29 @@ export class LegacyStore {
   clear(): void {
     this.storage.removeItem(this.key());
   }
+
+  mergeRemote(remote: Partial<LegacyArchive>): LegacyArchive {
+    const local = this.load();
+    const perks = new Set<LegacyPerkId>(local.unlockedPerks);
+    for (const p of remote.unlockedPerks ?? []) perks.add(p);
+
+    const seen = new Set<string>();
+    const combined: LegacyRecord[] = [];
+    for (const rec of [...local.history, ...(remote.history ?? [])]) {
+      const k = `${rec.generation}|${rec.kostName}|${rec.score}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      combined.push(rec);
+    }
+    combined.sort((a, b) => b.generation - a.generation);
+
+    const merged: LegacyArchive = {
+      generations: Math.max(local.generations, Number(remote.generations ?? 0)),
+      bestScore: Math.max(local.bestScore, Number(remote.bestScore ?? 0)),
+      unlockedPerks: [...perks],
+      history: combined.slice(0, 20),
+    };
+    this.storage.setItem(this.key(), JSON.stringify(merged));
+    return merged;
+  }
 }

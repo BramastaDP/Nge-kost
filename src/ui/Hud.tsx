@@ -46,7 +46,7 @@ interface Props {
 }
 
 const SIDE_L: readonly HudIconName[] = ['misi', 'toko', 'hias', 'juragan', 'menu'];
-const SIDE_R: readonly HudIconName[] = ['pesan', 'stok', 'warung', 'pinjaman', 'investasi'];
+const SIDE_R: readonly HudIconName[] = ['pesan', 'stok'];
 const SOON = new Set<string>();
 
 export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
@@ -149,22 +149,35 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         <button class="fab coin" disabled={openTotal === 0} onClick={() => store.dispatch({ type: 'collect_all' })} title={t('hud.collect_all')}>
           <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : t('hud.collect')}</small>
         </button>
-        {SIDE_R.map((id) => (
-          <button class={`fab ${sheet === id || sheet === `soon:${id}` ? 'on' : ''}`} onClick={() => go(id)}>
-            <span class="icon"><HudIcon name={id} size={22} /></span><small>{t(`side.${id}`)}</small>
-            {id === 'pesan' && unread > 0 && <span class="badge">{unread}</span>}
-            {id === 'stok' && lowSupplies > 0 && <span class="badge">{lowSupplies}</span>}
-          </button>
-        ))}
+        {SIDE_R.map((id) => {
+          const active = id === 'stok' ? sheet === 'stok' || sheet === 'warung' : sheet === id || sheet === `soon:${id}`;
+          const label = id === 'stok' ? t('side.usaha') : t(`side.${id}`);
+          return (
+            <button class={`fab ${active ? 'on' : ''}`} onClick={() => go(id)}>
+              <span class="icon"><HudIcon name={id} size={22} /></span><small>{label}</small>
+              {id === 'pesan' && unread > 0 && <span class="badge">{unread}</span>}
+              {id === 'stok' && lowSupplies > 0 && <span class="badge">{lowSupplies}</span>}
+            </button>
+          );
+        })}
       </aside>
 
       <nav class="bottom-nav" aria-label={t('hud.nav')}>
-        {nav.map(([id, badge]) => (
-          <button class={(id === 'peta' ? sheet === null && view === 'dunia' : id === 'kos' ? sheet === null && view === 'dalam' : sheet === id) ? 'on' : ''} onClick={() => (id === 'peta' ? (setView('dunia'), open(null)) : id === 'kos' ? (setView('dalam'), open(null)) : go(id))}>
-            <span class="icon"><HudIcon name={id} size={22} /></span><small>{t(`nav.${id}`)}</small>
-            {!!badge && <span class="badge">{badge}</span>}
-          </button>
-        ))}
+        {nav.map(([id, badge]) => {
+          const active = id === 'peta'
+            ? sheet === null && view === 'dunia'
+            : id === 'kos'
+              ? sheet === null && view === 'dalam'
+              : id === 'keuangan'
+                ? sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat'
+                : sheet === id;
+          return (
+            <button class={active ? 'on' : ''} onClick={() => (id === 'peta' ? (setView('dunia'), open(null)) : id === 'kos' ? (setView('dalam'), open(null)) : go(id))}>
+              <span class="icon"><HudIcon name={id} size={22} /></span><small>{t(`nav.${id}`)}</small>
+              {!!badge && <span class="badge">{badge}</span>}
+            </button>
+          );
+        })}
       </nav>
     </>
   );

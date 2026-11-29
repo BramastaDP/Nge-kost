@@ -7,8 +7,13 @@ import { store, useStore } from '../store';
 import { NetBarChart } from './Charts';
 import { UtilitiesCard } from './UtilitiesCard';
 import { RentNegotiationModal } from '../modals/RentNegotiationModal';
+import { Tabs } from '../Tabs';
+import { LoansSheet } from '../sheets/LoansSheet';
+import { InvestSheet } from '../sheets/InvestSheet';
 
-export function FinancePanel() {
+type FinanceTab = 'kas' | 'pinjaman' | 'investasi' | 'pasar' | 'peringkat';
+
+function CashPanel() {
   const s = useStore();
   const g = s.state!;
   const [negotiateInv, setNegotiateInv] = useState<string | null>(null);
@@ -79,5 +84,30 @@ export function FinancePanel() {
       )}
       {negotiateInv && <RentNegotiationModal invoiceId={negotiateInv} onClose={() => setNegotiateInv(null)} />}
     </section>
+  );
+}
+
+export function FinancePanel({ initialTab = 'kas' }: { initialTab?: FinanceTab }) {
+  const topInit = initialTab === 'pasar' || initialTab === 'peringkat' ? 'investasi' : initialTab;
+  const [tab, setTab] = useState<string>(topInit);
+  const investSubTab = initialTab === 'pasar' || initialTab === 'peringkat' ? initialTab : 'aset';
+  return (
+    <Tabs
+      active={tab}
+      onChange={setTab}
+      tabs={[
+        { id: 'kas', label: t('fin.tab_cash') },
+        { id: 'pinjaman', label: t('fin.tab_loans') },
+        { id: 'investasi', label: t('fin.tab_invest') },
+      ]}
+    >
+      {tab === 'pinjaman' ? (
+        <LoansSheet />
+      ) : tab === 'investasi' ? (
+        <InvestSheet initialTab={investSubTab} />
+      ) : (
+        <CashPanel />
+      )}
+    </Tabs>
   );
 }

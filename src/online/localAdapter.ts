@@ -12,6 +12,7 @@ import type {
   OnlineActionResult,
   OnlineAdapter,
   OnlineUser,
+  PlayerMetaSync,
   SubmitScoreRequest,
 } from './types';
 
@@ -33,6 +34,7 @@ interface LocalDb {
   saves: LocalCloudRecord[];
   leaderboard: LeaderboardEntry[];
   session: OnlineUser | null;
+  meta?: Record<string, PlayerMetaSync>;
 }
 
 function simpleHash(text: string): string {
@@ -293,6 +295,54 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     db.leaderboard.push(entry);
     this.save(db);
     return { ok: true, data: entry };
+  }
+
+  async updateProfile(username: string, cityId: CityId): Promise<OnlineActionResult<OnlineUser>> {
+    const cleanUser = username.trim();
+    if (cleanUser.length < 2 || cleanUser.length > 24) return { ok: false, error: 'err.auth_username' };
+    if (containsProfanity(cleanUser)) return { ok: false, error: 'err.auth_profanity' };
+
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+
+    const taken = db.accounts.some(
+      (a) => a.id !== db.session!.id && a.username.toLowerCase() === cleanUser.toLowerCase(),
+    );
+    if (taken) return { ok: false, error: 'err.auth_username_taken' };
+
+    const acc = db.accounts.find((a) => a.id === db.session!.id);
+    if (acc) {
+      acc.username = cleanUser;
+      acc.cityId = cityId;
+    }
+    for (const lb of db.leaderboard) {
+      if (lb.userId === db.session.id) lb.username = cleanUser;
+    }
+    const updated: OnlineUser = { ...db.session, username: cleanUser, cityId };
+    db.session = updated;
+    this.save(db);
+    return { ok: true, data: updated };
+  }
+
+  async fetchPlayerMeta(): Promise<OnlineActionResult<PlayerMetaSync>> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    return { ok: true, data: db.meta?.[db.session.id] ?? {} };
+  }
+
+  async savePlayerMeta(meta: PlayerMetaSync): Promise<OnlineActionResult<PlayerMetaSync>> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    db.meta ??= {};
+    const prev = db.meta[db.session.id] ?? {};
+    const next: PlayerMetaSync = {
+      ...prev,
+      ...(meta.dailyReward ? { dailyReward: meta.dailyReward } : {}),
+      ...(meta.legacyArchive ? { legacyArchive: meta.legacyArchive } : {}),
+    };
+    db.meta[db.session.id] = next;
+    this.save(db);
+    return { ok: true, data: next };
   }
 }
 

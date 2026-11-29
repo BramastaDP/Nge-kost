@@ -4,11 +4,15 @@ import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
 import type {
   CloudSaveMeta,
+  DailyRewardSync,
   LeaderboardCategory,
   LeaderboardEntry,
+  LegacyArchiveSync,
   OnlineActionResult,
   OnlineAdapter,
   OnlineUser,
+  PlayerMetaSync,
+  ServerDailyClaimResult,
   SubmitScoreRequest,
 } from './types';
 
@@ -598,6 +602,134 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       const body = (await wrapped.res.json()) as { entry?: LeaderboardEntry; error?: string };
       if (!wrapped.res.ok || !body.entry) return { ok: false, error: body.error ?? 'err.cheat_sanity' };
       return { ok: true, data: body.entry };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async updateProfile(username: string, cityId: CityId): Promise<OnlineActionResult<OnlineUser>> {
+    const cleanUser = username.trim();
+    if (cleanUser.length < 2 || cleanUser.length > 24) return { ok: false, error: 'err.auth_username' };
+    if (containsProfanity(cleanUser)) return { ok: false, error: 'err.auth_profanity' };
+
+    const u = await this.ensureValidSession();
+    if (!u || !u.accessToken) return { ok: false, error: 'err.auth_required' };
+
+    try {
+      const dup = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser)}&id=neq.${encodeURIComponent(u.id)}&select=id`,
+      );
+      if (!dup) return { ok: false, error: 'err.auth_required' };
+      if (dup.res.ok) {
+        const rows = (await dup.res.json()) as { id: string }[];
+        if (rows.length > 0) return { ok: false, error: 'err.auth_username_taken' };
+      }
+
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/profiles?id=eq.${encodeURIComponent(u.id)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ username: cleanUser, city_id: cityId, updated_at: new Date().toISOString() }),
+        },
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      if (!wrapped.res.ok) return { ok: false, error: 'err.auth_username_taken' };
+
+      const updated: OnlineUser = { ...wrapped.user, username: cleanUser, cityId };
+      this.setSession(updated);
+      this.notifySessionChanged();
+      return { ok: true, data: updated };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async fetchPlayerMeta(): Promise<OnlineActionResult<PlayerMetaSync>> {
+    const u = this.currentUser();
+    if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
+    try {
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/player_meta?user_id=eq.${encodeURIComponent(u.id)}&select=daily_reward,legacy_archive`,
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      if (wrapped.res.status === 404) return { ok: true, data: {} };
+      if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
+      const rows = (await wrapped.res.json()) as {
+        daily_reward?: DailyRewardSync;
+        legacy_archive?: LegacyArchiveSync;
+      }[];
+      const row = rows[0];
+      return {
+        ok: true,
+        data: {
+          dailyReward: row?.daily_reward,
+          legacyArchive: row?.legacy_archive,
+        },
+      };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async savePlayerMeta(meta: PlayerMetaSync): Promise<OnlineActionResult<PlayerMetaSync>> {
+    const u = this.currentUser();
+    if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
+    const payload = {
+      user_id: u.id,
+      updated_at: new Date().toISOString(),
+      ...(meta.dailyReward ? { daily_reward: meta.dailyReward } : {}),
+      ...(meta.legacyArchive ? { legacy_archive: meta.legacyArchive } : {}),
+    };
+    try {
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.url}/rest/v1/player_meta?on_conflict=user_id`,
+        { method: 'POST', body: JSON.stringify(payload) },
+        { extraHeaders: { Prefer: 'resolution=merge-duplicates' } },
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      if (wrapped.res.status === 404) return { ok: true, data: meta };
+      if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
+      return { ok: true, data: meta };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async claimServerDailyReward(): Promise<OnlineActionResult<ServerDailyClaimResult>> {
+    try {
+      const wrapped = await this.fetchWithAuth(
+        `${this.cfg.apiBase}/daily-reward/claim`,
+        { method: 'POST', body: '{}' },
+        { supabaseHeaders: false },
+      );
+      if (!wrapped) return { ok: false, error: 'err.auth_required' };
+      const body = (await wrapped.res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        serverDate?: string;
+        day?: number;
+        state?: DailyRewardSync;
+        fallback?: boolean;
+        error?: string;
+      };
+      if (wrapped.res.status === 409) {
+        return {
+          ok: false,
+          error: 'err.already_has',
+          data: { serverDate: body.serverDate ?? '', state: body.state },
+        };
+      }
+      if (!wrapped.res.ok || !body.serverDate) {
+        return { ok: false, error: body.error ?? 'err.network' };
+      }
+      return {
+        ok: true,
+        data: {
+          serverDate: body.serverDate,
+          day: body.day,
+          state: body.state,
+          fallback: body.fallback,
+        },
+      };
     } catch {
       return { ok: false, error: 'err.network' };
     }

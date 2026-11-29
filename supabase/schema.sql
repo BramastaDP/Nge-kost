@@ -75,3 +75,17 @@ create policy "cloud_saves_owner_all" on public.cloud_saves
 drop policy if exists "leaderboard_select_public" on public.leaderboard_entries;
 create policy "leaderboard_select_public" on public.leaderboard_entries
   for select using (true);
+
+-- Player Meta (Absen Harian & Warisan Lintas Perangkat)
+create table if not exists public.player_meta (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  daily_reward jsonb not null default '{"lastClaimDate":"","streak":0,"totalClaimed":0}'::jsonb,
+  legacy_archive jsonb not null default '{"generations":0,"bestScore":0,"unlockedPerks":[],"history":[]}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.player_meta enable row level security;
+
+drop policy if exists "player_meta_owner_all" on public.player_meta;
+create policy "player_meta_owner_all" on public.player_meta
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

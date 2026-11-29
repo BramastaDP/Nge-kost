@@ -67,6 +67,55 @@ export function getNextRewardDay(s: DailyRewardState): number {
   return s.streak + 1;
 }
 
+export function applyDailyRewardGrant(
+  state: GameState,
+  day: number,
+  dateStr: string,
+  totalClaimed: number,
+  ctx?: Ctx,
+): DailyRewardItem {
+  const reward = DAILY_REWARDS.find((r) => r.day === day) ?? DAILY_REWARDS[0]!;
+
+  if (reward.cash > 0) {
+    book(state, {
+      kind: 'income',
+      category: 'lain',
+      amount: reward.cash,
+      note: `absen_hari_${reward.day}`,
+    });
+  }
+
+  if (reward.xp > 0 && ctx) {
+    addXp(state, ctx, reward.xp);
+  } else if (reward.xp > 0) {
+    state.progress.xp += reward.xp;
+  }
+
+  if (reward.rep) {
+    state.reputation = clamp(state.reputation + reward.rep, 0, 100);
+  }
+
+  saveDailyRewardState({
+    lastClaimDate: dateStr,
+    streak: reward.day,
+    totalClaimed,
+  });
+
+  return reward;
+}
+
+export function syncDailyRewardFromRemote(remote: DailyRewardState): DailyRewardState {
+  const local = getDailyRewardState();
+  if (
+    remote.lastClaimDate > local.lastClaimDate ||
+    remote.totalClaimed > local.totalClaimed
+  ) {
+    saveDailyRewardState(remote);
+    return remote;
+  }
+  return local;
+}
+
 export function claimDailyReward(
   state: GameState,
   ctx?: Ctx
@@ -78,36 +127,6 @@ export function claimDailyReward(
   }
 
   const nextDay = getNextRewardDay(s);
-  const reward = DAILY_REWARDS.find((r) => r.day === nextDay) ?? DAILY_REWARDS[0]!;
-
-  // Berikan uang
-  if (reward.cash > 0) {
-    book(state, {
-      kind: 'income',
-      category: 'lain',
-      amount: reward.cash,
-      note: `absen_hari_${reward.day}`,
-    });
-  }
-
-  // Berikan XP jika ada konteks pesan
-  if (reward.xp > 0 && ctx) {
-    addXp(state, ctx, reward.xp);
-  } else if (reward.xp > 0) {
-    state.progress.xp += reward.xp;
-  }
-
-  // Berikan Reputasi jika ada
-  if (reward.rep) {
-    state.reputation = clamp(state.reputation + reward.rep, 0, 100);
-  }
-
-  // Simpan progres streak
-  saveDailyRewardState({
-    lastClaimDate: today,
-    streak: nextDay,
-    totalClaimed: s.totalClaimed + 1,
-  });
-
+  const reward = applyDailyRewardGrant(state, nextDay, today, s.totalClaimed + 1, ctx);
   return { result: OK, reward };
 }
