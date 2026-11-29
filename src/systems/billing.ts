@@ -1,0 +1,143 @@
+import { addDays, compareDate, daysInMonth, diffDays, periodOf, sameDay } from '../engine/calendar';
+import {
+  addMemory, book, clamp, fail, livingTenants, nextId, OK, playerTitle, pushMessage, variantKey,
+  type CommandResult, type Ctx,
+} from '../engine/helpers';
+import type { GameState, Invoice, Tenant } from '../engine/types';
+import { REGION_BY_ID } from '../data/people';
+import { staffSkill } from './staff';
+import type { System } from './types';
+
+const remaining = (i: Invoice): number => i.amount - i.paid;
+
+function payDelayDays(ctx: Ctx, r: number, chase = 0): number {
+  const days = r >= 0.7 ? 0 : r >= 0.5 ? (ctx.rng.chance(0.45) ? 0 : ctx.rng.int(1, 4)) : r >= 0.3 ? ctx.rng.int(2, 10) : ctx.rng.int(5, 21);
+  // Pengelola yang rajin mengingatkan memperpendek keterlambatan.
+  return Math.round(days * (1 - 0.4 * chase));
+}
+
+function payInvoice(state: GameState, inv: Invoice, t: Tenant): void {
+  const amt = remaining(inv);
+  t.cash -= amt;
+  inv.paid = inv.amount;
+  inv.status = 'paid';
+  if (compareDate(state.clock.date, inv.due) <= 0) t.record.onTime += 1;
+  else t.record.late += 1;
+  book(state, { kind: 'income', category: 'sewa', amount: amt, note: t.name });
+}
+
+export const billingSystem: System = {
+  id: 'billing',
+
+  onDay(state, ctx) {
+    const date = state.clock.date;
+    const period = periodOf(date);
+    const dim = daysInMonth(date.y, date.m);
+
+    // 1) Terbitkan tagihan pada tanggal jatuh tempo.
+    for (const t of livingTenants(state)) {
+      if (date.d !== Math.min(t.dueDay, dim)) continue;
+      if (sameDay(t.moveIn, date)) continue;
+      if (t.leaveOn && compareDate(t.leaveOn, date) <= 0) continue;
+      if (!t.roomId) continue;
+      if (state.invoices.some((i) => i.tenantId === t.id && i.period === period)) continue;
+      state.invoices.push({
+        id: nextId(state, 'inv'), tenantId: t.id, roomId: t.roomId, period,
+        amount: t.rent, paid: 0, due: { ...date },
+        payOn: addDays(date, payDelayDays(ctx, t.payReliability, staffSkill(state, 'pengelola'))),
+        status: 'open', notified: false,
+      });
+    }
+
+    // 2) Penghuni membayar bila sudah waktunya dan uangnya cukup.
+    for (const inv of state.invoices) {
+      if (inv.status !== 'open') continue;
+      const t = state.tenants[inv.tenantId];
+      if (!t || t.status === 'pindah') continue;
+      if (compareDate(date, inv.payOn) >= 0 && t.cash >= remaining(inv)) payInvoice(state, inv, t);
+    }
+
+    // 3) Kabar keterlambatan.
+    for (const inv of state.invoices) {
+      // Telat 1-2 hari dianggap wajar; baru kirim kabar kalau sudah 3 hari atau lebih.
+      if (inv.status !== 'open' || inv.notified || diffDays(date, inv.due) < 3) continue;
+      const t = state.tenants[inv.tenantId];
+      if (!t || t.status === 'pindah') continue;
+      inv.notified = true;
+      if (!ctx.rng.chance(0.7)) continue;
+      pushMessage(state, ctx, {
+        from: t.name, kind: 'bill', textKey: variantKey(ctx.rng, 'msg.late'),
+        params: { name: t.name, bu: playerTitle(state), sorry: REGION_BY_ID[t.region].sorry, amount: remaining(inv) },
+        ref: { type: 'invoice', id: inv.id },
+      });
+    }
+  },
+
+  onMonthStart(state) {
+    // Buang tagihan lama yang sudah selesai.
+    state.invoices = state.invoices.filter(
+      (i) => i.status === 'open' || diffDays(state.clock.date, i.due) <= 60,
+    );
+  },
+};
+
+// ---- Perintah pemain ----
+
+function getOpen(state: GameState, id: string): { inv: Invoice; t: Tenant } | null {
+  const inv = state.invoices.find((i) => i.id === id);
+  if (!inv || inv.status !== 'open') return null;
+  const t = state.tenants[inv.tenantId];
+  return t ? { inv, t } : null;
+}
+
+/** Tagih langsung. Kalau penghuni belum punya uang, dia minta waktu. */
+export function collectInvoice(state: GameState, ctx: Ctx, id: string): CommandResult {
+  const g = getOpen(state, id);
+  if (!g) return fail('err.invoice_gone');
+  const { inv, t } = g;
+  if (t.cash >= remaining(inv)) {
+    payInvoice(state, inv, t);
+    return OK;
+  }
+  const days = ctx.rng.int(3, 8);
+  inv.payOn = addDays(state.clock.date, days);
+  t.satisfaction = clamp(t.satisfaction - 3, 0, 100);
+  addMemory(t, state, 'ditagih_saat_bokek', -1);
+  pushMessage(state, ctx, {
+    from: t.name, kind: 'tenant', textKey: variantKey(ctx.rng, 'msg.deferred'),
+    params: { name: t.name, bu: playerTitle(state), sorry: REGION_BY_ID[t.region].sorry, days },
+    ref: { type: 'invoice', id: inv.id },
+  });
+  return OK;
+}
+
+export function deferInvoice(state: GameState, ctx: Ctx, id: string, days: number): CommandResult {
+  const g = getOpen(state, id);
+  if (!g) return fail('err.invoice_gone');
+  const { inv, t } = g;
+  inv.due = addDays(inv.due, days);
+  inv.payOn = addDays(compareDate(inv.payOn, state.clock.date) > 0 ? inv.payOn : state.clock.date, days);
+  inv.notified = false;
+  t.satisfaction = clamp(t.satisfaction + 2, 0, 100);
+  addMemory(t, state, 'ditunda', 2);
+  pushMessage(state, ctx, {
+    from: t.name, kind: 'tenant', textKey: variantKey(ctx.rng, 'msg.thanks_defer'),
+    params: { name: t.name, bu: playerTitle(state), days },
+  });
+  return OK;
+}
+
+export function reliefInvoice(state: GameState, ctx: Ctx, id: string, pct: number): CommandResult {
+  const g = getOpen(state, id);
+  if (!g) return fail('err.invoice_gone');
+  const { inv, t } = g;
+  if (inv.paid > 0) return fail('err.invoice_partial');
+  inv.amount = Math.round(inv.amount * (1 - pct));
+  t.satisfaction = clamp(t.satisfaction + 8, 0, 100);
+  addMemory(t, state, 'keringanan', 5);
+  pushMessage(state, ctx, {
+    from: t.name, kind: 'tenant', textKey: variantKey(ctx.rng, 'msg.thanks_relief'),
+    params: { name: t.name, bu: playerTitle(state) },
+  });
+  return OK;
+}

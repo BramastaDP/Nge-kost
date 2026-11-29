@@ -1,0 +1,210 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { applyCommand } from '../src/engine/commands';
+import { advanceDay } from '../src/engine/game';
+import { createNewGame, type NewGameOptions } from '../src/engine/newGame';
+import {
+  buildSubmissionFromState,
+  LocalOnlineAdapter,
+  validateSanity,
+  validateSubmission,
+  verifyReplay,
+  weeklyChallengeInfo,
+  type ReplayAction,
+} from '../src/online';
+import type { StorageLike } from '../src/save';
+
+const ROOT = join(import.meta.dirname, '..');
+
+function memStorage(): StorageLike {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+describe('v1.3: Infrastruktur Vercel + Supabase', () => {
+  it('berkas konfigurasi deploy & SQL tersedia lengkap', () => {
+    for (const rel of ['vercel.json', '.env.example', 'supabase/schema.sql', 'api/health.ts', 'api/leaderboard/index.ts', 'api/leaderboard/submit.ts']) {
+      expect(existsSync(join(ROOT, rel)), rel).toBe(true);
+    }
+    const sql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8');
+    expect(sql).toContain('enable row level security');
+    expect(sql).toContain('leaderboard_entries');
+    expect(sql).toContain('cloud_saves');
+    const vj = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')) as { outputDirectory: string };
+    expect(vj.outputDirectory).toBe('dist');
+  });
+
+  it('seed mingguan global konsisten pada tanggal yang sama', () => {
+    const d1 = new Date('2026-11-29T10:00:00Z');
+    const d2 = new Date('2026-11-29T22:00:00Z');
+    const a = weeklyChallengeInfo(d1);
+    const b = weeklyChallengeInfo(d2);
+    expect(a).toEqual(b);
+    expect(a.seed.startsWith('PEKAN-')).toBe(true);
+  });
+});
+
+describe('v1.3: Validasi Anti-Cheat & Replay Deterministik', () => {
+  it('validateSanity menolak skor yang dimanipulasi di luar batas logis', () => {
+    const legit = validateSanity({
+      category: 'net_worth',
+      scopeKey: 'bandung',
+      kostName: 'Kost Melati',
+      cityId: 'bandung',
+      seed: 'ABC',
+      score: 25_000_000,
+      elapsedDays: 30,
+      roomsCount: 6,
+      level: 2,
+      reputation: 60,
+    });
+    expect(legit.ok).toBe(true);
+
+    const hackedMoney = validateSanity({
+      category: 'net_worth',
+      scopeKey: 'bandung',
+      kostName: 'Kost Melati',
+      cityId: 'bandung',
+      seed: 'ABC',
+      score: 999_000_000_000,
+      elapsedDays: 5,
+      roomsCount: 6,
+      level: 2,
+      reputation: 60,
+    });
+    expect(hackedMoney).toMatchObject({ ok: false, reason: 'err.cheat_sanity' });
+
+    const unwonChallenge = validateSanity({
+      category: 'challenge',
+      scopeKey: 'kost_sepi',
+      kostName: 'Kost Sepi',
+      cityId: 'bandung',
+      seed: 'CH-1',
+      score: 20,
+      elapsedDays: 20,
+      roomsCount: 6,
+      level: 2,
+      reputation: 50,
+      challengeId: 'kost_sepi',
+      challengeStatus: 'active',
+    });
+    expect(unwonChallenge).toMatchObject({ ok: false, reason: 'err.cheat_requirement' });
+  });
+
+  it('verifyReplay memverifikasi simulasi asli (verified=true) dan menolak skor palsu', () => {
+    const opts: NewGameOptions = {
+      seed: 'replay-tes',
+      playerName: 'Bu Sri',
+      playerGender: 'ibu',
+      kostName: 'Kost Asli',
+      kostType: 'campur',
+      difficulty: 'normal',
+      mode: 'bebas',
+      cityId: 'bandung',
+    };
+    const g = createNewGame(opts);
+    const actions: ReplayAction[] = [];
+
+    for (let d = 0; d < 35; d++) {
+      advanceDay(g);
+      for (const p of [...g.prospects]) {
+        const cmd = { type: 'accept_prospect' as const, id: p.id };
+        if (applyCommand(g, cmd).ok) actions.push({ day: g.clock.elapsedDays, cmd });
+      }
+      for (const ev of [...g.events.pending]) {
+        const cmd = { type: 'choose_event' as const, pendingId: ev.id, choice: 0 };
+        if (applyCommand(g, cmd).ok) actions.push({ day: g.clock.elapsedDays, cmd });
+      }
+      const col = { type: 'collect_all' as const };
+      if (applyCommand(g, col).ok) actions.push({ day: g.clock.elapsedDays, cmd: col });
+    }
+
+    const req = buildSubmissionFromState(g, 'net_worth', {
+      options: opts,
+      targetDays: g.clock.elapsedDays,
+      actions,
+    });
+
+    const verifiedRes = verifyReplay(req);
+    expect(verifiedRes).toMatchObject({ ok: true, verified: true });
+
+    // Edit skor menjadi lebih tinggi secara curang -> harus ditolak
+    const tampered = { ...req, score: req.score + 20_000_000 };
+    expect(validateSubmission(tampered)).toMatchObject({ ok: false, reason: 'err.replay_mismatch' });
+  });
+});
+
+describe('v1.3: Online Client (Auth, Cloud Save, Leaderboard)', () => {
+  it('daftar, masuk, gagal kata sandi salah, tamu, cloud save, dan peringkat berjalan utuh', async () => {
+    const api = new LocalOnlineAdapter(memStorage());
+    expect(api.currentUser()).toBeNull();
+
+    // Daftar & cegah duplikat
+    const reg = await api.signUp('juragan@kost.id', 'rahasia123', 'Bu_Sari', 'yogyakarta');
+    expect(reg.ok).toBe(true);
+    expect(api.currentUser()?.username).toBe('Bu_Sari');
+
+    const dup = await api.signUp('juragan@kost.id', 'rahasia123', 'Bu_Sari', 'bandung');
+    expect(dup).toMatchObject({ ok: false, error: 'err.auth_exists' });
+
+    await api.signOut();
+    expect(api.currentUser()).toBeNull();
+
+    const wrong = await api.signIn('juragan@kost.id', 'salahhhh');
+    expect(wrong).toMatchObject({ ok: false, error: 'err.auth_wrong' });
+
+    const okLogin = await api.signIn('juragan@kost.id', 'rahasia123');
+    expect(okLogin.ok).toBe(true);
+
+    // Cloud save upload -> list -> download -> delete
+    const g = createNewGame({
+      seed: 'cloud-1',
+      playerName: 'Bu Sari',
+      playerGender: 'ibu',
+      kostName: 'Kost Jogja Asri',
+      kostType: 'putri',
+      difficulty: 'normal',
+      mode: 'cerita',
+      cityId: 'yogyakarta',
+    });
+    const up = await api.uploadCloudSave('1', g);
+    expect(up.ok).toBe(true);
+    const list = await api.listCloudSaves();
+    expect(list.data?.length).toBe(1);
+    const dl = await api.downloadCloudSave('1');
+    expect(dl.ok).toBe(true);
+    expect(dl.data?.properties[0]?.name).toBe('Kost Jogja Asri');
+
+    // Submit skor valid ke leaderboard
+    const sub = buildSubmissionFromState(g, 'net_worth', { options: {
+      seed: 'cloud-1',
+      playerName: 'Bu Sari',
+      playerGender: 'ibu',
+      kostName: 'Kost Jogja Asri',
+      kostType: 'putri',
+      difficulty: 'normal',
+      mode: 'cerita',
+      cityId: 'yogyakarta',
+    }, targetDays: 0, actions: [] });
+    const lbRes = await api.submitScore(sub);
+    expect(lbRes.ok).toBe(true);
+    expect(lbRes.data?.verified).toBe(true);
+
+    const board = await api.fetchLeaderboard('net_worth', 'yogyakarta');
+    expect(board.ok).toBe(true);
+    expect(board.data?.some((x) => x.username === 'Bu_Sari')).toBe(true);
+
+    await api.deleteCloudSave('1');
+    expect((await api.listCloudSaves()).data?.length).toBe(0);
+
+    // Tamu tidak diizinkan unggah cloud save
+    await api.signOut();
+    await api.signInGuest('Pengunjung');
+    expect(await api.listCloudSaves()).toMatchObject({ ok: false, error: 'err.auth_required' });
+  });
+});

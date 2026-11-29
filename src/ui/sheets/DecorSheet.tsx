@@ -1,0 +1,51 @@
+import { t } from '../../i18n';
+import { DECOR_ITEMS, FACADES, SIGNS } from '../../data/decor';
+import { gateOpen, GATES } from '../../data/progress';
+import { decorCost, facadeCost, hasDecor, signCost } from '../../systems/decor';
+import { store, useStore } from '../store';
+
+export function DecorSheet() {
+  const s = useStore();
+  const g = s.state!;
+  const open = gateOpen(g.progress.xp, 'hias');
+  return (
+    <section>
+      <p class="hint">{t('decor.intro')}</p>
+      {!open && <p class="neg">🔒 {t('level.locked', { n: GATES.hias })}</p>}
+
+      <h3>{t('decor.facade')}</h3>
+      <div class="swatches">
+        {FACADES.map((f) => (
+          <button class={`swatch ${g.decor.facade === f.id ? 'on' : ''}`} style={{ background: f.wall, borderColor: f.dark }} disabled={!open || g.decor.facade === f.id || g.finance.cash < facadeCost(g)} title={`${t(`facade.${f.id}`)} · ${t('decor.change', { cost: facadeCost(g) })}`} onClick={() => store.dispatch({ type: 'set_facade', color: f.id })}>
+            <small>{t(`facade.${f.id}`)}</small>
+          </button>
+        ))}
+      </div>
+      <small class="hint">{t('decor.change', { cost: facadeCost(g) })}</small>
+
+      <h3>{t('decor.sign')}</h3>
+      <div class="swatches">
+        {SIGNS.map((x) => (
+          <button class={`swatch sign ${g.decor.sign === x.id ? 'on' : ''}`} style={{ background: x.bg, borderColor: x.border, color: x.title }} disabled={!open || g.decor.sign === x.id || g.finance.cash < signCost(g)} onClick={() => store.dispatch({ type: 'set_sign', style: x.id })}>
+            <b>{t(`sign.${x.id}`)}</b>
+          </button>
+        ))}
+      </div>
+      <small class="hint">{t('decor.change', { cost: signCost(g) })}</small>
+
+      <ul class="plain">
+        {DECOR_ITEMS.map((d) => {
+          const has = hasDecor(g, d.id);
+          const cost = decorCost(g, d.id);
+          return (
+            <li class={`card ${has ? 'active' : ''}`}>
+              <div class="row between"><b>{d.icon} {t(`decoritem.${d.id}`)}</b>{has && <span class="tag">{t('decor.owned')}</span>}</div>
+              <small class="hint">{t(`decordesc.${d.id}`)}</small>
+              {!has && <button class="primary" disabled={!open || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_decor', id: d.id })}>{t('decor.buy', { cost })}</button>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

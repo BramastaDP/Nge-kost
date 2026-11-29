@@ -1,0 +1,164 @@
+import { compareDate } from './calendar';
+import { makeCtx } from './game';
+import { chooseEvent, repairRoom } from './events/runtime';
+import { fail, OK, type CommandResult } from './helpers';
+import type { GameState } from './types';
+import { collectInvoice, deferInvoice, reliefInvoice } from '../systems/billing';
+import { startCampaign, stopCampaign } from '../systems/marketing';
+import { cleanRoom, setRent } from '../systems/rooms';
+import { setRule, warnTenant } from '../systems/rules';
+import { addFloor, addRoom, unlockDistrict } from '../systems/expansion';
+import { buildCommon, buyUpgrade } from '../systems/facilities';
+import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
+import { addJournal } from '../systems/journal';
+import { retireKost } from '../systems/legacy';
+import { repayLoan, takeLoan } from '../systems/loans';
+import { buyDecor, setFacade, setSign } from '../systems/decor';
+import { addXp, bump, claimMission, claimMonthlyMission } from '../systems/progress';
+import { buildWarung, upgradeWarung } from '../systems/warung';
+import { COMMAND_XP } from '../data/progress';
+import type { Ctx } from './helpers';
+import { holdGathering } from '../systems/social';
+import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
+import { refillSupply } from '../systems/supplies';
+import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, screenProspect } from '../systems/tenants';
+import type { BuildingKind, LoanKind, RuleId, SupplyKind } from './types';
+
+export type Command =
+  | { type: 'accept_prospect'; id: string }
+  | { type: 'reject_prospect'; id: string }
+  | { type: 'screen_prospect'; id: string }
+  | { type: 'start_campaign'; channel: string }
+  | { type: 'stop_campaign'; id: string }
+  | { type: 'set_rule'; rule: RuleId; option: string }
+  | { type: 'warn_tenant'; tenantId: string }
+  | { type: 'raise_rent'; tenantId: string; pct: number }
+  | { type: 'host_gathering'; id: string }
+  | { type: 'claim_mission'; id: string }
+  | { type: 'build_warung' }
+  | { type: 'upgrade_warung' }
+  | { type: 'buy_decor'; id: string }
+  | { type: 'set_facade'; color: string }
+  | { type: 'set_sign'; style: string }
+  | { type: 'take_loan'; kind: LoanKind; amount: number; months: number }
+  | { type: 'repay_loan'; id: string; amount: number }
+  | { type: 'buy_lot'; lotId: string }
+  | { type: 'sell_lot'; lotId: string }
+  | { type: 'build_on_lot'; lotId: string; kind: BuildingKind }
+  | { type: 'buy_upgrade'; roomId: string; upgrade: string }
+  | { type: 'build_common'; id: string }
+  | { type: 'hire_staff'; candidateId: string }
+  | { type: 'fire_staff'; staffId: string }
+  | { type: 'raise_wage'; staffId: string }
+  | { type: 'move_tenant'; tenantId: string; roomId: string }
+  | { type: 'collect'; invoiceId: string }
+  | { type: 'collect_all' }
+  | { type: 'defer'; invoiceId: string; days: number }
+  | { type: 'relief'; invoiceId: string; pct: number }
+  | { type: 'evict'; tenantId: string }
+  | { type: 'set_rent'; roomId: string; rent: number }
+  | { type: 'clean_room'; roomId: string }
+  | { type: 'choose_event'; pendingId: string; choice: number }
+  | { type: 'repair_room'; roomId: string }
+  | { type: 'retire_kost' }
+  | { type: 'read_message'; id: string }
+  | { type: 'read_all' }
+  | { type: 'add_room'; floor: number; bathroom: 'luar' | 'dalam' }
+  | { type: 'add_floor' }
+  | { type: 'unlock_district' }
+  | { type: 'refill_supply'; kind: SupplyKind | 'all' }
+  | { type: 'claim_monthly_mission' }
+  | { type: 'train_staff'; staffId: string }
+  | { type: 'pay_thr' };
+
+/** Penghitung tindakan yang dipakai misi. */
+const STAT_OF: Partial<Record<Command['type'], string>> = {
+  start_campaign: 'campaigns', screen_prospect: 'screens', host_gathering: 'gatherings', buy_upgrade: 'upgrades',
+  build_common: 'upgrades', hire_staff: 'hires', take_loan: 'loansTaken', accept_prospect: 'moveIns',
+  set_rule: 'rulesChanged', set_rent: 'roomManaged', clean_room: 'roomManaged',
+  refill_supply: 'suppliesRefilled', add_room: 'expansions', add_floor: 'expansions',
+};
+
+/** Terapkan aksi pemain ke state. Tindakan yang berhasil menambah XP dan penghitung misi. */
+export function applyCommand(state: GameState, cmd: Command): CommandResult {
+  const ctx = makeCtx(state);
+  const r = run(state, ctx, cmd);
+  if (r.ok) {
+    const key = STAT_OF[cmd.type];
+    if (key) bump(state, key);
+    const xp = COMMAND_XP[cmd.type];
+    if (xp) addXp(state, ctx, xp);
+    if (cmd.type === 'buy_lot') {
+      addJournal(state, { kind: 'keuangan', textKey: 'journal.buy_lot', params: { lot: lotById(cmd.lotId)?.name ?? cmd.lotId } });
+    } else if (cmd.type === 'build_on_lot') {
+      addJournal(state, { kind: 'bangunan', textKey: 'journal.build_on_lot', params: { kind: `building.${cmd.kind}`, lot: lotById(cmd.lotId)?.name ?? cmd.lotId } });
+    } else if (cmd.type === 'build_warung') {
+      addJournal(state, { kind: 'bangunan', textKey: 'journal.build_warung', params: {} });
+    } else if (cmd.type === 'upgrade_warung') {
+      addJournal(state, { kind: 'bangunan', textKey: 'journal.upgrade_warung', params: { level: state.warung.level } });
+    }
+  }
+  return r;
+}
+
+function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
+  switch (cmd.type) {
+    case 'accept_prospect': return acceptProspect(state, ctx, cmd.id);
+    case 'reject_prospect': return rejectProspect(state, cmd.id);
+    case 'screen_prospect': return screenProspect(state, ctx, cmd.id);
+    case 'start_campaign': return startCampaign(state, cmd.channel);
+    case 'stop_campaign': return stopCampaign(state, cmd.id);
+    case 'set_rule': return setRule(state, cmd.rule, cmd.option);
+    case 'warn_tenant': return warnTenant(state, ctx, cmd.tenantId);
+    case 'raise_rent': return raiseRent(state, ctx, cmd.tenantId, cmd.pct);
+    case 'host_gathering': return holdGathering(state, ctx, cmd.id);
+    case 'claim_mission': return claimMission(state, ctx, cmd.id);
+    case 'build_warung': return buildWarung(state);
+    case 'upgrade_warung': return upgradeWarung(state);
+    case 'buy_decor': return buyDecor(state, cmd.id);
+    case 'set_facade': return setFacade(state, cmd.color);
+    case 'set_sign': return setSign(state, cmd.style);
+    case 'take_loan': return takeLoan(state, cmd.kind, cmd.amount, cmd.months);
+    case 'repay_loan': return repayLoan(state, cmd.id, cmd.amount);
+    case 'buy_lot': return buyLot(state, cmd.lotId);
+    case 'sell_lot': return sellLot(state, cmd.lotId);
+    case 'build_on_lot': return buildOnLot(state, cmd.lotId, cmd.kind);
+    case 'buy_upgrade': return buyUpgrade(state, cmd.roomId, cmd.upgrade);
+    case 'build_common': return buildCommon(state, cmd.id);
+    case 'hire_staff': return hireStaff(state, cmd.candidateId);
+    case 'fire_staff': return fireStaff(state, cmd.staffId);
+    case 'raise_wage': return raiseWage(state, cmd.staffId);
+    case 'move_tenant': return moveTenant(state, cmd.tenantId, cmd.roomId);
+    case 'collect': return collectInvoice(state, ctx, cmd.invoiceId);
+    case 'collect_all': {
+      for (const inv of state.invoices.filter((i) => i.status === 'open' && compareDate(i.due, state.clock.date) <= 0)) {
+        collectInvoice(state, ctx, inv.id);
+      }
+      return OK;
+    }
+    case 'defer': return deferInvoice(state, ctx, cmd.invoiceId, cmd.days);
+    case 'relief': return reliefInvoice(state, ctx, cmd.invoiceId, cmd.pct);
+    case 'evict': return evictTenant(state, ctx, cmd.tenantId);
+    case 'set_rent': return setRent(state, cmd.roomId, cmd.rent);
+    case 'clean_room': return cleanRoom(state, cmd.roomId);
+    case 'choose_event': return chooseEvent(state, ctx, cmd.pendingId, cmd.choice);
+    case 'repair_room': return repairRoom(state, cmd.roomId);
+    case 'retire_kost': return retireKost(state, ctx);
+    case 'read_message': {
+      const m = state.inbox.find((x) => x.id === cmd.id);
+      if (!m) return fail('err.no_message');
+      m.read = true;
+      return OK;
+    }
+    case 'read_all':
+      for (const m of state.inbox) m.read = true;
+      return OK;
+    case 'add_room': return addRoom(state, cmd.floor, cmd.bathroom);
+    case 'add_floor': return addFloor(state);
+    case 'unlock_district': return unlockDistrict(state, ctx);
+    case 'refill_supply': return refillSupply(state, cmd.kind);
+    case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
+    case 'train_staff': return trainStaff(state, cmd.staffId);
+    case 'pay_thr': return payThr(state);
+  }
+}

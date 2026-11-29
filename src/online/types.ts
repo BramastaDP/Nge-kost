@@ -1,0 +1,95 @@
+import type { Command } from '../engine/commands';
+import type { NewGameOptions } from '../engine/newGame';
+import type { ChallengeId, CityId, GameState } from '../engine/types';
+
+export type LeaderboardCategory = 'net_worth' | 'legacy_score' | 'challenge' | 'weekly';
+
+export interface OnlineUser {
+  id: string;
+  username: string;
+  email: string | null;
+  isGuest: boolean;
+  cityId: CityId;
+  accessToken?: string;
+}
+
+export interface CloudSaveMeta {
+  slot: string;
+  kostName: string;
+  cityId: CityId;
+  gameDate: string;
+  elapsedDays: number;
+  netWorth: number;
+  updatedAt: string;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  userId: string;
+  username: string;
+  category: LeaderboardCategory;
+  scopeKey: string;
+  kostName: string;
+  cityId: CityId;
+  score: number;
+  elapsedDays: number;
+  level: number;
+  reputation: number;
+  verified: boolean;
+  updatedAt: string;
+}
+
+export interface ReplayAction {
+  day: number;
+  cmd: Command;
+}
+
+export interface ReplayLog {
+  options: NewGameOptions;
+  targetDays: number;
+  actions: ReplayAction[];
+}
+
+export interface SubmitScoreRequest {
+  category: LeaderboardCategory;
+  scopeKey: string;
+  kostName: string;
+  cityId: CityId;
+  seed: string;
+  score: number;
+  elapsedDays: number;
+  roomsCount: number;
+  level: number;
+  reputation: number;
+  challengeId?: ChallengeId;
+  challengeStatus?: 'active' | 'won' | 'lost';
+  replay?: ReplayLog;
+}
+
+export interface ValidationResult {
+  ok: boolean;
+  verified: boolean;
+  reason?: string;
+  computedScore?: number;
+}
+
+export interface OnlineActionResult<T = void> {
+  ok: boolean;
+  error?: string;
+  data?: T;
+}
+
+export interface OnlineAdapter {
+  readonly mode: 'local' | 'supabase';
+  currentUser(): OnlineUser | null;
+  signUp(email: string, password: string, username: string, cityId?: CityId): Promise<OnlineActionResult<OnlineUser>>;
+  signIn(email: string, password: string): Promise<OnlineActionResult<OnlineUser>>;
+  signInGuest(username?: string): Promise<OnlineActionResult<OnlineUser>>;
+  signOut(): Promise<void>;
+  listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>>;
+  uploadCloudSave(slot: string, state: GameState): Promise<OnlineActionResult<CloudSaveMeta>>;
+  downloadCloudSave(slot: string): Promise<OnlineActionResult<GameState>>;
+  deleteCloudSave(slot: string): Promise<OnlineActionResult>;
+  fetchLeaderboard(category: LeaderboardCategory, scopeKey?: string): Promise<OnlineActionResult<LeaderboardEntry[]>>;
+  submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>>;
+}

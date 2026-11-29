@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BUILDINGS, KOST_SPOT, LANDMARKS, LOTS, PARKING, TREES, WALKERS, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+} from '../src/data/world';
+import { hasKey, t } from '../src/i18n';
+import { currentTip } from '../src/ui/tips';
+import { kostFootprint } from '../src/ui/world/KostBuilding';
+import { advanceDay } from '../src/engine/game';
+import { game } from './helpers';
+
+type Rect = { id: string; x: number; y: number; w: number; d: number };
+const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
+
+describe('data dunia', () => {
+  const grid = buildGrid();
+  const kost = (cols: number): Rect => ({ id: 'kost', x: KOST_SPOT.x, y: KOST_SPOT.y, w: cols, d: KOST_SPOT.d });
+  const footprints = (cols: number): Rect[] => [
+    ...BUILDINGS.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.w, d: b.d })),
+    ...LOTS.map((l) => ({ id: l.id, x: l.x, y: l.y, w: l.w, d: l.d })),
+    { id: 'parkir', ...PARKING },
+    kost(cols),
+  ];
+
+  it('ukuran grid sesuai', () => {
+    expect(grid).toHaveLength(WORLD_H);
+    for (const row of grid) expect(row).toHaveLength(WORLD_W);
+  });
+  it('tidak ada bangunan/lahan yang saling menimpa (untuk kost selebar 3 sampai 5 kamar)', () => {
+    for (const cols of [3, 4, 5]) {
+      const list = footprints(cols);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          expect(overlap(list[i]!, list[j]!), `${list[i]!.id} x ${list[j]!.id} (kost ${cols})`).toBe(false);
+        }
+      }
+    }
+  });
+  it('semua di dalam peta dan tidak berdiri di jalan atau air', () => {
+    for (const r of footprints(5)) {
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(WORLD_W);
+      expect(r.y + r.d).toBeLessThanOrEqual(WORLD_H);
+      if (r.id === 'jembatan') continue; // jembatan memang di atas air
+      for (let y = r.y; y < r.y + r.d; y++) {
+        for (let x = r.x; x < r.x + r.w; x++) {
+          expect(['#', '~'].includes(grid[y]![x]!), `${r.id} di (${x},${y})`).toBe(false);
+        }
+      }
+    }
+  });
+  it('pohon tidak di jalan, air, atau di atas bangunan', () => {
+    for (const [x, y] of TREES) {
+      expect(['#', '~', 'd'].includes(grid[y]![x]!), `pohon (${x},${y})`).toBe(false);
+      for (const r of footprints(5)) expect(overlap({ id: 't', x, y, w: 1, d: 1 }, r), `pohon (${x},${y}) di ${r.id}`).toBe(false);
+    }
+  });
+  it('lahan dijual punya harga wajar dan semua teks dunia ada di kamus', () => {
+    for (const l of LOTS) {
+      expect(l.price).toBeGreaterThan(10_000_000);
+      expect(l.price).toBeLessThan(500_000_000);
+    }
+    for (const b of BUILDINGS) expect(hasKey(`world.type.${b.type}`), b.type).toBe(true);
+    for (const b of BUILDINGS) expect(hasKey(`world.name.${b.type}`) || !!b.label, b.id).toBe(true);
+    expect(LANDMARKS.length).toBeGreaterThan(3);
+  });
+  it('arah jalan: lurus di ruas, silang di perempatan', () => {
+    expect(roadAxis(grid, 14, 10)).toBe('cross');
+    expect(roadAxis(grid, 5, 10)).toBe('x');
+    expect(roadAxis(grid, 14, 4)).toBe('y');
+  });
+  it('kost menempati lahan yang disediakan', () => {
+    const g = game();
+    const fp = kostFootprint(g);
+    expect(fp).toMatchObject({ x: KOST_SPOT.x, y: KOST_SPOT.y, floors: 2, cols: 3, w: 3 });
+  });
+});
+
+describe('saran (tips)', () => {
+  it('urutan prioritas: kas minus > tunggakan > calon penghuni > kamar kosong', () => {
+    const g = game({ difficulty: 'sulit' });
+    expect(currentTip(g).key).toBe('tip.no_ads'); // kamar kosong banyak dan belum ada iklan
+    g.campaigns.push({ id: 'c', channel: 'spanduk', untilDay: g.clock.elapsedDays + 10 });
+    expect(currentTip(g).key).toBe('tip.vacant');
+    g.prospects.push({ id: 'p', profile: Object.values(g.tenants)[0]!, roomId: 'room_6', offer: 1, expires: g.clock.date });
+    expect(currentTip(g).key).toBe('tip.prospect');
+    const tn = Object.values(g.tenants)[0]!;
+    g.invoices.push({ id: 'i', tenantId: tn.id, roomId: tn.roomId!, period: '2025-12', amount: 1, paid: 0, due: { y: 2025, m: 12, d: 1 }, payOn: g.clock.date, status: 'open', notified: false });
+    expect(currentTip(g).key).toBe('tip.overdue');
+    g.finance.cash = -1;
+    expect(currentTip(g).key).toBe('tip.cash_negative');
+  });
+  it('tanpa masalah: saran umum bergilir dan semua teksnya ada', () => {
+    const g = game({ difficulty: 'mudah' });
+    for (const r of g.properties[0]!.rooms) if (!r.tenantId) r.tenantId = 'x';
+    const keys = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      keys.add(currentTip(g).key);
+      g.clock.elapsedDays += 1;
+    }
+    expect(keys.size).toBe(3);
+    for (const k of keys) expect(hasKey(k), k).toBe(true);
+    for (const k of ['tip.cash_negative', 'tip.overdue', 'tip.prospect', 'tip.unhappy', 'tip.vacant']) expect(t(k, { n: 2, name: 'Sri' })).not.toBe(k);
+    advanceDay;
+  });
+});
+
+describe('isi kota (lampu, perabot, pejalan kaki)', () => {
+  const solid = solidFootprints();
+  const inRect = (r: { x: number; y: number; w: number; d: number }, x: number, y: number): boolean => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
+  const grid = buildGrid();
+
+  it('lampu jalan berdiri di trotoar, tidak menimpa bangunan atau lahan, dan jumlahnya wajar', () => {
+    const lamps = lampPositions();
+    expect(lamps.length).toBeGreaterThanOrEqual(15);
+    for (const [x, y] of lamps) {
+      expect(grid[Math.floor(y)]![Math.floor(x)], `lampu ${x},${y}`).toBe('=');
+      expect(solid.some((r) => inRect(r, Math.floor(x), Math.floor(y))), `lampu ${x},${y} menimpa`).toBe(false);
+    }
+    expect(new Set(lamps.map((l) => l.join(','))).size).toBe(lamps.length);
+  });
+  it('perabot jalan di rumput/taman, bebas bangunan, lahan, dan pohon', () => {
+    const props = propList();
+    expect(props.length).toBeGreaterThan(8);
+    const trees = new Set(TREES.map(([x, y]) => `${x},${y}`));
+    for (const p of props) {
+      const c = grid[Math.floor(p.y)]![Math.floor(p.x)];
+      expect(c === '.' || c === 'p', `${p.kind} ${p.x},${p.y} di '${c}'`).toBe(true);
+      expect(solid.some((r) => inRect(r, Math.floor(p.x), Math.floor(p.y))), `${p.kind} ${p.x},${p.y} menimpa`).toBe(false);
+      expect(trees.has(`${Math.floor(p.x)},${Math.floor(p.y)}`)).toBe(false);
+    }
+    expect(props.some((p) => p.kind === 'bush') && props.some((p) => p.kind === 'bench')).toBe(true);
+  });
+  it('pejalan kaki berjalan lurus di atas trotoar', () => {
+    for (const w of WALKERS) {
+      const straight = w.from[0] === w.to[0] || w.from[1] === w.to[1];
+      expect(straight, w.id).toBe(true);
+      for (const [x, y] of [w.from, w.to]) expect(grid[Math.floor(y)]![Math.floor(x)], `${w.id} ${x},${y}`).toBe('=');
+      expect(w.dur).toBeGreaterThan(5);
+    }
+    expect(new Set(WALKERS.map((w) => w.id)).size).toBe(WALKERS.length);
+  });
+});

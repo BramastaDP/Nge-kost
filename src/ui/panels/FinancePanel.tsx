@@ -1,0 +1,78 @@
+import { t } from '../../i18n';
+import { formatDateShort, formatPeriod, formatRupiah } from '../../i18n/format';
+import { periodOf } from '../../engine/calendar';
+import { buildReport } from '../../systems/finance';
+import { store, useStore } from '../store';
+import { NetBarChart } from './Charts';
+import { UtilitiesCard } from './UtilitiesCard';
+
+export function FinancePanel() {
+  const s = useStore();
+  const g = s.state!;
+  const cur = buildReport(g, periodOf(g.clock.date));
+  const open = g.invoices.filter((i) => i.status === 'open');
+  const reports = [...g.finance.reports].reverse().slice(0, 12);
+
+  return (
+    <section>
+      <div class="card">
+        <h3>{t('fin.this_month')}</h3>
+        <div class="kv">
+          <span>{t('fin.income')}: <b>{formatRupiah(cur.totalIncome)}</b></span>
+          <span>{t('fin.expense')}: <b>{formatRupiah(cur.totalExpense)}</b></span>
+          <span>{t('fin.net')}: <b class={cur.net < 0 ? 'neg' : ''}>{formatRupiah(cur.net)}</b></span>
+        </div>
+      </div>
+
+      <UtilitiesCard g={g} />
+
+      <h3>{t('fin.invoices')}</h3>
+      {open.length === 0 && <p class="hint">{t('fin.no_invoices')}</p>}
+      <ul class="plain">
+        {open.map((i) => {
+          const ten = g.tenants[i.tenantId];
+          const late = i.due.y * 10000 + i.due.m * 100 + i.due.d < g.clock.date.y * 10000 + g.clock.date.m * 100 + g.clock.date.d;
+          return (
+            <li class="card">
+              <div class="row between">
+                <b>{ten?.name}</b>
+                <span class={late ? 'tag bad' : 'tag'}>{late ? t('fin.late') : t('fin.due')} {formatDateShort(i.due)}</span>
+              </div>
+              <div>{formatRupiah(i.amount - i.paid)} · {formatPeriod(i.period)}</div>
+              <div class="row wrap">
+                <button onClick={() => store.dispatch({ type: 'collect', invoiceId: i.id })}>{t('fin.collect')}</button>
+                <button onClick={() => store.dispatch({ type: 'defer', invoiceId: i.id, days: 7 })}>{t('fin.defer')}</button>
+                <button onClick={() => store.dispatch({ type: 'relief', invoiceId: i.id, pct: 0.5 })}>{t('fin.relief')}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <h3>{t('fin.history')}</h3>
+      {reports.length === 0 && <p class="hint">{t('fin.no_reports')}</p>}
+      {reports.length >= 2 && (
+        <div class="card">
+          <small class="hint">{t('fin.chart_title')}</small>
+          <NetBarChart reports={[...g.finance.reports].slice(-12)} />
+        </div>
+      )}
+      {reports.length > 0 && (
+        <table>
+          <thead><tr><th>{t('fin.period')}</th><th>{t('fin.income')}</th><th>{t('fin.expense')}</th><th>{t('fin.net')}</th><th>{t('fin.occupancy')}</th></tr></thead>
+          <tbody>
+            {reports.map((r) => (
+              <tr>
+                <td>{formatPeriod(r.period)}</td>
+                <td>{formatRupiah(r.totalIncome)}</td>
+                <td>{formatRupiah(r.totalExpense)}</td>
+                <td class={r.net < 0 ? 'neg' : ''}>{formatRupiah(r.net)}</td>
+                <td>{r.occupancyPct}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,253 @@
+import { allRooms } from '../engine/helpers';
+import type { CityId, GameState } from '../engine/types';
+import { parseSave, type StorageLike } from '../save';
+import { netWorth } from '../systems/invest';
+import { validateSubmission } from './validator';
+import { weeklyChallengeInfo } from './weekly';
+import type {
+  CloudSaveMeta,
+  LeaderboardCategory,
+  LeaderboardEntry,
+  OnlineActionResult,
+  OnlineAdapter,
+  OnlineUser,
+  SubmitScoreRequest,
+} from './types';
+
+interface LocalAccount {
+  id: string;
+  email: string;
+  username: string;
+  passwordHash: string;
+  cityId: CityId;
+}
+
+interface LocalCloudRecord extends CloudSaveMeta {
+  userId: string;
+  stateJson: string;
+}
+
+interface LocalDb {
+  accounts: LocalAccount[];
+  saves: LocalCloudRecord[];
+  leaderboard: LeaderboardEntry[];
+  session: OnlineUser | null;
+}
+
+function simpleHash(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function initialLeaderboard(): LeaderboardEntry[] {
+  const wk = weeklyChallengeInfo();
+  const now = new Date().toISOString();
+  return [
+    { id: 'seed_1', userId: 'npc_1', username: 'Bu_Hesti_Dago', category: 'net_worth', scopeKey: 'bandung', kostName: 'Griya Melati Indah', cityId: 'bandung', score: 168_500_000, elapsedDays: 420, level: 9, reputation: 86, verified: true, updatedAt: now },
+    { id: 'seed_2', userId: 'npc_2', username: 'Pak_Budi_Jaksel', category: 'net_worth', scopeKey: 'jakarta', kostName: 'Setiabudi Residence', cityId: 'jakarta', score: 245_000_000, elapsedDays: 510, level: 11, reputation: 84, verified: true, updatedAt: now },
+    { id: 'seed_3', userId: 'npc_3', username: 'Mbak_Ratna_Jogja', category: 'net_worth', scopeKey: 'yogyakarta', kostName: 'Pondok Pogung', cityId: 'yogyakarta', score: 122_000_000, elapsedDays: 390, level: 8, reputation: 91, verified: true, updatedAt: now },
+    { id: 'seed_4', userId: 'npc_4', username: 'Cak_Hendra_Sby', category: 'net_worth', scopeKey: 'surabaya', kostName: 'Kost Rungkut Jaya', cityId: 'surabaya', score: 149_000_000, elapsedDays: 455, level: 9, reputation: 80, verified: true, updatedAt: now },
+    { id: 'seed_5', userId: 'npc_1', username: 'Bu_Hesti_Dago', category: 'legacy_score', scopeKey: 'all', kostName: 'Griya Melati Indah', cityId: 'bandung', score: 785, elapsedDays: 540, level: 10, reputation: 88, verified: true, updatedAt: now },
+    { id: 'seed_6', userId: 'npc_2', username: 'Pak_Budi_Jaksel', category: 'legacy_score', scopeKey: 'all', kostName: 'Setiabudi Residence', cityId: 'jakarta', score: 840, elapsedDays: 680, level: 12, reputation: 89, verified: true, updatedAt: now },
+    { id: 'seed_7', userId: 'npc_3', username: 'Mbak_Ratna_Jogja', category: 'challenge', scopeKey: 'kost_sepi', kostName: 'Kost Bangkit', cityId: 'yogyakarta', score: 94, elapsedDays: 94, level: 5, reputation: 76, verified: true, updatedAt: now },
+    { id: 'seed_8', userId: 'npc_4', username: 'Cak_Hendra_Sby', category: 'weekly', scopeKey: wk.weekKey, kostName: 'Kost Pekan Nusantara', cityId: wk.cityId, score: 62_400_000, elapsedDays: 180, level: 6, reputation: 79, verified: true, updatedAt: now },
+  ];
+}
+
+export class LocalOnlineAdapter implements OnlineAdapter {
+  readonly mode = 'local' as const;
+  private readonly key: string;
+
+  constructor(private readonly storage: StorageLike, prefix = 'nge-kost') {
+    this.key = `${prefix}:online:db`;
+  }
+
+  private load(): LocalDb {
+    const raw = this.storage.getItem(this.key);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as LocalDb;
+        if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.leaderboard)) {
+          return parsed;
+        }
+      } catch { /* fallback ke default */ }
+    }
+    const init: LocalDb = { accounts: [], saves: [], leaderboard: initialLeaderboard(), session: null };
+    this.save(init);
+    return init;
+  }
+
+  private save(db: LocalDb): void {
+    this.storage.setItem(this.key, JSON.stringify(db));
+  }
+
+  currentUser(): OnlineUser | null {
+    return this.load().session;
+  }
+
+  async signUp(email: string, password: string, username: string, cityId: CityId = 'bandung'): Promise<OnlineActionResult<OnlineUser>> {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanUser = username.trim();
+    if (!cleanEmail.includes('@') || password.length < 6) {
+      return { ok: false, error: 'err.auth_invalid' };
+    }
+    if (cleanUser.length < 2 || cleanUser.length > 24) {
+      return { ok: false, error: 'err.auth_username' };
+    }
+    const db = this.load();
+    if (db.accounts.some((a) => a.email === cleanEmail || a.username.toLowerCase() === cleanUser.toLowerCase())) {
+      return { ok: false, error: 'err.auth_exists' };
+    }
+    const acc: LocalAccount = {
+      id: `usr_${Date.now().toString(36)}_${db.accounts.length + 1}`,
+      email: cleanEmail,
+      username: cleanUser,
+      passwordHash: simpleHash(password),
+      cityId,
+    };
+    const user: OnlineUser = { id: acc.id, username: acc.username, email: acc.email, isGuest: false, cityId };
+    db.accounts.push(acc);
+    db.session = user;
+    this.save(db);
+    return { ok: true, data: user };
+  }
+
+  async signIn(email: string, password: string): Promise<OnlineActionResult<OnlineUser>> {
+    const cleanEmail = email.trim().toLowerCase();
+    const db = this.load();
+    const acc = db.accounts.find((a) => a.email === cleanEmail && a.passwordHash === simpleHash(password));
+    if (!acc) return { ok: false, error: 'err.auth_wrong' };
+    const user: OnlineUser = { id: acc.id, username: acc.username, email: acc.email, isGuest: false, cityId: acc.cityId };
+    db.session = user;
+    this.save(db);
+    return { ok: true, data: user };
+  }
+
+  async signInGuest(username = 'Tamu Juragan'): Promise<OnlineActionResult<OnlineUser>> {
+    const db = this.load();
+    const user: OnlineUser = {
+      id: `guest_${simpleHash(username).slice(0, 6)}`,
+      username: username.trim() || 'Tamu Juragan',
+      email: null,
+      isGuest: true,
+      cityId: 'bandung',
+    };
+    db.session = user;
+    this.save(db);
+    return { ok: true, data: user };
+  }
+
+  async signOut(): Promise<void> {
+    const db = this.load();
+    db.session = null;
+    this.save(db);
+  }
+
+  async listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    const list = db.saves
+      .filter((s) => s.userId === db.session!.id)
+      .map(({ userId: _u, stateJson: _j, ...meta }) => meta)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return { ok: true, data: list };
+  }
+
+  async uploadCloudSave(slot: string, state: GameState): Promise<OnlineActionResult<CloudSaveMeta>> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    const d = state.clock.date;
+    const gameDate = `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+    const rec: LocalCloudRecord = {
+      userId: db.session.id,
+      slot,
+      kostName: state.properties[0]?.name ?? 'Kost',
+      cityId: state.meta.cityId,
+      gameDate,
+      elapsedDays: state.clock.elapsedDays,
+      netWorth: Math.round(netWorth(state)),
+      updatedAt: new Date().toISOString(),
+      stateJson: JSON.stringify({ version: state.version, savedAt: new Date().toISOString(), label: slot, state }),
+    };
+    const idx = db.saves.findIndex((s) => s.userId === db.session!.id && s.slot === slot);
+    if (idx >= 0) db.saves[idx] = rec;
+    else db.saves.push(rec);
+    this.save(db);
+    const { userId: _u, stateJson: _j, ...meta } = rec;
+    return { ok: true, data: meta };
+  }
+
+  async downloadCloudSave(slot: string): Promise<OnlineActionResult<GameState>> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    const rec = db.saves.find((s) => s.userId === db.session!.id && s.slot === slot);
+    if (!rec) return { ok: false, error: 'err.cloud_missing' };
+    try {
+      return { ok: true, data: parseSave(rec.stateJson).state };
+    } catch {
+      return { ok: false, error: 'err.cloud_corrupt' };
+    }
+  }
+
+  async deleteCloudSave(slot: string): Promise<OnlineActionResult> {
+    const db = this.load();
+    if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    db.saves = db.saves.filter((s) => !(s.userId === db.session!.id && s.slot === slot));
+    this.save(db);
+    return { ok: true };
+  }
+
+  async fetchLeaderboard(category: LeaderboardCategory, scopeKey = 'all'): Promise<OnlineActionResult<LeaderboardEntry[]>> {
+    const db = this.load();
+    const rows = db.leaderboard.filter((e) => {
+      if (e.category !== category) return false;
+      if (scopeKey === 'all' || !scopeKey) return true;
+      return e.scopeKey === scopeKey;
+    });
+    rows.sort((a, b) => (category === 'challenge' ? a.score - b.score : b.score - a.score));
+    return { ok: true, data: rows.slice(0, 50) };
+  }
+
+  async submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>> {
+    const db = this.load();
+    if (!db.session) return { ok: false, error: 'err.auth_required' };
+    const check = validateSubmission(req);
+    if (!check.ok) return { ok: false, error: check.reason ?? 'err.cheat_sanity' };
+
+    const entry: LeaderboardEntry = {
+      id: `lb_${db.session.id}_${req.category}_${req.scopeKey}`,
+      userId: db.session.id,
+      username: db.session.username,
+      category: req.category,
+      scopeKey: req.scopeKey,
+      kostName: req.kostName,
+      cityId: req.cityId,
+      score: check.computedScore ?? req.score,
+      elapsedDays: req.elapsedDays,
+      level: req.level,
+      reputation: req.reputation,
+      verified: check.verified,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const idx = db.leaderboard.findIndex(
+      (e) => e.userId === entry.userId && e.category === entry.category && e.scopeKey === entry.scopeKey,
+    );
+    if (idx >= 0) {
+      const prev = db.leaderboard[idx]!;
+      const better = req.category === 'challenge' ? entry.score <= prev.score : entry.score >= prev.score;
+      db.leaderboard[idx] = better ? entry : prev;
+      this.save(db);
+      return { ok: true, data: db.leaderboard[idx] };
+    }
+    db.leaderboard.push(entry);
+    this.save(db);
+    return { ok: true, data: entry };
+  }
+}
+
+export { allRooms };

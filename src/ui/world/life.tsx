@@ -1,0 +1,71 @@
+import { project } from '../../engine/iso';
+import { WALKERS, type Walker } from '../../data/world';
+import { hashStr } from '../scene/activity';
+
+const HAIR_SHADES = ['#2b2420', '#4a3222', '#1d1d22', '#e8794f', '#5b7c99'] as const;
+
+function Person({ w, raining }: { w: Walker; raining: boolean }) {
+  const a = project(w.from[0], w.from[1]);
+  const b = project(w.to[0], w.to[1]);
+  const right = b.sx >= a.sx;
+  const h = hashStr(w.id);
+  const hair = HAIR_SHADES[h % HAIR_SHADES.length]!;
+  const hasBag = h % 2 === 0;
+  return (
+    <g transform={`translate(${a.sx},${a.sy})`} pointer-events="none">
+      <g class="walk" style={`--dx:${b.sx - a.sx}px;--dy:${b.sy - a.sy}px;animation-duration:${w.dur}s;animation-delay:${w.delay}s`}>
+        <g class="step" transform={right ? '' : 'scale(-1,1)'}>
+          <ellipse cx={0} cy={0.6} rx={3.3} ry={1.2} fill="#0000002c" />
+          {/* tas kecil di belakang punggung */}
+          {hasBag && <rect x={-3.2} y={-9.5} width={1.8} height={4} rx={0.6} fill="#6b4a33" />}
+          {/* kaki & sepatu */}
+          <rect x={-1.6} y={-5.2} width={1.3} height={4.6} rx={0.5} fill="#3d4655" />
+          <rect x={0.4} y={-5.2} width={1.3} height={4.6} rx={0.5} fill="#2f3743" />
+          <ellipse cx={-1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
+          <ellipse cx={1.1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
+          {/* badan & lengan mengayun */}
+          <line x1={-1.8} y1={-9.8} x2={-2.9} y2={-6.3} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+          <rect x={-2.3} y={-10.8} width={4.6} height={6.2} rx={1.7} fill={w.shirt} />
+          <line x1={1.8} y1={-9.8} x2={2.9} y2={-6.4} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+          {/* leher & kepala */}
+          <rect x={-0.7} y={-11.8} width={1.4} height={1.4} fill="#e7b48a" />
+          <circle cx={0} cy={-13.2} r={2.2} fill="#e7b48a" />
+          <path d="M-2.2 -13.6 q2.2 -3.4 4.4 0 z" fill={hair} />
+          {/* payung saat hujan */}
+          {raining && (
+            <g>
+              <line x1={1.6} y1={-8.5} x2={1.6} y2={-17.8} stroke="#4a525c" stroke-width={0.75} />
+              <path d="M-5.2 -16.2 q6.8 -5.4 13.6 0 Z" fill={w.shirt} stroke="#ffffffaa" stroke-width={0.6} />
+            </g>
+          )}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Pejalan kaki yang mondar-mandir di trotoar (membawa payung saat hujan). */
+export function Walkers({ raining = false }: { raining?: boolean }) {
+  return <g>{WALKERS.map((w) => <Person key={w.id} w={w} raining={raining} />)}</g>;
+}
+
+const CLOUDS = [
+  { top: 6, scale: 0.9, dur: 150, delay: -20 },
+  { top: 13, scale: 0.7, dur: 190, delay: -90 },
+  { top: 21, scale: 1.05, dur: 170, delay: -50 },
+] as const;
+
+/** Awan tipis yang melintas pelan di langit atas peta (siang saja). */
+export function Clouds({ night }: { night: number }) {
+  return (
+    <div class="clouds" style={{ opacity: Math.max(0, 1 - night * 1.4) * 0.42 }} aria-hidden="true">
+      {CLOUDS.map((c, i) => (
+        <svg key={i} class="cloud" viewBox="0 0 120 50" width={120 * c.scale} height={50 * c.scale} style={`top:${c.top}%;animation-duration:${c.dur}s;animation-delay:${c.delay}s`}>
+          <ellipse cx={34} cy={32} rx={28} ry={14} fill="#fff" />
+          <ellipse cx={62} cy={24} rx={26} ry={18} fill="#fff" />
+          <ellipse cx={88} cy={33} rx={24} ry={13} fill="#fff" />
+        </svg>
+      ))}
+    </div>
+  );
+}

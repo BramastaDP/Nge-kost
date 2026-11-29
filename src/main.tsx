@@ -1,0 +1,46 @@
+import { render } from 'preact';
+import { applyCommand } from './engine/commands';
+import { advanceDay, makeCtx } from './engine/game';
+import { fireEvent, resolveSubjects } from './engine/events/runtime';
+import { EVENT_BY_ID } from './data/events';
+import { store } from './ui/store';
+import { registerServiceWorker } from './ui/pwa';
+import { App } from './ui/App';
+import './ui/styles.css';
+
+registerServiceWorker();
+
+/**
+ * Jalan pintas pengembangan (hanya `npm run dev`):
+ *   ?mulai=1&hari=60&seed=ABC&jenis=putri|putra|campur&sheet=calon&jam=21&event=ac_bocor
+ * Langsung memulai game dan memajukan N hari (calon penghuni diterima otomatis).
+ */
+if (import.meta.env.DEV) {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get('mulai')) {
+    store.newGame({
+      seed: q.get('seed') ?? 'DEMO',
+      playerName: 'Bu Sri',
+      playerGender: 'ibu',
+      kostName: 'Kost Melati',
+      kostType: (q.get('jenis') as 'putra' | 'putri' | 'campur') ?? 'putri',
+      difficulty: 'normal',
+      mode: 'bebas',
+    });
+    if (q.get('jam')) store.debugHour(Number(q.get('jam')));
+    const s = store.state!;
+    for (let i = 0; i < Number(q.get('hari') ?? 0); i++) {
+      advanceDay(s);
+      for (const p of [...s.prospects]) applyCommand(s, { type: 'accept_prospect', id: p.id });
+      s.events.pending = []; // jalan pintas: kejadian acak diabaikan agar tampilan bersih
+    }
+    const ev = q.get('event');
+    if (ev && EVENT_BY_ID[ev]) {
+      const ctx = makeCtx(s);
+      const subj = resolveSubjects(s, ctx.rng, EVENT_BY_ID[ev]!);
+      if (subj) store.focusEvent = fireEvent(s, ctx, EVENT_BY_ID[ev]!, subj).id;
+    }
+  }
+}
+
+render(<App />, document.getElementById('app')!);

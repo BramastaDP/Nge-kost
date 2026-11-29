@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#87c8ec" />
+      <stop offset="0.72" stop-color="#f4efe2" />
+      <stop offset="1" stop-color="#9bd37a" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <!-- rumput dasar -->
+  <rect y="392" width="512" height="120" rx="0" fill="#9bd37a" />
+  <rect y="424" width="512" height="88" fill="#4b4f58" />
+  <path d="M24 468 H488" stroke="#ffffff" stroke-width="10" stroke-dasharray="40 32" opacity="0.8" />
+  <!-- tandon air & unit AC atap -->
+  <rect x="134" y="138" width="44" height="24" rx="4" fill="#dfe5ea" stroke="#9aa7ad" stroke-width="3" />
+  <rect x="338" y="114" width="38" height="48" rx="6" fill="#4d8eb8" />
+  <ellipse cx="357" cy="114" rx="19" ry="7" fill="#88bddc" />
+  <!-- papan nama KOST -->
+  <rect x="206" y="132" width="8" height="24" fill="#8a5a3c" />
+  <rect x="298" y="132" width="8" height="24" fill="#8a5a3c" />
+  <rect x="156" y="72" width="200" height="66" rx="14" fill="#fffaf0" stroke="#8a5a3c" stroke-width="8" />
+  <text x="256" y="116" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="36" font-weight="900" fill="#1f7a70">KOST</text>
+  <!-- atap dak + listplang seng -->
+  <rect x="94" y="160" width="324" height="18" rx="4" fill="#f3f1ea" stroke="#cfc9b8" stroke-width="3" />
+  <rect x="88" y="174" width="336" height="22" rx="4" fill="#5b7c99" stroke="#415d78" stroke-width="3" />
+  <!-- badan bangunan kost 2 lantai -->
+  <rect x="104" y="196" width="304" height="202" rx="6" fill="#b9e6da" stroke="#1f7a70" stroke-width="6" />
+  <rect x="104" y="294" width="304" height="14" fill="#f4f1e8" stroke="#cfc9b8" stroke-width="3" />
+  <!-- jendela lantai 2 -->
+  <rect x="132" y="218" width="66" height="58" rx="6" fill="#ffe08a" stroke="#5a3a24" stroke-width="5" />
+  <rect x="223" y="218" width="66" height="58" rx="6" fill="#cfe9f5" stroke="#5a3a24" stroke-width="5" />
+  <rect x="314" y="218" width="66" height="58" rx="6" fill="#ffe08a" stroke="#5a3a24" stroke-width="5" />
+  <!-- jendela & pintu lantai 1 -->
+  <rect x="132" y="324" width="66" height="54" rx="6" fill="#cfe9f5" stroke="#5a3a24" stroke-width="5" />
+  <rect x="228" y="324" width="56" height="74" rx="4" fill="#8a5a3c" stroke="#5a3a24" stroke-width="5" />
+  <circle cx="272" cy="364" r="4" fill="#f4c95d" />
+  <rect x="314" y="324" width="66" height="54" rx="6" fill="#ffe08a" stroke="#5a3a24" stroke-width="5" />
+</svg>

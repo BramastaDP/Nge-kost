@@ -1,0 +1,266 @@
+import type { JSX } from 'preact';
+import { t } from '../../i18n';
+import { compareDate } from '../../engine/calendar';
+import { boxFaces, points, project, shade } from '../../engine/iso';
+import { isWeekend } from '../../engine/helpers';
+import type { GameState, Room } from '../../engine/types';
+import { KOST_SPOT } from '../../data/world';
+import { shortRp } from '../scene/Room';
+import { ACTIVITY_ICON } from '../scene/Person';
+import { tenantVisual } from '../scene/activity';
+import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
+import { Pill, interaction } from './draw';
+
+export const FLOOR_PX = 34;
+
+const BIKE_COLORS = ['#e8794f', '#3b9585', '#5b7c99', '#d9534f', '#f6d36b', '#8e6bbf'];
+const BIKE_JOBS = new Set(['ojol', 'karyawan', 'pekerja_pabrik', 'perawat', 'guru_honorer']);
+
+function hashId(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** Cahaya jendela kamar yang terisi dan menyala di malam hari; digambar di atas lapisan gelap. */
+export function KostGlow({ g, hour }: { g: GameState; hour: number }) {
+  const prop = g.properties[0]!;
+  const fp = kostFootprint(g);
+  const weekend = isWeekend(g.clock.date);
+  const out: JSX.Element[] = [];
+  for (let fl = 1; fl <= fp.floors; fl++) {
+    prop.rooms.filter((r) => r.floor === fl).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).forEach((r, c) => {
+      const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+      if (!tenant) return;
+      const vis = tenantVisual(tenant, weekend, hour, g.clock.elapsedDays);
+      if (!vis || vis.status === 'out') return;
+      const z0 = (fl - 1) * FLOOR_PX + 9;
+      const z1 = z0 + FLOOR_PX - 17;
+      const y = fp.y + fp.d;
+      out.push(<polygon key={r.id} points={points([[fp.x + c + 0.14, y, z0], [fp.x + c + 0.86, y, z0], [fp.x + c + 0.86, y, z1], [fp.x + c + 0.14, y, z1]])} fill="#ffd978" />);
+    });
+  }
+  return <g pointer-events="none">{out}</g>;
+}
+
+export function kostFootprint(g: GameState): { x: number; y: number; w: number; d: number; floors: number; cols: number } {
+  const rooms = g.properties[0]!.rooms;
+  const floors = Math.max(...rooms.map((r) => r.floor));
+  const cols = Math.max(...[...new Set(rooms.map((r) => r.floor))].map((f) => rooms.filter((r) => r.floor === f).length));
+  return { x: KOST_SPOT.x, y: KOST_SPOT.y, w: cols, d: KOST_SPOT.d, floors, cols };
+}
+
+interface Props {
+  g: GameState;
+  hour: number;
+  night: number;
+  zoom: number;
+  onRoom: (id: string) => void;
+  onEnter: () => void;
+}
+
+const tap = (fn: () => void) => () => {
+  if (!interaction.moved) fn();
+};
+
+export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
+  const prop = g.properties[0]!;
+  const fp = kostFootprint(g);
+  const H = fp.floors * FLOOR_PX + 8;
+  const f = boxFaces(fp.x, fp.y, fp.w, fp.d, H);
+  const weekend = isWeekend(g.clock.date);
+  const detail = zoom >= 1.05;
+  const type = prop.rooms[0]?.type ?? 'campur';
+  const wall = (FACADE_BY_ID[g.decor.facade] ?? FACADE_BY_ID.mint!).wall;
+  const sign = SIGN_BY_ID[g.decor.sign] ?? SIGN_BY_ID.klasik!;
+
+  const byFloor = (fl: number): Room[] => prop.rooms.filter((r) => r.floor === fl).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+  const wins: JSX.Element[] = [];
+  const pills: JSX.Element[] = [];
+  for (let fl = 1; fl <= fp.floors; fl++) {
+    byFloor(fl).forEach((r, c) => {
+      const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+      const vis = tenant ? tenantVisual(tenant, weekend, hour, g.clock.elapsedDays) : null;
+      const z0 = (fl - 1) * FLOOR_PX + 9;
+      const z1 = z0 + FLOOR_PX - 17;
+      const u0 = c + 0.14;
+      const u1 = c + 0.86;
+      const y = fp.y + fp.d;
+      const quad = points([[fp.x + u0, y, z0], [fp.x + u1, y, z0], [fp.x + u1, y, z1], [fp.x + u0, y, z1]]);
+      const present = !!vis && vis.status !== 'out';
+      const fill = !tenant ? '#8a5a3c' : present ? (night > 0.15 ? '#ffe08a' : '#cfe9f5') : '#5f7f93';
+      const overdue = !!tenant && g.invoices.some((i) => i.tenantId === tenant.id && i.status === 'open' && compareDate(i.due, g.clock.date) < 0);
+      const mid = project(fp.x + (u0 + u1) / 2, y, (z0 + z1) / 2);
+      wins.push(
+        <g key={r.id} class="tap" onClick={tap(() => onRoom(r.id))}>
+          <polygon points={quad} fill={fill} stroke="#5a3a24" stroke-width={1.6} />
+          <polyline points={points([[fp.x + u0 - 0.03, y, z0], [fp.x + u1 + 0.03, y, z0]])} stroke="#7a5233" stroke-width={1.4} />
+          {tenant && (
+            <polyline points={points([[fp.x + u0 + 0.08, y, z1 - 2], [fp.x + u1 - 0.14, y, z0 + 2]])} stroke="#ffffff66" stroke-width={1} />
+          )}
+          {!tenant && (
+            <g stroke="#5a3a24" stroke-width={1.2}>
+              <polyline points={points([[fp.x + u0, y, z0], [fp.x + u1, y, z1]])} />
+              <polyline points={points([[fp.x + u1, y, z0], [fp.x + u0, y, z1]])} />
+            </g>
+          )}
+          {detail && vis?.activity && present && <text x={mid.sx - 5} y={mid.sy + 4} font-size={11}>{ACTIVITY_ICON[vis.activity]}</text>}
+          {overdue && <circle cx={mid.sx + 9} cy={mid.sy - 8} r={4} fill="#d9534f" stroke="#fff" stroke-width={1} />}
+        </g>,
+      );
+      if (detail) {
+        const p = project(fp.x + (u0 + u1) / 2, y, z1 + 1);
+        pills.push(
+          <g key={`p${r.id}`} transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+            <rect x={-15} y={-12} width={30} height={10} rx={5} fill={overdue ? '#d9534f' : tenant ? '#fff' : '#f6d36b'} stroke="#0003" stroke-width={0.6} />
+            <text y={-4.3} text-anchor="middle" font-size={6.4} font-weight={800} fill={overdue ? '#fff' : '#2b2b2b'}>{shortRp(tenant ? tenant.rent : r.rent)}</text>
+          </g>,
+        );
+      }
+    });
+  }
+
+  // balkon dengan pagar besi rapi & aksen jemuran
+  const rails = Array.from({ length: fp.floors }, (_, i) => {
+    const z = i * FLOOR_PX + 3;
+    const y0 = fp.y + fp.d;
+    const y1 = y0 + 0.22;
+    return (
+      <g key={`rl${i}`}>
+        <polygon points={points([[fp.x, y0, z], [fp.x + fp.w, y0, z], [fp.x + fp.w, y1, z], [fp.x, y1, z]])} fill="#e7e2d3" stroke="#bdb6a2" stroke-width={0.6} />
+        {Array.from({ length: fp.w * 3 + 1 }, (_, k) => (
+          <polyline key={k} points={points([[fp.x + k / 3, y1, z], [fp.x + k / 3, y1, z + 7]])} fill="none" stroke="#9aa7ad" stroke-width={0.7} />
+        ))}
+        <polyline points={points([[fp.x, y1, z + 7], [fp.x + fp.w, y1, z + 7]])} fill="none" stroke="#5a6872" stroke-width={1.5} />
+      </g>
+    );
+  });
+
+  // motor penghuni berbentuk skuter detail parkir di depan
+  const riders = Object.values(g.tenants).filter((t) => t.status !== 'pindah' && BIKE_JOBS.has(t.occupation)).slice(0, Math.max(2, fp.cols + 1));
+  const bikes = riders.map((t, i) => {
+    const x = fp.x + 0.22 + (i * (fp.w - 0.55)) / Math.max(1, riders.length - 1 || 1);
+    const y = fp.y + fp.d + 0.58;
+    const bf = boxFaces(x, y, 0.38, 0.14, 4.2, 1.8);
+    const color = BIKE_COLORS[hashId(t.id) % BIKE_COLORS.length]!;
+    const w1 = project(x + 0.06, y + 0.07, 1.6);
+    const w2 = project(x + 0.32, y + 0.07, 1.6);
+    const seat = project(x + 0.14, y + 0.07, 5.8);
+    const bar = project(x + 0.32, y + 0.07, 7.6);
+    return (
+      <g key={`bk${t.id}`} pointer-events="none">
+        <polygon points={bf.left} fill={color} /><polygon points={bf.right} fill={shade(color, 0.8)} /><polygon points={bf.top} fill={shade(color, 1.15)} />
+        <ellipse cx={seat.sx} cy={seat.sy} rx={3.2} ry={1.3} fill="#252830" />
+        <line x1={bar.sx - 1.5} y1={bar.sy} x2={bar.sx + 1.5} y2={bar.sy - 0.6} stroke="#2b2f36" stroke-width={1.2} stroke-linecap="round" />
+        <circle cx={w1.sx} cy={w1.sy} r={1.9} fill="#222" /><circle cx={w2.sx} cy={w2.sy} r={1.9} fill="#222" />
+      </g>
+    );
+  });
+  const tank = project(fp.x + fp.w * 0.84, fp.y + fp.d * 0.5, H);
+
+  // tangga beranak-tangga di sisi kanan
+  const stairs: JSX.Element[] = [];
+  for (let fl = 1; fl <= fp.floors; fl++) {
+    const zStart = (fl - 1) * FLOOR_PX + 3;
+    const zEnd = fl * FLOOR_PX;
+    stairs.push(<polyline key={`st${fl}`} points={points([[fp.x + fp.w, fp.y + fp.d - 0.15, zStart], [fp.x + fp.w, fp.y + 0.15, zEnd]])} fill="none" stroke="#5b6973" stroke-width={2} />);
+    stairs.push(<polyline key={`shr${fl}`} points={points([[fp.x + fp.w, fp.y + fp.d - 0.15, zStart + 6], [fp.x + fp.w, fp.y + 0.15, zEnd + 6]])} fill="none" stroke="#788894" stroke-width={1} />);
+  }
+  const slabs = Array.from({ length: fp.floors }, (_, i) => {
+    const z = (i + 1) * FLOOR_PX;
+    return (
+      <g key={`sl${i}`}>
+        <polyline points={points([[fp.x, fp.y + fp.d, z], [fp.x + fp.w, fp.y + fp.d, z]])} fill="none" stroke="#f4f1e8" stroke-width={3} />
+        <polyline points={points([[fp.x + fp.w, fp.y + fp.d, z], [fp.x + fp.w, fp.y, z]])} fill="none" stroke="#d9d4c6" stroke-width={3} />
+      </g>
+    );
+  });
+  const roofC = project(fp.x + fp.w / 2, fp.y + fp.d / 2, H);
+  const front = project(fp.x + fp.w / 2, fp.y + fp.d + 0.55, 0);
+  const ac = project(fp.x + fp.w * 0.25, fp.y + fp.d * 0.45, H);
+  const hasPot = g.decor.owned.includes('pot_tanaman');
+  const hasGardenLamp = g.decor.owned.includes('lampu_taman');
+  const hasMural = g.decor.owned.includes('mural');
+  const fasciaF = points([[fp.x, fp.y + fp.d, H - 4.5], [fp.x + fp.w, fp.y + fp.d, H - 4.5], [fp.x + fp.w, fp.y + fp.d, H], [fp.x, fp.y + fp.d, H]]);
+  const fasciaR = points([[fp.x + fp.w, fp.y + fp.d, H - 4.5], [fp.x + fp.w, fp.y, H - 4.5], [fp.x + fp.w, fp.y, H], [fp.x + fp.w, fp.y + fp.d, H]]);
+
+  return (
+    <g>
+      <g class="tap" onClick={tap(onEnter)}>
+        <polygon points={f.left} fill={wall} />
+        <polygon points={f.right} fill={shade(wall, 0.82)} />
+        <polygon points={points([[fp.x, fp.y + fp.d, 0], [fp.x + fp.w, fp.y + fp.d, 0], [fp.x + fp.w, fp.y + fp.d, 2.5], [fp.x, fp.y + fp.d, 2.5]])} fill={shade(wall, 0.72)} />
+        {hasMural && (
+          <polygon
+            points={points([[fp.x + fp.w, fp.y + 0.35, 8], [fp.x + fp.w, fp.y + fp.d - 0.35, 8], [fp.x + fp.w, fp.y + fp.d - 0.35, H - 14], [fp.x + fp.w, fp.y + 0.35, H - 14]])}
+            fill="#e8794f"
+            opacity={0.75}
+          />
+        )}
+        {slabs}
+        {rails}
+        {stairs}
+        <polygon points={f.top} fill="#f3f1ea" stroke="#cfc9b8" stroke-width={1.2} />
+        {/* listplang seng biru-abu bergaris */}
+        <polygon points={fasciaF} fill="#5b7c99" stroke="#415d78" stroke-width={0.6} />
+        <polygon points={fasciaR} fill="#415d78" />
+        {/* unit AC outdoor berkisi kipas */}
+        <g transform={`translate(${ac.sx},${ac.sy})`} pointer-events="none">
+          <rect x={-5.5} y={-5.5} width={7.5} height={5.5} fill="#dfe5ea" stroke="#0002" stroke-width={0.5} />
+          <circle cx={-3} cy={-2.8} r={1.5} fill="#5c6c78" />
+          <rect x={2.8} y={-4.5} width={5.5} height={4.5} fill="#cdd5dc" stroke="#0002" stroke-width={0.5} />
+          <circle cx={4.8} cy={-2.2} r={1.2} fill="#5c6c78" />
+        </g>
+        {/* tandon air Penguin biru */}
+        <g transform={`translate(${tank.sx},${tank.sy})`}>
+          <line x1={-3} y1={0} x2={-3} y2={3} stroke="#4e5d6c" stroke-width={1.1} />
+          <line x1={3} y1={0} x2={3} y2={3} stroke="#4e5d6c" stroke-width={1.1} />
+          <rect x={-4.4} y={-11.5} width={8.8} height={11.5} rx={1} fill="#4d8eb8" />
+          <line x1={-4.4} y1={-6} x2={4.4} y2={-6} stroke="#31678c" stroke-width={0.7} />
+          <ellipse cx={0} cy={-11.5} rx={4.4} ry={2.1} fill="#88bddc" />
+        </g>
+      </g>
+      {g.warung.level > 0 && (() => {
+        const wf = boxFaces(fp.x + fp.w + 0.08, fp.y + fp.d - 0.85, 0.72, 0.75, 16);
+        return (
+          <g pointer-events="none">
+            <polygon points={wf.left} fill="#f6efe0" stroke="#8a5a3c" stroke-width={0.6} />
+            <polygon points={wf.right} fill="#dfd4bd" />
+            <polygon points={wf.top} fill="#e8794f" stroke="#b54d27" stroke-width={0.6} />
+            <polygon points={points([[fp.x + fp.w + 0.14, fp.y + fp.d - 0.1, 4], [fp.x + fp.w + 0.74, fp.y + fp.d - 0.1, 4], [fp.x + fp.w + 0.74, fp.y + fp.d - 0.1, 10], [fp.x + fp.w + 0.14, fp.y + fp.d - 0.1, 10]])} fill="#d7edf7" stroke="#8a5a3c" stroke-width={0.5} />
+          </g>
+        );
+      })()}
+      {hasPot && [0.06, fp.w - 0.14].map((ox, i) => {
+        const pp = project(fp.x + ox, fp.y + fp.d + 0.35, 0);
+        return (
+          <g key={`pot${i}`} transform={`translate(${pp.sx},${pp.sy})`} pointer-events="none">
+            <polygon points="-2.5,-4 2.5,-4 1.8,0 -1.8,0" fill="#b5654a" />
+            <circle cx={0} cy={-5.5} r={3} fill="#3f9a5b" />
+          </g>
+        );
+      })}
+      {hasGardenLamp && [0.3, fp.w - 0.3].map((ox, i) => {
+        const lp = project(fp.x + ox, fp.y + fp.d + 0.38, 0);
+        return (
+          <g key={`gl${i}`} transform={`translate(${lp.sx},${lp.sy})`} pointer-events="none">
+            <rect x={-0.7} y={-7} width={1.4} height={7} fill="#3a4350" />
+            <circle cx={0} cy={-7.5} r={1.8} fill="#ffe9a0" />
+          </g>
+        );
+      })}
+      {bikes}
+      {wins}
+      {pills}
+      {/* papan nama di atap */}
+      <g transform={`translate(${roofC.sx},${roofC.sy - 14})`} class="tap" onClick={tap(onEnter)}>
+        <rect x={-48} y={-22} width={96} height={26} rx={5} fill={sign.bg} stroke={sign.border} stroke-width={2} />
+        <text y={-9} text-anchor="middle" font-size={9} font-weight={800} fill={sign.title}>{prop.name.toUpperCase()}</text>
+        <text y={0} text-anchor="middle" font-size={6.3} font-weight={700} fill={sign.sub}>{t('scene.sign', { type: t(`roomtype.${type}`).toUpperCase() })}</text>
+        <rect x={-30} y={4} width={2.5} height={7} fill="#8a5a3c" /><rect x={28} y={4} width={2.5} height={7} fill="#8a5a3c" />
+      </g>
+      <Pill x={fp.x + fp.w / 2} y={fp.y + fp.d + 1.05} z={0} text={t('world.kost_main', { name: prop.name })} tone="green" />
+      <g transform={`translate(${front.sx},${front.sy + 2})`} pointer-events="none" />
+    </g>
+  );
+}

@@ -1,0 +1,72 @@
+import { useState } from 'preact/hooks';
+import { t } from '../../i18n';
+import { formatDateShort, formatRupiah } from '../../i18n/format';
+import { findRoom } from '../../engine/helpers';
+import type { Prospect } from '../../engine/types';
+import { rulesAgainst } from '../../data/rules';
+import type { GameState } from '../../engine/types';
+import { TenantAvatar } from '../scene/Avatar';
+import { store, useStore } from '../store';
+import { Tabs } from '../Tabs';
+import { MarketingPanel } from '../panels/MarketingPanel';
+
+function ProspectCard({ g, p }: { g: GameState; p: Prospect }) {
+  const room = findRoom(g, p.roomId);
+  const pr = p.profile;
+  const sc = p.screened;
+  const broken = sc ? sc.habits.filter((h) => rulesAgainst(g.rules, h).length > 0) : [];
+  return (
+    <li class="card">
+      <div class="row between">
+        <span class="row">
+          <TenantAvatar id={p.id} gender={pr.gender} religion={pr.religion} occupation={pr.occupation} size={34} />
+          <b>{pr.name}</b>
+        </span>
+        <span class="tag">{t(`occupation.${pr.occupation}`)}</span>
+      </div>
+      <small class="hint">{pr.age} {t('tenants.years')} · {t(`region.${pr.region}`)} · {t(`religion.${pr.religion}`)}</small>
+      <div class="kv">
+        <span>{t('tenants.room')}: <b>{room?.name}</b></span>
+        <span>{t('prospect.list_price')}: <b>{room ? formatRupiah(room.rent) : '-'}</b></span>
+        <span class={p.offer < (room?.rent ?? 0) ? 'neg' : ''}>{t('prospect.offer')}: <b>{formatRupiah(p.offer)}</b></span>
+        <span>{t('prospect.until')}: <b>{formatDateShort(p.expires)}</b></span>
+        <span>{t('prospect.source')}: <b>{p.source ? t(`channel.${p.source}`) : t('prospect.source.organik')}</b></span>
+      </div>
+      {sc ? (
+        <div class="screen">
+          <small class="hint">{t('prospect.screened')}</small>
+          <div class="tags">
+            <span class={`tag ${sc.reliability === 'ragu' ? 'bad' : ''}`}>{t('prospect.reliability')}: {t(`prospect.reliability.${sc.reliability}`)}</span>
+            {sc.traits.map((x) => <span class="tag">{t(`trait.${x}`)}</span>)}
+            {sc.habits.map((h) => <span class="tag alt">{t(`habit.${h}`)}</span>)}
+            {sc.traits.length === 0 && sc.habits.length === 0 && <span class="tag">{t('prospect.unknown')}</span>}
+          </div>
+          {broken.length > 0 && <small class="neg">⚠ {t('prospect.breaks_rule')}: {broken.map((h) => t(`habit.${h}`)).join(', ')}</small>}
+        </div>
+      ) : (
+        <button title={t('prospect.screen_hint')} onClick={() => store.dispatch({ type: 'screen_prospect', id: p.id })}>🔎 {t('prospect.screen')}</button>
+      )}
+      <div class="row">
+        <button class="primary" onClick={() => store.dispatch({ type: 'accept_prospect', id: p.id })}>{t('inbox.accept')}</button>
+        <button onClick={() => store.dispatch({ type: 'reject_prospect', id: p.id })}>{t('inbox.reject')}</button>
+      </div>
+    </li>
+  );
+}
+
+export function ProspectsSheet({ initialTab = 'calon' }: { initialTab?: 'calon' | 'iklan' }) {
+  const s = useStore();
+  const g = s.state!;
+  const [tab, setTab] = useState<string>(initialTab);
+  return (
+    <Tabs
+      active={tab}
+      onChange={setTab}
+      tabs={[{ id: 'calon', label: t('tab.calon'), badge: g.prospects.length }, { id: 'iklan', label: t('tab.iklan') }]}
+    >
+      {tab === 'iklan' ? <MarketingPanel /> : g.prospects.length === 0
+        ? <p class="hint">{t('prospect.none')}</p>
+        : <ul class="plain">{g.prospects.map((p) => <ProspectCard g={g} p={p} />)}</ul>}
+    </Tabs>
+  );
+}

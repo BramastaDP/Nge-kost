@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'preact/hooks';
+import { t } from '../i18n';
+import { seasonsOn } from '../data/calendar';
+import { flagActive } from '../engine/events/conditions';
+import { phaseToHour } from './scene/activity';
+import { skyAt } from './scene/palette';
+import { Scene } from './scene/Scene';
+import { WorldMap } from './world/WorldMap';
+import { Hud } from './Hud';
+import { Sheet } from './Sheet';
+import { store, useStore } from './store';
+import { FinancePanel } from './panels/FinancePanel';
+import { InboxPanel } from './panels/InboxPanel';
+import { RoomsPanel } from './panels/RoomsPanel';
+import { SavePanel } from './panels/SavePanel';
+import { TenantsPanel } from './panels/TenantsPanel';
+import { JuraganSheet } from './sheets/JuraganSheet';
+import { ProspectsSheet } from './sheets/ProspectsSheet';
+import { RoomSheet } from './sheets/RoomSheet';
+import { DecorSheet } from './sheets/DecorSheet';
+import { InvestSheet } from './sheets/InvestSheet';
+import { MissionsSheet } from './sheets/MissionsSheet';
+import { OnlineSheet } from './sheets/OnlineSheet';
+import { StokSheet } from './sheets/StokSheet';
+import { WarungSheet } from './sheets/WarungSheet';
+import { LoansSheet } from './sheets/LoansSheet';
+import { TokoSheet } from './sheets/TokoSheet';
+import { EventSheet } from './sheets/EventSheet';
+import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
+
+function initialView(): 'dunia' | 'dalam' {
+  try {
+    return new URLSearchParams(window.location.search).get('view') === 'dalam' ? 'dalam' : 'dunia';
+  } catch {
+    return 'dunia';
+  }
+}
+
+function initialSheet(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get('sheet');
+  } catch {
+    return null;
+  }
+}
+
+export function GameScreen() {
+  const s = useStore();
+  const g = s.state!;
+  const [sheet, setSheet] = useState<string | null>(initialSheet());
+  const [view, setView] = useState<'dunia' | 'dalam'>(initialView());
+  const [, frame] = useState(0);
+
+  // Kejadian baru: langsung buka percakapannya.
+  useEffect(() => {
+    if (s.focusEvent) {
+      setSheet(`event:${s.focusEvent}`);
+      s.focusEvent = null;
+    }
+  });
+
+  // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
+  useEffect(() => {
+    if (s.speed === 0) return;
+    const id = window.setInterval(() => frame((n) => n + 1), 120);
+    return () => window.clearInterval(id);
+  }, [s.speed]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space') { e.preventDefault(); store.setSpeed(store.speed === 0 ? 1 : 0); }
+      else if (e.key === '1') store.setSpeed(1);
+      else if (e.key === '2') store.setSpeed(2);
+      else if (e.key === '3') store.setSpeed(4);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const hour = phaseToHour(s.phase());
+  const unread = g.inbox.filter((m) => !m.read).length;
+  const openTotal = g.invoices
+    .filter((i) => i.status === 'open' && (i.due.y * 10000 + i.due.m * 100 + i.due.d) <= (g.clock.date.y * 10000 + g.clock.date.m * 100 + g.clock.date.d))
+    .reduce((a, i) => a + i.amount - i.paid, 0);
+
+  const close = () => setSheet(null);
+  const roomId = sheet?.startsWith('room:') ? sheet.slice(5) : null;
+  const soon = sheet?.startsWith('soon:') ? sheet.slice(5) : null;
+
+  let title = '';
+  let body = null;
+  if (roomId) { title = t('sheet.room'); body = <RoomSheet roomId={roomId} open={setSheet} />; }
+  else if (soon) { title = t(`side.${soon}`); body = <p class="soon">{t(`soon.${soon}`)}</p>; }
+  else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} />; }
+  else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
+  else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
+  else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }
+  else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
+  else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
+  else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
+  else if (sheet === 'keuangan') { title = t('nav.keuangan'); body = <FinancePanel />; }
+  else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
+  else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
+  else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
+  else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
+  else if (sheet === 'online') { title = t('online.title'); body = <OnlineSheet onClose={close} />; }
+  else if (sheet === 'stok') { title = t('side.stok'); body = <StokSheet />; }
+  else if (sheet === 'warung') { title = t('side.warung'); body = <WarungSheet />; }
+  else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
+  else if (sheet === 'pinjaman') { title = t('side.pinjaman'); body = <LoansSheet />; }
+  else if (sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') { title = t('side.investasi'); body = <InvestSheet initialTab={sheet === 'investasi' ? 'aset' : sheet} />; }
+  else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
+  else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
+  else if (sheet === 'juragan' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
+    title = t('side.juragan');
+    body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
+  }
+
+  const sky = skyAt(hour);
+  const raining = seasonsOn(g.clock.date).has('hujan') || flagActive(g, 'banjir');
+  const night = sky.dark / 0.5;
+  useEffect(() => {
+    store.audio.setAmbienceMood(raining ? 'rain' : night > 0.25 ? 'night' : 'day');
+  }, [raining, night > 0.25]);
+  useEffect(() => () => store.audio.setAmbienceMood('off'), []);
+
+  return (
+    <div class={`phone ${body ? 'has-sheet' : ''}`} style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }}>
+      <div class="view-stage" key={view}>
+        {view === 'dunia' ? (
+          <WorldMap
+            g={g}
+            hour={hour}
+            onEnter={() => setView('dalam')}
+            onRoom={(id) => setSheet(`room:${id}`)}
+            onBuilding={(b) => setSheet(`obj:${b.id}`)}
+            onLot={(id) => setSheet(`lot:${id}`)}
+            onParking={() => setSheet('parking')}
+          />
+        ) : (
+          <Scene g={g} hour={hour} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />
+        )}
+      </div>
+      {s.toasts.length > 0 && (
+        <div class="float-toasts" aria-live="polite">
+          {s.toasts.map((toast) => (
+            <span key={toast.id} class={`float-toast ${toast.tone}`}>{toast.text}</span>
+          ))}
+        </div>
+      )}
+      <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      {body && <Sheet title={title} onClose={close}>{body}</Sheet>}
+    </div>
+  );
+}

@@ -1,0 +1,60 @@
+import { t } from '../../i18n';
+import { formatRupiah } from '../../i18n/format';
+import { findRoom } from '../../engine/helpers';
+import { choiceCost } from '../../engine/events/runtime';
+import { store, useStore } from '../store';
+import { TenantDetail } from '../panels/TenantDetail';
+import { staffSkill } from '../../systems/staff';
+
+export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) => void }) {
+  const s = useStore();
+  const g = s.state!;
+  const r = findRoom(g, roomId);
+  if (!r) return null;
+  const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+  return (
+    <div class="stack">
+      <div class="card">
+        <div class="row between">
+          <b>{r.name}</b>
+          <span class="tag">{t(`roomtype.${r.type}`)}</span>
+        </div>
+        <small class="hint">{t('room.floor', { n: r.floor })} · {r.sizeM2} m² · {t(`room.bath.${r.bathroom}`)}</small>
+        <div class="tags">
+          {r.facilities.map((f) => <span class="tag alt">{t(`facility.${f}`)}</span>)}
+          {r.renovation && <span class="tag bad">🚧 {t('room.renovating')}</span>}
+        </div>
+        <div class="kv">
+          <span>{t('room.clean')}: <b>{Math.round(r.cleanliness)}%</b></span>
+          <span>{t('room.condition')}: <b>{Math.round(r.condition)}%</b></span>
+          {r.kwhLast > 0 && <span>{t('room.kwh', { kwh: r.kwhLast })}</span>}
+        </div>
+        <div class="row between">
+          <span>{t('room.list_price')}: <b class="rent">{formatRupiah(r.rent)}</b></span>
+          <span class="row">
+            <button aria-label={t('room.rent_down')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent - 50_000 })}>−</button>
+            <button aria-label={t('room.rent_up')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent + 50_000 })}>+</button>
+          </span>
+        </div>
+        <div class="row wrap">
+          <button onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>{t('room.clean_btn', { cost: 30000 })}</button>
+          <button onClick={() => store.dispatch({ type: 'repair_room', roomId: r.id })}>{t('room.repair_btn', { cost: choiceCost(g, 150_000 * (1 - 0.4 * staffSkill(g, 'tukang'))) })}</button>
+          <button onClick={() => open(`toko:${r.id}`)}>🛒 {t('side.toko')}</button>
+        </div>
+      </div>
+
+      {tenant ? (
+        <div class="card">
+          <div class="row between"><b>{tenant.name}</b><span class="tag">{t(`occupation.${tenant.occupation}`)}</span></div>
+          <small class="hint">{t(`region.${tenant.region}`)} · {tenant.age} {t('tenants.years')} · {t('tenants.rent')} {formatRupiah(tenant.rent)}</small>
+          <TenantDetail g={g} x={tenant} />
+          {tenant.status === 'tinggal' && (
+            <button class="danger" onClick={() => { if (confirm(t('tenants.evict_confirm', { name: tenant.name }))) store.dispatch({ type: 'evict', tenantId: tenant.id }); }}>
+              {t('tenants.evict')}
+            </button>
+          )}
+        </div>
+      ) : <p class="hint">{t('room.vacant_hint')}</p>}
+    </div>
+  );
+}

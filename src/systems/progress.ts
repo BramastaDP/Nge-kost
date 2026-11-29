@@ -1,0 +1,226 @@
+import { periodOf } from '../engine/calendar';
+import { allRooms, livingTenants, pushMessage, OK, fail, type CommandResult, type Ctx } from '../engine/helpers';
+import type { GameState, MonthlyMission, MonthlyMissionKind } from '../engine/types';
+import { GATES, levelOf, type Feature } from '../data/progress';
+import { ranking } from './economy';
+import { netWorth } from './invest';
+import type { System } from './types';
+
+export const bump = (state: GameState, key: string, n = 1): void => {
+  state.stats[key] = (state.stats[key] ?? 0) + n;
+};
+
+/** Tambah XP; naik level memunculkan pesan (dan pembukaan fitur bila ada). */
+export function addXp(state: GameState, ctx: Ctx, n: number): void {
+  if (n <= 0) return;
+  const before = levelOf(state.progress.xp);
+  state.progress.xp += n;
+  const after = levelOf(state.progress.xp);
+  for (let lv = before + 1; lv <= after; lv++) {
+    const unlocked = (Object.keys(GATES) as Feature[]).find((f) => GATES[f] === lv);
+    pushMessage(state, ctx, {
+      from: 'Kabar Kost', kind: 'info', textKey: unlocked ? 'msg.level_up_unlock' : 'msg.level_up',
+      params: { level: lv, feature: unlocked ? `gate.${unlocked}` : 'gate.none' },
+    });
+  }
+}
+
+// ---- Misi ----
+
+export interface MissionDef {
+  id: string;
+  cash: number;
+  xp: number;
+  goal(state: GameState): number;
+  value(state: GameState): number;
+}
+
+const occupied = (s: GameState): number => allRooms(s).filter((r) => r.tenantId).length;
+const stat = (k: string) => (s: GameState): number => s.stats[k] ?? 0;
+const avgSat = (s: GameState): number => {
+  const ts = livingTenants(s).filter((t) => t.status === 'tinggal');
+  return ts.length ? ts.reduce((a, t) => a + t.satisfaction, 0) / ts.length : 0;
+};
+const profitStreak = (s: GameState): number => {
+  let n = 0;
+  for (const r of [...s.finance.reports].reverse()) { if (r.net > 0) n++; else break; }
+  return Math.min(n, 3);
+};
+
+export const MISSIONS: MissionDef[] = [
+  { id: 'isi_kamar', cash: 500_000, xp: 30, goal: (s) => allRooms(s).length, value: occupied },
+  { id: 'pasang_iklan', cash: 200_000, xp: 15, goal: () => 1, value: stat('campaigns') },
+  { id: 'tanya_calon', cash: 150_000, xp: 15, goal: () => 3, value: stat('screens') },
+  { id: 'acara_pertama', cash: 200_000, xp: 20, goal: () => 1, value: stat('gatherings') },
+  { id: 'fasilitas_pertama', cash: 300_000, xp: 20, goal: () => 1, value: stat('upgrades') },
+  { id: 'hias_pertama', cash: 200_000, xp: 20, goal: () => 1, value: (s) => s.decor.owned.length + (s.decor.facade !== 'mint' ? 1 : 0) + (s.decor.sign !== 'klasik' ? 1 : 0) },
+  { id: 'rekrut_karyawan', cash: 300_000, xp: 25, goal: () => 1, value: stat('hires') },
+  { id: 'tiga_untung', cash: 1_000_000, xp: 40, goal: () => 3, value: profitStreak },
+  { id: 'rep_60', cash: 1_000_000, xp: 40, goal: () => 60, value: (s) => Math.round(s.reputation) },
+  { id: 'puas_80', cash: 800_000, xp: 40, goal: () => 80, value: (s) => Math.round(avgSat(s)) },
+  { id: 'bangun_warung', cash: 500_000, xp: 40, goal: () => 1, value: (s) => s.warung.level },
+  { id: 'kas_30jt', cash: 1_500_000, xp: 50, goal: () => 30_000_000, value: (s) => Math.max(0, s.finance.cash) },
+  { id: 'setahun', cash: 1_500_000, xp: 80, goal: () => 365, value: (s) => s.clock.elapsedDays },
+  { id: 'lahan_pertama', cash: 2_000_000, xp: 60, goal: () => 1, value: (s) => s.holdings.length },
+  { id: 'peringkat_1', cash: 2_000_000, xp: 70, goal: () => 1, value: (s) => (ranking(s)[0]?.player ? 1 : 0) },
+  { id: 'rep_80', cash: 3_000_000, xp: 100, goal: () => 80, value: (s) => Math.round(s.reputation) },
+  { id: 'kekayaan_100jt', cash: 5_000_000, xp: 150, goal: () => 100_000_000, value: (s) => Math.max(0, netWorth(s)) },
+];
+
+export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map((m) => [m.id, m])) as Record<string, MissionDef>;
+
+export interface MissionStatus {
+  def: MissionDef;
+  value: number;
+  goal: number;
+  done: boolean;
+  claimed: boolean;
+}
+
+export function missionStatuses(state: GameState): MissionStatus[] {
+  return MISSIONS.map((def) => {
+    const goal = def.goal(state);
+    const value = Math.min(def.value(state), goal);
+    return { def, value, goal, done: value >= goal, claimed: state.missions.claimed.includes(def.id) };
+  });
+}
+
+export const claimableMissions = (state: GameState): number => {
+  const ms = monthlyMissionStatus(state);
+  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0);
+};
+
+// ---- Misi bulanan bergilir ----
+
+const MONTHLY_KINDS: MonthlyMissionKind[] = ['profit', 'avg_sat', 'clean_rooms', 'care_actions', 'occupancy'];
+
+function hashMission(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+const careActionTotal = (s: GameState): number =>
+  (s.stats.roomManaged ?? 0) + (s.stats.upgrades ?? 0) + (s.stats.gatherings ?? 0) + (s.stats.suppliesRefilled ?? 0);
+
+/** Buat misi bulanan baru secara deterministik (tanpa menyentuh ctx.rng). */
+export function createMonthlyMission(state: GameState): MonthlyMission {
+  const period = periodOf(state.clock.date);
+  const idx = hashMission(`${state.meta.seed}|${period}`) % MONTHLY_KINDS.length;
+  const kind = MONTHLY_KINDS[idx]!;
+  const rooms = allRooms(state).length || 6;
+  switch (kind) {
+    case 'profit':
+      return { period, kind, goal: Math.max(1_000_000, rooms * 300_000), baseline: 0, cash: 600_000, xp: 25, claimed: false };
+    case 'avg_sat':
+      return { period, kind, goal: 75, baseline: 0, cash: 500_000, xp: 25, claimed: false };
+    case 'clean_rooms':
+      return { period, kind, goal: 85, baseline: 0, cash: 450_000, xp: 20, claimed: false };
+    case 'care_actions':
+      return { period, kind, goal: 3, baseline: careActionTotal(state), cash: 500_000, xp: 25, claimed: false };
+    case 'occupancy':
+      return { period, kind, goal: 75, baseline: 0, cash: 650_000, xp: 30, claimed: false };
+  }
+}
+
+export interface MonthlyMissionStatus {
+  mission: MonthlyMission;
+  value: number;
+  goal: number;
+  done: boolean;
+  claimed: boolean;
+}
+
+export function monthlyMissionStatus(state: GameState): MonthlyMissionStatus | null {
+  const m = state.missions.monthly;
+  if (!m) return null;
+  let raw = 0;
+  switch (m.kind) {
+    case 'profit': {
+      const rep = state.finance.reports.find((r) => r.period === m.period);
+      const net = rep
+        ? rep.net
+        : state.finance.ledger
+            .filter((e) => e.period === m.period)
+            .reduce((a, e) => a + (e.kind === 'income' ? e.amount : -e.amount), 0);
+      raw = Math.max(0, net);
+      break;
+    }
+    case 'avg_sat':
+      raw = Math.round(avgSat(state));
+      break;
+    case 'clean_rooms': {
+      const rooms = allRooms(state);
+      raw = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
+      break;
+    }
+    case 'care_actions':
+      raw = Math.max(0, careActionTotal(state) - m.baseline);
+      break;
+    case 'occupancy': {
+      const total = allRooms(state).length;
+      raw = total ? Math.round((occupied(state) / total) * 100) : 0;
+      break;
+    }
+  }
+  const value = Math.min(raw, m.goal);
+  return { mission: m, value, goal: m.goal, done: value >= m.goal, claimed: m.claimed };
+}
+
+export function claimMonthlyMission(state: GameState, ctx: Ctx): CommandResult {
+  const st = monthlyMissionStatus(state);
+  if (!st) return fail('err.bad_mission');
+  if (st.claimed) return fail('err.already_claimed');
+  if (!st.done) return fail('err.mission_open');
+  st.mission.claimed = true;
+  state.finance.cash += st.mission.cash;
+  state.finance.ledger.push({
+    date: { ...state.clock.date },
+    period: periodOf(state.clock.date),
+    kind: 'income',
+    category: 'misi',
+    amount: st.mission.cash,
+  });
+  addXp(state, ctx, st.mission.xp);
+  return OK;
+}
+
+export function claimMission(state: GameState, ctx: Ctx, id: string): CommandResult {
+  const def = MISSION_BY_ID[id];
+  if (!def) return fail('err.bad_mission');
+  const st = missionStatuses(state).find((m) => m.def.id === id)!;
+  if (st.claimed) return fail('err.already_claimed');
+  if (!st.done) return fail('err.mission_open');
+  state.missions.claimed.push(id);
+  state.finance.cash += def.cash;
+  state.finance.ledger.push({ date: { ...state.clock.date }, period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, '0')}`, kind: 'income', category: 'misi', amount: def.cash });
+  addXp(state, ctx, def.xp);
+  return OK;
+}
+
+export const progressSystem: System = {
+  id: 'progress',
+
+  onDay(state, ctx) {
+    // Beri tahu sekali saat misi tercapai.
+    for (const m of missionStatuses(state)) {
+      const key = `notified_${m.def.id}`;
+      if (m.done && !m.claimed && !state.stats[key]) {
+        state.stats[key] = 1;
+        pushMessage(state, ctx, { from: 'Misi', kind: 'info', textKey: 'msg.mission_done', params: { mission: `mission.${m.def.id}` } });
+      }
+    }
+  },
+
+  // Setelah sistem keuangan, supaya laporan bulan lalu sudah tersedia.
+  onMonthStart(state, ctx) {
+    const rooms = allRooms(state);
+    const occ = rooms.length ? occupied(state) / rooms.length : 0;
+    const last = state.finance.reports.at(-1);
+    addXp(state, ctx, 25 + Math.round(occ * 25) + (last && last.net > 0 ? 15 : 0));
+    state.missions.monthly = createMonthlyMission(state);
+  },
+};
