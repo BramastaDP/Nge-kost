@@ -21,6 +21,7 @@ import { DecorSheet } from './sheets/DecorSheet';
 import { InvestSheet } from './sheets/InvestSheet';
 import { MissionsSheet } from './sheets/MissionsSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
+import { DailyRewardModal } from './modals/DailyRewardModal';
 import { StokSheet } from './sheets/StokSheet';
 import { WarungSheet } from './sheets/WarungSheet';
 import { LoansSheet } from './sheets/LoansSheet';
@@ -152,6 +153,7 @@ export function GameScreen() {
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
       {sheet === 'online' && <OnlineSheet onClose={close} />}
+      {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}
     </div>
   );

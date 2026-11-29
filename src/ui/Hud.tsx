@@ -11,6 +11,7 @@ import { claimableMissions } from '../systems/progress';
 import { lowSupplyCount } from '../systems/supplies';
 import { HudIcon, type HudIconName } from './icons';
 import { store, type Speed } from './store';
+import { isDailyRewardClaimable } from '../systems/dailyReward';
 
 const shortMoney = (n: number): string => {
   const a = Math.abs(n);
@@ -111,6 +112,14 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         </button>
         <button class="chip" title={t('online.title')} aria-label={t('online.title')} onClick={() => open('online')}>
           <HudIcon name="trophy" size={14} />
+        </button>
+        <button
+          class={`chip ${isDailyRewardClaimable() ? 'urgent' : ''}`}
+          title="Absen Harian Juragan"
+          aria-label="Absen Harian"
+          onClick={() => open('hadiah')}
+        >
+          🎁 {isDailyRewardClaimable() ? 'Klaim' : 'Absen'}
         </button>
       </div>
 

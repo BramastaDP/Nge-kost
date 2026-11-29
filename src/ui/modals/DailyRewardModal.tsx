@@ -1,0 +1,188 @@
+import { useState } from 'preact/hooks';
+import { formatRupiah } from '../../i18n/format';
+import { DAILY_REWARDS, type DailyRewardItem } from '../../data/dailyRewards';
+import {
+  claimDailyReward,
+  getDailyRewardState,
+  getNextRewardDay,
+  isDailyRewardClaimable,
+} from '../../systems/dailyReward';
+import { store, useStore } from '../store';
+import { triggerHaptic } from '../audio';
+
+export function DailyRewardModal({ onClose }: { onClose: () => void }) {
+  const s = useStore();
+  const g = s.state;
+  const [rewardState, setRewardState] = useState(() => getDailyRewardState());
+  const [claimedReward, setClaimedReward] = useState<DailyRewardItem | null>(null);
+
+  if (!g) return null;
+
+  const claimable = isDailyRewardClaimable();
+  const nextDay = getNextRewardDay(rewardState);
+
+  const handleClaim = () => {
+    if (!claimable) return;
+    const res = claimDailyReward(g);
+    if (res.result.ok && res.reward) {
+      setClaimedReward(res.reward);
+      setRewardState(getDailyRewardState());
+      store.audio.play('tingting');
+      triggerHaptic('coin');
+      store.pushToast(`🎁 Klaim Berhasil! +${formatRupiah(res.reward.cash)} & +${res.reward.xp} XP`, 'pos');
+    }
+  };
+
+  return (
+    <div class="online-modal-backdrop" onClick={onClose}>
+      <div
+        class="online-welcome-card"
+        style="max-width:520px;padding:24px;width:92%;max-height:90vh;overflow-y:auto;"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          class="online-modal-close"
+          onClick={onClose}
+          aria-label="Tutup"
+        >
+          ✕
+        </button>
+
+        {/* Header Hadiah Harian */}
+        <div style="text-align:center;margin-bottom:1.2rem;">
+          <div style="font-size:2.8rem;line-height:1;margin-bottom:0.3rem;">🎁</div>
+          <h2 style="font-size:1.4rem;font-weight:900;color:#0f172a;margin:0 0 0.3rem;letter-spacing:-0.02em;">
+            Absen Harian Juragan
+          </h2>
+          <p style="font-size:0.88rem;color:#64748b;margin:0;line-height:1.4;">
+            Kembali bermain tiap hari untuk klaim modal usaha, bonus XP, dan paket Sultan Nusantara!
+          </p>
+
+          <div style="display:inline-flex;align-items:center;gap:6px;background:#fef3c7;border:1px solid #fde68a;border-radius:99px;padding:4px 14px;margin-top:10px;">
+            <span style="font-size:0.9rem;">🔥</span>
+            <span style="font-size:0.84rem;font-weight:700;color:#92400e;">
+              {rewardState.streak > 0
+                ? `Streak Absen: Hari ke-${rewardState.streak} dari 7`
+                : 'Mulai Absen Hari Ini!'}
+            </span>
+          </div>
+        </div>
+
+        {/* Feedback Sukses Klaim */}
+        {claimedReward && (
+          <div
+            class="online-alert pos"
+            style="animation:fadeIn 0.2s ease;margin-bottom:1rem;text-align:center;"
+          >
+            🎉 <b>Selamat!</b> Anda mendapatkan <b>{formatRupiah(claimedReward.cash)}</b> + <b>{claimedReward.xp} XP</b>
+            {claimedReward.rep ? ` + ⭐ ${claimedReward.rep} Reputasi!` : ''}
+          </div>
+        )}
+
+        {/* Grid 7 Hari Kalender Hadiah */}
+        <div
+          style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:1.2rem;"
+        >
+          {DAILY_REWARDS.map((item) => {
+            const isDay7 = item.day === 7;
+            const isClaimed =
+              item.day <= rewardState.streak &&
+              (!claimable || item.day < nextDay);
+            const isToday = claimable && item.day === nextDay;
+            const isFuture = item.day > nextDay;
+
+            return (
+              <div
+                key={item.day}
+                style={{
+                  gridColumn: isDay7 ? 'span 3' : 'span 1',
+                  background: isClaimed
+                    ? '#f0fdf4'
+                    : isToday
+                    ? '#fffbeb'
+                    : '#f8fafc',
+                  border: isClaimed
+                    ? '1.5px solid #86efac'
+                    : isToday
+                    ? '2px solid #f59e0b'
+                    : '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: isDay7 ? '12px 16px' : '10px 8px',
+                  textAlign: 'center',
+                  position: 'relative',
+                  boxShadow: isToday ? '0 0 12px rgba(245,158,11,0.25)' : 'none',
+                  transition: 'all 0.2s ease',
+                  opacity: isFuture ? 0.72 : 1,
+                }}
+              >
+                {/* Badge Status */}
+                <div style="font-size:0.72rem;font-weight:800;color:#64748b;margin-bottom:2px;text-transform:uppercase;">
+                  Hari {item.day}
+                </div>
+
+                <div style="font-size:1.8rem;line-height:1.2;margin:2px 0;">
+                  {item.icon}
+                </div>
+
+                <div style="font-size:0.86rem;font-weight:800;color:#0f172a;">
+                  {formatRupiah(item.cash)}
+                </div>
+
+                <div style="font-size:0.75rem;color:#059669;font-weight:700;">
+                  +{item.xp} XP {item.rep ? `· +${item.rep} Rep` : ''}
+                </div>
+
+                <div style="font-size:0.7rem;color:#64748b;margin-top:2px;">
+                  {item.title}
+                </div>
+
+                {isClaimed && (
+                  <div style="position:absolute;top:6px;right:6px;background:#22c55e;color:#fff;border-radius:99px;width:18px;height:18px;font-size:0.7rem;display:flex;align-items:center;justify-content:center;font-weight:bold;">
+                    ✓
+                  </div>
+                )}
+                {isFuture && (
+                  <div style="position:absolute;top:6px;right:6px;font-size:0.75rem;">
+                    🔒
+                  </div>
+                )}
+                {isToday && (
+                  <div style="position:absolute;top:6px;right:6px;background:#f59e0b;color:#fff;border-radius:99px;padding:1px 6px;font-size:0.65rem;font-weight:bold;">
+                    KLAIM
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Tombol Aksi */}
+        {claimable ? (
+          <button
+            type="button"
+            class="primary"
+            style="width:100%;min-height:50px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg, #059669 0%, #0d9488 100%);border:none;box-shadow:0 4px 14px rgba(5,150,105,0.35);"
+            onClick={handleClaim}
+          >
+            🎁 KLAIM HADIAH HARI KE-{nextDay}
+          </button>
+        ) : (
+          <div style="text-align:center;">
+            <button
+              type="button"
+              class="auth-btn-code"
+              style="width:100%;min-height:46px;background:#f1f5f9;color:#64748b;"
+              disabled
+            >
+              ✓ Hadiah Hari Ini Sudah Diambil (Kembali Besok)
+            </button>
+            <small style="display:block;margin-top:6px;color:#94a3b8;font-size:0.78rem;">
+              Absen harian akan reset setiap pergantian tanggal jam 00:00 WIB.
+            </small>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
