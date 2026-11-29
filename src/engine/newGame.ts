@@ -19,7 +19,7 @@ export const SAVE_VERSION = 12;
 export { linkNeighbors };
 
 export interface NewGameOptions {
-  seed: string;
+  seed?: string;
   playerName: string;
   playerGender: PlayerGender;
   kostName: string;
@@ -64,6 +64,7 @@ function buildRooms(type: RoomType, rentMult = 1): Room[] {
 
 export function createNewGame(opts: NewGameOptions): GameState {
   const startDate = opts.startDate ?? { y: 2026, m: 1, d: 5 };
+  const seed = opts.seed ?? `KOST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const cityId = opts.cityId ?? DEFAULT_CITY;
   const city = CITY_BY_ID[cityId] ?? CITY_BY_ID[DEFAULT_CITY];
   const difficulty = opts.difficulty ?? city.difficulty ?? 'normal';
@@ -72,8 +73,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const startCash = city.startCash ?? diff.startCash;
   const state: GameState = {
     version: SAVE_VERSION,
-    meta: { seed: opts.seed, difficulty, mode, cityId, startDate },
-    rng: createRngState(opts.seed),
+    meta: { seed, difficulty, mode, cityId, startDate },
+    rng: createRngState(seed),
     clock: { date: { ...startDate }, elapsedDays: 0 },
     player: { name: opts.playerName, gender: opts.playerGender },
     finance: { cash: startCash, ledger: [], reports: [], accum: { occupiedRoomDays: 0, roomDays: 0 } },

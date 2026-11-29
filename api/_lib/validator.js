@@ -33211,6 +33211,7 @@ function createNewGame(opts) {
 		m: 1,
 		d: 5
 	};
+	const seed = opts.seed ?? `KOST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 	const cityId = opts.cityId ?? "bandung";
 	const city = CITY_BY_ID[cityId] ?? CITY_BY_ID["bandung"];
 	const difficulty = opts.difficulty ?? city.difficulty ?? "normal";
@@ -33220,13 +33221,13 @@ function createNewGame(opts) {
 	const state = {
 		version: 12,
 		meta: {
-			seed: opts.seed,
+			seed,
 			difficulty,
 			mode,
 			cityId,
 			startDate
 		},
-		rng: createRngState(opts.seed),
+		rng: createRngState(seed),
 		clock: {
 			date: { ...startDate },
 			elapsedDays: 0

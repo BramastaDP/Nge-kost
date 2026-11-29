@@ -110,7 +110,6 @@ export function StartScreen() {
   const [kost, setKost] = useState('Kost Melati');
   const [type, setType] = useState<RoomType>('putri');
   const [cityId, setCityId] = useState<CityId>('bandung');
-  const [seed, setSeed] = useState(randomSeed());
   const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
   const [err, setErr] = useState('');
@@ -126,7 +125,7 @@ export function StartScreen() {
 
   const start = () => {
     store.newGame({
-      seed: seed.trim() || randomSeed(),
+      seed: randomSeed(),
       playerName: displayOwner,
       playerGender: gender,
       kostName: kost.trim() || 'Kost Tanpa Nama',
@@ -257,14 +256,6 @@ export function StartScreen() {
                 </div>
               </div>
             </div>
-
-            <label>
-              {t('start.seed')}
-              <span class="row">
-                <input value={seed} onInput={(e) => setSeed((e.target as HTMLInputElement).value)} />
-                <button type="button" onClick={() => setSeed(randomSeed())}>{t('start.seed_random')}</button>
-              </span>
-            </label>
 
             <button class="primary start-cta" onClick={start}>{t('start.go')}</button>
           </section>
