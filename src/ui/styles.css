@@ -352,3 +352,21 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 .btn-link { background: none; border: none; padding: 0; color: var(--tosca-d); text-decoration: underline; cursor: pointer; font-size: .8rem; }
 .auth-divider { text-align: center; font-size: .75rem; color: var(--muted); margin: .25rem 0; }
 
+/* ===== Welcome Dialog Reference (Papi Kos Style) ===== */
+.auth-hero-card { display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 1.8rem 1.4rem 1.2rem; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
+.auth-hero-icon { font-size: 3.2rem; line-height: 1; margin-bottom: 0.6rem; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12)); }
+.auth-hero-title { font-size: 1.4rem; font-weight: 800; color: var(--ink); margin: 0 0 0.4rem; }
+.auth-hero-subtitle { font-size: 0.88rem; color: var(--muted); line-height: 1.45; margin: 0 0 1.5rem; max-width: 380px; }
+.auth-hero-actions { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 0.75rem; }
+.auth-btn-google { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 12px; background: #ffffff; color: #1f2937; border: 1.5px solid #d0d7de; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); transition: all 0.15s ease; }
+.auth-btn-google:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+.auth-btn-code { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #ffffff; color: #1f7a70; border: 1.5px solid #2a9d8f; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+.auth-btn-code:hover:not(:disabled) { background: #e6f5f3; }
+.auth-btn-guest { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: #334155; border: none; font-size: 0.98rem; font-weight: 700; cursor: pointer; margin-top: 0.2rem; }
+.auth-btn-guest:hover { color: var(--tosca-d); }
+.auth-hero-footer { width: 100%; border-top: 1px solid var(--line); margin-top: 1.4rem; padding-top: 0.9rem; text-align: left; }
+.auth-hero-footer p { font-size: 0.76rem; color: var(--muted); line-height: 1.45; margin: 0 0 0.4rem; }
+.auth-hero-footer .links { font-size: 0.76rem; display: flex; gap: 0.75rem; }
+.auth-hero-footer a, .auth-hero-footer button.link { color: #0284c7; text-decoration: underline; background: none; border: none; padding: 0; font-size: 0.76rem; cursor: pointer; }
+
+

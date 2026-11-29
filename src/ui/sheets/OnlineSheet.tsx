@@ -15,6 +15,29 @@ import {
 import { Tabs } from '../Tabs';
 import { useStore } from '../store';
 
+function GoogleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" style="flex-shrink:0;">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
+  );
+}
+
 export function OnlineSheet({
   initialTab = 'peringkat',
   onClose,
@@ -37,13 +60,13 @@ export function OnlineSheet({
   const [err, setErr] = useState('');
 
   // Form auth
-  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
+  const [authMode, setAuthMode] = useState<'hero' | 'login' | 'register' | 'forgot' | 'reset'>('hero');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [username, setUsername] = useState('');
   const [cityId, setCityId] = useState<CityId>('bandung');
-  const [guestName, setGuestName] = useState('Tamu Juragan');
+  const [guestName] = useState('Tamu Juragan');
 
   const effectiveScope =
     cat === 'weekly' ? weekly.weekKey : cat === 'legacy_score' ? 'all' : cat === 'challenge' && scope === 'all' ? 'kost_sepi' : scope;
@@ -400,15 +423,79 @@ export function OnlineSheet({
                 ← {t('auth.back_to_login')}
               </button>
             </form>
+          ) : authMode === 'hero' ? (
+            /* Desain Hero Referensi (Papi Kos Style) */
+            <div class="auth-hero-card">
+              <div class="auth-hero-icon" aria-hidden="true">🏠</div>
+              <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
+              <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
+
+              <div class="auth-hero-actions">
+                <button
+                  type="button"
+                  class="auth-btn-google"
+                  disabled={loading}
+                  onClick={() => void handleGoogleLogin()}
+                >
+                  <GoogleIcon />
+                  <span>{t('auth.btn_google')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="auth-btn-code"
+                  disabled={loading}
+                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+                >
+                  <span style="font-size:1.15rem;line-height:1">🔢</span>
+                  <span>{t('auth.btn_code')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="auth-btn-guest"
+                  disabled={loading}
+                  onClick={() => void handleGuest()}
+                >
+                  <span>👤</span>
+                  <span>{t('auth.btn_guest')}</span>
+                </button>
+              </div>
+
+              <div class="auth-hero-footer">
+                <p>
+                  <b>Nge Kost Simulator</b> {t('auth.about_desc')}
+                </p>
+                <div class="links">
+                  <span style="cursor:pointer;color:#0284c7;text-decoration:underline;" onClick={() => setTab('peringkat')}>
+                    {t('auth.about_link')}
+                  </span>
+                  <span>·</span>
+                  <span style="cursor:pointer;color:#0284c7;text-decoration:underline;" onClick={() => setTab('peringkat')}>
+                    {t('auth.privacy_link')}
+                  </span>
+                </div>
+              </div>
+            </div>
           ) : (
             <>
+              <div class="row between" style="margin-bottom:0.3rem;">
+                <button
+                  type="button"
+                  class="btn-link"
+                  onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+                >
+                  ← {t('auth.hero_title')}
+                </button>
+              </div>
               <div class="seg">
                 <button type="button" class={authMode === 'login' ? 'on' : ''} onClick={() => setAuthMode('login')}>{t('auth.login')}</button>
                 <button type="button" class={authMode === 'register' ? 'on' : ''} onClick={() => setAuthMode('register')}>{t('auth.register')}</button>
               </div>
               <div class="card stack">
                 <button type="button" class="btn-oauth" disabled={loading} onClick={() => void handleGoogleLogin()}>
-                  🌐 {t('auth.google_btn')}
+                  <GoogleIcon />
+                  <span>{t('auth.google_btn')}</span>
                 </button>
                 <div class="auth-divider">{t('auth.or_divider')}</div>
                 <form class="stack" onSubmit={handleAuth}>
@@ -440,14 +527,6 @@ export function OnlineSheet({
                     {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
                   </button>
                 </form>
-              </div>
-              <div class="card stack">
-                <b>{t('auth.guest_title')}</b>
-                <small class="hint">{t('auth.guest_desc')}</small>
-                <span class="row">
-                  <input value={guestName} onInput={(e) => setGuestName((e.target as HTMLInputElement).value)} />
-                  <button type="button" onClick={() => void handleGuest()}>{t('auth.guest_btn')}</button>
-                </span>
               </div>
             </>
           )}
