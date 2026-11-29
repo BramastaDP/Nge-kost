@@ -1,7 +1,47 @@
 import type { StorageLike } from '../save';
 
-export type SoundId = 'click' | 'coin' | 'notify' | 'event' | 'level' | 'win' | 'error';
+export type SoundId =
+  | 'click'
+  | 'coin'
+  | 'notify'
+  | 'event'
+  | 'level'
+  | 'win'
+  | 'error'
+  | 'toktok'
+  | 'tingting'
+  | 'kunci'
+  | 'gembok'
+  | 'petir';
+
 export type AmbienceMood = 'off' | 'day' | 'night' | 'rain';
+
+export type HapticPattern = 'tap' | 'coin' | 'warn' | 'success' | 'alert';
+
+export function triggerHaptic(type: HapticPattern): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  try {
+    switch (type) {
+      case 'tap':
+        navigator.vibrate(10);
+        break;
+      case 'coin':
+        navigator.vibrate([15, 30, 20]);
+        break;
+      case 'warn':
+        navigator.vibrate([40, 50, 40]);
+        break;
+      case 'success':
+        navigator.vibrate([25, 40, 40, 60]);
+        break;
+      case 'alert':
+        navigator.vibrate([80, 50, 100]);
+        break;
+    }
+  } catch {
+    // Abaikan jika perangkat membatasi getar
+  }
+}
 
 interface ToneStep {
   freq: number;
@@ -36,6 +76,27 @@ const TONES: Record<SoundId, ToneStep[]> = {
     { freq: 1046, dur: 0.16, type: 'triangle', delay: 0.24 },
   ],
   error: [{ freq: 210, dur: 0.09, type: 'sawtooth' }],
+  toktok: [
+    { freq: 210, dur: 0.035, type: 'triangle' },
+    { freq: 190, dur: 0.04, type: 'triangle', delay: 0.08 },
+  ],
+  tingting: [
+    { freq: 2093, dur: 0.1, type: 'sine' },
+    { freq: 2349, dur: 0.14, type: 'sine', delay: 0.12 },
+  ],
+  kunci: [
+    { freq: 3136, dur: 0.025, type: 'triangle' },
+    { freq: 4186, dur: 0.025, type: 'triangle', delay: 0.035 },
+    { freq: 3520, dur: 0.035, type: 'triangle', delay: 0.075 },
+  ],
+  gembok: [
+    { freq: 140, dur: 0.05, type: 'sawtooth' },
+    { freq: 480, dur: 0.04, type: 'square', delay: 0.035 },
+  ],
+  petir: [
+    { freq: 85, dur: 0.28, type: 'sawtooth' },
+    { freq: 60, dur: 0.4, type: 'triangle', delay: 0.1 },
+  ],
 };
 
 export class SoundEngine {

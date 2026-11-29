@@ -489,9 +489,11 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
         {/* lapisan gelap malam */}
         <rect width={viewW} height={viewH} fill="#070b1c" opacity={sky.dark * 0.55} pointer-events="none" />
 
-        {/* efek rintik hujan saat musim hujan atau banjir */}
+        {/* efek rintik hujan dan kilat dramatis saat musim hujan atau banjir */}
         {raining && (
-          <g class="rain-layer" pointer-events="none" opacity={0.42}>
+          <g pointer-events="none">
+            <rect class="storm-flash" width={viewW} height={viewH} fill="#ffffff" />
+            <g class="rain-layer" opacity={0.42}>
             {Array.from({ length: 28 }, (_, i) => {
               const rx = ((i * 67 + 23) % Math.round(viewW));
               const ry = ((i * 53 + 11) % Math.round(viewH));
@@ -511,7 +513,8 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
               );
             })}
           </g>
-        )}
+        </g>
+      )}
       </svg>
     </div>
   );

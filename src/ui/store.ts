@@ -10,7 +10,7 @@ import { COMMAND_XP } from '../data/progress';
 import { t } from '../i18n';
 import { formatRupiah } from '../i18n/format';
 import { createOnlineClient, MAX_REPLAY_ACTIONS, type ReplayAction, type ReplayLog } from '../online';
-import { SoundEngine } from './audio';
+import { SoundEngine, triggerHaptic } from './audio';
 import type { GameState } from '../engine/types';
 
 export interface Toast {
@@ -133,15 +133,36 @@ export class GameStore {
     const delta = this.state.finance.cash - beforeCash;
     if (!r.ok) {
       this.audio.play('error');
+      triggerHaptic('warn');
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
       if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS) {
         this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
       }
-      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') this.audio.play('coin');
-      else if (cmd.type === 'retire_kost' || cmd.type === 'add_floor' || cmd.type === 'unlock_district') this.audio.play('win');
-      else if (cmd.type === 'add_room') this.audio.play('level');
-      else if (cmd.type !== 'read_message' && cmd.type !== 'read_all') this.audio.play('click');
+      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') {
+        this.audio.play('coin');
+        triggerHaptic('coin');
+      } else if (cmd.type === 'negotiate_rent') {
+        if (cmd.approach === 'coffee') {
+          this.audio.play('tingting');
+          triggerHaptic('tap');
+        } else if (cmd.approach === 'gembok') {
+          this.audio.play('gembok');
+          triggerHaptic('warn');
+        } else {
+          this.audio.play('toktok');
+          triggerHaptic('tap');
+        }
+      } else if (cmd.type === 'retire_kost' || cmd.type === 'add_floor' || cmd.type === 'unlock_district') {
+        this.audio.play('win');
+        triggerHaptic('success');
+      } else if (cmd.type === 'add_room' || cmd.type === 'rename_kost' || cmd.type === 'set_sign') {
+        this.audio.play('level');
+        triggerHaptic('tap');
+      } else if (cmd.type !== 'read_message' && cmd.type !== 'read_all') {
+        this.audio.play('click');
+        triggerHaptic('tap');
+      }
 
       if ((cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') && delta > 0) {
         this.pushToast(`+${formatRupiah(delta)}`, 'pos');
@@ -190,14 +211,21 @@ export class GameStore {
     for (let i = 0; i < days; i++) {
       const out = advanceDay(s);
       if (s.clock.date.d === 1) this.saves.save('auto', s, 'auto');
-      if (out.some((m) => m.textKey === 'msg.challenge_won')) this.audio.play('win');
-      else if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) this.audio.play('level');
+      if (out.some((m) => m.textKey === 'msg.challenge_won')) {
+        this.audio.play('win');
+        triggerHaptic('success');
+      } else if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) {
+        this.audio.play('level');
+        triggerHaptic('success');
+      }
       const ev = out.find((m) => m.kind === 'event');
       if (ev?.ref) {
         this.focusEvent = ev.ref.id;
         this.audio.play('event');
+        triggerHaptic('alert');
       } else if (out.some((m) => m.kind === 'prospect')) {
         this.audio.play('notify');
+        triggerHaptic('tap');
       }
       if (ev || out.some((m) => m.kind === 'prospect')) {
         this.setSpeed(0);

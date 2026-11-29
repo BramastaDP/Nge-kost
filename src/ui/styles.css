@@ -210,6 +210,8 @@ body { background: #0e1620; }
 @keyframes ripple { 50% { opacity: .85; transform: translateX(2px); } }
 .rain-drop { animation: rainFall .65s linear infinite; }
 @keyframes rainFall { from { transform: translate(0, -24px); } to { transform: translate(-18px, 36px); } }
+.storm-flash { animation: stormFlash 12s ease-in-out infinite; pointer-events: none; }
+@keyframes stormFlash { 0%, 91%, 95%, 100% { opacity: 0; } 92% { opacity: 0.18; } 94% { opacity: 0.3; } }
 .world .night { position: absolute; inset: 0; background: #070b1c; pointer-events: none; }
 .zoomctl { position: absolute; right: 8px; bottom: 88px; z-index: 4; display: grid; gap: 6px; }
 .zoomctl button { width: 40px; height: 40px; border-radius: 12px; background: #fffaf0; color: #2b2b2b; border: 2px solid var(--line); font-size: 1.1rem; padding: 0; box-shadow: 0 2px 5px #0003; }
