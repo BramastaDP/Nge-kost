@@ -129,6 +129,7 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       };
       this.setSession(user);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.dispatchEvent(new CustomEvent('online:session-changed'));
     } catch {
       /* abaikan error hash */
     }

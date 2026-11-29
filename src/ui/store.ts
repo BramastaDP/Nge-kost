@@ -57,6 +57,12 @@ export class GameStore {
   private phaseAt = 0.12;
   private phaseStart = 0;
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online:session-changed', () => this.emit());
+    }
+  }
+
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => void this.listeners.delete(fn);
