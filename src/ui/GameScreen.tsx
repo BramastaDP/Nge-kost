@@ -105,7 +105,7 @@ export function GameScreen() {
   else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
   else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
   else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
-  else if (sheet === 'online') { title = t('online.title'); body = <OnlineSheet onClose={close} />; }
+  // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
   else if (sheet === 'stok') { title = t('side.stok'); body = <StokSheet />; }
   else if (sheet === 'warung') { title = t('side.warung'); body = <WarungSheet />; }
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
@@ -151,6 +151,7 @@ export function GameScreen() {
         </div>
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      {sheet === 'online' && <OnlineSheet onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}
     </div>
   );

@@ -5,6 +5,7 @@ import { CHALLENGES } from '../../data/challenges';
 import { CITIES } from '../../data/cities';
 import { parseIso } from '../../engine/calendar';
 import type { CityId } from '../../engine/types';
+import { containsProfanity } from '../../online/profanity';
 import {
   buildSubmissionFromState,
   weeklyChallengeInfo,
@@ -12,7 +13,6 @@ import {
   type LeaderboardCategory,
   type LeaderboardEntry,
 } from '../../online';
-import { Tabs } from '../Tabs';
 import { useStore } from '../store';
 
 function GoogleIcon() {
@@ -50,7 +50,7 @@ export function OnlineSheet({
   const user = s.online.currentUser();
   const weekly = weeklyChallengeInfo();
 
-  const [tab, setTab] = useState<string>(initialTab);
+  const [tab, setTab] = useState<'peringkat' | 'cloud' | 'akun'>(initialTab);
   const [cat, setCat] = useState<LeaderboardCategory>('net_worth');
   const [scope, setScope] = useState<string>('all');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
@@ -59,7 +59,7 @@ export function OnlineSheet({
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  // Form auth
+  // Mode Auth
   const [authMode, setAuthMode] = useState<'hero' | 'login' | 'register' | 'forgot' | 'reset'>('hero');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -68,9 +68,19 @@ export function OnlineSheet({
   const [cityId, setCityId] = useState<CityId>('bandung');
   const [guestName] = useState('Tamu Juragan');
   const [browseWithoutLogin, setBrowseWithoutLogin] = useState(false);
+  const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
 
   const effectiveScope =
     cat === 'weekly' ? weekly.weekKey : cat === 'legacy_score' ? 'all' : cat === 'challenge' && scope === 'all' ? 'kost_sepi' : scope;
+
+  // Tutup dengan tombol Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const refreshLeaderboard = async () => {
     setLoading(true);
@@ -95,10 +105,9 @@ export function OnlineSheet({
   }, [tab, cat, effectiveScope, user?.id]);
 
   useEffect(() => {
-    // Deteksi jika pengguna baru saja membuka tautan reset kata sandi dari email
+    // Deteksi jika pengguna membuka tautan reset kata sandi dari email
     const adapter = s.online as unknown as { hasRecoverySession?: () => boolean };
     if (adapter.hasRecoverySession?.()) {
-      setTab('akun');
       setAuthMode('reset');
       setMsg(t('auth.reset_title'));
     }
@@ -130,9 +139,22 @@ export function OnlineSheet({
     e.preventDefault();
     setErr('');
     setMsg('');
+
+    if (authMode === 'register') {
+      const cleanUname = username.trim();
+      if (cleanUname.length < 3 || cleanUname.length > 20) {
+        setErr('Nama Juragan harus antara 3 hingga 20 karakter.');
+        return;
+      }
+      if (containsProfanity(cleanUname)) {
+        setErr('Nama Juragan mengandung kata yang tidak diperbolehkan. Mohon gunakan nama yang santun.');
+        return;
+      }
+    }
+
     setLoading(true);
     const r = authMode === 'register'
-      ? await s.online.signUp(email, password, username, cityId)
+      ? await s.online.signUp(email, password, username.trim(), cityId)
       : await s.online.signIn(email, password);
     setLoading(false);
     if (!r.ok) {
@@ -191,16 +213,20 @@ export function OnlineSheet({
   const handleGuest = async () => {
     setErr('');
     setMsg('');
+    setLoading(true);
     const r = await s.online.signInGuest(guestName);
+    setLoading(false);
     if (r.ok) {
-      setMsg(t('auth.welcome', { name: r.data?.username ?? '' }));
       s.notifyOnline();
+      // Langsung tutup modal agar pemain bisa lanjut bermain sebagai tamu
+      onClose?.();
     }
   };
 
   const handleLogout = async () => {
     await s.online.signOut();
     setMsg(t('auth.logged_out'));
+    setBrowseWithoutLogin(false);
     s.notifyOnline();
   };
 
@@ -244,373 +270,669 @@ export function OnlineSheet({
     return t('lb.pts', { n: v });
   };
 
-  // 1. Tampilan Masuk / Welcome Dialog Bersih (Sesuai Referensi Papi Kos) jika pengguna belum login
+  // Validasi real-time username saat mendaftar
+  const usernameIsProfane = authMode === 'register' && username.trim().length > 0 && containsProfanity(username.trim());
+
+  // 1. Tampilan Standalone Welcome Dialog (100% Sesuai Gambar Referensi Papi Kos) jika pengguna belum login
   if (!user && !browseWithoutLogin) {
     return (
-      <div style="max-width:440px;margin:0 auto;width:100%;">
-        {msg && <p class="pos" style="text-align:center;margin-bottom:0.5rem;"><small>{msg}</small></p>}
-        {err && <p class="neg" style="text-align:center;margin-bottom:0.5rem;"><small>{err}</small></p>}
+      <div class="online-modal-backdrop" onClick={onClose}>
+        <div class="online-welcome-card" onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            class="online-modal-close"
+            onClick={onClose}
+            aria-label={t('ui.close')}
+          >
+            ✕
+          </button>
 
-        {authMode === 'forgot' ? (
-          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
-            <b style="font-size:1.15rem;color:#0f172a;margin-bottom:0.2rem;">{t('auth.forgot_title')}</b>
-            <p style="font-size:0.85rem;color:#64748b;margin:0 0 1rem;">{t('auth.forgot_desc')}</p>
-            <form class="stack" onSubmit={handleForgotPassword}>
-              <label style="color:#334155;font-weight:600;font-size:0.88rem;">
-                {t('auth.email')}
-                <input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
-              </label>
-              <button type="submit" class="primary" style="min-height:46px;margin-top:0.4rem;" disabled={loading}>{t('auth.forgot_btn')}</button>
+          {msg && <div class="online-alert pos">{msg}</div>}
+          {err && <div class="online-alert neg">{err}</div>}
+
+          {/* Modal Info Tambahan: Tentang atau Kebijakan Privasi */}
+          {infoModal === 'about' ? (
+            <div style="text-align:left;animation:fadeIn 0.15s ease;">
+              <b style="font-size:1.15rem;color:#0f172a;display:block;margin-bottom:0.4rem;">
+                Tentang Nge Kost Simulator
+              </b>
+              <p style="font-size:0.88rem;color:#475569;line-height:1.55;margin:0 0 0.8rem;">
+                <b>Nge Kost Simulator</b> adalah game simulasi juragan kos-kosan gratis buatan Indonesia. Bangun kos dari kamar sederhana, terima penghuni unik, hadapi pungli dan drama sehari-hari, ekspansi bisnis, dan capai puncak kejayaan di papan peringkat nasional!
+              </p>
+              <p style="font-size:0.82rem;color:#64748b;margin:0 0 1.2rem;">
+                Versi 1.3.0 · Dibuat dengan cinta menggunakan Preact, TypeScript, dan Supabase Cloud.
+              </p>
               <button
                 type="button"
-                class="btn-link"
-                style="margin-top:0.5rem;text-align:center;"
-                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+                class="auth-btn-code"
+                style="min-height:44px;"
+                onClick={() => setInfoModal(null)}
               >
-                ← {t('auth.back')}
+                ← Kembali
               </button>
-            </form>
-          </div>
-        ) : authMode === 'reset' ? (
-          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
-            <b style="font-size:1.15rem;color:#0f172a;margin-bottom:0.2rem;">{t('auth.reset_title')}</b>
-            <form class="stack" onSubmit={handleResetPassword}>
-              <label style="color:#334155;font-weight:600;font-size:0.88rem;">
-                {t('auth.new_password')}
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={newPassword}
-                  onInput={(e) => setNewPassword((e.target as HTMLInputElement).value)}
-                />
-              </label>
-              <button type="submit" class="primary" style="min-height:46px;margin-top:0.4rem;" disabled={loading}>{t('auth.reset_btn')}</button>
+            </div>
+          ) : infoModal === 'privacy' ? (
+            <div style="text-align:left;animation:fadeIn 0.15s ease;">
+              <b style="font-size:1.15rem;color:#0f172a;display:block;margin-bottom:0.4rem;">
+                Kebijakan Privasi
+              </b>
+              <p style="font-size:0.88rem;color:#475569;line-height:1.55;margin:0 0 0.6rem;">
+                Keamanan dan privasi juragan adalah prioritas kami:
+              </p>
+              <ul style="font-size:0.85rem;color:#475569;line-height:1.5;padding-left:1.2rem;margin:0 0 1.2rem;">
+                <li>Akun Google / Email hanya digunakan untuk autentikasi dan menyimpan progres kosan di Cloud Save.</li>
+                <li>Nama Juragan dan skor leaderboard ditampilkan secara publik pada peringkat.</li>
+                <li>Kami tidak membagikan atau menjual data pribadi Anda kepada pihak ketiga manapun.</li>
+                <li>Kata sandi dienkripsi dengan standar industri oleh Supabase Auth.</li>
+              </ul>
               <button
                 type="button"
-                class="btn-link"
-                style="margin-top:0.5rem;text-align:center;"
-                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+                class="auth-btn-code"
+                style="min-height:44px;"
+                onClick={() => setInfoModal(null)}
               >
-                ← {t('auth.back')}
+                ← Kembali
               </button>
-            </form>
-          </div>
-        ) : authMode === 'hero' ? (
-          /* Dialog Referensi Asli (Papi Kos) */
-          <div class="auth-hero-card">
-            <div class="auth-hero-icon" aria-hidden="true">🏠</div>
-            <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
-            <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
+            </div>
+          ) : authMode === 'forgot' ? (
+            /* Sub-tampilan Lupa Password */
+            <div style="text-align:left;animation:fadeIn 0.15s ease;">
+              <b style="font-size:1.2rem;color:#0f172a;display:block;margin-bottom:0.25rem;">
+                {t('auth.forgot_title')}
+              </b>
+              <p style="font-size:0.88rem;color:#64748b;margin:0 0 1.2rem;line-height:1.45;">
+                {t('auth.forgot_desc')}
+              </p>
+              <form class="stack" onSubmit={handleForgotPassword}>
+                <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                  {t('auth.email')}
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    placeholder="nama@email.com"
+                    onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  class="primary"
+                  style="min-height:48px;font-weight:700;margin-top:0.6rem;"
+                  disabled={loading}
+                >
+                  {t('auth.forgot_btn')}
+                </button>
+                <button
+                  type="button"
+                  class="btn-link"
+                  style="margin-top:0.8rem;text-align:center;color:#64748b;font-weight:600;"
+                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+                >
+                  ← {t('auth.back')}
+                </button>
+              </form>
+            </div>
+          ) : authMode === 'reset' ? (
+            /* Sub-tampilan Atur Sandi Baru */
+            <div style="text-align:left;animation:fadeIn 0.15s ease;">
+              <b style="font-size:1.2rem;color:#0f172a;display:block;margin-bottom:0.25rem;">
+                {t('auth.reset_title')}
+              </b>
+              <form class="stack" onSubmit={handleResetPassword}>
+                <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                  {t('auth.new_password')}
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onInput={(e) => setNewPassword((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  class="primary"
+                  style="min-height:48px;font-weight:700;margin-top:0.6rem;"
+                  disabled={loading}
+                >
+                  {t('auth.reset_btn')}
+                </button>
+                <button
+                  type="button"
+                  class="btn-link"
+                  style="margin-top:0.8rem;text-align:center;color:#64748b;font-weight:600;"
+                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+                >
+                  ← {t('auth.back')}
+                </button>
+              </form>
+            </div>
+          ) : authMode === 'hero' ? (
+            /* Dialog Referensi Asli Papi Kos */
+            <>
+              <div class="auth-hero-icon" aria-hidden="true">🏠</div>
+              <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
+              <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
 
-            <div class="auth-hero-actions">
+              <div class="auth-hero-actions">
+                <button
+                  type="button"
+                  class="auth-btn-google"
+                  disabled={loading}
+                  onClick={() => void handleGoogleLogin()}
+                >
+                  <GoogleIcon />
+                  <span>{t('auth.btn_google')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="auth-btn-code"
+                  disabled={loading}
+                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+                >
+                  <span style="font-size:1.15rem;line-height:1">🔢</span>
+                  <span>{t('auth.btn_code')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="auth-btn-guest"
+                  disabled={loading}
+                  onClick={() => void handleGuest()}
+                >
+                  <span>👤</span>
+                  <span>{t('auth.btn_guest')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="auth-btn-browse"
+                  onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
+                >
+                  🏆 {t('auth.browse_lb')} →
+                </button>
+              </div>
+
+              <hr class="auth-divider-line" />
+
+              <div class="auth-hero-footer">
+                <p class="auth-footer-text">
+                  <strong>Nge Kost Simulator</strong> {t('auth.about_desc')}
+                </p>
+                <div class="auth-footer-links">
+                  <button
+                    type="button"
+                    class="link-btn"
+                    onClick={() => setInfoModal('about')}
+                  >
+                    {t('auth.about_link')}
+                  </button>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    class="link-btn"
+                    onClick={() => setInfoModal('privacy')}
+                  >
+                    {t('auth.privacy_link')}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* Formulir Masuk / Daftar via Email */
+            <div style="text-align:left;animation:fadeIn 0.15s ease;">
+              <div class="row between" style="margin-bottom:1rem;">
+                <button
+                  type="button"
+                  class="btn-link"
+                  style="font-size:0.9rem;font-weight:600;color:#64748b;"
+                  onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+                >
+                  ← {t('auth.back')}
+                </button>
+                <div class="auth-seg-toggle">
+                  <button
+                    type="button"
+                    class={authMode === 'login' ? 'active' : ''}
+                    onClick={() => { setAuthMode('login'); setErr(''); }}
+                  >
+                    {t('auth.login')}
+                  </button>
+                  <button
+                    type="button"
+                    class={authMode === 'register' ? 'active' : ''}
+                    onClick={() => { setAuthMode('register'); setErr(''); }}
+                  >
+                    {t('auth.register')}
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="button"
                 class="auth-btn-google"
                 disabled={loading}
                 onClick={() => void handleGoogleLogin()}
+                style="margin-bottom:1rem;"
               >
                 <GoogleIcon />
                 <span>{t('auth.btn_google')}</span>
               </button>
 
-              <button
-                type="button"
-                class="auth-btn-code"
-                disabled={loading}
-                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
-              >
-                <span style="font-size:1.15rem;line-height:1">🔢</span>
-                <span>{t('auth.btn_code')}</span>
-              </button>
-
-              <button
-                type="button"
-                class="auth-btn-guest"
-                disabled={loading}
-                onClick={() => void handleGuest()}
-              >
-                <span>👤</span>
-                <span>{t('auth.btn_guest')}</span>
-              </button>
-
-              <button
-                type="button"
-                class="btn-link"
-                style="margin-top:0.3rem;color:#64748b;font-size:0.82rem;"
-                onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
-              >
-                👀 {t('auth.browse_lb')} →
-              </button>
-            </div>
-
-            <div class="auth-hero-footer">
-              <p>
-                <b>Nge Kost Simulator</b> {t('auth.about_desc')}
-              </p>
-              <div class="links">
-                <span class="link" onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}>
-                  {t('auth.about_link')}
-                </span>
-                <span>·</span>
-                <span class="link" onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}>
-                  {t('auth.privacy_link')}
-                </span>
+              <div class="auth-divider-line-label">
+                <span>{t('auth.or_divider')}</span>
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Formulir Masuk / Daftar via Email */
-          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
-            <div class="row between" style="margin-bottom:0.8rem;">
-              <button
-                type="button"
-                class="btn-link"
-                style="font-size:0.88rem;"
-                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
-              >
-                ← {t('auth.back')}
-              </button>
-              <div class="seg">
-                <button type="button" class={authMode === 'login' ? 'on' : ''} onClick={() => setAuthMode('login')}>{t('auth.login')}</button>
-                <button type="button" class={authMode === 'register' ? 'on' : ''} onClick={() => setAuthMode('register')}>{t('auth.register')}</button>
-              </div>
-            </div>
 
-            <button type="button" class="auth-btn-google" disabled={loading} onClick={() => void handleGoogleLogin()}>
-              <GoogleIcon />
-              <span>{t('auth.btn_google')}</span>
-            </button>
+              <form class="stack" onSubmit={handleAuth} style="margin-top:0.8rem;">
+                {authMode === 'register' && (
+                  <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                    {t('auth.username')}
+                    <input
+                      required
+                      value={username}
+                      placeholder="Contoh: Juragan Bambang"
+                      onInput={(e) => setUsername((e.target as HTMLInputElement).value)}
+                    />
+                    {usernameIsProfane && (
+                      <small style="color:#dc2626;font-size:0.78rem;margin-top:2px;display:block;">
+                        ⚠️ Mengandung kata tidak pantas. Gunakan nama yang santun.
+                      </small>
+                    )}
+                  </label>
+                )}
 
-            <div class="auth-divider" style="margin:0.8rem 0;">{t('auth.or_divider')}</div>
-
-            <form class="stack" onSubmit={handleAuth}>
-              {authMode === 'register' && (
-                <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.username')}<input required value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} /></label>
-              )}
-              <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.email')}<input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
-              <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.password')}<input type="password" required minLength={6} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} /></label>
-              {authMode === 'login' && (
-                <div class="row right">
-                  <button
-                    type="button"
-                    class="btn-link"
-                    style="font-size:0.82rem;"
-                    onClick={() => { setAuthMode('forgot'); setErr(''); setMsg(''); }}
-                  >
-                    {t('auth.forgot_pwd')}
-                  </button>
-                </div>
-              )}
-              {authMode === 'register' && (
                 <label style="color:#334155;font-weight:600;font-size:0.88rem;">
-                  {t('start.city')}
-                  <select value={cityId} onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}>
-                    {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
-                  </select>
+                  {t('auth.email')}
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    placeholder="nama@email.com"
+                    onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
+                  />
                 </label>
-              )}
-              <button type="submit" class="primary" style="margin-top:0.4rem;min-height:46px;" disabled={loading}>
-                {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
-              </button>
-            </form>
-          </div>
-        )}
+
+                <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                  {t('auth.password')}
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    placeholder="Minimal 6 karakter"
+                    onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+
+                {authMode === 'login' && (
+                  <div class="row right" style="margin-top:-0.2rem;">
+                    <button
+                      type="button"
+                      class="btn-link"
+                      style="font-size:0.82rem;color:#0284c7;"
+                      onClick={() => { setAuthMode('forgot'); setErr(''); setMsg(''); }}
+                    >
+                      {t('auth.forgot_pwd')}
+                    </button>
+                  </div>
+                )}
+
+                {authMode === 'register' && (
+                  <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                    {t('start.city')}
+                    <select
+                      value={cityId}
+                      onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}
+                    >
+                      {CITIES.map((c) => (
+                        <option value={c.id}>{t(`city.${c.id}`)}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <button
+                  type="submit"
+                  class="primary"
+                  style="margin-top:0.6rem;min-height:48px;font-weight:700;"
+                  disabled={loading || usernameIsProfane}
+                >
+                  {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
-  // 2. Tampilan Penuh dengan Tab jika Pengguna Sudah Masuk (atau Memilih Melihat Peringkat)
+  // 2. Tampilan Penuh Online & Papan Peringkat (Pengguna Sudah Masuk atau Melihat Peringkat)
   return (
-    <Tabs
-      active={tab}
-      onChange={setTab}
-      tabs={[
-        { id: 'peringkat', label: t('online.tab_lb') },
-        { id: 'cloud', label: t('online.tab_cloud') },
-        { id: 'akun', label: t('online.tab_auth') },
-      ]}
-    >
-      <div class="row between" style="margin-bottom:0.4rem;">
-        <small class="hint">{s.online.mode === 'supabase' ? t('online.mode_cloud') : t('online.mode_local')}</small>
-        {user ? (
-          <span class="tag alt">{user.username}{user.isGuest ? ` · ${t('auth.guest_tag')}` : ''}</span>
-        ) : (
-          <button class="btn-link" onClick={() => setBrowseWithoutLogin(false)}>
-            🔑 {t('auth.login')}
-          </button>
-        )}
-      </div>
-      {msg && <p class="pos"><small>{msg}</small></p>}
-      {err && <p class="neg"><small>{err}</small></p>}
-
-      {tab === 'peringkat' && (
-        <section class="stack">
-          {!user && (
-            <div class="card row between" style="background:var(--card);border:1px solid var(--line);">
-              <small>{t('auth.guest_browsing')}</small>
-              <button class="primary" style="min-height:30px;padding:2px 10px;font-size:0.8rem;" onClick={() => setBrowseWithoutLogin(false)}>
-                {t('auth.login')}
-              </button>
-            </div>
-          )}
-
-          <div class="seg" role="tablist">
-            {(['net_worth', 'legacy_score', 'challenge', 'weekly'] as LeaderboardCategory[]).map((c) => (
-              <button
-                type="button"
-                class={cat === c ? 'on' : ''}
-                onClick={() => { setCat(c); setScope(c === 'challenge' ? 'kost_sepi' : 'all'); }}
-              >
-                {t(`lb.cat.${c}`)}
-              </button>
-            ))}
-          </div>
-
-          {cat === 'net_worth' && (
-            <label class="stack-label">
-              {t('lb.filter_city')}
-              <select value={scope} onChange={(e) => setScope((e.target as HTMLSelectElement).value)}>
-                <option value="all">{t('lb.all_cities')}</option>
-                {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
-              </select>
-            </label>
-          )}
-          {cat === 'challenge' && (
-            <label class="stack-label">
-              {t('lb.filter_challenge')}
-              <select value={scope === 'all' ? 'kost_sepi' : scope} onChange={(e) => setScope((e.target as HTMLSelectElement).value)}>
-                {CHALLENGES.map((c) => <option value={c.id}>{t(`challenge.${c.id}`)}</option>)}
-              </select>
-            </label>
-          )}
-          {cat === 'weekly' && (
-            <small class="hint">{t('weekly.info', { week: weekly.weekKey, seed: weekly.seed, city: t(`city.${weekly.cityId}`) })}</small>
-          )}
-
-          {g && (
-            <button
-              class="primary"
-              disabled={!user || loading || (user.isGuest && s.online.mode === 'supabase')}
-              onClick={() => void handleSubmitScore()}
-            >
-              {user ? t('lb.submit_btn') : t('lb.login_to_submit')}
-            </button>
-          )}
-
-          {loading && <small class="hint">{t('online.loading')}</small>}
-          {!loading && entries.length === 0 && <p class="hint">{t('lb.empty')}</p>}
-          <ul class="plain">
-            {entries.map((e, i) => {
-              const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-              const mine = user && e.userId === user.id;
-              return (
-                <li class={`card ${mine ? 'active' : ''}`}>
-                  <div class="row between">
-                    <b>{medal} {e.username} {e.verified && <span title={t('lb.verified_hint')}>✓</span>}</b>
-                    <b>{formatScore(e.category, e.score)}</b>
-                  </div>
-                  <div class="row between">
-                    <small class="hint">{e.kostName} · {t(`city.${e.cityId}`)}</small>
-                    <small class="hint">Lv {e.level} · {e.elapsedDays}h</small>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {tab === 'cloud' && (
-        <section class="stack">
-          {!user || user.isGuest ? (
-            <div class="card stack" style="text-align:center;padding:1.4rem;">
-              <div style="font-size:2.2rem;line-height:1;margin-bottom:0.4rem;">☁️</div>
-              <p style="margin:0 0 0.8rem;">{t('cloud.need_account')}</p>
-              <button class="primary" style="align-self:center;" onClick={() => setBrowseWithoutLogin(false)}>
-                {t('auth.login')} / {t('auth.register')}
-              </button>
-            </div>
-          ) : (
-            <>
-              {g && (
-                <div class="card stack">
-                  <b>{t('cloud.upload_title')}</b>
-                  <div class="row wrap">
-                    {['auto', '1', '2', '3'].map((slot) => (
-                      <button disabled={loading} onClick={() => void handleUpload(slot)}>
-                        {t('cloud.save_slot', { slot: t(`slot.${slot}`, { n: slot }) })}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {cloudSaves.length === 0 ? (
-                <p class="hint">{t('cloud.empty')}</p>
-              ) : (
-                <ul class="plain">
-                  {cloudSaves.map((cs) => (
-                    <li class="card row between">
-                      <div>
-                        <b>{t(`slot.${cs.slot}`, { n: cs.slot })} · {cs.kostName}</b>
-                        <br />
-                        <small class="hint">
-                          {t(`city.${cs.cityId}`)} · {formatDateShort(parseIso(cs.gameDate))} · {formatRupiah(cs.netWorth)}
-                        </small>
-                      </div>
-                      <span class="row">
-                        <button class="primary" disabled={loading} onClick={() => void handleDownload(cs.slot)}>{t('save.load')}</button>
-                        <button class="danger" disabled={loading} onClick={() => void handleDelete(cs.slot)}>{t('save.delete')}</button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </section>
-      )}
-
-      {tab === 'akun' && (
-        <section class="stack">
-          {user ? (
-            <div class="card stack" style="text-align:center;padding:1.5rem 1rem;">
-              <div style="font-size:3rem;line-height:1;margin-bottom:0.2rem;">
-                {user.isGuest ? '👤' : '👑'}
-              </div>
-              <h2 style="margin:0 0 0.2rem;font-size:1.35rem;font-weight:800;">{user.username}</h2>
-              <span class="hint">{user.email ?? t('auth.guest_mode_note')}</span>
-              <span class="tag alt" style="align-self:center;margin:0.5rem 0;">
-                {t('start.city')}: {t(`city.${user.cityId}`)}
+    <div class="online-modal-backdrop" onClick={onClose}>
+      <div class="online-sheet-card" onClick={(e) => e.stopPropagation()}>
+        {/* Header Modal */}
+        <header class="online-sheet-header">
+          <div class="row" style="gap:8px;">
+            <b style="font-size:1.15rem;color:#0f172a;letter-spacing:-0.01em;">
+              {t('online.title')}
+            </b>
+            {user ? (
+              <span class={`online-user-pill ${user.isGuest ? 'guest' : ''}`}>
+                {user.isGuest ? `👤 ${user.username}` : `👑 ${user.username}`}
               </span>
+            ) : (
+              <span class="online-user-pill guest">👀 Tamu</span>
+            )}
+          </div>
+          <button
+            type="button"
+            class="online-modal-close"
+            onClick={onClose}
+            aria-label={t('ui.close')}
+          >
+            ✕
+          </button>
+        </header>
 
-              {user.isGuest && (
-                <div class="card stack" style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;text-align:left;margin:0.8rem 0;padding:1rem;">
-                  <b style="color:#0f766e;font-size:0.95rem;">🔒 {t('auth.guest_warning_title')}</b>
-                  <p style="margin:0.2rem 0 0.6rem;font-size:0.82rem;color:#134e4a;">
-                    {t('auth.guest_warning_desc')}
-                  </p>
-                  <button type="button" class="auth-btn-google" style="min-height:44px;font-size:0.9rem;" onClick={() => void handleGoogleLogin()}>
-                    <GoogleIcon />
-                    <span>{t('auth.link_google')}</span>
+        {/* Tab Navigasi Modern */}
+        <div class="online-tabs-bar">
+          <button
+            type="button"
+            class={`online-tab-btn ${tab === 'peringkat' ? 'active' : ''}`}
+            onClick={() => setTab('peringkat')}
+          >
+            🏆 {t('online.tab_lb')}
+          </button>
+          <button
+            type="button"
+            class={`online-tab-btn ${tab === 'cloud' ? 'active' : ''}`}
+            onClick={() => setTab('cloud')}
+          >
+            ☁️ {t('online.tab_cloud')}
+          </button>
+          <button
+            type="button"
+            class={`online-tab-btn ${tab === 'akun' ? 'active' : ''}`}
+            onClick={() => setTab('akun')}
+          >
+            👤 {t('online.tab_auth')}
+          </button>
+        </div>
+
+        {/* Konten Tab Scrollable */}
+        <div class="online-sheet-body">
+          {msg && <div class="online-alert pos">{msg}</div>}
+          {err && <div class="online-alert neg">{err}</div>}
+
+          {/* TAB 1: PERINGKAT */}
+          {tab === 'peringkat' && (
+            <section class="stack" style="gap:10px;">
+              {!user && (
+                <div class="online-banner-guest">
+                  <small style="color:#1e293b;font-weight:600;">{t('auth.guest_browsing')}</small>
+                  <button
+                    type="button"
+                    class="primary btn-sm"
+                    onClick={() => setBrowseWithoutLogin(false)}
+                  >
+                    🔑 {t('auth.login')}
                   </button>
                 </div>
               )}
 
-              <button class="danger" style="margin-top:0.8rem;align-self:center;min-width:140px;" onClick={() => void handleLogout()}>
-                {t('auth.logout')}
-              </button>
-            </div>
-          ) : (
-            <div class="card stack" style="text-align:center;padding:1.5rem 1rem;">
-              <p>{t('cloud.need_account')}</p>
-              <button class="primary" style="align-self:center;" onClick={() => setBrowseWithoutLogin(false)}>
-                {t('auth.login')}
-              </button>
-            </div>
+              {/* Pemilih Kategori */}
+              <div class="online-cat-seg">
+                {(['net_worth', 'legacy_score', 'challenge', 'weekly'] as LeaderboardCategory[]).map((c) => (
+                  <button
+                    type="button"
+                    class={cat === c ? 'active' : ''}
+                    onClick={() => {
+                      setCat(c);
+                      setScope(c === 'challenge' ? 'kost_sepi' : 'all');
+                    }}
+                  >
+                    {t(`lb.cat.${c}`)}
+                  </button>
+                ))}
+              </div>
+
+              {cat === 'net_worth' && (
+                <label class="stack-label" style="font-size:0.85rem;color:#475569;font-weight:600;">
+                  {t('lb.filter_city')}
+                  <select
+                    value={scope}
+                    onChange={(e) => setScope((e.target as HTMLSelectElement).value)}
+                    style="margin-top:3px;"
+                  >
+                    <option value="all">{t('lb.all_cities')}</option>
+                    {CITIES.map((c) => (
+                      <option value={c.id}>{t(`city.${c.id}`)}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {cat === 'challenge' && (
+                <label class="stack-label" style="font-size:0.85rem;color:#475569;font-weight:600;">
+                  {t('lb.filter_challenge')}
+                  <select
+                    value={scope === 'all' ? 'kost_sepi' : scope}
+                    onChange={(e) => setScope((e.target as HTMLSelectElement).value)}
+                    style="margin-top:3px;"
+                  >
+                    {CHALLENGES.map((c) => (
+                      <option value={c.id}>{t(`challenge.${c.id}`)}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {cat === 'weekly' && (
+                <div class="online-callout-box">
+                  <small style="color:#0369a1;line-height:1.4;display:block;">
+                    📅 {t('weekly.info', {
+                      week: weekly.weekKey,
+                      seed: weekly.seed,
+                      city: t(`city.${weekly.cityId}`),
+                    })}
+                  </small>
+                </div>
+              )}
+
+              {/* Tombol Kirim Skor */}
+              {g && (
+                <button
+                  type="button"
+                  class="primary"
+                  style="min-height:44px;font-weight:700;margin-top:2px;"
+                  disabled={!user || loading || (user.isGuest && s.online.mode === 'supabase')}
+                  onClick={() => void handleSubmitScore()}
+                >
+                  🚀 {user ? t('lb.submit_btn') : t('lb.login_to_submit')}
+                </button>
+              )}
+
+              {loading && <div style="text-align:center;color:#64748b;padding:1rem;"><small>{t('online.loading')}</small></div>}
+              {!loading && entries.length === 0 && <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('lb.empty')}</p>}
+
+              {/* Daftar Peserta Peringkat */}
+              <ul class="plain" style="gap:8px;margin-top:4px;">
+                {entries.map((e, i) => {
+                  const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+                  const mine = user && e.userId === user.id;
+                  const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
+                  return (
+                    <li class={`online-lb-row ${rankClass} ${mine ? 'mine' : ''}`}>
+                      <div class="row between" style="align-items:flex-start;">
+                        <div class="row" style="gap:8px;">
+                          <span class="online-lb-rank">{medal}</span>
+                          <div>
+                            <b style="color:#0f172a;font-size:0.95rem;">
+                              {e.username} {e.verified && <span title={t('lb.verified_hint')} style="color:#0284c7;font-weight:bold;">✓</span>}
+                              {mine && <span class="tag-mine">Saya</span>}
+                            </b>
+                            <div style="font-size:0.78rem;color:#64748b;margin-top:1px;">
+                              {e.kostName} · {t(`city.${e.cityId}`)} · Lv {e.level} · {e.elapsedDays}h
+                            </div>
+                          </div>
+                        </div>
+                        <b style="color:#0f766e;font-size:1rem;text-align:right;white-space:nowrap;margin-left:8px;">
+                          {formatScore(e.category, e.score)}
+                        </b>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
-        </section>
-      )}
-    </Tabs>
+
+          {/* TAB 2: CLOUD SAVE */}
+          {tab === 'cloud' && (
+            <section class="stack" style="gap:12px;">
+              {!user || user.isGuest ? (
+                <div class="online-card-empty stack" style="text-align:center;padding:2rem 1.2rem;">
+                  <div style="font-size:2.8rem;line-height:1;margin-bottom:0.4rem;">☁️</div>
+                  <b style="font-size:1.1rem;color:#0f172a;">Cloud Save Membutuhkan Akun</b>
+                  <p style="font-size:0.88rem;color:#64748b;margin:0 0 1rem;line-height:1.5;">
+                    {t('cloud.need_account')}
+                  </p>
+                  <button
+                    type="button"
+                    class="primary"
+                    style="align-self:center;min-height:44px;padding:0 1.5rem;font-weight:700;"
+                    onClick={() => setBrowseWithoutLogin(false)}
+                  >
+                    🔑 {t('auth.login')} / {t('auth.register')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {g && (
+                    <div class="online-card stack">
+                      <b style="color:#0f172a;">{t('cloud.upload_title')}</b>
+                      <div class="row wrap" style="gap:8px;margin-top:4px;">
+                        {['auto', '1', '2', '3'].map((slot) => (
+                          <button
+                            type="button"
+                            disabled={loading}
+                            onClick={() => void handleUpload(slot)}
+                            style="flex:1;min-width:70px;font-size:0.85rem;font-weight:600;"
+                          >
+                            {t('cloud.save_slot', { slot: t(`slot.${slot}`, { n: slot }) })}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {cloudSaves.length === 0 ? (
+                    <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('cloud.empty')}</p>
+                  ) : (
+                    <ul class="plain" style="gap:8px;">
+                      {cloudSaves.map((cs) => (
+                        <li class="online-card row between">
+                          <div>
+                            <b style="color:#0f172a;font-size:0.95rem;">
+                              {t(`slot.${cs.slot}`, { n: cs.slot })} · {cs.kostName}
+                            </b>
+                            <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">
+                              {t(`city.${cs.cityId}`)} · {formatDateShort(parseIso(cs.gameDate))} · {formatRupiah(cs.netWorth)}
+                            </div>
+                          </div>
+                          <div class="row" style="gap:6px;">
+                            <button
+                              type="button"
+                              class="primary btn-sm"
+                              disabled={loading}
+                              onClick={() => void handleDownload(cs.slot)}
+                            >
+                              {t('save.load')}
+                            </button>
+                            <button
+                              type="button"
+                              class="danger btn-sm"
+                              disabled={loading}
+                              onClick={() => void handleDelete(cs.slot)}
+                            >
+                              {t('save.delete')}
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          {/* TAB 3: AKUN JURAGAN */}
+          {tab === 'akun' && (
+            <section class="stack" style="gap:12px;">
+              {user ? (
+                <div class="online-card stack" style="text-align:center;padding:1.8rem 1.2rem;">
+                  <div style="font-size:3.5rem;line-height:1;margin-bottom:0.4rem;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.1));">
+                    {user.isGuest ? '👤' : '👑'}
+                  </div>
+                  <b style="font-size:1.35rem;color:#0f172a;margin:0;">
+                    {user.username}
+                  </b>
+                  <div style="font-size:0.88rem;color:#64748b;">
+                    {user.email || t('auth.guest_tag')} · {t(`city.${user.cityId}`)}
+                  </div>
+
+                  {user.isGuest && (
+                    <div class="online-warning-card">
+                      <b style="color:#92400e;font-size:0.95rem;display:block;margin-bottom:4px;">
+                        ⚠️ {t('auth.guest_warning_title')}
+                      </b>
+                      <p style="font-size:0.84rem;color:#78350f;margin:0 0 10px;line-height:1.45;">
+                        {t('auth.guest_warning_desc')}
+                      </p>
+                      <button
+                        type="button"
+                        class="auth-btn-google"
+                        style="min-height:44px;font-size:0.92rem;"
+                        disabled={loading}
+                        onClick={() => void handleGoogleLogin()}
+                      >
+                        <GoogleIcon />
+                        <span>{t('auth.link_google')}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div style="margin-top:1.2rem;border-top:1px solid #e2e8f0;padding-top:1.2rem;">
+                    <button
+                      type="button"
+                      class="danger"
+                      style="width:100%;min-height:44px;font-weight:700;"
+                      onClick={() => void handleLogout()}
+                    >
+                      🚪 {t('auth.logout')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div class="online-card stack" style="text-align:center;padding:2rem 1.2rem;">
+                  <p style="color:#64748b;margin:0 0 1rem;">{t('auth.not_logged_in')}</p>
+                  <button
+                    type="button"
+                    class="primary"
+                    style="align-self:center;min-height:44px;padding:0 1.5rem;font-weight:700;"
+                    onClick={() => setBrowseWithoutLogin(false)}
+                  >
+                    🔑 {t('auth.login')} / {t('auth.register')}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

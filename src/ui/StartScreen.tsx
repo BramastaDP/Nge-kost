@@ -334,25 +334,7 @@ export function StartScreen() {
         </div>
       </main>
       {showOnline && (
-        <div
-          class="sheet-backdrop"
-          style={{ position: 'fixed', inset: 0, zIndex: 40, justifyContent: 'center', alignItems: 'center', padding: '16px' }}
-          onClick={() => setShowOnline(false)}
-        >
-          <div
-            class="sheet"
-            style={{ maxWidth: '460px', maxHeight: '90vh', borderRadius: '24px', overflow: 'hidden' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div class="sheet-head" style={!onlineUser ? { borderBottom: 'none', padding: '10px 14px 0' } : undefined}>
-              <h2>{onlineUser ? t('online.title') : ''}</h2>
-              <button class="close" aria-label={t('ui.close')} onClick={() => setShowOnline(false)}>✕</button>
-            </div>
-            <div class="sheet-body" style={!onlineUser ? { padding: '4px 14px 18px' } : undefined}>
-              <OnlineSheet onClose={() => setShowOnline(false)} />
-            </div>
-          </div>
-        </div>
+        <OnlineSheet onClose={() => setShowOnline(false)} />
       )}
     </div>
   );
