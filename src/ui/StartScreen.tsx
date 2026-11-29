@@ -341,14 +341,14 @@ export function StartScreen() {
         >
           <div
             class="sheet"
-            style={{ maxWidth: '480px', maxHeight: '88vh', borderRadius: '20px' }}
+            style={{ maxWidth: '460px', maxHeight: '90vh', borderRadius: '24px', overflow: 'hidden' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div class="sheet-head">
-              <h2>{t('online.title')}</h2>
+            <div class="sheet-head" style={!onlineUser ? { borderBottom: 'none', padding: '10px 14px 0' } : undefined}>
+              <h2>{onlineUser ? t('online.title') : ''}</h2>
               <button class="close" aria-label={t('ui.close')} onClick={() => setShowOnline(false)}>✕</button>
             </div>
-            <div class="sheet-body">
+            <div class="sheet-body" style={!onlineUser ? { padding: '4px 14px 18px' } : undefined}>
               <OnlineSheet onClose={() => setShowOnline(false)} />
             </div>
           </div>

@@ -67,6 +67,7 @@ export function OnlineSheet({
   const [username, setUsername] = useState('');
   const [cityId, setCityId] = useState<CityId>('bandung');
   const [guestName] = useState('Tamu Juragan');
+  const [browseWithoutLogin, setBrowseWithoutLogin] = useState(false);
 
   const effectiveScope =
     cat === 'weekly' ? weekly.weekKey : cat === 'legacy_score' ? 'all' : cat === 'challenge' && scope === 'all' ? 'kost_sepi' : scope;
@@ -243,6 +244,183 @@ export function OnlineSheet({
     return t('lb.pts', { n: v });
   };
 
+  // 1. Tampilan Masuk / Welcome Dialog Bersih (Sesuai Referensi Papi Kos) jika pengguna belum login
+  if (!user && !browseWithoutLogin) {
+    return (
+      <div style="max-width:440px;margin:0 auto;width:100%;">
+        {msg && <p class="pos" style="text-align:center;margin-bottom:0.5rem;"><small>{msg}</small></p>}
+        {err && <p class="neg" style="text-align:center;margin-bottom:0.5rem;"><small>{err}</small></p>}
+
+        {authMode === 'forgot' ? (
+          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
+            <b style="font-size:1.15rem;color:#0f172a;margin-bottom:0.2rem;">{t('auth.forgot_title')}</b>
+            <p style="font-size:0.85rem;color:#64748b;margin:0 0 1rem;">{t('auth.forgot_desc')}</p>
+            <form class="stack" onSubmit={handleForgotPassword}>
+              <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                {t('auth.email')}
+                <input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
+              </label>
+              <button type="submit" class="primary" style="min-height:46px;margin-top:0.4rem;" disabled={loading}>{t('auth.forgot_btn')}</button>
+              <button
+                type="button"
+                class="btn-link"
+                style="margin-top:0.5rem;text-align:center;"
+                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+              >
+                ← {t('auth.back')}
+              </button>
+            </form>
+          </div>
+        ) : authMode === 'reset' ? (
+          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
+            <b style="font-size:1.15rem;color:#0f172a;margin-bottom:0.2rem;">{t('auth.reset_title')}</b>
+            <form class="stack" onSubmit={handleResetPassword}>
+              <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                {t('auth.new_password')}
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newPassword}
+                  onInput={(e) => setNewPassword((e.target as HTMLInputElement).value)}
+                />
+              </label>
+              <button type="submit" class="primary" style="min-height:46px;margin-top:0.4rem;" disabled={loading}>{t('auth.reset_btn')}</button>
+              <button
+                type="button"
+                class="btn-link"
+                style="margin-top:0.5rem;text-align:center;"
+                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+              >
+                ← {t('auth.back')}
+              </button>
+            </form>
+          </div>
+        ) : authMode === 'hero' ? (
+          /* Dialog Referensi Asli (Papi Kos) */
+          <div class="auth-hero-card">
+            <div class="auth-hero-icon" aria-hidden="true">🏠</div>
+            <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
+            <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
+
+            <div class="auth-hero-actions">
+              <button
+                type="button"
+                class="auth-btn-google"
+                disabled={loading}
+                onClick={() => void handleGoogleLogin()}
+              >
+                <GoogleIcon />
+                <span>{t('auth.btn_google')}</span>
+              </button>
+
+              <button
+                type="button"
+                class="auth-btn-code"
+                disabled={loading}
+                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
+              >
+                <span style="font-size:1.15rem;line-height:1">🔢</span>
+                <span>{t('auth.btn_code')}</span>
+              </button>
+
+              <button
+                type="button"
+                class="auth-btn-guest"
+                disabled={loading}
+                onClick={() => void handleGuest()}
+              >
+                <span>👤</span>
+                <span>{t('auth.btn_guest')}</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-link"
+                style="margin-top:0.3rem;color:#64748b;font-size:0.82rem;"
+                onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}
+              >
+                👀 {t('auth.browse_lb')} →
+              </button>
+            </div>
+
+            <div class="auth-hero-footer">
+              <p>
+                <b>Nge Kost Simulator</b> {t('auth.about_desc')}
+              </p>
+              <div class="links">
+                <span class="link" onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}>
+                  {t('auth.about_link')}
+                </span>
+                <span>·</span>
+                <span class="link" onClick={() => { setBrowseWithoutLogin(true); setTab('peringkat'); }}>
+                  {t('auth.privacy_link')}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* Formulir Masuk / Daftar via Email */
+          <div class="auth-hero-card" style="text-align:left;align-items:stretch;">
+            <div class="row between" style="margin-bottom:0.8rem;">
+              <button
+                type="button"
+                class="btn-link"
+                style="font-size:0.88rem;"
+                onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
+              >
+                ← {t('auth.back')}
+              </button>
+              <div class="seg">
+                <button type="button" class={authMode === 'login' ? 'on' : ''} onClick={() => setAuthMode('login')}>{t('auth.login')}</button>
+                <button type="button" class={authMode === 'register' ? 'on' : ''} onClick={() => setAuthMode('register')}>{t('auth.register')}</button>
+              </div>
+            </div>
+
+            <button type="button" class="auth-btn-google" disabled={loading} onClick={() => void handleGoogleLogin()}>
+              <GoogleIcon />
+              <span>{t('auth.btn_google')}</span>
+            </button>
+
+            <div class="auth-divider" style="margin:0.8rem 0;">{t('auth.or_divider')}</div>
+
+            <form class="stack" onSubmit={handleAuth}>
+              {authMode === 'register' && (
+                <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.username')}<input required value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} /></label>
+              )}
+              <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.email')}<input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
+              <label style="color:#334155;font-weight:600;font-size:0.88rem;">{t('auth.password')}<input type="password" required minLength={6} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} /></label>
+              {authMode === 'login' && (
+                <div class="row right">
+                  <button
+                    type="button"
+                    class="btn-link"
+                    style="font-size:0.82rem;"
+                    onClick={() => { setAuthMode('forgot'); setErr(''); setMsg(''); }}
+                  >
+                    {t('auth.forgot_pwd')}
+                  </button>
+                </div>
+              )}
+              {authMode === 'register' && (
+                <label style="color:#334155;font-weight:600;font-size:0.88rem;">
+                  {t('start.city')}
+                  <select value={cityId} onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}>
+                    {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
+                  </select>
+                </label>
+              )}
+              <button type="submit" class="primary" style="margin-top:0.4rem;min-height:46px;" disabled={loading}>
+                {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 2. Tampilan Penuh dengan Tab jika Pengguna Sudah Masuk (atau Memilih Melihat Peringkat)
   return (
     <Tabs
       active={tab}
@@ -253,15 +431,30 @@ export function OnlineSheet({
         { id: 'akun', label: t('online.tab_auth') },
       ]}
     >
-      <div class="row between">
+      <div class="row between" style="margin-bottom:0.4rem;">
         <small class="hint">{s.online.mode === 'supabase' ? t('online.mode_cloud') : t('online.mode_local')}</small>
-        {user && <span class="tag alt">{user.username}{user.isGuest ? ` · ${t('auth.guest_tag')}` : ''}</span>}
+        {user ? (
+          <span class="tag alt">{user.username}{user.isGuest ? ` · ${t('auth.guest_tag')}` : ''}</span>
+        ) : (
+          <button class="btn-link" onClick={() => setBrowseWithoutLogin(false)}>
+            🔑 {t('auth.login')}
+          </button>
+        )}
       </div>
       {msg && <p class="pos"><small>{msg}</small></p>}
       {err && <p class="neg"><small>{err}</small></p>}
 
       {tab === 'peringkat' && (
         <section class="stack">
+          {!user && (
+            <div class="card row between" style="background:var(--card);border:1px solid var(--line);">
+              <small>{t('auth.guest_browsing')}</small>
+              <button class="primary" style="min-height:30px;padding:2px 10px;font-size:0.8rem;" onClick={() => setBrowseWithoutLogin(false)}>
+                {t('auth.login')}
+              </button>
+            </div>
+          )}
+
           <div class="seg" role="tablist">
             {(['net_worth', 'legacy_score', 'challenge', 'weekly'] as LeaderboardCategory[]).map((c) => (
               <button
@@ -331,9 +524,12 @@ export function OnlineSheet({
       {tab === 'cloud' && (
         <section class="stack">
           {!user || user.isGuest ? (
-            <div class="card">
-              <p>{t('cloud.need_account')}</p>
-              <button class="primary" onClick={() => setTab('akun')}>{t('online.go_auth')}</button>
+            <div class="card stack" style="text-align:center;padding:1.4rem;">
+              <div style="font-size:2.2rem;line-height:1;margin-bottom:0.4rem;">☁️</div>
+              <p style="margin:0 0 0.8rem;">{t('cloud.need_account')}</p>
+              <button class="primary" style="align-self:center;" onClick={() => setBrowseWithoutLogin(false)}>
+                {t('auth.login')} / {t('auth.register')}
+              </button>
             </div>
           ) : (
             <>
@@ -378,157 +574,40 @@ export function OnlineSheet({
       {tab === 'akun' && (
         <section class="stack">
           {user ? (
-            <div class="card stack">
-              <h3>{user.username}</h3>
-              <small class="hint">{user.email ?? t('auth.guest_mode_note')}</small>
-              <small class="hint">{t('start.city')}: {t(`city.${user.cityId}`)}</small>
-              <button class="danger" onClick={() => void handleLogout()}>{t('auth.logout')}</button>
-            </div>
-          ) : authMode === 'forgot' ? (
-            <form class="card stack" onSubmit={handleForgotPassword}>
-              <b>{t('auth.forgot_title')}</b>
-              <small class="hint">{t('auth.forgot_desc')}</small>
-              <label>
-                {t('auth.email')}
-                <input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
-              </label>
-              <button type="submit" class="primary" disabled={loading}>{t('auth.forgot_btn')}</button>
-              <button
-                type="button"
-                class="btn-link"
-                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
-              >
-                ← {t('auth.back_to_login')}
-              </button>
-            </form>
-          ) : authMode === 'reset' ? (
-            <form class="card stack" onSubmit={handleResetPassword}>
-              <b>{t('auth.reset_title')}</b>
-              <label>
-                {t('auth.new_password')}
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={newPassword}
-                  onInput={(e) => setNewPassword((e.target as HTMLInputElement).value)}
-                />
-              </label>
-              <button type="submit" class="primary" disabled={loading}>{t('auth.reset_btn')}</button>
-              <button
-                type="button"
-                class="btn-link"
-                onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
-              >
-                ← {t('auth.back_to_login')}
-              </button>
-            </form>
-          ) : authMode === 'hero' ? (
-            /* Desain Hero Referensi (Papi Kos Style) */
-            <div class="auth-hero-card">
-              <div class="auth-hero-icon" aria-hidden="true">🏠</div>
-              <h2 class="auth-hero-title">{t('auth.hero_title')}</h2>
-              <p class="auth-hero-subtitle">{t('auth.hero_subtitle')}</p>
-
-              <div class="auth-hero-actions">
-                <button
-                  type="button"
-                  class="auth-btn-google"
-                  disabled={loading}
-                  onClick={() => void handleGoogleLogin()}
-                >
-                  <GoogleIcon />
-                  <span>{t('auth.btn_google')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="auth-btn-code"
-                  disabled={loading}
-                  onClick={() => { setAuthMode('login'); setErr(''); setMsg(''); }}
-                >
-                  <span style="font-size:1.15rem;line-height:1">🔢</span>
-                  <span>{t('auth.btn_code')}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="auth-btn-guest"
-                  disabled={loading}
-                  onClick={() => void handleGuest()}
-                >
-                  <span>👤</span>
-                  <span>{t('auth.btn_guest')}</span>
-                </button>
+            <div class="card stack" style="text-align:center;padding:1.5rem 1rem;">
+              <div style="font-size:3rem;line-height:1;margin-bottom:0.2rem;">
+                {user.isGuest ? '👤' : '👑'}
               </div>
+              <h2 style="margin:0 0 0.2rem;font-size:1.35rem;font-weight:800;">{user.username}</h2>
+              <span class="hint">{user.email ?? t('auth.guest_mode_note')}</span>
+              <span class="tag alt" style="align-self:center;margin:0.5rem 0;">
+                {t('start.city')}: {t(`city.${user.cityId}`)}
+              </span>
 
-              <div class="auth-hero-footer">
-                <p>
-                  <b>Nge Kost Simulator</b> {t('auth.about_desc')}
-                </p>
-                <div class="links">
-                  <span style="cursor:pointer;color:#0284c7;text-decoration:underline;" onClick={() => setTab('peringkat')}>
-                    {t('auth.about_link')}
-                  </span>
-                  <span>·</span>
-                  <span style="cursor:pointer;color:#0284c7;text-decoration:underline;" onClick={() => setTab('peringkat')}>
-                    {t('auth.privacy_link')}
-                  </span>
+              {user.isGuest && (
+                <div class="card stack" style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;text-align:left;margin:0.8rem 0;padding:1rem;">
+                  <b style="color:#0f766e;font-size:0.95rem;">🔒 {t('auth.guest_warning_title')}</b>
+                  <p style="margin:0.2rem 0 0.6rem;font-size:0.82rem;color:#134e4a;">
+                    {t('auth.guest_warning_desc')}
+                  </p>
+                  <button type="button" class="auth-btn-google" style="min-height:44px;font-size:0.9rem;" onClick={() => void handleGoogleLogin()}>
+                    <GoogleIcon />
+                    <span>{t('auth.link_google')}</span>
+                  </button>
                 </div>
-              </div>
+              )}
+
+              <button class="danger" style="margin-top:0.8rem;align-self:center;min-width:140px;" onClick={() => void handleLogout()}>
+                {t('auth.logout')}
+              </button>
             </div>
           ) : (
-            <>
-              <div class="row between" style="margin-bottom:0.3rem;">
-                <button
-                  type="button"
-                  class="btn-link"
-                  onClick={() => { setAuthMode('hero'); setErr(''); setMsg(''); }}
-                >
-                  ← {t('auth.hero_title')}
-                </button>
-              </div>
-              <div class="seg">
-                <button type="button" class={authMode === 'login' ? 'on' : ''} onClick={() => setAuthMode('login')}>{t('auth.login')}</button>
-                <button type="button" class={authMode === 'register' ? 'on' : ''} onClick={() => setAuthMode('register')}>{t('auth.register')}</button>
-              </div>
-              <div class="card stack">
-                <button type="button" class="btn-oauth" disabled={loading} onClick={() => void handleGoogleLogin()}>
-                  <GoogleIcon />
-                  <span>{t('auth.google_btn')}</span>
-                </button>
-                <div class="auth-divider">{t('auth.or_divider')}</div>
-                <form class="stack" onSubmit={handleAuth}>
-                  {authMode === 'register' && (
-                    <label>{t('auth.username')}<input required value={username} onInput={(e) => setUsername((e.target as HTMLInputElement).value)} /></label>
-                  )}
-                  <label>{t('auth.email')}<input type="email" required value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} /></label>
-                  <label>{t('auth.password')}<input type="password" required minLength={6} value={password} onInput={(e) => setPassword((e.target as HTMLInputElement).value)} /></label>
-                  {authMode === 'login' && (
-                    <div class="row right">
-                      <button
-                        type="button"
-                        class="btn-link"
-                        onClick={() => { setAuthMode('forgot'); setErr(''); setMsg(''); }}
-                      >
-                        {t('auth.forgot_pwd')}
-                      </button>
-                    </div>
-                  )}
-                  {authMode === 'register' && (
-                    <label>
-                      {t('start.city')}
-                      <select value={cityId} onChange={(e) => setCityId((e.target as HTMLSelectElement).value as CityId)}>
-                        {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
-                      </select>
-                    </label>
-                  )}
-                  <button type="submit" class="primary" disabled={loading}>
-                    {authMode === 'register' ? t('auth.register_btn') : t('auth.login_btn')}
-                  </button>
-                </form>
-              </div>
-            </>
+            <div class="card stack" style="text-align:center;padding:1.5rem 1rem;">
+              <p>{t('cloud.need_account')}</p>
+              <button class="primary" style="align-self:center;" onClick={() => setBrowseWithoutLogin(false)}>
+                {t('auth.login')}
+              </button>
+            </div>
           )}
         </section>
       )}
