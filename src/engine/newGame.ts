@@ -24,8 +24,8 @@ export interface NewGameOptions {
   playerGender: PlayerGender;
   kostName: string;
   kostType: RoomType;
-  difficulty: Difficulty;
-  mode: GameMode;
+  difficulty?: Difficulty;
+  mode?: GameMode;
   cityId?: CityId;
   startDate?: GameDate;
   generation?: number;
@@ -64,16 +64,19 @@ function buildRooms(type: RoomType, rentMult = 1): Room[] {
 
 export function createNewGame(opts: NewGameOptions): GameState {
   const startDate = opts.startDate ?? { y: 2026, m: 1, d: 5 };
-  const diff = DIFFICULTY[opts.difficulty];
   const cityId = opts.cityId ?? DEFAULT_CITY;
   const city = CITY_BY_ID[cityId] ?? CITY_BY_ID[DEFAULT_CITY];
+  const difficulty = opts.difficulty ?? city.difficulty ?? 'normal';
+  const diff = DIFFICULTY[difficulty];
+  const mode = opts.mode ?? 'cerita';
+  const startCash = city.startCash ?? diff.startCash;
   const state: GameState = {
     version: SAVE_VERSION,
-    meta: { seed: opts.seed, difficulty: opts.difficulty, mode: opts.mode, cityId, startDate },
+    meta: { seed: opts.seed, difficulty, mode, cityId, startDate },
     rng: createRngState(opts.seed),
     clock: { date: { ...startDate }, elapsedDays: 0 },
     player: { name: opts.playerName, gender: opts.playerGender },
-    finance: { cash: diff.startCash, ledger: [], reports: [], accum: { occupiedRoomDays: 0, roomDays: 0 } },
+    finance: { cash: startCash, ledger: [], reports: [], accum: { occupiedRoomDays: 0, roomDays: 0 } },
     properties: [
       {
         id: 'prop_1',
@@ -129,7 +132,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const ctx = makeCtx(state);
   const rng: Rng = ctx.rng;
   const rooms = state.properties[0]?.rooms ?? [];
-  for (let i = 0; i < diff.startTenants; i++) {
+  const startTenants = city.startTenants ?? diff.startTenants;
+  for (let i = 0; i < startTenants; i++) {
     const room = rooms.find((r) => !r.tenantId);
     if (!room) break;
     let profile = generateProfile(rng, state, city.occMult);

@@ -1276,15 +1276,29 @@ const CITY_BY_ID = Object.fromEntries([
 		id: "bandung",
 		name: "Bandung",
 		district: "Gang Mawar, Dago",
+		difficulty: "normal",
+		difficultyLabel: "Seimbang (Normal)",
+		difficultyBadge: "🟡 Seimbang",
+		difficultyColor: "#b45309",
+		difficultyBg: "#fef3c7",
 		rentMult: 1,
 		demandMult: 1,
 		rivalQualityShift: 0,
-		occMult: {}
+		occMult: {},
+		startCash: 15e6,
+		startTenants: 2,
+		tagline: "Kota Kembang Sejuk & Dinamis",
+		desc: "Seimbang dan bersahabat untuk pemula; perpaduan mahasiswa kampus ternama dan pekerja kantor."
 	},
 	{
 		id: "yogyakarta",
 		name: "Yogyakarta",
 		district: "Pogung, Sleman",
+		difficulty: "mudah",
+		difficultyLabel: "Santai (Mudah)",
+		difficultyBadge: "🟢 Santai",
+		difficultyColor: "#15803d",
+		difficultyBg: "#dcfce7",
 		rentMult: .85,
 		demandMult: 1.15,
 		rivalQualityShift: -4,
@@ -1292,26 +1306,21 @@ const CITY_BY_ID = Object.fromEntries([
 			mahasiswa: 1.8,
 			freelancer: 1.2,
 			pekerja_pabrik: .5
-		}
-	},
-	{
-		id: "jakarta",
-		name: "Jakarta",
-		district: "Setiabudi, Jaksel",
-		rentMult: 1.35,
-		demandMult: 1.05,
-		rivalQualityShift: 8,
-		occMult: {
-			karyawan: 1.9,
-			freelancer: 1.3,
-			ojol: 1.2,
-			mahasiswa: .55
-		}
+		},
+		startCash: 25e6,
+		startTenants: 3,
+		tagline: "Kawasan Pelajar Ramah & Hemat",
+		desc: "Biaya hidup murah, calon mahasiswa melimpah, dan modal awal melimpah. Sangat santai untuk pemula."
 	},
 	{
 		id: "surabaya",
 		name: "Surabaya",
 		district: "Rungkut, Surabaya",
+		difficulty: "sulit",
+		difficultyLabel: "Menantang (Sulit)",
+		difficultyBadge: "🟠 Menantang",
+		difficultyColor: "#c2410c",
+		difficultyBg: "#ffedd5",
 		rentMult: 1.1,
 		demandMult: 1,
 		rivalQualityShift: 3,
@@ -1320,7 +1329,34 @@ const CITY_BY_ID = Object.fromEntries([
 			karyawan: 1.4,
 			perawat: 1.25,
 			mahasiswa: .8
-		}
+		},
+		startCash: 1e7,
+		startTenants: 1,
+		tagline: "Sentra Industri & Bisnis Cepat",
+		desc: "Didominasi pekerja pabrik dan karyawan. Cuaca terik butuh fasilitas prima, perputaran cepat & persaingan ketat."
+	},
+	{
+		id: "jakarta",
+		name: "Jakarta",
+		district: "Setiabudi, Jaksel",
+		difficulty: "sulit",
+		difficultyLabel: "Hardcore (Sangat Sulit)",
+		difficultyBadge: "🔴 Hardcore",
+		difficultyColor: "#b91c1c",
+		difficultyBg: "#fee2e2",
+		rentMult: 1.35,
+		demandMult: 1.05,
+		rivalQualityShift: 8,
+		occMult: {
+			karyawan: 1.9,
+			freelancer: 1.3,
+			ojol: 1.2,
+			mahasiswa: .55
+		},
+		startCash: 8e6,
+		startTenants: 1,
+		tagline: "Metropolitan Ibu Kota Bertarif Tinggi",
+		desc: "Potensi omset sewa tertinggi, namun modal ketat, biaya operasional mahal, dan saingan kelas kakap."
 	}
 ].map((c) => [c.id, c]));
 const cityOf = (state) => CITY_BY_ID[state.meta.cityId] ?? CITY_BY_ID["bandung"];
@@ -33175,15 +33211,18 @@ function createNewGame(opts) {
 		m: 1,
 		d: 5
 	};
-	const diff = DIFFICULTY[opts.difficulty];
 	const cityId = opts.cityId ?? "bandung";
 	const city = CITY_BY_ID[cityId] ?? CITY_BY_ID["bandung"];
+	const difficulty = opts.difficulty ?? city.difficulty ?? "normal";
+	const diff = DIFFICULTY[difficulty];
+	const mode = opts.mode ?? "cerita";
+	const startCash = city.startCash ?? diff.startCash;
 	const state = {
 		version: 12,
 		meta: {
 			seed: opts.seed,
-			difficulty: opts.difficulty,
-			mode: opts.mode,
+			difficulty,
+			mode,
 			cityId,
 			startDate
 		},
@@ -33197,7 +33236,7 @@ function createNewGame(opts) {
 			gender: opts.playerGender
 		},
 		finance: {
-			cash: diff.startCash,
+			cash: startCash,
 			ledger: [],
 			reports: [],
 			accum: {
@@ -33281,7 +33320,8 @@ function createNewGame(opts) {
 	const ctx = makeCtx(state);
 	const rng = ctx.rng;
 	const rooms = state.properties[0]?.rooms ?? [];
-	for (let i = 0; i < diff.startTenants; i++) {
+	const startTenants = city.startTenants ?? diff.startTenants;
+	for (let i = 0; i < startTenants; i++) {
 		const room = rooms.find((r) => !r.tenantId);
 		if (!room) break;
 		let profile = generateProfile(rng, state, city.occMult);

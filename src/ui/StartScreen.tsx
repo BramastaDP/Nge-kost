@@ -2,9 +2,8 @@ import { useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
 import { parseIso } from '../engine/calendar';
-import { CHALLENGES } from '../data/challenges';
 import { CITIES, CITY_BY_ID } from '../data/cities';
-import type { ChallengeId, CityId, Difficulty, GameMode, PlayerGender, RoomType } from '../engine/types';
+import type { CityId, PlayerGender, RoomType } from '../engine/types';
 import { weeklyChallengeInfo } from '../online';
 import { useInstallPrompt } from './pwa';
 import { OnlineSheet } from './sheets/OnlineSheet';
@@ -110,10 +109,7 @@ export function StartScreen() {
   const [name, setName] = useState('Sri');
   const [kost, setKost] = useState('Kost Melati');
   const [type, setType] = useState<RoomType>('putri');
-  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
-  const [mode, setMode] = useState<GameMode>('cerita');
   const [cityId, setCityId] = useState<CityId>('bandung');
-  const [challengeId, setChallengeId] = useState<ChallengeId>('kost_sepi');
   const [seed, setSeed] = useState(randomSeed());
   const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
@@ -123,6 +119,7 @@ export function StartScreen() {
   const weekly = weeklyChallengeInfo();
   const onlineUser = s.online.currentUser();
 
+  const selectedCity = CITY_BY_ID[cityId] ?? CITY_BY_ID.bandung;
   const titlePrefix = gender === 'ibu' ? 'Bu' : 'Pak';
   const displayKost = (kost.trim() || 'Kost Tanpa Nama').toUpperCase();
   const displayOwner = `${titlePrefix} ${name.trim() || '...'}`;
@@ -134,12 +131,11 @@ export function StartScreen() {
       playerGender: gender,
       kostName: kost.trim() || 'Kost Tanpa Nama',
       kostType: type,
-      difficulty,
-      mode,
+      difficulty: selectedCity.difficulty,
+      mode: 'cerita',
       cityId,
       generation: archive.generations + 1,
       legacyPerks: useLegacy ? archive.unlockedPerks : [],
-      challengeId: mode === 'tantangan' ? challengeId : undefined,
     });
   };
 
@@ -196,34 +192,71 @@ export function StartScreen() {
               <label>{t('start.kost_name')}<input value={kost} onInput={(e) => setKost((e.target as HTMLInputElement).value)} /></label>
             </div>
 
-            <div class="start-fields">
-              <label>{t('start.mode')}{opt(mode, setMode, ['cerita', 'bebas', 'tantangan'], 'mode')}</label>
-              <label>{t('start.difficulty')}{opt(difficulty, setDifficulty, ['mudah', 'normal', 'sulit'], 'difficulty')}</label>
-            </div>
-
             <div class="start-subcard">
-              <div class="row between">
-                <b>📍 {t('start.city')}</b>
-                <span class="tag alt">{CITY_BY_ID[cityId].district}</span>
+              <div class="row between" style="align-items:center;">
+                <b>📍 {t('start.city')} & Kesulitan</b>
+                <span
+                  class="tag"
+                  style={{
+                    background: selectedCity.difficultyBg,
+                    color: selectedCity.difficultyColor,
+                    fontWeight: 800,
+                  }}
+                >
+                  {selectedCity.difficultyBadge}
+                </span>
               </div>
-              {opt(cityId, setCityId, CITIES.map((c) => c.id), 'city')}
-              <small class="hint">{t(`citydesc.${cityId}`)}</small>
-            </div>
 
-            {mode === 'tantangan' && (
-              <div class="start-subcard">
-                <b>🏁 {t('challenge.pick')}</b>
-                <div class="seg" role="radiogroup">
-                  {CHALLENGES.map((c) => (
-                    <button type="button" role="radio" aria-checked={challengeId === c.id} class={challengeId === c.id ? 'on' : ''} onClick={() => setChallengeId(c.id)}>
-                      {t(`challenge.${c.id}`)}
-                    </button>
-                  ))}
-                </div>
-                <small class="hint">{t(`challengedesc.${challengeId}`)}</small>
-                <small><b>{t(`challengegoal.${challengeId}`, { days: CHALLENGES.find((x) => x.id === challengeId)!.deadlineDay })}</b></small>
+              <div class="seg" role="radiogroup">
+                {CITIES.map((c) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={cityId === c.id}
+                    class={cityId === c.id ? 'on' : ''}
+                    onClick={() => setCityId(c.id)}
+                    style="flex:1;min-width:70px;text-align:center;padding:6px 4px;"
+                  >
+                    <b style="display:block;font-size:0.86rem;">{c.name}</b>
+                    <small style="opacity:0.85;font-size:0.7rem;display:block;">
+                      {c.difficulty === 'mudah' ? 'Mudah' : c.difficulty === 'normal' ? 'Normal' : 'Sulit'}
+                    </small>
+                  </button>
+                ))}
               </div>
-            )}
+
+              <div
+                style="background:#fff;border:1px solid #e2cfa8;border-radius:10px;padding:10px 12px;margin-top:2px;display:grid;gap:6px;"
+              >
+                <div class="row between" style="align-items:baseline;">
+                  <b style="color:#1f7a70;font-size:0.92rem;">
+                    🏠 {selectedCity.district}
+                  </b>
+                  <span style="font-size:0.75rem;font-weight:700;color:#64748b;">
+                    {selectedCity.tagline}
+                  </span>
+                </div>
+
+                <p style="font-size:0.83rem;color:#475569;margin:0;line-height:1.45;">
+                  {selectedCity.desc}
+                </p>
+
+                <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.75rem;margin-top:2px;">
+                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
+                    💰 Modal: <b>Rp {(selectedCity.startCash / 1_000_000).toFixed(0)} Jt</b>
+                  </span>
+                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
+                    👥 Awal: <b>{selectedCity.startTenants} Kamar Terisi</b>
+                  </span>
+                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
+                    📈 Pasar: <b>{selectedCity.rentMult > 1 ? `Tinggi (${selectedCity.rentMult}x)` : selectedCity.rentMult < 1 ? `Terjangkau (${selectedCity.rentMult}x)` : 'Standar'}</b>
+                  </span>
+                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
+                    ⚔️ Saingan: <b>{selectedCity.rivalQualityShift > 0 ? 'Ketat' : selectedCity.rivalQualityShift < 0 ? 'Santai' : 'Sedang'}</b>
+                  </span>
+                </div>
+              </div>
+            </div>
 
             <label>
               {t('start.seed')}

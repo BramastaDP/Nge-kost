@@ -37,6 +37,12 @@ describe('v1.2: Pilihan Kota Awal', () => {
     expect(marketAverageRent(jkt)).toBeGreaterThan(marketAverageRent(yogya));
     expect(jkt.rivals[0]!.quality).toBeGreaterThan(yogya.rivals[0]!.quality);
     expect(jkt.properties[0]!.rooms[0]!.rent).toBeGreaterThan(yogya.properties[0]!.rooms[0]!.rent);
+    expect(CITY_BY_ID.yogyakarta.difficulty).toBe('mudah');
+    expect(CITY_BY_ID.bandung.difficulty).toBe('normal');
+    expect(CITY_BY_ID.surabaya.difficulty).toBe('sulit');
+    expect(CITY_BY_ID.jakarta.difficulty).toBe('sulit');
+    const yogyaAuto = createNewGame({ seed: 'tes', playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Tes', kostType: 'campur', cityId: 'yogyakarta' });
+    expect(yogyaAuto.meta.difficulty).toBe('mudah');
   });
 });
 
