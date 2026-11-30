@@ -1204,10 +1204,18 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .start-facts span { padding: .2rem .55rem; border-radius: 8px; background: #f1f5f9; color: #334155; font-size: .78rem; font-weight: 600; }
 .card.locked { opacity: .72; }
 
-/* lampu lalu lintas: merah → hijau → kuning, siklus 20 detik */
-.sig { opacity: .16; animation: sigCycle 20s linear infinite; }
-.sig-r { animation-name: sigR; } .sig-g { animation-name: sigG; } .sig-y { animation-name: sigY; }
-@keyframes sigR { 0%, 44.9% { opacity: 1; } 45%, 100% { opacity: .16; } }
-@keyframes sigG { 0%, 49.9% { opacity: .16; } 50%, 89.9% { opacity: 1; } 90%, 100% { opacity: .16; } }
-@keyframes sigY { 0%, 44.9% { opacity: .16; } 45%, 49.9% { opacity: 1; } 50%, 89.9% { opacity: .16; } 90%, 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sig { animation: none; } .sig-r { opacity: 1; } }
+
+
+/* ayunan kaki dan tangan pejalan; berhenti saat berdiri */
+.leg, .arm { transform-box: fill-box; transform-origin: 50% 0; }
+.step:not(.idle) .leg.l, .step:not(.idle) .arm.r { animation: swingA .6s ease-in-out infinite; }
+.step:not(.idle) .leg.r, .step:not(.idle) .arm.l { animation: swingB .6s ease-in-out infinite; }
+@keyframes swingA { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+@keyframes swingB { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+.step.idle { animation: none; }
+@media (prefers-reduced-motion: reduce) { .step .leg, .step .arm { animation: none !important; } }
+
+/* kios tutup di luar jam buka: kain penutup, tanpa penjual dan dagangan */
+.stall[data-open='0'] .stall-staff, .stall[data-open='0'] .stall-wares { display: none; }
+.stall[data-open='0'] .stall-awning { opacity: .5; }
+.stall[data-open='1'] .stall-shutter { display: none; }

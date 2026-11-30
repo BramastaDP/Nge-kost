@@ -11,7 +11,7 @@ export const DISTRICT_NAME = 'Setiabudi, Jakarta Selatan';
 
 export type WorldType =
   | 'house' | 'campus' | 'school' | 'cinema' | 'shop' | 'locked' | 'rival' | 'bridge'
-  | 'tower' | 'flat' | 'mall' | 'mrt' | 'halte' | 'masjid' | 'monumen' | 'jpo' | 'billboard';
+  | 'tower' | 'flat' | 'mall' | 'mrt' | 'halte' | 'masjid' | 'monumen' | 'jpo' | 'billboard' | 'ruko' | 'kolonial';
 
 export interface WorldBuilding {
   id: string;
@@ -25,6 +25,8 @@ export interface WorldBuilding {
   roof?: string; // bila ada: atap limas; bila tidak: atap datar
   label?: string;
   sub?: string;
+  /** Atap seng bergelombang (rumah kampung). */
+  tin?: boolean;
 }
 
 export interface Lot {
@@ -72,12 +74,12 @@ export const BUILDINGS: WorldBuilding[] = [
   { id: 'lk6', type: 'locked', x: 13, y: 0, w: 3, d: 2, h: 66, wall: '#454b53' },
   { id: 'lk7', type: 'locked', x: 16, y: 1, w: 2, d: 2, h: 48, wall: '#4a5058' },
   // Kampung padat sisi barat gang & saingan
-  { id: 'h1', type: 'house', x: 0, y: 7, w: 2, d: 2, h: 16, wall: '#e8c58c', roof: '#c0392b' },
+  { id: 'h1', type: 'house', x: 0, y: 7, w: 2, d: 2, h: 16, wall: '#e8c58c', roof: '#c0392b', tin: true },
   { id: 'h2', type: 'house', x: 3, y: 7, w: 2, d: 2, h: 18, wall: '#c9d9e8', roof: '#e67e22' },
   { id: 'h3', type: 'house', x: 6, y: 7, w: 1, d: 2, h: 14, wall: '#f0d6c0', roof: '#d35400' },
   { id: 'rv1', type: 'rival', x: 0, y: 10, w: 2, d: 2, h: 26, wall: '#f1e3c8', roof: '#8e6bbf', label: 'Kost Pak Joko', sub: 'Saingan' },
-  { id: 'h4', type: 'house', x: 3, y: 10, w: 2, d: 2, h: 16, wall: '#d9e8c9', roof: '#2e8b6a' },
-  { id: 'h5', type: 'house', x: 6, y: 10, w: 1, d: 2, h: 15, wall: '#e5d4f0', roof: '#c0392b' },
+  { id: 'h4', type: 'house', x: 3, y: 10, w: 2, d: 2, h: 16, wall: '#d9e8c9', roof: '#2e8b6a', tin: true },
+  { id: 'h5', type: 'house', x: 6, y: 10, w: 1, d: 2, h: 15, wall: '#e5d4f0', roof: '#c0392b', tin: true },
   // Sekitar kost
   { id: 'rv3', type: 'rival', x: 14, y: 7, w: 2, d: 2, h: 26, wall: '#ece0c6', roof: '#3b6ea5', label: 'Kost Putri Melati Indah', sub: 'Saingan' },
   { id: 'h6', type: 'house', x: 17, y: 7, w: 1, d: 2, h: 14, wall: '#c9d9e8', roof: '#2e8b6a' },
@@ -100,9 +102,11 @@ export const BUILDINGS: WorldBuilding[] = [
   { id: 'flat1', type: 'flat', x: 32, y: 11, w: 3, d: 2, h: 58, wall: '#f2c6c2', roof: undefined, label: 'Rusun Setiabudi' },
   { id: 'tw7', type: 'tower', x: 36, y: 11, w: 2, d: 2, h: 98, wall: '#8aa9bd' },
   // Sisi selatan Sudirman: sekolah, masjid, pasar, rusun
+  { id: 'ruko1', type: 'ruko', x: 0, y: 18, w: 2, d: 1, h: 36, wall: '#f4c7a1', label: 'Ruko Sudirman' },
+  { id: 'ruko2', type: 'ruko', x: 2, y: 18, w: 2, d: 1, h: 36, wall: '#bfe0d6' },
   { id: 'sd', type: 'school', x: 4, y: 18, w: 3, d: 2, h: 24, wall: '#d7c8e6', roof: '#3b6ea5', label: 'SD Negeri 07' },
-  { id: 'h7', type: 'house', x: 4, y: 21, w: 2, d: 2, h: 16, wall: '#f0d6c0', roof: '#c0392b' },
-  { id: 'h8', type: 'house', x: 6, y: 21, w: 1, d: 2, h: 14, wall: '#c9d9e8', roof: '#e67e22' },
+  { id: 'h7', type: 'house', x: 4, y: 21, w: 2, d: 2, h: 16, wall: '#f0d6c0', roof: '#c0392b', tin: true },
+  { id: 'h8', type: 'house', x: 6, y: 21, w: 1, d: 2, h: 14, wall: '#c9d9e8', roof: '#e67e22', tin: true },
   { id: 'masjid', type: 'masjid', x: 11, y: 18, w: 4, d: 2, h: 20, wall: '#f3efe2', label: 'Masjid Al-Ikhlas' },
   { id: 'pasar', type: 'shop', x: 16, y: 21, w: 3, d: 2, h: 14, wall: '#f6efe0', roof: undefined, label: 'Pasar Rakyat' },
   { id: 'rusun', type: 'flat', x: 16, y: 18, w: 3, d: 2, h: 44, wall: '#bcd7ec', label: 'Rusun Gang Mawar' },
@@ -112,16 +116,17 @@ export const BUILDINGS: WorldBuilding[] = [
   { id: 'rv2', type: 'rival', x: 36, y: 20, w: 2, d: 2, h: 34, wall: '#e6d5ef', roof: '#8e6bbf', label: 'Griya Anyar', sub: 'Saingan' },
   { id: 'tw5', type: 'tower', x: 32, y: 18, w: 3, d: 2, h: 112, wall: '#6a8aa4' },
   { id: 'tw6', type: 'tower', x: 36, y: 18, w: 3, d: 2, h: 100, wall: '#7f97ab' },
+  { id: 'arsip', type: 'kolonial', x: 38, y: 0, w: 2, d: 3, h: 34, wall: '#efe4c8', label: 'Gedung Arsip Tua', sub: 'Bangunan kolonial' },
   { id: 'jembatan', type: 'bridge', x: 20, y: 26, w: 2, d: 4, h: 6, wall: '#c9b79a', label: 'Jembatan', sub: 'Level 50 • Rp 15M' },
 ];
 
 export const TREES: [number, number][] = [
   // halaman kampung & depan kost
-  [1, 12], [3, 12], [5, 12], [12, 11], [14, 11], [15, 12], [11, 12], [13, 7], [13, 8], [18, 8], [18, 10], [18, 11],
+  [1, 12], [3, 12], [5, 12], [12, 11], [15, 12], [11, 12], [13, 7], [13, 8], [18, 8], [18, 10], [18, 11],
   // taman tugu & plaza
   [23, 10], [24, 11], [28, 10], [28, 11],
   // selatan Sudirman
-  [2, 18], [7, 19], [3, 23], [7, 20], [12, 20], [13, 22], [19, 19], [19, 21], [39, 22],
+  [7, 19], [3, 23], [7, 20], [12, 20], [13, 22], [19, 19], [19, 21], [39, 22],
   // kawasan bisnis & kavling
   [25, 3], [28, 3], [35, 3], [39, 3], [31, 2], [24, 12], [39, 12], [39, 20],
   // trembesi di trotoar Sudirman
@@ -250,10 +255,10 @@ export const PARKED: { x: number; y: number; color: string; flip?: boolean }[] =
 ];
 
 /** Kios/tenda kaki lima di pinggir jalan (angkringan, kopi keliling, warung tenda). */
-export const STALLS: { x: number; y: number; color: string; label?: string }[] = [
-  { x: 11.5, y: 6.0, color: '#e8794f', label: 'Nasi uduk' },
-  { x: 28.5, y: 12.5, color: '#2a9d8f', label: 'Kopi' },
-  { x: 22.5, y: 22.5, color: '#d9534f' },
+export const STALLS: { x: number; y: number; color: string; label?: string; hours: [number, number][] }[] = [
+  { x: 11.5, y: 6.0, color: '#e8794f', label: 'Nasi uduk', hours: [[5, 11]] },
+  { x: 28.5, y: 12.5, color: '#2a9d8f', label: 'Kopi', hours: [[6, 23]] },
+  { x: 22.5, y: 22.5, color: '#d9534f', label: 'Sate malam', hours: [[17, 24], [0, 1]] },
 ];
 
 /** Lampu jalan di pinggir trotoar: tiap 3 petak sepanjang jalan, tidak di persimpangan dan tidak menimpa tiang listrik. */
@@ -320,8 +325,19 @@ export interface Walker {
   dur: number;
   delay: number;
   shirt: string;
-  /** Pejalan biasa, ondel-ondel (ikon Betawi), atau pedagang gerobak. */
-  kind?: 'ondel' | 'pedagang';
+  /** Pejalan biasa, ondel-ondel (ikon Betawi), pedagang gerobak, siswa berseragam, ojol menunggu, atau pedagang asongan. */
+  kind?: 'ondel' | 'pedagang' | 'siswa' | 'ojol' | 'asongan';
+  /** Berdiri diam di `from` (menunggu, berjualan); `face` menentukan arah hadap (1 = kanan, -1 = kiri). */
+  idle?: boolean;
+  face?: 1 | -1;
+  /** Sekali jalan (bukan bolak-balik): mulai pada `startMs` (jam dinding), lalu hilang atau tetap berdiri di tujuan. */
+  once?: { startMs: number; after: 'stay' | 'vanish' };
+  /** Hanya tampil pada rentang jam permainan ini (mis. anak sekolah pagi hari). */
+  hours?: [number, number][];
+  /** Tampil hanya bila kepadatan keramaian ≥ nilai ini (0 = selalu ada; makin besar makin hanya di jam sibuk). */
+  crowd?: number;
+  /** Penghuni kost yang sedang bepergian: dipakai untuk tampilan, nama, dan ketukan membuka profilnya. */
+  who?: { id: string; name: string; female: boolean; hijab: boolean; mood: 'ok' | 'meh' | 'bad'; role?: 'penghuni' | 'calon' | 'juragan' };
 }
 
 /** Ruas trotoar lurus yang bebas rintangan: sumbu berjalan, garis tetap, dan petak awal..akhir (inklusif). */
@@ -376,7 +392,7 @@ function walkerOf(id: string, run: SidewalkRun, salt: number, over: Partial<Walk
   const dur = Math.max(16, Math.round(len * 5.5 + (h % 7)));
   const rev = (h >> 3) % 2 === 1;
   const p = (u: number): [number, number] => (run.axis === 'x' ? [u, run.fixed + side] : [run.fixed + side, u]);
-  return { id, from: p(rev ? b : a), to: p(rev ? a : b), dur, delay: -((h >> 5) % dur), shirt: SHIRTS[(h >> 9) % SHIRTS.length]!, ...over };
+  return { id, from: p(rev ? b : a), to: p(rev ? a : b), dur, delay: -((h >> 5) % dur), shirt: SHIRTS[(h >> 9) % SHIRTS.length]!, crowd: ((h >> 12) % 75) / 100, ...over };
 }
 
 /** Pejalan kaki: tiap ruas trotoar bebas rintangan diberi satu atau dua orang secara deterministik, ditambah ikon Jakarta. */
@@ -387,10 +403,10 @@ function buildWalkers(): Walker[] {
     runs.filter((r) => (r.axis === 'x' ? r.fixed === y && x >= r.a && x <= r.b : r.fixed === x && y >= r.a && y <= r.b)).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
   const used = new Set<SidewalkRun>();
   const special: [string, number, number, Partial<Walker>][] = [
-    ['ondel1', 25, 6, { kind: 'ondel', shirt: '#d9322f' }],
-    ['ondel2', 14, 6, { kind: 'ondel', shirt: '#e8794f' }],
-    ['bakso', 3, 6, { kind: 'pedagang', shirt: '#2a9d8f' }],
-    ['kopi', 35, 23, { kind: 'pedagang', shirt: '#8a5a3c' }],
+    ['ondel1', 25, 6, { kind: 'ondel', shirt: '#d9322f', crowd: 0.2, hours: [[9, 22]] }],
+    ['ondel2', 14, 6, { kind: 'ondel', shirt: '#e8794f', crowd: 0.25, hours: [[9, 22]] }],
+    ['bakso', 3, 6, { kind: 'pedagang', shirt: '#2a9d8f', crowd: 0.1, hours: [[10, 22]] }],
+    ['kopi', 35, 23, { kind: 'pedagang', shirt: '#8a5a3c', crowd: 0.1, hours: [[6, 23]] }],
   ];
   for (const [id, x, y, over] of special) {
     const r = runAt(x, y);
@@ -408,7 +424,35 @@ function buildWalkers(): Walker[] {
   return out;
 }
 
-export const WALKERS: Walker[] = buildWalkers();
+/**
+ * Tokoh tetap kota Jakarta: ojol menunggu penumpang di pangkalan, pedagang asongan di lampu merah, anak sekolah berseragam
+ * yang berangkat dan pulang di jam sekolah, dan juragan kost (pemain) berdiri di halaman depan kost.
+ */
+function buildAmbient(): Walker[] {
+  const out: Walker[] = [];
+  // trotoar di depan SD Negeri (baris 17, sisi barat) tempat anak sekolah berjalan
+  const sd = sidewalkRuns().filter((r) => r.axis === 'x' && r.fixed === 17 && r.a <= 2).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
+  if (sd) {
+    out.push(walkerOf('siswa1', sd, 31, { kind: 'siswa', shirt: '#ffffff', hours: [[6, 7.4], [12.4, 13.4]], crowd: undefined, dur: 22 }));
+    out.push(walkerOf('siswa2', sd, 37, { kind: 'siswa', shirt: '#ffffff', hours: [[6, 7.4], [12.4, 13.4]], crowd: undefined, dur: 25, delay: -8 }));
+    out.push(walkerOf('siswa3', sd, 43, { kind: 'siswa', shirt: '#ffffff', hours: [[6.2, 7.4], [12.4, 13.4]], crowd: undefined, dur: 28, delay: -15 }));
+  }
+  const idle = (id: string, kind: NonNullable<Walker['kind']>, x: number, y: number, face: 1 | -1, over: Partial<Walker> = {}): Walker => ({
+    id, kind, from: [x, y], to: [x, y], dur: 100, delay: 0, shirt: '#2a9d8f', idle: true, face, ...over,
+  });
+  // pangkalan ojol dekat stasiun MRT dan mal, serta pedagang asongan di sudut lampu merah
+  out.push(idle('ojol1', 'ojol', 27.6, 9.7, -1, { hours: [[6, 23]], crowd: 0.1 }));
+  out.push(idle('ojol2', 'ojol', 27.4, 11.4, -1, { hours: [[7, 22]], crowd: 0.3 }));
+  out.push(idle('ojol3', 'ojol', 27.3, 17.7, 1, { hours: [[6, 23]], crowd: 0.2, shirt: '#2f7d4f' }));
+  out.push(idle('asongan1', 'asongan', 22.7, 12.7, -1, { hours: [[7, 21]], crowd: 0.45, shirt: '#e76f51' }));
+  out.push(idle('asongan2', 'asongan', 19.5, 18.4, 1, { hours: [[7, 21]], crowd: 0.5, shirt: '#5b9bd5' }));
+  return out;
+}
+
+export const WALKERS: Walker[] = [...buildWalkers(), ...buildAmbient()];
+
+/** Titik berdiri juragan kost (pemain) di halaman depan; avatar dibuat dari data permainan. */
+export const JURAGAN_SPOT: [number, number] = [13.4, 11.4];
 
 export type VehicleKind = 'sedan' | 'mpv' | 'angkot' | 'motor' | 'bajaj' | 'bus';
 

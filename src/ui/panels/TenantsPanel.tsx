@@ -9,11 +9,11 @@ import { GatheringsPanel } from './GatheringsPanel';
 import { RelationsPanel } from './RelationsPanel';
 import { TenantDetail } from './TenantDetail';
 
-export function TenantsPanel({ initialTab = 'daftar' }: { initialTab?: 'daftar' | 'hubungan' | 'acara' }) {
+export function TenantsPanel({ initialTab = 'daftar', initialQuery = '' }: { initialTab?: 'daftar' | 'hubungan' | 'acara'; initialQuery?: string }) {
   const s = useStore();
   const g = s.state!;
   const [tab, setTab] = useState<string>(initialTab);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery);
   const [showAlumni, setShowAlumni] = useState(false);
   const list = Object.values(g.tenants)
     .filter((x) => (showAlumni ? x.status === 'pindah' : x.status !== 'pindah'))

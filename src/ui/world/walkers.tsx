@@ -2,6 +2,19 @@ import type { JSX } from 'preact';
 import { project } from '../../engine/iso';
 import { WALKERS, type Walker } from '../../data/world';
 import { hashStr } from '../scene/activity';
+import { crowdAt, inHours } from './crowd';
+
+/** Penghubung ketukan avatar ke permainan (diisi WorldMap). */
+export const walkerHandlers = { onWho: (_who: NonNullable<Walker['who']>) => {} };
+export const walkerGesture = { moved: false };
+
+/** Jam permainan dan cuaca saat ini: menentukan siapa yang tampil (keramaian, jam kerja) dan siapa yang berpayung. */
+const clock = { hour: 12, weekend: false, rain: 0 };
+export function setWorldClock(hour: number, weekend: boolean, rain = 0): void {
+  clock.hour = hour;
+  clock.weekend = weekend;
+  clock.rain = rain;
+}
 
 /** Skala tubuh: orang setinggi ±1,7 m ≈ 10 px, sedikit lebih rendah dari daun pintu (10,5) dan sebanding dengan mobil. */
 const PERSON_SCALE = 0.78;
@@ -43,14 +56,14 @@ function Gerobak({ color }: { color: string }) {
 
 /** Satu orang: warna kulit, rambut, jilbab/topi, dan celana beragam menurut id-nya. */
 function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
-  const h = hashStr(w.id);
+  const h = hashStr(w.who?.id ?? w.id);
   const skin = SKINS[h % SKINS.length]!;
   const hair = HAIRS[(h >> 2) % HAIRS.length]!;
-  const pants = PANTS[(h >> 4) % PANTS.length]!;
-  const female = (h >> 6) % 2 === 0;
-  const hijab = female && (h >> 8) % 3 !== 0;
+  const pants = w.kind === 'siswa' ? '#c0392b' : w.kind === 'ojol' ? '#26303d' : PANTS[(h >> 4) % PANTS.length]!;
+  const female = w.who ? w.who.female : (h >> 6) % 2 === 0;
+  const hijab = w.who ? w.who.hijab : female && (h >> 8) % 3 !== 0;
   const cap = !female && (h >> 9) % 4 === 0;
-  const bag = (h >> 11) % 2 === 0;
+  const bag = w.kind === 'siswa' || (h >> 11) % 2 === 0;
   return (
     <g>
       <ellipse cx={0} cy={0.6} rx={3.3} ry={1.2} fill="#0000002c" />
@@ -60,16 +73,16 @@ function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
         <path d="M-2.4 -5.4 H2.4 L3 -0.6 H-3 Z" fill={pants} />
       ) : (
         <>
-          <rect x={-1.6} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} />
-          <rect x={0.4} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} opacity={0.88} />
+          <rect class="leg l" x={-1.6} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} />
+          <rect class="leg r" x={0.4} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} opacity={0.88} />
         </>
       )}
       <ellipse cx={-1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
       <ellipse cx={1.1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
       {/* badan & lengan */}
-      <line x1={-1.8} y1={-9.8} x2={-2.9} y2={-6.3} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+      <line class="arm l" x1={-1.8} y1={-9.8} x2={-2.9} y2={-6.3} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
       <rect x={-2.3} y={-10.8} width={4.6} height={6.2} rx={1.7} fill={w.shirt} />
-      <line x1={1.8} y1={-9.8} x2={2.9} y2={-6.4} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+      <line class="arm r" x1={1.8} y1={-9.8} x2={2.9} y2={-6.4} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
       {/* kepala */}
       <rect x={-0.7} y={-11.8} width={1.4} height={1.4} fill={skin} />
       <circle cx={0} cy={-13.2} r={2.2} fill={skin} />
@@ -80,6 +93,34 @@ function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
       )}
       {hijab && <circle cx={0.4} cy={-13} r={1.5} fill={skin} />}
       {cap && <path d="M-2.4 -14 q2.4 -2.6 4.8 0 l1.6 0.6 h-6.4 z" fill="#2f5d8a" />}
+      {w.who?.role === 'calon' && (
+        <g>
+          <rect x={3.2} y={-5.4} width={4.6} height={4.4} rx={0.6} fill="#8a5a3c" stroke="#5a3a24" stroke-width={0.5} />
+          <rect x={4.4} y={-6.4} width={2.2} height={1.2} rx={0.5} fill="none" stroke="#5a3a24" stroke-width={0.5} />
+        </g>
+      )}
+      {w.who?.role === 'juragan' && <path d="M-2.3 -10.8 H2.3 L2.8 -5.6 H-2.8 Z" fill="#fff6e0" opacity={0.92} />}
+      {w.who && w.who.role !== 'juragan' && (
+        <circle cx={0} cy={-18.4} r={1.5} fill={w.who.mood === 'ok' ? '#3ddc84' : w.who.mood === 'meh' ? '#ffcf3d' : '#ff5d4d'} stroke="#fff" stroke-width={0.6} />
+      )}
+      {w.kind === 'ojol' && (
+        <g>
+          <path d="M-2.4 -15 q2.4 -3.6 4.8 0 v1.2 h-4.8 z" fill="#1f8f4f" stroke="#0003" stroke-width={0.3} />
+          <g transform="translate(7,0)">
+            <ellipse cx={0} cy={0.8} rx={6.5} ry={1.8} fill="#0000002c" />
+            <circle cx={-4.6} cy={-1.6} r={1.8} fill="#1f2329" /><circle cx={4.6} cy={-1.6} r={1.8} fill="#1f2329" />
+            <path d="M-4.6 -1.8 L-1.8 -5.4 H3 L5 -2.4 Z" fill="#1f8f4f" stroke="#0003" stroke-width={0.4} />
+            <rect x={-2.4} y={-6.8} width={4} height={1.6} rx={0.8} fill="#2b2f36" />
+            <rect x={-6.4} y={-8.4} width={4.4} height={3.4} rx={0.6} fill="#1f8f4f" />
+          </g>
+        </g>
+      )}
+      {w.kind === 'asongan' && (
+        <g>
+          <rect x={2.2} y={-8} width={6.4} height={3.6} rx={0.6} fill="#a06c45" stroke="#6b4a33" stroke-width={0.4} />
+          {[0, 1, 2, 3].map((i) => <circle key={i} cx={3.4 + i * 1.5} cy={-8.9} r={0.9} fill={['#ff6b4a', '#ffd23f', '#3ddc84', '#5b9bd5'][i]} />)}
+        </g>
+      )}
       {raining && (
         <g>
           <line x1={1.6} y1={-8.5} x2={1.6} y2={-17.8} stroke="#4a525c" stroke-width={0.75} />
@@ -130,6 +171,8 @@ export function walkerBands(w: Walker, occluders: Occluder[]): WalkerBand[] {
 
 interface Node { w: Walker; lo: number; hi: number; el: SVGGElement | null; flip: SVGGElement | null }
 const nodes = new Map<string, Node>();
+/** Badan tiap pejalan, digambar sekali di <defs>; salinan hanya memakainya lewat <use> (jauh lebih hemat simpul). */
+const bodies = new Map<string, SVGGElement>();
 const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let t0 = typeof performance !== 'undefined' ? performance.now() : 0;
 let lastFlip = new Map<string, boolean>();
@@ -143,56 +186,101 @@ export function walkerPosition(w: Walker, ms: number, origin = t0): { x: number;
   return { x: w.from[0] + (w.to[0] - w.from[0]) * u, y: w.from[1] + (w.to[1] - w.from[1]) * u, forward };
 }
 
+/** Posisi sekali jalan pada waktu `ms`: null bila belum mulai atau sudah selesai dan hilang. */
+export function onceStatus(w: Walker, ms: number): { x: number; y: number; moving: boolean } | null {
+  const o = w.once!;
+  const el = (ms - o.startMs) / 1000;
+  if (el < 0) return null;
+  if (el >= w.dur) return o.after === 'stay' ? { x: w.to[0], y: w.to[1], moving: false } : null;
+  const u = el / w.dur;
+  return { x: w.from[0] + (w.to[0] - w.from[0]) * u, y: w.from[1] + (w.to[1] - w.from[1]) * u, moving: true };
+}
+
+/** Apakah pejalan statis ini sedang "ada" di kota menurut jam dan keramaian. */
+export function presentNow(w: Walker, hour: number, weekend: boolean, rain = clock.rain): boolean {
+  if (w.who) return true;
+  if (w.kind === 'siswa' && weekend) return false; // sekolah libur akhir pekan
+  if (!inHours(hour, w.hours)) return false;
+  // saat hujan deras banyak orang berteduh di dalam: keramaian jalan turun
+  return w.crowd === undefined || crowdAt(hour, weekend) * (1 - 0.6 * Math.min(1, rain)) >= w.crowd;
+}
+
 /** Perbarui semua salinan pejalan: geser, balik arah hadap, dan tampilkan hanya salinan yang kedalamannya sesuai. */
 export function tickWalkers(ms: number): void {
   const still = reduced();
   for (const n of nodes.values()) {
     if (!n.el) continue;
-    const p = walkerPosition(n.w, still ? t0 + (n.w.dur * 0.5 + n.w.delay) * 1000 : ms); // gerak dikurangi: berdiri di tengah jalur
-    const depth = p.x + p.y;
+    const w = n.w;
+    let x: number, y: number, right: boolean, moving = true;
+    if (w.idle) {
+      if (!presentNow(w, clock.hour, clock.weekend)) { n.el.style.display = 'none'; continue; }
+      x = w.from[0]; y = w.from[1]; right = (w.face ?? 1) > 0; moving = false;
+    } else if (w.once) {
+      const st = onceStatus(w, ms);
+      if (!st) { n.el.style.display = 'none'; continue; }
+      x = st.x; y = st.y; moving = st.moving;
+      right = w.to[0] - w.from[0] - (w.to[1] - w.from[1]) >= 0;
+    } else {
+      if (!presentNow(w, clock.hour, clock.weekend)) { n.el.style.display = 'none'; continue; }
+      const p = walkerPosition(w, still ? t0 + (w.dur * 0.5 + w.delay) * 1000 : ms); // gerak dikurangi: berdiri di tengah jalur
+      x = p.x; y = p.y;
+      right = (w.to[0] - w.from[0] - (w.to[1] - w.from[1])) * (p.forward ? 1 : -1) >= 0;
+    }
+    const depth = x + y;
     const visible = depth >= n.lo && depth < n.hi;
     n.el.style.display = visible ? '' : 'none';
     if (!visible) continue;
-    const s = project(p.x, p.y);
+    const s = project(x, y);
     n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
-    const dxTile = n.w.to[0] - n.w.from[0], dyTile = n.w.to[1] - n.w.from[1];
-    const right = (dxTile - dyTile) * (p.forward ? 1 : -1) >= 0;
     if (n.flip && lastFlip.get(n.w.id + n.lo) !== right) {
       n.flip.setAttribute('transform', right ? '' : 'scale(-1,1)');
       lastFlip.set(n.w.id + n.lo, right);
     }
+    bodies.get(w.id)?.classList.toggle('idle', !moving);
   }
 }
 
-/** Gambar satu salinan; elemen disimpan di registri supaya `tickWalkers` bisa menggeraknya tanpa render ulang. */
-function WalkerClone({ w, band, raining }: { w: Walker; band: WalkerBand; raining: boolean }): JSX.Element {
-  const id = `${w.id}@${band.lo}`;
+/** Badan pejalan (ditaruh di <defs>): ayunan kaki dan lompatan kecil berjalan di sini, dibagi semua salinan. */
+function WalkerBody({ w, raining }: { w: Walker; raining: boolean }): JSX.Element {
   return (
-    <g
-      ref={(el: SVGGElement | null) => {
-        if (el) nodes.set(id, { w, lo: band.lo, hi: band.hi, el, flip: el.firstElementChild as SVGGElement | null });
-        else nodes.delete(id);
-      }}
-      pointer-events="none"
-      style="display:none"
-    >
-      <g class="step" transform="">
-        <g transform={`scale(${PERSON_SCALE})`}>
-          {w.kind === 'ondel' ? <Ondel color={w.shirt} /> : w.kind === 'pedagang' ? <Gerobak color={w.shirt} /> : null}
-          {w.kind === 'ondel' ? null : <PersonBody w={w} raining={raining} />}
-        </g>
+    <g id={`wk_${w.id}`} class="step idle" ref={(el: SVGGElement | null) => { if (el) bodies.set(w.id, el); else bodies.delete(w.id); }}>
+      <g transform={`scale(${PERSON_SCALE})`}>
+        {w.kind === 'ondel' ? <Ondel color={w.shirt} /> : w.kind === 'pedagang' ? <Gerobak color={w.shirt} /> : <PersonBody w={w} raining={raining} />}
       </g>
     </g>
   );
 }
 
-/** Semua salinan pejalan sebagai benda berdiri yang akan disisipkan ke daftar terurut kedalaman. */
-export function walkerItems(occluders: Occluder[], raining: boolean): { key: number; el: JSX.Element }[] {
+/** Satu salinan: hanya pemakai badan lewat <use>; elemennya disimpan di registri supaya `tickWalkers` bisa menggeraknya. */
+function WalkerClone({ w, band }: { w: Walker; band: WalkerBand }): JSX.Element {
+  const id = `${w.id}@${band.lo}`;
+  return (
+    <g
+      ref={(el: SVGGElement | null) => {
+        if (el) nodes.set(id, { w, lo: band.lo, hi: band.hi, el, flip: el.querySelector(':scope > g.flip') as SVGGElement | null });
+        else nodes.delete(id);
+      }}
+      pointer-events={w.who ? 'all' : 'none'}
+      class={w.who ? 'tap' : undefined}
+      style="display:none"
+      onClick={w.who ? () => { if (!walkerGesture.moved) walkerHandlers.onWho(w.who!); } : undefined}
+    >
+      {w.who && <title>{w.who.name}</title>}
+      {w.who && <circle cx={0} cy={-6} r={8} fill="#ffffff01" />}
+      <g class="flip"><use href={`#wk_${w.id}`} /></g>
+    </g>
+  );
+}
+
+/** Semua salinan pejalan sebagai benda berdiri (disisipkan ke daftar terurut kedalaman) dan badan-badannya untuk <defs>. */
+export function walkerItems(occluders: Occluder[], raining: boolean, dynamic: Walker[] = []): { items: { key: number; el: JSX.Element }[]; defs: JSX.Element[] } {
   lastFlip = new Map();
-  t0 = performance.now();
-  const out: { key: number; el: JSX.Element }[] = [];
-  for (const w of WALKERS) {
-    for (const band of walkerBands(w, occluders)) out.push({ key: band.key, el: <WalkerClone key={`${w.id}@${band.lo}`} w={w} band={band} raining={raining} /> });
+  const items: { key: number; el: JSX.Element }[] = [];
+  const defs: JSX.Element[] = [];
+  const seen = new Set<string>();
+  for (const w of [...WALKERS, ...dynamic]) {
+    if (!seen.has(w.id)) { seen.add(w.id); defs.push(<WalkerBody key={`wb_${w.id}`} w={w} raining={raining} />); }
+    for (const band of walkerBands(w, occluders)) items.push({ key: band.key, el: <WalkerClone key={`${w.id}@${band.lo}`} w={w} band={band} /> });
   }
-  return out;
+  return { items, defs };
 }

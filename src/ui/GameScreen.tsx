@@ -100,6 +100,7 @@ export function GameScreen() {
   else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
   else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }
   else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
+  else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }
   else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
   else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
   else if (sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
@@ -146,6 +147,7 @@ export function GameScreen() {
             onBuilding={(b) => setSheet(`obj:${b.id}`)}
             onLot={(id) => setSheet(`lot:${id}`)}
             onParking={() => setSheet('parking')}
+            onWho={(who) => setSheet(who.role === 'juragan' ? 'juragan' : who.role === 'calon' ? 'calon' : `tenant:${who.id}`)}
           />
         ) : (
           <Scene g={g} hour={hour} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />

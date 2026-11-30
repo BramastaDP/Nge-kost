@@ -560,3 +560,22 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - Halte Transjakarta dipindah ke trotoar (sebelumnya berdiri di jalur busway sehingga bus menembusnya). Tak ada benda berdiri di aspal (diuji).
 - Detail baru: lampu lalu lintas bersiklus merah/hijau/kuning di sudut persimpangan, motor terparkir di halaman dan sekitar kost, kios kaki lima beratap bergaris.
 - Perbaikan galat: kunci elemen ganda di `Ground` (mis. petak (21,4) dan (2,14) sama-sama "m214") pada peta yang lebih luas.
+
+## 34. Peta hidup: penghuni, lalu lintas, jam kota, cuaca, bangunan
+
+**Karakter**
+- **Penghuni tampil di peta** (`ui/world/trips.ts`, `pathfind.ts`): begitu jadwal penghuni (`tenantVisual`) berganti dari "di kost" ke "keluar" (dan sebaliknya), ia berjalan dari pintu kost ke tujuannya menurut pekerjaan (mahasiswa→kampus, karyawan→MRT/halte, guru→SD, freelancer→warteg/mal, dst.) lewat jalur termurah di atas trotoar (Dijkstra; menyeberang jalan berbiaya tinggi; garis jalan di sisi petak agar tak menabrak tiang lampu). Titik hijau/kuning/merah di atas kepala = suasana hati (kepuasan); ketuk membuka profilnya. Halaman depan kost diberi jalan keluar (satu pohon dipindah) karena sebelumnya terkurung.
+- **Calon penghuni** berjalan dari stasiun MRT dengan koper dan menunggu di depan kost sampai diterima/ditolak; ketuk membuka daftar calon.
+- **Juragan** (avatar pemain) berdiri di halaman depan; ketuk membuka profil juragan.
+- **Tokoh Jakarta**: ojol menunggu di pangkalan (dengan motor), pedagang asongan di sudut lampu merah, anak SD berseragam yang hanya berjalan di jam sekolah hari kerja, ondel-ondel dan pedagang gerobak di jam wajar. Orang kini berayun kaki dan tangan saat berjalan dan berdiri diam saat menunggu.
+- Pejalan memakai `<use>` ke badan di `<defs>` (satu badan per orang) sehingga simpul SVG turun dari ~10.600 ke ~7.800.
+
+**Lalu lintas** (`traffic.ts`, `vehicles.tsx`): simulasi sungguhan, bukan animasi CSS. Lampu lalu lintas bersiklus 26 detik (fase A jalan mendatar, fase B jalan tegak, tak pernah hijau bersamaan) dan kendaraan berhenti di garis, mengantre, tak menembus kendaraan di depannya, tidak berhenti di tengah persimpangan, dan menyalakan lampu rem; bus Transjakarta berhenti ±3 detik di halte. Hujan/banjir memperlambat laju.
+
+**Jam kota** (`crowd.ts`, `ambient.ts`): keramaian 0..1 menurut jam (puncak 07.30 dan 17.30, siang sedikit naik, larut malam sepi); jumlah kendaraan dan pejalan mengikutinya. Kios kaki lima punya jam buka (nasi uduk pagi, kopi siang-malam, sate malam) dan tutup dengan penutup; jendela gedung kantor menyala banyak di jam kerja dan sedikit larut malam/akhir pekan.
+
+**Cuaca**: jalan basah gelap saat hujan, genangan melebar menurut deras, pejalan berkurang; banjir kini bertingkat (makin dalam ke selatan, dekat Kanal Banjir) dan ikut merendam halaman dataran rendah.
+
+**Bangunan**: tipe `ruko` (rolling door, papan nama, balkon) dan `kolonial` (jendela berlengkung, tiang, jam; "Gedung Arsip Tua"); atap seng bergelombang pada rumah kampung; kontrakan (dua rumah) dan cabang (rusun hijau) di lahan tampil berbeda; kost tampak kusam saat kamar dibiarkan kotor/rusak (noda, retakan, jamur; `roomScore`) dan menjemur pakaian di balkon sesuai penghuni. **Pengaruh lingkungan** (`data/neighborhood.ts`): stasiun/kampus/mal/gedung kantor/halte/SD menambah peluang calon dengan pekerjaan tertentu menurut jarak ke kost (terbatas ×1,18), tampil di sheet bangunan.
+
+**Peta kota lain**: kartu kota di tab Kota diberi label "Peta kota segera hadir"; cabang tetap bisa dibuka.

@@ -134,7 +134,12 @@ describe('isi kota (lampu, perabot, pejalan kaki)', () => {
   it('pejalan kaki berjalan lurus di atas trotoar, tidak menyeberang jalan dan tidak menembus bangunan, pohon, tiang, atau kios', () => {
     const blocked = walkerBlockedTiles();
     expect(WALKERS.length).toBeGreaterThanOrEqual(15);
-    for (const w of WALKERS) {
+    for (const w of WALKERS.filter((x) => x.idle)) {
+      const tx = Math.floor(w.from[0]), ty = Math.floor(w.from[1]);
+      expect(['=', 'p', 'c', '.'].includes(grid[ty]![tx]!), `${w.id} di '${grid[ty]![tx]}'`).toBe(true);
+      expect(blocked.has(`${tx},${ty}`), `${w.id} berdiri di rintangan (${tx},${ty})`).toBe(false);
+    }
+    for (const w of WALKERS.filter((x) => !x.idle)) {
       const horizontal = Math.abs(w.from[1] - w.to[1]) < 1e-9, vertical = Math.abs(w.from[0] - w.to[0]) < 1e-9;
       expect(horizontal || vertical, w.id).toBe(true);
       const n = 40;

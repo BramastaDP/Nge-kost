@@ -4257,6 +4257,12 @@ const dictionaries = { id: {
 	"world.name.cinema": "Hiburan",
 	"world.name.shop": "Warung",
 	"world.name.rival": "Kost saingan",
+	"world.name.ruko": "Ruko",
+	"world.name.kolonial": "Gedung bersejarah",
+	"world.type.ruko": "Rumah toko tiga lantai di tepi jalan raya. Lantai bawah berjualan, lantai atas hunian atau kantor kecil.",
+	"world.type.kolonial": "Bangunan kolonial peninggalan lama dengan jendela berlengkung dan jam di puncaknya. Jadi ikon kawasan.",
+	"world.effect_title": "Pengaruh ke kostmu",
+	"world.effect_line": "Calon {occ|t} +{pct}%",
 	"world.name.tower": "Gedung perkantoran",
 	"world.name.flat": "Rusun",
 	"world.name.mall": "Pusat perbelanjaan",
@@ -5182,6 +5188,8 @@ const dictionaries = { id: {
 	"start.city_more": "Kota lain bisa dibuka sebagai cabang di dalam permainan.",
 	"start.fact_cash": "Modal",
 	"start.fact_tenants": "Penghuni awal",
+	"branch.map_soon": "Peta kota segera hadir",
+	"branch.map_soon_hint": "Cabang sudah bisa dibuka dan menghasilkan pendapatan. Peta kota ini (jalan, gedung, dan kehidupannya) menyusul di pembaruan berikutnya.",
 	"branch.title": "Kost cabang antar kota",
 	"branch.intro": "Buka kost cabang di kota lain. Setiap kota punya pasar sendiri; pendapatan bersih masuk tiap awal bulan. Punya pengelola membuat cabang berjalan penuh, tanpa itu hanya 60%.",
 	"branch.home": "Kota asal",
@@ -31926,7 +31934,8 @@ const BUILDINGS = [
 		d: 2,
 		h: 16,
 		wall: "#e8c58c",
-		roof: "#c0392b"
+		roof: "#c0392b",
+		tin: true
 	},
 	{
 		id: "h2",
@@ -31972,7 +31981,8 @@ const BUILDINGS = [
 		d: 2,
 		h: 16,
 		wall: "#d9e8c9",
-		roof: "#2e8b6a"
+		roof: "#2e8b6a",
+		tin: true
 	},
 	{
 		id: "h5",
@@ -31983,7 +31993,8 @@ const BUILDINGS = [
 		d: 2,
 		h: 15,
 		wall: "#e5d4f0",
-		roof: "#c0392b"
+		roof: "#c0392b",
+		tin: true
 	},
 	{
 		id: "rv3",
@@ -32184,6 +32195,27 @@ const BUILDINGS = [
 		wall: "#8aa9bd"
 	},
 	{
+		id: "ruko1",
+		type: "ruko",
+		x: 0,
+		y: 18,
+		w: 2,
+		d: 1,
+		h: 36,
+		wall: "#f4c7a1",
+		label: "Ruko Sudirman"
+	},
+	{
+		id: "ruko2",
+		type: "ruko",
+		x: 2,
+		y: 18,
+		w: 2,
+		d: 1,
+		h: 36,
+		wall: "#bfe0d6"
+	},
+	{
 		id: "sd",
 		type: "school",
 		x: 4,
@@ -32204,7 +32236,8 @@ const BUILDINGS = [
 		d: 2,
 		h: 16,
 		wall: "#f0d6c0",
-		roof: "#c0392b"
+		roof: "#c0392b",
+		tin: true
 	},
 	{
 		id: "h8",
@@ -32215,7 +32248,8 @@ const BUILDINGS = [
 		d: 2,
 		h: 14,
 		wall: "#c9d9e8",
-		roof: "#e67e22"
+		roof: "#e67e22",
+		tin: true
 	},
 	{
 		id: "masjid",
@@ -32321,6 +32355,18 @@ const BUILDINGS = [
 		wall: "#7f97ab"
 	},
 	{
+		id: "arsip",
+		type: "kolonial",
+		x: 38,
+		y: 0,
+		w: 2,
+		d: 3,
+		h: 34,
+		wall: "#efe4c8",
+		label: "Gedung Arsip Tua",
+		sub: "Bangunan kolonial"
+	},
+	{
 		id: "jembatan",
 		type: "bridge",
 		x: 20,
@@ -32338,7 +32384,6 @@ const TREES = [
 	[3, 12],
 	[5, 12],
 	[12, 11],
-	[14, 11],
 	[15, 12],
 	[11, 12],
 	[13, 7],
@@ -32350,7 +32395,6 @@ const TREES = [
 	[24, 11],
 	[28, 10],
 	[28, 11],
-	[2, 18],
 	[7, 19],
 	[3, 23],
 	[7, 20],
@@ -32562,18 +32606,22 @@ const STALLS = [
 		x: 11.5,
 		y: 6,
 		color: "#e8794f",
-		label: "Nasi uduk"
+		label: "Nasi uduk",
+		hours: [[5, 11]]
 	},
 	{
 		x: 28.5,
 		y: 12.5,
 		color: "#2a9d8f",
-		label: "Kopi"
+		label: "Kopi",
+		hours: [[6, 23]]
 	},
 	{
 		x: 22.5,
 		y: 22.5,
-		color: "#d9534f"
+		color: "#d9534f",
+		label: "Sate malam",
+		hours: [[17, 24], [0, 1]]
 	}
 ];
 /** Petak yang tak boleh dilewati pejalan kaki: bangunan/lahan, pohon, tiang listrik, dan kios. */
@@ -32644,6 +32692,7 @@ function walkerOf(id, run, salt, over = {}) {
 		dur,
 		delay: -((h >> 5) % dur),
 		shirt: SHIRTS[(h >> 9) % SHIRTS.length],
+		crowd: (h >> 12) % 75 / 100,
 		...over
 	};
 }
@@ -32660,7 +32709,9 @@ function buildWalkers() {
 			6,
 			{
 				kind: "ondel",
-				shirt: "#d9322f"
+				shirt: "#d9322f",
+				crowd: .2,
+				hours: [[9, 22]]
 			}
 		],
 		[
@@ -32669,7 +32720,9 @@ function buildWalkers() {
 			6,
 			{
 				kind: "ondel",
-				shirt: "#e8794f"
+				shirt: "#e8794f",
+				crowd: .25,
+				hours: [[9, 22]]
 			}
 		],
 		[
@@ -32678,7 +32731,9 @@ function buildWalkers() {
 			6,
 			{
 				kind: "pedagang",
-				shirt: "#2a9d8f"
+				shirt: "#2a9d8f",
+				crowd: .1,
+				hours: [[10, 22]]
 			}
 		],
 		[
@@ -32687,7 +32742,9 @@ function buildWalkers() {
 			23,
 			{
 				kind: "pedagang",
-				shirt: "#8a5a3c"
+				shirt: "#8a5a3c",
+				crowd: .1,
+				hours: [[6, 23]]
 			}
 		]
 	]) {
@@ -32705,7 +32762,76 @@ function buildWalkers() {
 	});
 	return out;
 }
-buildWalkers();
+/**
+* Tokoh tetap kota Jakarta: ojol menunggu penumpang di pangkalan, pedagang asongan di lampu merah, anak sekolah berseragam
+* yang berangkat dan pulang di jam sekolah, dan juragan kost (pemain) berdiri di halaman depan kost.
+*/
+function buildAmbient() {
+	const out = [];
+	const sd = sidewalkRuns().filter((r) => r.axis === "x" && r.fixed === 17 && r.a <= 2).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
+	if (sd) {
+		out.push(walkerOf("siswa1", sd, 31, {
+			kind: "siswa",
+			shirt: "#ffffff",
+			hours: [[6, 7.4], [12.4, 13.4]],
+			crowd: void 0,
+			dur: 22
+		}));
+		out.push(walkerOf("siswa2", sd, 37, {
+			kind: "siswa",
+			shirt: "#ffffff",
+			hours: [[6, 7.4], [12.4, 13.4]],
+			crowd: void 0,
+			dur: 25,
+			delay: -8
+		}));
+		out.push(walkerOf("siswa3", sd, 43, {
+			kind: "siswa",
+			shirt: "#ffffff",
+			hours: [[6.2, 7.4], [12.4, 13.4]],
+			crowd: void 0,
+			dur: 28,
+			delay: -15
+		}));
+	}
+	const idle = (id, kind, x, y, face, over = {}) => ({
+		id,
+		kind,
+		from: [x, y],
+		to: [x, y],
+		dur: 100,
+		delay: 0,
+		shirt: "#2a9d8f",
+		idle: true,
+		face,
+		...over
+	});
+	out.push(idle("ojol1", "ojol", 27.6, 9.7, -1, {
+		hours: [[6, 23]],
+		crowd: .1
+	}));
+	out.push(idle("ojol2", "ojol", 27.4, 11.4, -1, {
+		hours: [[7, 22]],
+		crowd: .3
+	}));
+	out.push(idle("ojol3", "ojol", 27.3, 17.7, 1, {
+		hours: [[6, 23]],
+		crowd: .2,
+		shirt: "#2f7d4f"
+	}));
+	out.push(idle("asongan1", "asongan", 22.7, 12.7, -1, {
+		hours: [[7, 21]],
+		crowd: .45,
+		shirt: "#e76f51"
+	}));
+	out.push(idle("asongan2", "asongan", 19.5, 18.4, 1, {
+		hours: [[7, 21]],
+		crowd: .5,
+		shirt: "#5b9bd5"
+	}));
+	return out;
+}
+[...buildWalkers(), ...buildAmbient()];
 // src/systems/invest.ts
 const roundK = (n) => Math.round(n / 1e3) * 1e3;
 const lotById = (id) => LOTS.find((l) => l.id === id);
@@ -33072,6 +33198,73 @@ function stopCampaign(state, id) {
 	state.campaigns.splice(i, 1);
 	return OK;
 }
+// src/data/neighborhood.ts
+/** Bangunan di sekitar memengaruhi jenis calon penghuni yang datang: stasiun menarik karyawan, kampus menarik mahasiswa, dst. */
+const NEIGHBOR_EFFECTS = {
+	mrt: [{
+		occupation: "karyawan",
+		max: .12,
+		radius: 22
+	}, {
+		occupation: "perawat",
+		max: .06,
+		radius: 22
+	}],
+	mall: [{
+		occupation: "freelancer",
+		max: .08,
+		radius: 22
+	}, {
+		occupation: "karyawan",
+		max: .03,
+		radius: 22
+	}],
+	campus: [{
+		occupation: "mahasiswa",
+		max: .15,
+		radius: 26
+	}],
+	tower: [{
+		occupation: "karyawan",
+		max: .02,
+		radius: 30
+	}],
+	school: [{
+		occupation: "guru_honorer",
+		max: .1,
+		radius: 16
+	}],
+	halte: [{
+		occupation: "pekerja_pabrik",
+		max: .05,
+		radius: 18
+	}, {
+		occupation: "ojol",
+		max: .04,
+		radius: 18
+	}]
+};
+/** Batas pengali total per pekerjaan supaya keseimbangan permainan tidak bergeser jauh. */
+const NEIGHBOR_CAP = 1.18;
+const kostCenter = {
+	x: KOST_SPOT.x + 1.5,
+	y: KOST_SPOT.y + KOST_SPOT.d / 2
+};
+/** Seberapa kuat (0..1) sebuah bangunan memengaruhi kost, menurut jaraknya. */
+function influence(b, radius) {
+	const d = Math.hypot(b.x + b.w / 2 - kostCenter.x, b.y + b.d / 2 - kostCenter.y);
+	return Math.max(0, 1 - d / radius);
+}
+let cache = null;
+/** Pengali peluang tiap pekerjaan dari seluruh bangunan di sekitar kost (tetap sepanjang permainan). */
+function neighborhoodMults() {
+	if (cache) return cache;
+	const out = {};
+	for (const b of BUILDINGS) for (const e of NEIGHBOR_EFFECTS[b.type] ?? []) out[e.occupation] = (out[e.occupation] ?? 1) * (1 + e.max * influence(b, e.radius));
+	for (const k of Object.keys(out)) out[k] = Math.min(NEIGHBOR_CAP, Math.round(out[k] * 1e3) / 1e3);
+	cache = out;
+	return out;
+}
 // src/systems/prospects.ts
 /**
 * Standar kelayakan kamar untuk disewakan (rata-rata kebersihan dan kondisi, 0-100). Naik pelan seiring waktu karena
@@ -33098,6 +33291,10 @@ const prospectsSystem = {
 		if (!ctx.rng.chance(p)) return;
 		const occMult = { ...occupationMults(state) };
 		for (const [k, v] of Object.entries(city.occMult)) {
+			const occKey = k;
+			occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
+		}
+		for (const [k, v] of Object.entries(neighborhoodMults())) {
 			const occKey = k;
 			occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
 		}

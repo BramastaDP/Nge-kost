@@ -66,6 +66,7 @@ function Cities() {
                 <b>{locked ? '🔒' : b ? '🏠' : '📍'} {c.name}</b>
               </div>
               <small class="hint">{c.district} · {c.desc}</small>
+              <span class="tag" title={t('branch.map_soon_hint')}>🗺️ {t('branch.map_soon')}</span>
               <div class="kv">
                 <span>{t('branch.cost')}: <b>{formatRupiah(cost)}</b></span>
                 <span>{b ? t('branch.last') : t('branch.forecast')}: <b>{formatRupiah(net)}</b></span>

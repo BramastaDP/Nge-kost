@@ -128,8 +128,13 @@ export function StreetBunting() {
   );
 }
 
+/** Kedalaman genangan menurut letak: makin ke selatan (dekat kanal) makin dalam dan banjir lebih dulu. */
+export function floodDepth(y: number): number {
+  return Math.max(0, Math.min(1, (y - 9) / 16));
+}
+
 let floodCache: JSX.Element | null = null;
-/** Genangan di jalan dan trotoar saat banjir. */
+/** Genangan saat banjir: bertingkat, paling dalam di dekat Kanal Banjir; ikut merendam halaman dan paving di dataran rendah. */
 export function FloodWater() {
   if (floodCache) return floodCache;
   const g = buildGrid();
@@ -137,16 +142,62 @@ export function FloodWater() {
   for (let y = 0; y < WORLD_H; y++) {
     for (let x = 0; x < WORLD_W; x++) {
       const c = g[y]![x];
-      if (c !== '#' && c !== '=' && c !== 'b' && c !== 'c') continue;
-      out.push(<polygon key={`f${x}_${y}`} points={points([[x, y, 1.2], [x + 1, y, 1.2], [x + 1, y + 1, 1.2], [x, y + 1, 1.2]])} fill="#6fb1d6" opacity={0.58} />);
+      const lowland = y >= 17 && (c === '.' || c === 'p' || c === 'g' || c === 's');
+      if (c !== '#' && c !== '=' && c !== 'b' && c !== 'c' && !lowland) continue;
+      const depth = floodDepth(y);
+      if (depth <= 0.02) continue;
+      const z = 0.8 + depth * 1.6;
+      out.push(<polygon key={`f${x}_${y}`} points={points([[x, y, z], [x + 1, y, z], [x + 1, y + 1, z], [x, y + 1, z]])} fill={depth > 0.6 ? '#5da0c7' : '#6fb1d6'} opacity={0.3 + depth * 0.4} />);
       if ((x * 7 + y * 3) % 4 === 0) {
-        const p = project(x + 0.3, y + 0.5, 1.4);
+        const p = project(x + 0.3, y + 0.5, z + 0.2);
         out.push(<path key={`r${x}_${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#e8f6ff" stroke-width={1} fill="none" opacity={0.8} />);
       }
     }
   }
   floodCache = <g pointer-events="none">{out}</g>;
   return floodCache;
+}
+
+let wetCache: JSX.Element | null = null;
+/** Aspal basah saat hujan: lapisan gelap kebiruan di semua jalan dan trotoar, plus genangan kecil yang melebar menurut deras hujan. */
+export function WetRoads({ rain }: { rain: number }) {
+  if (!wetCache) {
+    const g = buildGrid();
+    let road = '', walk = '';
+    const quad = (x: number, y: number): string => {
+      const p = [project(x, y), project(x + 1, y), project(x + 1, y + 1), project(x, y + 1)];
+      return `M${p.map((q) => `${q.sx.toFixed(1)} ${q.sy.toFixed(1)}`).join('L')}Z`;
+    };
+    for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) {
+      const c = g[y]![x];
+      if (c === '#' || c === 'b') road += quad(x, y);
+      else if (c === '=' || c === 'c') walk += quad(x, y);
+    }
+    wetCache = (
+      <g pointer-events="none">
+        <path class="wet-road" d={road} fill="#1c3550" />
+        <path class="wet-walk" d={walk} fill="#3a5a78" />
+      </g>
+    );
+  }
+  const puddles: JSX.Element[] = [];
+  if (rain > 0.25) {
+    const g = buildGrid();
+    for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) {
+      const c = g[y]![x];
+      if (c !== '#' && c !== '=') continue;
+      const h = (x * 131 + y * 71) % 11;
+      if (h !== 0) continue;
+      const p = project(x + 0.5, y + 0.5, 0.2);
+      puddles.push(<ellipse key={`pd${x}_${y}`} cx={p.sx} cy={p.sy} rx={6 + rain * 6} ry={2.6 + rain * 2.4} fill="#9ecbe8" opacity={0.32 + rain * 0.25} />);
+    }
+  }
+  return (
+    <g style={`--wet:${rain.toFixed(2)}`}>
+      <g opacity={Math.min(0.42, rain * 0.5)}>{wetCache}</g>
+      {puddles}
+    </g>
+  );
 }
 
 export interface MarkerCounts { events: number; prospects: number; overdue: number }

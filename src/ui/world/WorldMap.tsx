@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { flagActive } from '../../engine/events/conditions';
-import { boxFaces, project } from '../../engine/iso';
+import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import type { WorldBuilding } from '../../data/world';
+import type { Walker, WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
-import { LOTS, BUILDINGS, PARKING, TRAFFIC, WORLD_H, WORLD_W, type VehicleKind } from '../../data/world';
+import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
+import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
+import { tickAmbient } from './ambient';
 import { compareDate } from '../../engine/calendar';
-import { FloodWater, StreetBunting, type Marker } from './seasonal';
+import { FloodWater, StreetBunting, WetRoads, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
 import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
@@ -16,92 +18,12 @@ import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, s
 import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Birds, Clouds, CloudShadows } from './life';
-import { tickWalkers } from './walkers';
+import { setWorldClock, tickWalkers, walkerGesture, walkerHandlers } from './walkers';
+import { TripManager, juraganWalker, kostDoor } from './trips';
+import { isWeekend } from '../../engine/helpers';
 
 /** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
-
-function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }: { sx: number; sy: number; dx: number; dy: number; w: number; d: number; color: string; kind: VehicleKind; dur: number; delay: number; reverse?: boolean; lit?: boolean }) {
-  const horiz = w > d;
-  // Tinggi disesuaikan dengan skala orang (±9 px): mobil ±1,5 m, bus dan angkot lebih tinggi.
-  const h = kind === 'bus' ? 8 : kind === 'angkot' ? 6.6 : kind === 'bajaj' ? 5.2 : kind === 'motor' ? 3.6 : 4.3;
-  const ch = kind === 'bus' ? 4 : kind === 'angkot' ? 3.6 : kind === 'bajaj' ? 3 : 3.1;
-  const f = boxFaces(-w / 2, -d / 2, w, d, h, 1.5);
-  const cabin = kind === 'angkot' || kind === 'bus'
-    ? boxFaces(-w * 0.42, -d * 0.42, w * 0.84, d * 0.84, ch, h + 1.5)
-    : boxFaces(-w * 0.25, -d * 0.34, w * 0.5, d * 0.68, ch, h + 1.5);
-  const wPos = horiz ? [-w * 0.28, w * 0.28] : [-d * 0.28, d * 0.28];
-  const beamSign = reverse ? -1 : 1;
-  const beamP = horiz
-    ? `${beamSign * 10},${beamSign * 5} ${beamSign * 30},${beamSign * 11} ${beamSign * 26},${beamSign * 19} ${beamSign * 8},${beamSign * 9}`
-    : `${-beamSign * 10},${beamSign * 5} ${-beamSign * 30},${beamSign * 11} ${-beamSign * 26},${beamSign * 19} ${-beamSign * 8},${beamSign * 9}`;
-  return (
-    <g transform={`translate(${sx},${sy})`} pointer-events="none">
-      <g class="veh" style={`--dx:${dx}px;--dy:${dy}px;animation-duration:${dur}s;animation-delay:${delay}s;animation-direction:${reverse ? 'reverse' : 'normal'}`}>
-        {/* bayangan di aspal */}
-        <ellipse cx={0} cy={1.5} rx={kind === 'motor' ? 6 : 11} ry={kind === 'motor' ? 3 : 5.5} fill="#0000002e" />
-        {lit && <polygon points={beamP} fill="#ffe9a0" opacity={0.28} />}
-        {kind === 'motor' ? (
-          <>
-            <polygon points={f.left} fill={color} />
-            <polygon points={f.right} fill={color} opacity={0.82} />
-            <polygon points={f.top} fill="#3a4350" />
-            <circle cx={0} cy={-7} r={2.3} fill="#2a9d8f" />
-            <rect x={-1.5} y={-5.2} width={3} height={3} rx={0.8} fill="#3b9585" />
-          </>
-        ) : (
-          <>
-            <polygon points={f.left} fill={color} />
-            <polygon points={f.right} fill={color} opacity={0.8} />
-            <polygon points={f.top} fill="#ffffff48" stroke="#0002" stroke-width={0.5} />
-            {/* roda & velg */}
-            {wPos.map((wp, idx) => {
-              const p = horiz ? project(wp, d * 0.52, 0.8) : project(w * 0.52, wp, 0.8);
-              return (
-                <g key={idx}>
-                  <circle cx={p.sx} cy={p.sy} r={2.2} fill="#1f2329" />
-                  <circle cx={p.sx} cy={p.sy} r={0.9} fill="#cfd8df" />
-                </g>
-              );
-            })}
-            {/* kabin kaca & strip angkot */}
-            <polygon points={cabin.left} fill="#a8d5ea" opacity={0.95} />
-            <polygon points={cabin.right} fill="#84b8d1" opacity={0.95} />
-            <polygon points={cabin.top} fill={kind === 'angkot' || kind === 'bus' ? '#fffaf0' : kind === 'bajaj' ? '#2b2f36' : color} stroke="#0002" stroke-width={0.4} />
-            {kind === 'angkot' && <circle cx={0} cy={-h - ch * 0.3} r={1.1} fill="#e76f51" />}
-            {kind === 'bus' && <polygon points={f.left} fill="none" stroke="#ffffff" stroke-width={2.2} opacity={0.85} />}
-            {lit && <circle cx={horiz ? beamSign * 6.5 : -beamSign * 6.5} cy={beamSign * 2} r={2} fill="#ffe9a0" opacity={0.95} />}
-          </>
-        )}
-      </g>
-    </g>
-  );
-}
-
-const SIZE: Record<VehicleKind, [number, number]> = {
-  sedan: [0.82, 0.38], mpv: [0.86, 0.4], angkot: [0.92, 0.42], motor: [0.42, 0.18], bajaj: [0.6, 0.36], bus: [1.5, 0.46],
-};
-
-function Vehicles({ lit }: { lit: boolean }) {
-  return (
-    <g>
-      {TRAFFIC.map((r) => {
-        const len = r.to - r.from;
-        const start = r.axis === 'x' ? project(r.from, r.lane) : project(r.lane, r.from);
-        const dx = r.axis === 'x' ? len * 32 : -len * 32;
-        const dy = len * 16;
-        const [long, short] = SIZE[r.kind];
-        return (
-          <Vehicle
-            key={r.id} sx={start.sx} sy={start.sy} dx={dx} dy={dy}
-            w={r.axis === 'x' ? long : short} d={r.axis === 'x' ? short : long}
-            color={r.color} kind={r.kind} dur={r.dur} delay={r.delay} reverse={r.reverse} lit={lit}
-          />
-        );
-      })}
-    </g>
-  );
-}
 
 let savedCam: Camera | null = null;
 
@@ -119,9 +41,11 @@ interface Props {
   onBuilding: (b: WorldBuilding) => void;
   onLot: (id: string) => void;
   onParking: () => void;
+  /** Ketuk penghuni, calon penghuni, atau juragan yang tampil di peta. */
+  onWho?: (who: NonNullable<Walker['who']>) => void;
 }
 
-export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking }: Props) {
+export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onWho }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 800 });
   const fp = kostFootprint(g);
@@ -185,6 +109,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     start.current = { x: e.clientX, y: e.clientY, dist: 0 };
     interaction.moved = false;
+    walkerGesture.moved = false;
   };
   const onMove = (e: PointerEvent): void => {
     const p = ptrs.current.get(e.pointerId);
@@ -195,6 +120,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     p.y = e.clientY;
     if (ptrs.current.size === 1) {
       if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 6) interaction.moved = true;
+      walkerGesture.moved = interaction.moved;
       if (interaction.moved) update(panBy(camRef.current, e.clientX - prev.x, e.clientY - prev.y));
     } else if (ptrs.current.size === 2) {
       interaction.moved = true;
@@ -223,10 +149,33 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     return () => el.removeEventListener('wheel', onWheel);
   });
 
-  // Gerakkan pejalan kaki (posisi dan urutan kedalaman dihitung per frame, tanpa render ulang).
+  // Gerakkan pejalan kaki (posisi dan urutan kedalaman dihitung per frame, tanpa render ulang) dan
+  // mulai perjalanan penghuni begitu jadwal mereka berganti antara di kost dan keluar.
+  const trips = useRef(new TripManager());
+  const [tripVer, setTripVer] = useState(0);
+  const live = useRef({ g, hour });
+  live.current = { g, hour };
+  const env = useRef({ flood: false, rain: 0 });
+  walkerHandlers.onWho = (who) => onWho?.(who);
   useEffect(() => {
-    let raf = 0;
-    const loop = (now: number): void => { tickWalkers(now); raf = requestAnimationFrame(loop); };
+    let raf = 0, last = 0;
+    const loop = (now: number): void => {
+      tickWalkers(now);
+      tickTraffic(now);
+      if (now - last > 250) {
+        last = now;
+        const { g: gg, hour: hh } = live.current;
+        setWorldClock(hh, isWeekend(gg.clock.date), env.current.rain);
+        tickAmbient(hh, isWeekend(gg.clock.date));
+        setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain);
+        const f = kostFootprint(gg);
+        const door = kostDoor(f);
+        const a = trips.current.sync(gg, hh, door, now);
+        const b = trips.current.syncProspects(gg, door, now);
+        if (a || b) setTripVer((v) => v + 1);
+      }
+      raf = requestAnimationFrame(loop);
+    };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -237,7 +186,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const unlockedNorth = !!g.world?.unlockedNorth;
   const zoomBucket = cam.zoom >= 0.95 ? 1 : 0;
   const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
-  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth, rainingNow), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow]);
+  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth, rainingNow, [...trips.current.walkers(), juraganWalker(g)]), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name]);
   const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} />, [unlockedNorth]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
@@ -251,6 +200,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     overdue: g.invoices.filter((i) => i.status === 'open' && compareDate(i.due, g.clock.date) < 0).length,
   };
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
+  env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
   const tx = size.w / 2 - cam.x * cam.zoom;
   const ty = size.h / 2 - cam.y * cam.zoom;
@@ -294,8 +244,10 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     >
       <Clouds night={night} />
       <svg width={size.w} height={size.h} role="img" aria-label={t('world.aria')}>
+        <defs>{layers.defs}</defs>
         <g transform={`translate(${tx},${ty}) scale(${cam.zoom})`}>
           {ground}
+          {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}
           <CloudShadows />
           <HeroRing fp={fp} />

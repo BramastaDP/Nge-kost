@@ -2,6 +2,7 @@ import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { gateOpen, GATES, levelOf } from '../../data/progress';
 import { BUILDINGS, LOTS } from '../../data/world';
+import { effectsOf } from '../../data/neighborhood';
 import { allRooms } from '../../engine/helpers';
 import type { GameState } from '../../engine/types';
 import { currentTip } from '../tips';
@@ -61,6 +62,14 @@ export function BuildingSheet({ id }: { id: string }) {
       <h3>{b.label ?? t(`world.name.${b.type}`)}</h3>
       {b.sub && <span class="tag">{b.sub}</span>}
       <p>{t(`world.type.${b.type}`)}</p>
+      {effectsOf(b).length > 0 && (
+        <div class="stack">
+          <small class="hint">{t('world.effect_title')}</small>
+          <div class="tags">
+            {effectsOf(b).map((e) => <span class="tag alt">{t('world.effect_line', { occ: `occupation.${e.occupation}`, pct: e.pct })}</span>)}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

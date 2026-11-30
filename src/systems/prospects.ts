@@ -5,6 +5,7 @@ import { flagMult } from '../engine/events/flags';
 import { seasonProspectMult } from '../data/calendar';
 import { SUPPLY_KINDS } from '../data/supplies';
 import { cityOf } from '../data/cities';
+import { neighborhoodMults } from '../data/neighborhood';
 import { DIFFICULTY, inflationFactor } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
 import { HABITS } from '../data/personality';
@@ -70,6 +71,10 @@ export const prospectsSystem: System = {
     const mMults = occupationMults(state);
     const occMult: typeof mMults = { ...mMults };
     for (const [k, v] of Object.entries(city.occMult)) {
+      const occKey = k as keyof typeof occMult;
+      occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
+    }
+    for (const [k, v] of Object.entries(neighborhoodMults())) {
       const occKey = k as keyof typeof occMult;
       occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
     }

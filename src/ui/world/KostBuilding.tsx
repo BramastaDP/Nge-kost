@@ -13,6 +13,7 @@ import type { SeasonId } from '../../data/calendar';
 import { interaction } from './draw';
 import { FacadeAC, RoofAndFacadeGear, SideStructures } from './progressDeco';
 import { KostMarkers, SeasonDecor, type Marker, type MarkerCounts } from './seasonal';
+import { roomScore } from '../../systems/reputation';
 
 export const FLOOR_PX = 34;
 
@@ -185,6 +186,55 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
       </g>
     );
   });
+  // Kost yang dibiarkan kotor dan rusak tampak kusam: noda air, bercak jamur, dan retakan makin banyak.
+  const wear = Math.max(0, Math.min(1, (88 - roomScore(g)) / 70));
+  const wearMarks: JSX.Element[] = [];
+  if (wear > 0.02) {
+    const yF = fp.y + fp.d;
+    wearMarks.push(<polygon key="grime-l" points={f.left} fill="#3b3326" opacity={wear * 0.3} />);
+    wearMarks.push(<polygon key="grime-r" points={f.right} fill="#3b3326" opacity={wear * 0.24} />);
+    const streaks = Math.round(wear * fp.w * 2.4);
+    for (let k = 0; k < streaks; k++) {
+      const h = hashId(`${prop.id}s${k}`);
+      const u = 0.1 + ((h % 90) / 100) * (fp.w - 0.2);
+      const len = 10 + (h % 26) * wear * 2.2;
+      wearMarks.push(<polyline key={`stk${k}`} points={points([[fp.x + u, yF, H - 5], [fp.x + u + 0.02, yF, H - 5 - len]])} stroke="#2a241a" stroke-width={1.6} opacity={0.18 + wear * 0.2} stroke-linecap="round" />);
+    }
+    if (wear > 0.3) {
+      for (let k = 0; k < Math.round(wear * 4); k++) {
+        const h = hashId(`${prop.id}c${k}`);
+        const u = 0.2 + ((h % 80) / 100) * (fp.w - 0.4);
+        const z = 8 + (h % 40);
+        wearMarks.push(<polyline key={`crk${k}`} points={points([[fp.x + u, yF, z], [fp.x + u + 0.05, yF, z - 4], [fp.x + u - 0.02, yF, z - 7], [fp.x + u + 0.06, yF, z - 12]])} fill="none" stroke="#2a241a" stroke-width={0.9} opacity={0.55} />);
+      }
+    }
+    if (wear > 0.5) {
+      for (let k = 0; k < Math.round(wear * 5); k++) {
+        const h = hashId(`${prop.id}m${k}`);
+        const m = project(fp.x + 0.15 + ((h % 85) / 100) * (fp.w - 0.3), yF, 3 + (h % 8));
+        wearMarks.push(<ellipse key={`mold${k}`} cx={m.sx} cy={m.sy} rx={3 + (h % 3)} ry={1.6} fill="#4f6b3a" opacity={0.45} />);
+      }
+    }
+  }
+  // jemuran di balkon lantai atas: satu helai per kamar berpenghuni, bergoyang pelan
+  const laundry: JSX.Element[] = [];
+  for (let fl = 2; fl <= fp.floors; fl++) {
+    byFloor(fl).forEach((r, c) => {
+      if (!r.tenantId) return;
+      const h = hashId(r.id);
+      const yy = fp.y + fp.d + 0.16;
+      const z = (fl - 1) * FLOOR_PX + 3 + 8.5;
+      const a = project(fp.x + c + 0.2, yy, z + 6.5), b2 = project(fp.x + c + 0.8, yy, z + 6.5);
+      const col = ['#d9534f', '#f6d36b', '#5b9bd5', '#ffffff', '#8e6bbf', '#3ddc84'][h % 6]!;
+      laundry.push(
+        <g key={`lau${r.id}`} pointer-events="none">
+          <line x1={a.sx} y1={a.sy} x2={b2.sx} y2={b2.sy} stroke="#5a6872" stroke-width={0.7} />
+          <rect class="sway" style={`animation-delay:${(h % 7) * 0.3}s`} x={a.sx + (b2.sx - a.sx) * 0.3} y={a.sy + 0.5} width={5} height={7.5} rx={0.8} fill={col} stroke="#0002" stroke-width={0.3} />
+          <rect class="sway" style={`animation-delay:${(h % 5) * 0.4}s`} x={a.sx + (b2.sx - a.sx) * 0.62} y={a.sy + 0.5} width={4} height={5.5} rx={0.8} fill={shade(col, 0.82)} stroke="#0002" stroke-width={0.3} />
+        </g>,
+      );
+    });
+  }
   const roofC = project(fp.x + fp.w / 2, fp.y + fp.d / 2, H);
   const front = project(fp.x + fp.w / 2, fp.y + fp.d + 0.55, 0);
   const ac = project(fp.x + fp.w * 0.25, fp.y + fp.d * 0.45, H);
@@ -210,6 +260,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
         {slabs}
         {rails}
         {stairs}
+        {wearMarks}
         <polygon points={f.top} fill="#f3f1ea" stroke="#cfc9b8" stroke-width={1.2} />
         {/* listplang seng biru-abu bergaris */}
         <polygon points={fasciaF} fill="#5b7c99" stroke="#415d78" stroke-width={0.6} />
@@ -261,6 +312,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
       })}
       {bikes}
       {wins}
+      {laundry}
       <FacadeAC g={g} fp={fp} />
       <RoofAndFacadeGear g={g} fp={fp} H={H} />
       <SideStructures g={g} fp={fp} />
