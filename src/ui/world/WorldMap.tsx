@@ -15,7 +15,7 @@ import { HeroRing, ParkingLot } from './progressDeco';
 import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
-import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
+import { GROUND, Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Clouds } from './life';
@@ -28,10 +28,11 @@ import { isWeekend } from '../../engine/helpers';
  * Ukuran kanvas dunia (piksel isometrik). SVG digambar sekali pada ukuran ini dan digeser/diperbesar lewat transform CSS
  * (lapisan komposit GPU), bukan dengan mengubah transform di dalam SVG yang memaksa seluruh isinya digambar ulang tiap frame.
  */
-const WX0 = -WORLD_H * 32 - 60;
+const SEA = 900; // tepi laut di luar pulau, agar peta tak tampak melayang di langit
+const WX0 = -WORLD_H * 32 - 60 - SEA;
 const WY0 = -360;
-const WW = (WORLD_W + WORLD_H) * 32 + 120;
-const WH = (WORLD_W + WORLD_H) * 16 + 360 + 140;
+const WW = (WORLD_W + WORLD_H) * 32 + 120 + SEA * 2;
+const WH = (WORLD_W + WORLD_H) * 16 + 360 + 140 + SEA;
 
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
@@ -197,10 +198,11 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const env = useRef({ flood: false, rain: 0 });
   walkerHandlers.onWho = (who) => onWho?.(who);
   useEffect(() => {
-    let raf = 0, last = 0, parity = 0;
+    let raf = 0, last = 0, n = 0;
     const loop = (now: number): void => {
-      // mode hemat: pejalan dan kendaraan digerakkan tiap dua frame (30 fps)
-      if (!quality.low || (parity ^= 1)) { tickWalkers(now); tickTraffic(now); }
+      // mode hemat: tiap dua frame (30 fps); waktu 8×/24×: tiap tiga frame (20 fps) agar HP tak kewalahan menggambar ulang
+      const every = quality.fast ? 3 : quality.low ? 2 : 1;
+      if (++n % every === 0) { tickWalkers(now); tickTraffic(now); }
       if (now - last > 250) {
         last = now;
         const { g: gg, hour: hh } = live.current;
@@ -209,9 +211,11 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
         setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain);
         const f = kostFootprint(gg);
         const door = kostDoor(f);
-        const a = trips.current.sync(gg, hh, door, now);
-        const b = trips.current.syncProspects(gg, door, now);
-        if (a || b) setTripVer((v) => v + 1);
+        if (!quality.fast) { // saat dipercepat, perjalanan penghuni ditahan (tak ada yang sempat terlihat) dan peta tak dibangun ulang
+          const a = trips.current.sync(gg, hh, door, now);
+          const b = trips.current.syncProspects(gg, door, now);
+          if (a || b) setTripVer((v) => v + 1);
+        }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -300,6 +304,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       >
         <defs>{layers.defs}</defs>
         <g>
+          <rect x={WX0} y={-150} width={WW} height={WH + WY0 + 150} fill={GROUND.water} />
           {ground}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}

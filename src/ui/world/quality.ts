@@ -7,7 +7,8 @@ export const QUALITY_KEY = 'nge-kost:quality';
 export const QUALITY_EVENT = 'nge-quality';
 
 /** `setting` = pilihan pemain (Otomatis/Tinggi/Hemat); `low` = keadaan efektif yang dipakai peta. */
-export const quality: { low: boolean; setting: QualitySetting } = { low: false, setting: 'auto' };
+/** `fast` = waktu berjalan 8×/24×: pejalan dan kendaraan hanya digerakkan tiap 3 frame dan perjalanan penghuni ditahan. */
+export const quality: { low: boolean; setting: QualitySetting; fast: boolean } = { low: false, setting: 'auto', fast: false };
 
 export function loadQualitySetting(storage: { getItem(k: string): string | null } | null): QualitySetting {
   try {

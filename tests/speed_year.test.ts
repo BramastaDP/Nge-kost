@@ -39,7 +39,7 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
       const m = mapHour(h, sp);
       expect(m).toBeLessThanOrEqual(h);
-      expect(h - m).toBeLessThan((sp >= 24 ? 30 : sp >= 8 ? 15 : 10) / 60 + 1e-9);
+      expect(h - m).toBeLessThan((sp >= 24 ? 60 : sp >= 8 ? 30 : 10) / 60 + 1e-9);
     }
     // 1×: jam peta berubah sekali tiap 10 menit permainan (10 detik nyata), bukan tiap detik
     const seen = new Set<number>();

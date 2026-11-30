@@ -16,6 +16,6 @@ export class Gate extends Component<Props> {
 
 /** Jam untuk gambar peta: dibulatkan ke langkah tertentu (menit permainan) agar langit dan bayangan tak berubah tiap detik. */
 export function mapHour(hour: number, speed: number): number {
-  const stepMin = speed >= 24 ? 30 : speed >= 8 ? 15 : 10;
+  const stepMin = speed >= 24 ? 60 : speed >= 8 ? 30 : 10;
   return Math.floor((hour * 60) / stepMin) * stepMin / 60;
 }

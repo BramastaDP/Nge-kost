@@ -16,9 +16,9 @@ export function hourToSlot(h: number): DaySlot {
   return 3;
 }
 
-/** Fase hari 0..1 → jam, hari dimulai 05.00. */
+/** Fase hari 0..1 → jam; hari (dan tanggal) berganti tepat pukul 00.00. */
 export function phaseToHour(phase: number): number {
-  return (5 + phase * 24) % 24;
+  return (phase * 24) % 24;
 }
 
 export function hashStr(s: string): number {

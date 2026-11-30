@@ -36,6 +36,8 @@ export const SPEEDS: readonly Speed[] = [1, 2, 8, 24];
  * jadi satu hari = 24 menit, satu bulan = 12 jam. 2× = dua menit permainan per detik (satu hari = 12 menit).
  */
 export const TICK_MS: Record<Speed, number> = { 1: 24 * 60 * 1000, 2: 12 * 60 * 1000, 8: 3 * 60 * 1000, 24: 60 * 1000 };
+/** Permainan baru/dimuat mulai pukul 07.00 pagi (tanggal berganti pukul 00.00). */
+const DAY_START_PHASE = 7 / 24;
 /** Satu jam permainan dalam milidetik nyata pada 1×. */
 export const GAME_MINUTE_MS = 1000;
 
@@ -79,7 +81,7 @@ export class GameStore {
   private listeners = new Set<() => void>();
   private timer: number | null = null;
   /** Fase hari 0..1 (0 = 05.00). Hanya untuk tampilan, tidak memengaruhi simulasi. */
-  private phaseAt = 0.12;
+  private phaseAt = DAY_START_PHASE;
   private phaseStart = 0;
   cloudSyncState: 'idle' | 'syncing' | 'synced' | 'error' = 'idle';
   lastCloudSyncAt: string | null = null;
@@ -489,7 +491,7 @@ export class GameStore {
 
   /** Hanya untuk pengembangan: paksa jam tampilan (0-24). */
   debugHour(h: number): void {
-    this.phaseAt = (((h - 5) % 24) + 24) % 24 / 24;
+    this.phaseAt = (((h % 24) + 24) % 24) / 24;
     this.emit();
   }
 
@@ -516,7 +518,7 @@ export class GameStore {
   }
 
   private startClock(): void {
-    this.phaseAt = 0.12;
+    this.phaseAt = DAY_START_PHASE;
     this.phaseStart = performance.now();
     this.reschedule();
     // Hari permainan sangat panjang (24 menit), jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.

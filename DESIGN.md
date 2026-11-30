@@ -631,3 +631,10 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Gambar peta dipisah dari detak jam** (`Gate.tsx`): jam di HUD berubah tiap detik, tetapi peta/ruang dalam hanya digambar ulang bila `store.ver` (keadaan berubah), jam peta, atau panel berganti. `mapHour` membulatkan jam ke 10 menit (1×/2×), 15 menit (8×), 30 menit (24×) sehingga ≤ 2 pembaruan visual per detik nyata di semua kecepatan. Lapisan warna langit/malam bertransisi 2,5 dtk agar tak melompat.
 - Diukur di Chrome headless (10 dtk, 1×): 0 node ditambah/dibuang pada peta; mutasi hanya `transform`/`opacity` dari animasi pejalan/kendaraan dan ±2,5 pembaruan `style`/dtk.
 - Batas replay tetap 730 hari; verifikasi replay setahun < 5 dtk.
+
+## 43. Perbaikan dari rekaman layar HP (24×)
+
+- **Temuan**: pada 24× bangunan sempat hilang 0,1–0,3 dtk tiap ±1 dtk (DOM tak berubah; yang gagal adalah penggambaran lapisan SVG besar di HP). Perbaikan bersifat mengurangi beban gambar, belum terverifikasi di HP asli.
+- **Saat 8×/24×** (`quality.fast`): pejalan/kendaraan digerakkan tiap 3 frame (20 fps), perjalanan penghuni (`trips.sync`) ditahan sehingga peta tak dibangun ulang, jam peta berubah tiap 30 menit (8×) / 60 menit (24×).
+- **Tanggal berganti pukul 00.00** (`phaseToHour = phase × 24`); permainan baru/dimuat mulai 07.00 (`DAY_START_PHASE`).
+- **Laut di luar pulau**: persegi air di belakang tanah dan viewBox diperluas `SEA = 900`, sehingga peta tak tampak melayang di langit saat zoom keluar.

@@ -126,6 +126,7 @@ export function GameScreen() {
   }, []);
 
   const hour = phaseToHour(s.phase());
+  quality.fast = s.speed >= 8;
   const hourMap = mapHour(hour, s.speed);
   const unread = g.inbox.filter((m) => !m.read).length;
   const openTotal = g.invoices

@@ -15,10 +15,10 @@ describe('scene: waktu', () => {
     expect(hourToSlot(19)).toBe(3);
     expect(hourToSlot(2)).toBe(3);
   });
-  it('fase hari dimulai 05.00 dan berputar 24 jam', () => {
-    expect(phaseToHour(0)).toBe(5);
-    expect(phaseToHour(0.5)).toBe(17);
-    expect(phaseToHour(0.99)).toBeCloseTo(4.76, 1);
+  it('fase hari dimulai 00.00 (tanggal berganti tengah malam) dan berputar 24 jam', () => {
+    expect(phaseToHour(0)).toBe(0);
+    expect(phaseToHour(0.5)).toBe(12);
+    expect(phaseToHour(0.99)).toBeCloseTo(23.76, 1);
     expect(formatClock(18.35)).toBe('18.21');
   });
   it('langit: siang terang, tengah malam gelap', () => {
