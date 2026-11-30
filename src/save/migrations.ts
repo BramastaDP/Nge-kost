@@ -170,3 +170,10 @@ export const v11to12: Migration = (raw) => {
   if (prop && prop.city === 'Kota Contoh') prop.city = 'Bandung';
   return state;
 };
+
+/** v12 → v13: kost cabang di kota lain. */
+export const v12to13: Migration = (raw) => {
+  const state = structuredClone(raw) as Obj;
+  state.branches ??= [];
+  return state;
+};

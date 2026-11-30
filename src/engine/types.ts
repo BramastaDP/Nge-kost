@@ -249,6 +249,16 @@ export interface Holding {
   lastIncome: number;
 }
 
+/** Kost cabang di kota lain (dihitung abstrak: pendapatan bulanan bersih, tanpa penghuni terpisah). */
+export interface Branch {
+  cityId: CityId;
+  openedDay: number;
+  /** Modal yang dibayar saat membuka (Rupiah, sebelum inflasi nilai buku). */
+  paid: number;
+  /** Pendapatan bersih bulan lalu (Rupiah). */
+  lastIncome: number;
+}
+
 export interface WarungState {
   /** 0 = belum dibangun. */
   level: number;
@@ -455,6 +465,8 @@ export interface GameState {
   /** Skor kredit 0-100. */
   credit: number;
   holdings: Holding[];
+  /** Kost cabang di kota lain yang sudah dibuka. */
+  branches: Branch[];
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;

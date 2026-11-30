@@ -1312,6 +1312,31 @@ function negotiateInvoice(state, ctx, id, approach) {
 	}
 	return OK;
 }
+/** Urutan membuka kota cabang (dari yang paling mudah) dan level juragan yang dibutuhkan untuk tiap urutan. */
+const BRANCH_ORDER = [
+	"yogyakarta",
+	"bandung",
+	"surabaya",
+	"jakarta"
+];
+const BRANCH_LEVELS = [
+	8,
+	10,
+	12
+];
+/** Modal membuka cabang (Rupiah, sebelum inflasi). */
+const BRANCH_COST = {
+	yogyakarta: 6e7,
+	bandung: 7e7,
+	surabaya: 8e7,
+	jakarta: 9e7
+};
+/** Level juragan yang dibutuhkan untuk membuka cabang di `cityId`, atau null bila itu kota asal. */
+function branchUnlockLevel(homeId, cityId) {
+	if (cityId === homeId) return null;
+	const idx = BRANCH_ORDER.filter((c) => c !== homeId).indexOf(cityId);
+	return idx < 0 ? null : BRANCH_LEVELS[Math.min(idx, BRANCH_LEVELS.length - 1)];
+}
 const CITY_BY_ID = Object.fromEntries([
 	{
 		id: "bandung",
@@ -1401,6 +1426,160 @@ const CITY_BY_ID = Object.fromEntries([
 	}
 ].map((c) => [c.id, c]));
 const cityOf = (state) => CITY_BY_ID[state.meta.cityId] ?? CITY_BY_ID["bandung"];
+const BUILDING_BY_ID = Object.fromEntries([{
+	id: "kontrakan",
+	icon: "🏘️",
+	cost: 6e7,
+	income: 11e5,
+	upkeep: 1e5,
+	minRep: 0,
+	needsManager: false
+}, {
+	id: "cabang",
+	icon: "🏠",
+	cost: 12e7,
+	income: 0,
+	upkeep: 6e5,
+	minRep: 60,
+	needsManager: true
+}].map((b) => [b.id, b]));
+const SELL_FEE = .03;
+/** Nilai buku bangunan saat dijual, dibanding biaya bangunnya. */
+const BUILDING_RESALE = .85;
+// src/data/progress.ts
+/** XP minimum untuk mencapai tiap level (indeks 0 = level 1). */
+const LEVEL_XP = [
+	0,
+	60,
+	150,
+	280,
+	450,
+	680,
+	950,
+	1300,
+	1700,
+	2200,
+	2800,
+	3500,
+	4300,
+	5200,
+	6200
+];
+const MAX_LEVEL = LEVEL_XP.length;
+const levelOf = (xp) => {
+	let lv = 1;
+	for (let i = 0; i < LEVEL_XP.length; i++) if (xp >= LEVEL_XP[i]) lv = i + 1;
+	return lv;
+};
+/** Fitur yang terkunci sampai level tertentu. */
+const GATES = {
+	hias: 2,
+	warung: 3,
+	ekspansi: 4,
+	investasi: 5,
+	kawasan: 7,
+	cabang: 8
+};
+/** XP per tindakan pemain yang berhasil. */
+const COMMAND_XP = {
+	accept_prospect: 4,
+	screen_prospect: 1,
+	start_campaign: 3,
+	buy_upgrade: 6,
+	build_common: 10,
+	host_gathering: 3,
+	hire_staff: 5,
+	raise_rent: 1,
+	warn_tenant: 1,
+	buy_lot: 8,
+	build_on_lot: 15,
+	open_branch: 30,
+	build_warung: 12,
+	upgrade_warung: 8,
+	buy_decor: 4,
+	set_facade: 2,
+	set_sign: 2,
+	add_room: 14,
+	add_floor: 25,
+	unlock_district: 40,
+	refill_supply: 1,
+	train_staff: 5,
+	pay_thr: 8
+};
+/** Apakah fitur sudah terbuka untuk XP tertentu. */
+const gateOpen = (xp, feature) => levelOf(xp) >= GATES[feature];
+const BRANCH_UPKEEP = 25e4;
+const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
+const branchCost = (state, cityId) => roundK$1(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
+/** Nilai buku cabang (dipakai kekayaan bersih): sebagian modal yang bisa dipulihkan. */
+const branchBookValue = (state, cityId) => roundK$1(branchCost(state, cityId) * BUILDING_RESALE);
+const totalBranchValue = (state) => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
+/** Pendapatan bulanan sebuah cabang pada kondisi sekarang. `noise` (-0,05…0,08) menggeser hunian; 0 untuk perkiraan. */
+function branchIncome(state, cityId, noise = 0) {
+	const city = CITY_BY_ID[cityId];
+	const f = inflationFactor(state.clock.elapsedDays);
+	const rent = ECONOMY.marketRent * f * state.market.rentIndex * city.rentMult;
+	const occ = clamp(.55 + (state.reputation / 100 - .5) * .4 + (state.market.demandIndex - 1) * .3 + (city.demandMult - 1) * .5 + noise, .35, .95);
+	const manager = hasStaff(state, "pengelola") ? 1 : .6;
+	const revenue = roundK$1(8 * rent * .95 * occ * manager);
+	return {
+		revenue,
+		cost: roundK$1(revenue * .3 + BRANCH_UPKEEP * f)
+	};
+}
+/** Alasan cabang belum bisa dibuka (kunci i18n), atau null. */
+function branchBlocker(state, cityId) {
+	if (!BRANCH_ORDER.includes(cityId)) return "err.bad_city";
+	if (cityId === state.meta.cityId) return "err.branch_home";
+	if (branchOf(state, cityId)) return "err.branch_owned";
+	const need = branchUnlockLevel(state.meta.cityId, cityId);
+	if (need === null || levelOf(state.progress.xp) < need) return "err.need_level";
+	return null;
+}
+function openBranch(state, cityId) {
+	const blocked = branchBlocker(state, cityId);
+	if (blocked) return fail(blocked);
+	const cost = branchCost(state, cityId);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	state.finance.cash -= cost;
+	state.branches.push({
+		cityId,
+		openedDay: state.clock.elapsedDays,
+		paid: cost,
+		lastIncome: 0
+	});
+	addJournal(state, {
+		kind: "bangunan",
+		textKey: "journal.open_branch",
+		params: { city: `city.${cityId}` }
+	});
+	return OK;
+}
+const branchesSystem = {
+	id: "branches",
+	onMonthStart(state, ctx) {
+		const prev = prevPeriod(state.clock.date);
+		for (const b of state.branches) {
+			const { revenue, cost } = branchIncome(state, b.cityId, ctx.rng.float(-.05, .08));
+			book(state, {
+				kind: "income",
+				category: "sewa_investasi",
+				amount: revenue,
+				period: prev,
+				note: `cabang_${b.cityId}`
+			});
+			book(state, {
+				kind: "expense",
+				category: "biaya_investasi",
+				amount: cost,
+				period: prev,
+				note: `cabang_${b.cityId}`
+			});
+			b.lastIncome = revenue - cost;
+		}
+	}
+};
 // src/data/rivals.ts
 /** Kost saingan di kawasan. `rv1` digambar di peta. */
 const RIVAL_TEMPLATES = [
@@ -1782,67 +1961,6 @@ const DEFAULT_DECOR = {
 	facade: "mint",
 	sign: "klasik"
 };
-// src/data/progress.ts
-/** XP minimum untuk mencapai tiap level (indeks 0 = level 1). */
-const LEVEL_XP = [
-	0,
-	60,
-	150,
-	280,
-	450,
-	680,
-	950,
-	1300,
-	1700,
-	2200,
-	2800,
-	3500,
-	4300,
-	5200,
-	6200
-];
-const MAX_LEVEL = LEVEL_XP.length;
-const levelOf = (xp) => {
-	let lv = 1;
-	for (let i = 0; i < LEVEL_XP.length; i++) if (xp >= LEVEL_XP[i]) lv = i + 1;
-	return lv;
-};
-/** Fitur yang terkunci sampai level tertentu. */
-const GATES = {
-	hias: 2,
-	warung: 3,
-	ekspansi: 4,
-	investasi: 5,
-	kawasan: 7,
-	cabang: 8
-};
-/** XP per tindakan pemain yang berhasil. */
-const COMMAND_XP = {
-	accept_prospect: 4,
-	screen_prospect: 1,
-	start_campaign: 3,
-	buy_upgrade: 6,
-	build_common: 10,
-	host_gathering: 3,
-	hire_staff: 5,
-	raise_rent: 1,
-	warn_tenant: 1,
-	buy_lot: 8,
-	build_on_lot: 15,
-	build_warung: 12,
-	upgrade_warung: 8,
-	buy_decor: 4,
-	set_facade: 2,
-	set_sign: 2,
-	add_room: 14,
-	add_floor: 25,
-	unlock_district: 40,
-	refill_supply: 1,
-	train_staff: 5,
-	pay_thr: 8
-};
-/** Apakah fitur sudah terbuka untuk XP tertentu. */
-const gateOpen = (xp, feature) => levelOf(xp) >= GATES[feature];
 // src/online/profanity.ts
 const BLOCKED_WORDS = /* @__PURE__ */ new Set([
 	"anjing",
@@ -5063,6 +5181,25 @@ const dictionaries = { id: {
 	"toast.session_expired": "Sesi login habis. Simpanan Cloud berhenti; masuk lagi agar progres aman.",
 	"hud.relogin": "Masuk lagi",
 	"err.no_change": "Tidak ada yang berubah.",
+	"start.city_fixed": "Mulai di {city}",
+	"start.city_more": "Kota lain bisa dibuka sebagai cabang di dalam permainan.",
+	"start.fact_cash": "Modal",
+	"start.fact_tenants": "Penghuni awal",
+	"branch.title": "Kost cabang antar kota",
+	"branch.intro": "Buka kost cabang di kota lain. Setiap kota punya pasar sendiri; pendapatan bersih masuk tiap awal bulan. Punya pengelola membuat cabang berjalan penuh, tanpa itu hanya 60%.",
+	"branch.home": "Kota asal",
+	"branch.open": "Buka cabang",
+	"branch.opened": "Cabang aktif",
+	"branch.need_level": "Butuh Level {n}",
+	"branch.cost": "Modal",
+	"branch.forecast": "Perkiraan bersih/bln",
+	"branch.last": "Bulan lalu",
+	"invest.tab_cities": "Kota",
+	"journal.open_branch": "Membuka kost cabang di {city|t}.",
+	"toast.branch_opened": "Kost cabang dibuka!",
+	"err.bad_city": "Kota tidak dikenal.",
+	"err.branch_home": "Itu kota asal kost kamu.",
+	"err.branch_owned": "Cabang di kota ini sudah dibuka.",
 	"auth.welcome": "Selamat datang, {name}!",
 	"auth.logged_out": "Sudah keluar dari akun.",
 	"auth.forgot_pwd": "Lupa kata sandi?",
@@ -31634,26 +31771,6 @@ const financeSystem = {
 		});
 	}
 };
-const BUILDING_BY_ID = Object.fromEntries([{
-	id: "kontrakan",
-	icon: "🏘️",
-	cost: 6e7,
-	income: 11e5,
-	upkeep: 1e5,
-	minRep: 0,
-	needsManager: false
-}, {
-	id: "cabang",
-	icon: "🏠",
-	cost: 12e7,
-	income: 0,
-	upkeep: 6e5,
-	minRep: 60,
-	needsManager: true
-}].map((b) => [b.id, b]));
-const SELL_FEE = .03;
-/** Nilai buku bangunan saat dijual, dibanding biaya bangunnya. */
-const BUILDING_RESALE = .85;
 // src/data/world.ts
 const LOTS = [
 	{
@@ -31735,7 +31852,7 @@ function holdingValue(state, h) {
 	const lot = lotById(h.lotId);
 	return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building) : 0);
 }
-const totalAssets = (state) => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0);
+const totalAssets = (state) => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state);
 /** Kekayaan bersih: kas + aset − utang. */
 function netWorth(state) {
 	return state.finance.cash + totalAssets(state) - state.loans.reduce((a, l) => a + l.remaining, 0);
@@ -32957,6 +33074,7 @@ const SYSTEMS = [
 	reputationSystem,
 	economySystem,
 	investSystem,
+	branchesSystem,
 	loansSystem,
 	warungSystem,
 	financeSystem,
@@ -33224,6 +33342,7 @@ function run(state, ctx, cmd) {
 		case "repay_loan": return repayLoan(state, cmd.id, cmd.amount);
 		case "buy_lot": return buyLot(state, cmd.lotId);
 		case "sell_lot": return sellLot(state, cmd.lotId);
+		case "open_branch": return openBranch(state, cmd.cityId);
 		case "build_on_lot": return buildOnLot(state, cmd.lotId, cmd.kind);
 		case "buy_upgrade": return buyUpgrade(state, cmd.roomId, cmd.upgrade);
 		case "build_common": return buildCommon(state, cmd.id);
@@ -33330,7 +33449,7 @@ function createNewGame(opts) {
 	const mode = opts.mode ?? "cerita";
 	const startCash = city.startCash ?? diff.startCash;
 	const state = {
-		version: 12,
+		version: 13,
 		meta: {
 			seed,
 			difficulty,
@@ -33391,6 +33510,7 @@ function createNewGame(opts) {
 		loans: [],
 		credit: 50,
 		holdings: [],
+		branches: [],
 		progress: { xp: 0 },
 		stats: {},
 		missions: {

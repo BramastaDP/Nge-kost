@@ -2,6 +2,9 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { LOTS } from '../../data/world';
+import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
+import { levelOf } from '../../data/progress';
+import { branchBlocker, branchCities, branchCost, branchIncome, branchOf } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
 import { holdingOf, netWorth, totalAssets } from '../../systems/invest';
 import { totalDebt } from '../../systems/loans';
@@ -31,6 +34,58 @@ function Assets() {
             <LotActions g={g} lot={lot} />
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+function Cities() {
+  const s = useStore();
+  const g = s.state!;
+  const home = CITY_BY_ID[g.meta.cityId];
+  const lv = levelOf(g.progress.xp);
+  return (
+    <section>
+      <p class="hint">{t('branch.intro')}</p>
+      <div class="card active">
+        <div class="row between"><b>📍 {home.name}</b><span class="tag">{t('branch.home')}</span></div>
+        <small class="hint">{home.district} · {home.tagline}</small>
+      </div>
+      <ul class="plain">
+        {branchCities(g).map((id) => {
+          const c = CITY_BY_ID[id];
+          const b = branchOf(g, id);
+          const need = branchUnlockLevel(g.meta.cityId, id) ?? 0;
+          const locked = lv < need;
+          const net = b ? b.lastIncome : (() => { const f = branchIncome(g, id); return f.revenue - f.cost; })();
+          const blocker = branchBlocker(g, id);
+          const cost = branchCost(g, id);
+          return (
+            <li class={`card ${b ? 'active' : locked ? 'locked' : ''}`}>
+              <div class="row between">
+                <b>{locked ? '🔒' : b ? '🏠' : '📍'} {c.name}</b>
+                <span class="tag" style={{ background: c.difficultyBg, color: c.difficultyColor }}>{c.difficultyBadge}</span>
+              </div>
+              <small class="hint">{c.district} · {c.desc}</small>
+              <div class="kv">
+                <span>{t('branch.cost')}: <b>{formatRupiah(cost)}</b></span>
+                <span>{b ? t('branch.last') : t('branch.forecast')}: <b>{formatRupiah(net)}</b></span>
+              </div>
+              {b ? (
+                <span class="tag alt">{t('branch.opened')}</span>
+              ) : (
+                <button
+                  class="primary"
+                  disabled={!!blocker || g.finance.cash < cost}
+                  title={locked ? t('branch.need_level', { n: need }) : undefined}
+                  onClick={() => s.dispatch({ type: 'open_branch', cityId: id })}
+                >
+                  {locked ? t('branch.need_level', { n: need }) : `${t('branch.open')} · ${formatRupiah(cost)}`}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -99,15 +154,15 @@ function Rank() {
   );
 }
 
-export function InvestSheet({ initialTab = 'aset' }: { initialTab?: 'aset' | 'pasar' | 'peringkat' }) {
+export function InvestSheet({ initialTab = 'aset' }: { initialTab?: 'aset' | 'kota' | 'pasar' | 'peringkat' }) {
   const [tab, setTab] = useState<string>(initialTab);
   return (
     <Tabs
       active={tab}
       onChange={setTab}
-      tabs={[{ id: 'aset', label: t('invest.tab_assets') }, { id: 'pasar', label: t('invest.tab_market') }, { id: 'peringkat', label: t('invest.tab_rank') }]}
+      tabs={[{ id: 'aset', label: t('invest.tab_assets') }, { id: 'kota', label: t('invest.tab_cities') }, { id: 'pasar', label: t('invest.tab_market') }, { id: 'peringkat', label: t('invest.tab_rank') }]}
     >
-      {tab === 'pasar' ? <Market /> : tab === 'peringkat' ? <Rank /> : <Assets />}
+      {tab === 'pasar' ? <Market /> : tab === 'peringkat' ? <Rank /> : tab === 'kota' ? <Cities /> : <Assets />}
     </Tabs>
   );
 }

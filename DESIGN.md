@@ -532,3 +532,9 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 
 - Pemain tidak bisa menjeda waktu dan tidak ada 4×, lompat sehari, atau lompat seminggu (`step()` tinggal API pengembangan/uji). Permainan langsung berjalan 1× saat dimulai/dimuat; kecepatan hanya 1× (1 hari/detik) atau 2×. Pintasan keyboard: `1`, `2`.
 - Waktu berhenti **otomatis**, bukan pilihan: (`sheet`) selama ada panel/dialog terbuka; (`attention`) saat kejadian/calon penghuni baru muncul, sampai pemain membuka panel apa pun (chip "Ada kabar baru" di HUD mengarah ke Calon/Pesan); (`hidden`) saat tab disembunyikan. Jam menampilkan label "Berhenti"/"Menunggu" selama ditahan. Fase jam dibekukan lalu diteruskan dari tempat berhenti.
+
+## 30. Kota awal tetap Jakarta + kost cabang antar kota
+
+- Layar mulai tidak lagi memilih kota: semua permainan baru dimulai di **Jakarta** (`START_CITY`, tingkat Hardcore: modal Rp8 jt, 1 penghuni). Kota lain dibuka di dalam permainan sebagai **kost cabang** (Keuangan → Investasi → tab **Kota**).
+- Syarat buka: level juragan **8 / 10 / 12** berurutan (Yogyakarta → Bandung → Surabaya; bila kota asal berbeda, urutan menyesuaikan dan Jakarta terakhir) ditambah modal (Rp60 / 70 / 80 / 90 jt, mengikuti inflasi). Cabang dihitung abstrak sebagai kost 8 kamar dengan pasar kotanya (`branchIncome`): pendapatan bersih masuk tiap awal bulan (kategori `sewa_investasi`/`biaya_investasi`), pengelola membuatnya berjalan penuh (tanpanya 60%). Nilai buku (85% modal) masuk kekayaan bersih.
+- Perintah `open_branch`; save v13 (`branches: []`, migrasi v12→v13); XP 30.

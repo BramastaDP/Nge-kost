@@ -320,7 +320,7 @@ export class GameStore {
           this.audio.play('toktok');
           triggerHaptic('tap');
         }
-      } else if (cmd.type === 'retire_kost' || cmd.type === 'add_floor' || cmd.type === 'unlock_district') {
+      } else if (cmd.type === 'retire_kost' || cmd.type === 'add_floor' || cmd.type === 'unlock_district' || cmd.type === 'open_branch') {
         this.audio.play('win');
         triggerHaptic('success');
       } else if (cmd.type === 'add_room' || cmd.type === 'rename_kost' || cmd.type === 'set_sign') {
@@ -343,6 +343,8 @@ export class GameStore {
         this.pushToast(t('toast.room_added'), 'pos');
       } else if (cmd.type === 'add_floor') {
         this.pushToast(t('toast.floor_added'), 'pos');
+      } else if (cmd.type === 'open_branch') {
+        this.pushToast(t('toast.branch_opened'), 'pos');
       } else if (cmd.type === 'unlock_district') {
         this.pushToast(t('toast.north_unlocked'), 'pos');
       } else if (cmd.type === 'refill_supply') {

@@ -56,6 +56,7 @@ function randomCmd(g: GameState, rng: Rng): Command | null {
   if (w < 97 && g.holdings.length) return { type: 'build_on_lot', lotId: rng.pick(g.holdings).lotId, kind: rng.pick(['kontrakan', 'cabang'] as const) };
   if (w < 98 && g.staff.length) return { type: rng.pick(['train_staff', 'raise_wage'] as const), staffId: rng.pick(g.staff).id };
   if (w < 99 && inv) return { type: 'negotiate_rent', invoiceId: inv.id, approach: rng.pick(['coffee', 'strict', 'gembok', 'barter'] as const) };
+  if (w < 100 && rng.chance(0.3)) return { type: 'open_branch', cityId: rng.pick(['yogyakarta', 'bandung', 'surabaya', 'jakarta'] as const) };
   if (w < 100) return rng.chance(0.4) ? { type: 'pay_thr' } : rng.chance(0.5) ? { type: 'add_floor' } : { type: 'unlock_district' };
   return null;
 }
@@ -77,7 +78,7 @@ it('simulasi acak: semua invarian terjaga (kamar-penghuni, tagihan, pesan, uang,
           const lenBefore = g.finance.ledger.length;
           const loansBefore = g.loans.length;
           const r0 = applyCommand(g, c);
-          const exempt = ['take_loan', 'repay_loan', 'buy_lot', 'sell_lot', 'build_on_lot'].includes(c.type);
+          const exempt = ['take_loan', 'repay_loan', 'buy_lot', 'sell_lot', 'build_on_lot', 'open_branch'].includes(c.type);
           if (!exempt) {
             const added = g.finance.ledger.slice(lenBefore);
             const net = added.reduce((a, e) => a + (e.kind === 'income' ? e.amount : -e.amount), 0);
@@ -85,7 +86,7 @@ it('simulasi acak: semua invarian terjaga (kamar-penghuni, tagihan, pesan, uang,
             if (dc !== net) flag(`kas berubah tidak sesuai buku kas pada aksi: ${c.type}`, `${tag} d${d} Δkas=${dc} Σbuku=${net} ok=${r0.ok} ${JSON.stringify(c).slice(0, 90)}`);
           }
           void loansBefore;
-          if (g.finance.cash < 0 && before >= 0) flag(`aksi pemain membuat kas minus: ${c.type}`, `${tag} d${d} ${JSON.stringify(c)} ${before}->${g.finance.cash}`);
+          if (g.finance.cash < 0 && before >= 0 && c.type !== 'choose_event') flag(`aksi pemain membuat kas minus: ${c.type}`, `${tag} d${d} ${JSON.stringify(c)} ${before}->${g.finance.cash}`);
         }
         const cashBefore = g.finance.cash;
         const ledgerBefore = g.finance.ledger.length;

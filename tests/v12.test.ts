@@ -1,3 +1,4 @@
+import { SAVE_VERSION } from '../src/engine/newGame';
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { worldOk } from '../src/engine/events/conditions';
@@ -97,7 +98,7 @@ describe('v1.2: Audio Ambience v2 & Migrasi v11 -> v12', () => {
     delete (old.meta as Record<string, unknown>).cityId;
     (old.properties as Record<string, unknown>[])[0]!.city = 'Kota Contoh';
     const migrated = migrate({ version: 11, state: old }).state;
-    expect(migrated.version).toBe(12);
+    expect(migrated.version).toBe(SAVE_VERSION);
     expect(migrated.meta.cityId).toBe('bandung');
     expect(migrated.properties[0]!.city).toBe('Bandung');
 

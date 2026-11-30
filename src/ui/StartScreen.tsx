@@ -2,8 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
 import { parseIso } from '../engine/calendar';
-import { CITIES, CITY_BY_ID } from '../data/cities';
-import type { CityId, PlayerGender, RoomType } from '../engine/types';
+import { CITY_BY_ID, START_CITY } from '../data/cities';
+import type { PlayerGender, RoomType } from '../engine/types';
 import type { CloudSaveMeta } from '../online';
 import { nameProblem } from '../online/profanity';
 import { OnlineSheet } from './sheets/OnlineSheet';
@@ -109,7 +109,6 @@ export function StartScreen() {
   const [name, setName] = useState('Sri');
   const [kost, setKost] = useState('Kost Melati');
   const [type, setType] = useState<RoomType>('putri');
-  const [cityId, setCityId] = useState<CityId>('bandung');
   const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
   const [err, setErr] = useState('');
@@ -169,7 +168,7 @@ export function StartScreen() {
     await refreshCloudSaves();
   };
 
-  const selectedCity = CITY_BY_ID[cityId] ?? CITY_BY_ID.bandung;
+  const selectedCity = CITY_BY_ID[START_CITY];
   const titlePrefix = gender === 'ibu' ? 'Bu' : 'Pak';
   const displayKost = (kost.trim() || 'Kost Tanpa Nama').toUpperCase();
   const displayOwner = `${titlePrefix} ${name.trim() || '...'}`;
@@ -198,7 +197,7 @@ export function StartScreen() {
       kostType: type,
       difficulty: selectedCity.difficulty,
       mode: 'cerita',
-      cityId,
+      cityId: START_CITY,
       generation: archive.generations + 1,
       legacyPerks: useLegacy ? archive.unlockedPerks : [],
     });
@@ -293,67 +292,17 @@ export function StartScreen() {
 
             <div class="start-subcard">
               <div class="row between" style="align-items:center;">
-                <b>📍 {t('start.city')} & Kesulitan</b>
-                <span
-                  class="tag"
-                  style={{
-                    background: selectedCity.difficultyBg,
-                    color: selectedCity.difficultyColor,
-                    fontWeight: 800,
-                  }}
-                >
+                <b>📍 {t('start.city_fixed', { city: selectedCity.name })}</b>
+                <span class="tag" style={{ background: selectedCity.difficultyBg, color: selectedCity.difficultyColor, fontWeight: 800 }}>
                   {selectedCity.difficultyBadge}
                 </span>
               </div>
-
-              <div class="seg" role="radiogroup">
-                {CITIES.map((c) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={cityId === c.id}
-                    class={cityId === c.id ? 'on' : ''}
-                    onClick={() => setCityId(c.id)}
-                    style="flex:1;min-width:70px;text-align:center;padding:6px 4px;"
-                  >
-                    <b style="display:block;font-size:0.86rem;">{c.name}</b>
-                    <small style="opacity:0.85;font-size:0.7rem;display:block;">
-                      {c.difficulty === 'mudah' ? 'Mudah' : c.difficulty === 'normal' ? 'Normal' : 'Sulit'}
-                    </small>
-                  </button>
-                ))}
-              </div>
-
-              <div
-                style="background:#fff;border:1px solid #e2cfa8;border-radius:10px;padding:10px 12px;margin-top:2px;display:grid;gap:6px;"
-              >
-                <div class="row between" style="align-items:baseline;">
-                  <b style="color:#1f7a70;font-size:0.92rem;">
-                    🏠 {selectedCity.district}
-                  </b>
-                  <span style="font-size:0.75rem;font-weight:700;color:#64748b;">
-                    {selectedCity.tagline}
-                  </span>
-                </div>
-
-                <p style="font-size:0.83rem;color:#475569;margin:0;line-height:1.45;">
-                  {selectedCity.desc}
-                </p>
-
-                <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:0.75rem;margin-top:2px;">
-                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
-                    💰 Modal: <b>Rp {(selectedCity.startCash / 1_000_000).toFixed(0)} Jt</b>
-                  </span>
-                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
-                    👥 Awal: <b>{selectedCity.startTenants} Kamar Terisi</b>
-                  </span>
-                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
-                    📈 Pasar: <b>{selectedCity.rentMult > 1 ? `Tinggi (${selectedCity.rentMult}x)` : selectedCity.rentMult < 1 ? `Terjangkau (${selectedCity.rentMult}x)` : 'Standar'}</b>
-                  </span>
-                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 8px;color:#334155;font-weight:600;">
-                    ⚔️ Saingan: <b>{selectedCity.rivalQualityShift > 0 ? 'Ketat' : selectedCity.rivalQualityShift < 0 ? 'Santai' : 'Sedang'}</b>
-                  </span>
-                </div>
+              <p class="hint" style="margin:2px 0 0;">
+                {selectedCity.district} · {selectedCity.tagline}. {t('start.city_more')}
+              </p>
+              <div class="start-facts">
+                <span>💰 {t('start.fact_cash')}: <b>Rp {(selectedCity.startCash / 1_000_000).toFixed(0)} Jt</b></span>
+                <span>👥 {t('start.fact_tenants')}: <b>{selectedCity.startTenants}</b></span>
               </div>
             </div>
 

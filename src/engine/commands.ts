@@ -9,6 +9,7 @@ import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
 import { setRule, warnTenant } from '../systems/rules';
 import { addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { buildCommon, buyUpgrade } from '../systems/facilities';
+import { openBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
 import { addJournal } from '../systems/journal';
 import { retireKost } from '../systems/legacy';
@@ -22,7 +23,7 @@ import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
 import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, screenProspect } from '../systems/tenants';
-import type { BuildingKind, LoanKind, RuleId, SupplyKind } from './types';
+import type { BuildingKind, CityId, LoanKind, RuleId, SupplyKind } from './types';
 
 export type Command =
   | { type: 'accept_prospect'; id: string }
@@ -46,6 +47,7 @@ export type Command =
   | { type: 'buy_lot'; lotId: string }
   | { type: 'sell_lot'; lotId: string }
   | { type: 'build_on_lot'; lotId: string; kind: BuildingKind }
+  | { type: 'open_branch'; cityId: CityId }
   | { type: 'buy_upgrade'; roomId: string; upgrade: string }
   | { type: 'build_common'; id: string }
   | { type: 'hire_staff'; candidateId: string }
@@ -126,6 +128,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'repay_loan': return repayLoan(state, cmd.id, cmd.amount);
     case 'buy_lot': return buyLot(state, cmd.lotId);
     case 'sell_lot': return sellLot(state, cmd.lotId);
+    case 'open_branch': return openBranch(state, cmd.cityId);
     case 'build_on_lot': return buildOnLot(state, cmd.lotId, cmd.kind);
     case 'buy_upgrade': return buyUpgrade(state, cmd.roomId, cmd.upgrade);
     case 'build_common': return buildCommon(state, cmd.id);

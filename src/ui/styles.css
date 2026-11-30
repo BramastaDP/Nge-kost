@@ -1198,3 +1198,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 /* penanda waktu dijeda dan tombol mulai yang berdenyut di permainan baru */
 .paused-tag { margin-left: .35rem; padding: 0 .4rem; border-radius: 99px; background: #fde3a7; color: #7a5200; font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .03em; }
+
+/* kartu kota di layar mulai dan daftar cabang */
+.start-facts { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; }
+.start-facts span { padding: .2rem .55rem; border-radius: 8px; background: #f1f5f9; color: #334155; font-size: .78rem; font-weight: 600; }
+.card.locked { opacity: .72; }

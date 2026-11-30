@@ -16,7 +16,7 @@ import { refreshCandidates } from '../systems/staff';
 import { generateProfile, moveInTenant, roomFits } from '../systems/tenants';
 import { makeCtx } from './game';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export { linkNeighbors };
 
 export interface NewGameOptions {
@@ -112,6 +112,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     loans: [],
     credit: 50,
     holdings: [],
+    branches: [],
     progress: { xp: 0 },
     stats: {},
     missions: { claimed: [], monthly: null },

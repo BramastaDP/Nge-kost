@@ -6,6 +6,7 @@ import { BUILDING_BY_ID, BUILDING_RESALE, SELL_FEE } from '../data/invest';
 import { LOTS, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
 import { competitionMult, playerAvgRent } from './economy';
+import { totalBranchValue } from './branches';
 import { hasStaff } from './staff';
 import type { System } from './types';
 
@@ -31,7 +32,7 @@ export function holdingValue(state: GameState, h: Holding): number {
   return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building) : 0);
 }
 
-export const totalAssets = (state: GameState): number => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0);
+export const totalAssets = (state: GameState): number => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state);
 
 /** Kekayaan bersih: kas + aset − utang. */
 export function netWorth(state: GameState): number {
