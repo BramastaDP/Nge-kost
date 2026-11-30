@@ -59,19 +59,23 @@ export function GameScreen() {
 
   // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
   useEffect(() => {
-    if (s.speed === 0) return;
+    if (!s.running) return;
     const id = window.setInterval(() => frame((n) => n + 1), 120);
     return () => window.clearInterval(id);
-  }, [s.speed]);
+  }, [s.running, s.speed]);
+
+  // Waktu berhenti selama ada panel/dialog terbuka, dan jalan lagi begitu ditutup.
+  useEffect(() => {
+    store.setSheetOpen(sheet !== null);
+    return () => store.setSheetOpen(false);
+  }, [sheet !== null]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') { e.preventDefault(); store.togglePause(); }
-      else if (e.key === '1') store.setSpeed(1);
+      if (e.key === '1') store.setSpeed(1);
       else if (e.key === '2') store.setSpeed(2);
-      else if (e.key === '3') store.setSpeed(4);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -154,7 +158,7 @@ export function GameScreen() {
           ))}
         </div>
       )}
-      <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      <Hud g={g} hour={hour} speed={s.speed} held={s.held} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
       {sheet === 'online' && <OnlineSheet onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}

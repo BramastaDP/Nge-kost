@@ -41,27 +41,25 @@ describe('kecepatan waktu', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('hari berjalan sesuai kecepatan: 1× = 1 hari/detik, 2× = 2, 4× = 5', async () => {
+  it('waktu langsung berjalan saat permainan dimulai dan tak bisa dijeda pemain', async () => {
     const s = await freshStore();
-    for (const [sp, perSec] of [[1, 1], [2, 2], [4, 5]] as const) {
+    expect(s.running).toBe(true);
+    expect((s as any).togglePause).toBeUndefined();
+    run(3000);
+    expect(sim.days).toBe(3);
+  });
+  it('hari berjalan sesuai kecepatan: 1× = 1 hari/detik, 2× = 2 hari/detik (hanya dua pilihan)', async () => {
+    const s = await freshStore();
+    for (const [sp, perSec] of [[1, 1], [2, 2]] as const) {
       sim.days = 0;
       s.setSpeed(sp);
       run(10_000);
       expect(sim.days, `${sp}×`).toBe(perSec * 10);
     }
   });
-  it('jeda menghentikan waktu sepenuhnya', async () => {
-    const s = await freshStore();
-    s.setSpeed(4);
-    run(1000);
-    s.setSpeed(0);
-    const d = sim.days;
-    run(10_000);
-    expect(sim.days).toBe(d);
-  });
   it('berganti kecepatan berkali-kali tidak menggandakan pengatur waktu', async () => {
     const s = await freshStore();
-    for (let i = 0; i < 40; i++) { s.setSpeed(i % 2 ? 1 : 4); run(30); }
+    for (let i = 0; i < 40; i++) { s.setSpeed(i % 2 ? 1 : 2); run(30); }
     s.setSpeed(2);
     sim.days = 0;
     run(10_000);
@@ -70,56 +68,88 @@ describe('kecepatan waktu', () => {
   it('lompat satu hari saat waktu berjalan menyelaraskan ulang jadwal (jam di layar dan pergantian hari tetap sejalan)', async () => {
     const s = await freshStore();
     s.setSpeed(1);
-    run(300); // 0,3 detik menuju hari berikutnya (sudah lewat sebagian)
+    run(300);
     sim.days = 0;
     s.step(1);
     expect(sim.days).toBe(1);
-    expect(s.phase()).toBeLessThan(0.05); // jam kembali ke pagi
+    expect(s.phase()).toBeLessThan(0.05);
     run(900);
-    expect(sim.days).toBe(1); // belum ada hari otomatis: jadwal dimulai ulang dari lompatan
+    expect(sim.days).toBe(1);
     run(100);
-    expect(sim.days).toBe(2); // tepat 1 detik setelah lompatan
+    expect(sim.days).toBe(2);
   });
-  it('lanjut dari jeda memakai kecepatan terakhir, bukan selalu 1×', async () => {
+  it('panel terbuka menghentikan waktu, menutupnya melanjutkan jam dari tempat berhenti', async () => {
     const s = await freshStore();
-    s.setSpeed(4);
-    s.setSpeed(0);
-    s.togglePause();
-    expect(s.speed).toBe(4);
-    s.togglePause();
-    expect(s.speed).toBe(0);
-    s.setSpeed(2);
-    s.setSpeed(0);
-    s.togglePause();
-    expect(s.speed).toBe(2);
-  });
-  it('lanjut dari jeda meneruskan jam, tidak mengulang dari pagi', async () => {
-    const s = await freshStore();
-    s.setSpeed(1);
     run(600);
-    s.setSpeed(0);
-    const paused = s.phase();
-    expect(paused).toBeGreaterThan(0.4);
-    s.setSpeed(1);
+    s.setSheetOpen(true);
+    expect(s.running).toBe(false);
+    const frozen = s.phase();
+    expect(frozen).toBeGreaterThan(0.4);
+    const d = sim.days;
+    run(10_000);
+    expect(sim.days).toBe(d);
+    expect(s.phase()).toBeCloseTo(frozen, 5);
+    s.setSheetOpen(false);
+    expect(s.running).toBe(true);
     run(100);
-    expect(s.phase()).toBeGreaterThan(paused);
+    expect(s.phase()).toBeGreaterThan(frozen);
+    run(10_000);
+    expect(sim.days).toBeGreaterThan(d);
   });
-  it('kejadian baru menghentikan waktu (dan tidak ada hari tambahan setelahnya)', async () => {
+  it('mengganti kecepatan saat panel terbuka tidak menjalankan waktu', async () => {
+    const s = await freshStore();
+    s.setSheetOpen(true);
+    s.setSpeed(2);
+    const d = sim.days;
+    run(5000);
+    expect(sim.days).toBe(d);
+    s.setSheetOpen(false);
+    run(1000);
+    expect(sim.days).toBeGreaterThanOrEqual(d + 2);
+  });
+  it('kejadian baru menahan waktu sampai dilihat (dan tidak ada hari tambahan setelahnya)', async () => {
     const s = await freshStore();
     sim.eventOnDay = 3;
-    s.setSpeed(4);
+    s.setSpeed(2);
     run(10_000);
-    expect(s.speed).toBe(0);
+    expect(s.running).toBe(false);
+    expect(s.waiting).toBe(true);
     expect(sim.days).toBe(3);
     expect(s.focusEvent).toBe('evt_1');
+    s.setSheetOpen(true); // pemain membuka kabarnya
+    expect(s.waiting).toBe(false);
+    run(5000);
+    expect(sim.days).toBe(3);
+    s.setSheetOpen(false);
+    run(1000);
+    expect(sim.days).toBeGreaterThan(3);
   });
-  it('calon penghuni baru juga menghentikan waktu', async () => {
+  it('calon penghuni baru juga menahan waktu sampai dilihat', async () => {
     const s = await freshStore();
     sim.prospectOnDay = 2;
     s.setSpeed(2);
     run(10_000);
-    expect(s.speed).toBe(0);
+    expect(s.waiting).toBe(true);
     expect(sim.days).toBe(2);
+  });
+  it('tab tersembunyi menahan waktu dan melanjutkannya saat terlihat lagi', async () => {
+    const s = await freshStore();
+    s.hold('hidden');
+    const d = sim.days;
+    run(5000);
+    expect(sim.days).toBe(d);
+    s.release('hidden');
+    run(2000);
+    expect(sim.days).toBe(d + 2);
+  });
+  it('keluar dari permainan menghentikan waktu dan membersihkan penahanan', async () => {
+    const s = await freshStore();
+    s.setSheetOpen(true);
+    s.quit();
+    const d = sim.days;
+    run(5000);
+    expect(sim.days).toBe(d);
+    expect(s.held).toBe(false);
   });
   it('lompat ke Senin berhenti tepat di hari Senin, dan paling jauh seminggu', async () => {
     const s = await freshStore();

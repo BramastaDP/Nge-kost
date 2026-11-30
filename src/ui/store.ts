@@ -28,8 +28,17 @@ export interface Toast {
   tone: 'pos' | 'info' | 'bad';
 }
 
-export type Speed = 0 | 1 | 2 | 4;
-const TICK_MS: Record<Exclude<Speed, 0>, number> = { 1: 1000, 2: 500, 4: 200 };
+/** Hanya dua kecepatan; waktu tidak bisa dijeda oleh pemain. */
+export type Speed = 1 | 2;
+const TICK_MS: Record<Speed, number> = { 1: 1000, 2: 500 };
+
+/**
+ * Alasan waktu berhenti otomatis (bukan pilihan pemain):
+ * - `sheet`: ada panel/dialog terbuka, supaya keputusan tak terburu-buru;
+ * - `attention`: kejadian atau calon penghuni baru menunggu dilihat;
+ * - `hidden`: tab/aplikasi tidak terlihat.
+ */
+export type HoldReason = 'sheet' | 'attention' | 'hidden';
 
 function safeStorage(): StorageLike {
   try {
@@ -48,9 +57,9 @@ function safeStorage(): StorageLike {
 
 export class GameStore {
   state: GameState | null = null;
-  speed: Speed = 0;
-  /** Kecepatan terakhir yang dipilih pemain; dipakai saat melanjutkan dari jeda. */
-  private lastSpeed: Exclude<Speed, 0> = 1;
+  /** Kecepatan yang dipilih pemain (1× atau 2×). Waktu selalu berjalan kecuali sedang ditahan (lihat `holds`). */
+  speed: Speed = 1;
+  private readonly holds = new Set<HoldReason>();
   /** Kejadian baru yang harus langsung dibuka layar. */
   focusEvent: string | null = null;
   private readonly storage = safeStorage();
@@ -116,9 +125,10 @@ export class GameStore {
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden' && this.state) {
-          void this.syncCloud('auto');
-        }
+        if (document.visibilityState === 'hidden') {
+          this.hold('hidden');
+          if (this.state) void this.syncCloud('auto');
+        } else this.release('hidden');
       });
     }
     const u = this.online.currentUser();
@@ -194,24 +204,28 @@ export class GameStore {
   }
 
   newGame(opts: NewGameOptions): void {
-    this.setSpeed(0);
+    this.stopClock();
     this.state = createNewGame(opts);
     this.replayOptions = { ...opts };
     this.replayActions = [];
     this.saves.save('auto', this.state, 'auto');
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
+    this.holds.delete('sheet'); this.holds.delete('attention');
+    this.startClock();
     this.emit();
     void this.syncCloud('auto');
   }
 
   loadState(s: GameState): void {
-    this.setSpeed(0);
+    this.stopClock();
     this.state = s;
     this.replayOptions = null;
     this.replayActions = [];
     this.cloudSyncState = 'synced';
     this.pendingCloudSync = false;
+    this.holds.delete('sheet'); this.holds.delete('attention');
+    this.startClock();
     this.emit();
   }
 
@@ -225,7 +239,7 @@ export class GameStore {
     if (snap && u && !u.isGuest) {
       void this.online.uploadCloudSave('auto', snap);
     }
-    this.setSpeed(0);
+    this.stopClock();
     this.audio.setAmbienceMood('off');
     this.state = null;
     this.replayOptions = null;
@@ -359,17 +373,50 @@ export class GameStore {
   }
 
   /**
-   * Lompat manual `days` hari (tombol ⏭ dan ⏩). Bila waktu sedang berjalan, jadwal pengatur waktu disinkronkan ulang
-   * supaya pergantian hari berikutnya tetap selaras dengan jam di layar (jam di-reset ke pagi setelah lompat).
+   * Majukan `days` hari sekaligus (dipakai pengembangan dan uji; tak ada tombolnya di layar). Jadwal pengatur waktu
+   * disinkronkan ulang supaya pergantian hari berikutnya tetap selaras dengan jam di layar.
    */
   step(days: number, untilMonday = false): void {
     this.advance(days, untilMonday);
-    if (this.speed !== 0) this.setSpeed(this.speed);
+    if (this.running) this.reschedule();
   }
 
-  /** Jeda atau lanjutkan; lanjut memakai kecepatan terakhir yang dipilih (bukan selalu 1×). */
-  togglePause(): void {
-    this.setSpeed(this.speed === 0 ? this.lastSpeed : 0);
+  /** Waktu sedang berjalan: ada permainan dan tidak ada yang menahannya. */
+  get running(): boolean {
+    return this.state !== null && this.holds.size === 0;
+  }
+
+  /** Waktu sedang ditahan (panel terbuka, menunggu keputusan, atau tab tersembunyi). */
+  get held(): boolean {
+    return this.state !== null && this.holds.size > 0;
+  }
+
+  /** Waktu berhenti karena menunggu pemain melihat kabar baru (kejadian/calon penghuni). */
+  get waiting(): boolean {
+    return this.holds.has('attention');
+  }
+
+  hold(reason: HoldReason): void {
+    if (this.holds.has(reason)) return;
+    this.freezePhase();
+    this.holds.add(reason);
+    this.reschedule();
+    this.emit();
+  }
+
+  release(reason: HoldReason): void {
+    if (!this.holds.has(reason)) return;
+    this.freezePhase();
+    this.holds.delete(reason);
+    this.reschedule();
+    this.emit();
+  }
+
+  /** Pemain membuka panel: waktu berhenti, dan kabar baru dianggap sudah dilihat. */
+  setSheetOpen(open: boolean): void {
+    if (open) this.holds.delete('attention');
+    if (open) this.hold('sheet'); else this.release('sheet');
+    if (open) this.emit();
   }
 
   /** Majukan `days` hari; berhenti kalau ada kejadian atau calon penghuni baru. */
@@ -406,7 +453,8 @@ export class GameStore {
         triggerHaptic('tap');
       }
       if (ev || out.some((m) => m.kind === 'prospect')) {
-        this.setSpeed(0);
+        this.holds.add('attention'); // waktu menunggu sampai pemain membuka kabarnya
+        this.reschedule();
         break;
       }
       if (untilMonday && weekday(s.clock.date) === 1) break;
@@ -422,30 +470,60 @@ export class GameStore {
 
   /** Fase hari saat ini; bergerak mulus selagi waktu berjalan. */
   phase(): number {
-    if (this.speed === 0) return this.phaseAt;
+    if (!this.running) return this.phaseAt;
     const elapsed = (performance.now() - this.phaseStart) / TICK_MS[this.speed];
     return Math.min(0.999, this.phaseAt + elapsed);
   }
 
+  /** Pilih kecepatan (1× atau 2×). Tidak melanjutkan waktu yang sedang ditahan. */
   setSpeed(sp: Speed): void {
+    if (sp === this.speed) return;
+    this.freezePhase();
+    this.speed = sp;
+    this.reschedule();
+    this.emit();
+  }
+
+  /** Simpan fase jam saat ini sebagai titik awal baru (sebelum kecepatan/penahanan berubah). */
+  private freezePhase(): void {
     this.phaseAt = this.phase();
     this.phaseStart = performance.now();
-    this.speed = sp;
-    if (sp !== 0) this.lastSpeed = sp;
+  }
+
+  private startClock(): void {
+    this.phaseAt = 0.12;
+    this.phaseStart = performance.now();
+    this.reschedule();
+  }
+
+  private stopClock(): void {
+    this.clearTimers();
+    this.holds.clear();
+  }
+
+  private clearTimers(): void {
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       window.clearTimeout(this.timer);
     }
     this.timer = null;
-    if (sp !== 0 && this.state) {
-      // Tick pertama menunggu sisa hari ini supaya jam tampilan sinkron dengan pergantian hari.
-      const remaining = Math.max(50, (1 - this.phaseAt) * TICK_MS[sp]);
-      this.timer = window.setTimeout(() => {
-        this.advance(1);
-        if (this.speed === sp) this.timer = window.setInterval(() => this.advance(1), TICK_MS[sp]);
-      }, remaining);
-    }
-    this.emit();
+  }
+
+  /**
+   * Pasang ulang pengatur waktu sesuai keadaan sekarang (kecepatan, penahanan, ada permainan atau tidak).
+   * Tick pertama menunggu sisa hari ini supaya jam di layar sinkron dengan pergantian hari.
+   */
+  private reschedule(): void {
+    if (typeof window === 'undefined') return;
+    this.clearTimers();
+    if (!this.running) { this.phaseStart = performance.now(); return; }
+    this.phaseStart = performance.now();
+    const sp = this.speed;
+    const remaining = Math.max(50, (1 - this.phaseAt) * TICK_MS[sp]);
+    this.timer = window.setTimeout(() => {
+      this.advance(1);
+      if (this.running && this.speed === sp) this.timer = window.setInterval(() => this.advance(1), TICK_MS[sp]);
+    }, remaining);
   }
 }
 

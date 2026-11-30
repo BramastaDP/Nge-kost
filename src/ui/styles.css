@@ -1198,6 +1198,3 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 /* penanda waktu dijeda dan tombol mulai yang berdenyut di permainan baru */
 .paused-tag { margin-left: .35rem; padding: 0 .4rem; border-radius: 99px; background: #fde3a7; color: #7a5200; font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .03em; }
-.speedbar button.play-pulse { animation: playPulse 1.4s ease-in-out infinite; }
-@keyframes playPulse { 0%, 100% { box-shadow: 0 0 0 0 #2a9d8f66; } 50% { box-shadow: 0 0 0 8px #2a9d8f00; } }
-@media (prefers-reduced-motion: reduce) { .speedbar button.play-pulse { animation: none; } }
