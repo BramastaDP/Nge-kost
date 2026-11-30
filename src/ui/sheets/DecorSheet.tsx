@@ -146,7 +146,7 @@ export function DecorSheet() {
             <li class={`card ${has ? 'active' : ''}`}>
               <div class="row between"><b>{d.icon} {t(`decoritem.${d.id}`)}</b>{has && <span class="tag">{t('decor.owned')}</span>}</div>
               <small class="hint">{t(`decordesc.${d.id}`)}</small>
-              {!has && <button class="primary" disabled={!open || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_decor', id: d.id })}>{t('decor.buy', { cost: formatRupiah(cost) })}</button>}
+              {!has && <button class="primary" disabled={!open || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_decor', id: d.id })}>{t('decor.buy', { cost })}</button>}
             </li>
           );
         })}

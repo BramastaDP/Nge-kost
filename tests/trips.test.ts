@@ -211,3 +211,15 @@ describe('tokoh tetap, jam kantor, dan pengaruh lingkungan', () => {
     expect(hasKey('branch.map_soon')).toBe(true);
   });
 });
+
+import { nextPresence } from '../src/ui/world/walkers';
+describe('kehadiran pejalan tanpa kedip', () => {
+  it('berganti hanya di ujung jalur, bukan di tengah trotoar', () => {
+    expect(nextPresence(undefined, false, 0.5)).toBe(false); // pertama kali: langsung sesuai
+    expect(nextPresence(true, false, 0.5)).toBe(true); // di tengah jalur tetap tampil
+    expect(nextPresence(true, false, 0.98)).toBe(false); // sampai ujung: baru menghilang
+    expect(nextPresence(false, true, 0.5)).toBe(false); // belum boleh muncul di tengah
+    expect(nextPresence(false, true, 0.02)).toBe(true); // muncul di ujung
+    expect(nextPresence(true, true, 0.5)).toBe(true);
+  });
+});

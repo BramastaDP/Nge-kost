@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { JSX } from 'preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { GameState } from '../engine/types';
 import { t } from '../i18n';
 import { seasonsOn } from '../data/calendar';
 import { flagActive } from '../engine/events/conditions';
@@ -42,6 +44,46 @@ function initialSheet(): string | null {
   }
 }
 
+function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | null) => void): { title: string; body: JSX.Element | null } {
+  const close = () => setSheet(null);
+  const roomId = sheet?.startsWith('room:') ? sheet.slice(5) : null;
+  const soon = sheet?.startsWith('soon:') ? sheet.slice(5) : null;
+  let title = '';
+  let body: JSX.Element | null = null;
+  if (roomId) { title = t('sheet.room'); body = <RoomSheet roomId={roomId} open={setSheet} />; }
+  else if (soon) { title = t(`side.${soon}`); body = <p class="soon">{t(`soon.${soon}`)}</p>; }
+  else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} />; }
+  else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
+  else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
+  else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }
+  else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
+  else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }
+  else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
+  else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
+  else if (sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
+    title = t('nav.keuangan');
+    body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : sheet} />;
+  }
+  else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
+  else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
+  else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
+  else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
+  // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
+  else if (sheet === 'stok' || sheet === 'warung') {
+    title = t('side.usaha');
+    body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
+  }
+  else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
+  else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
+  else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
+  else if (sheet === 'juragan' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
+    title = t('side.juragan');
+    body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
+  }
+
+  return { title, body };
+}
+
 export function GameScreen() {
   const s = useStore();
   const g = s.state!;
@@ -83,40 +125,10 @@ export function GameScreen() {
 
   const close = () => setSheet(null);
   const roomId = sheet?.startsWith('room:') ? sheet.slice(5) : null;
-  const soon = sheet?.startsWith('soon:') ? sheet.slice(5) : null;
 
-  let title = '';
-  let body = null;
-  if (roomId) { title = t('sheet.room'); body = <RoomSheet roomId={roomId} open={setSheet} />; }
-  else if (soon) { title = t(`side.${soon}`); body = <p class="soon">{t(`soon.${soon}`)}</p>; }
-  else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} />; }
-  else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
-  else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
-  else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }
-  else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
-  else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }
-  else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
-  else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
-  else if (sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
-    title = t('nav.keuangan');
-    body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : sheet} />;
-  }
-  else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
-  else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
-  else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
-  else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
-  // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
-  else if (sheet === 'stok' || sheet === 'warung') {
-    title = t('side.usaha');
-    body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
-  }
-  else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
-  else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
-  else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
-  else if (sheet === 'juragan' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
-    title = t('side.juragan');
-    body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
-  }
+  // Panel dibangun ulang hanya saat panel berganti, bukan tiap detak jam: isi panel menyegarkan dirinya sendiri lewat
+  // `useStore`, jadi daftar tidak melompat atau tersegarkan 8× per detik selagi waktu berjalan.
+  const { title, body } = useMemo(() => buildSheet(sheet, g, setSheet), [sheet, g]);
 
   const sky = skyAt(hour);
   const raining = seasonsOn(g.clock.date).has('hujan') || flagActive(g, 'banjir');

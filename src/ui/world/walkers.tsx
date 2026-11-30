@@ -178,13 +178,25 @@ let t0 = typeof performance !== 'undefined' ? performance.now() : 0;
 let lastFlip = new Map<string, boolean>();
 
 /** Posisi pejalan pada waktu `ms`: bolak-balik lurus dengan kecepatan tetap. */
-export function walkerPosition(w: Walker, ms: number, origin = t0): { x: number; y: number; forward: boolean } {
+export function walkerPosition(w: Walker, ms: number, origin = t0): { x: number; y: number; forward: boolean; u: number } {
   const elapsed = (ms - origin) / 1000 - w.delay;
   const cyc = (((elapsed / w.dur) % 2) + 2) % 2;
   const forward = cyc <= 1;
   const u = forward ? cyc : 2 - cyc;
-  return { x: w.from[0] + (w.to[0] - w.from[0]) * u, y: w.from[1] + (w.to[1] - w.from[1]) * u, forward };
+  return { x: w.from[0] + (w.to[0] - w.from[0]) * u, y: w.from[1] + (w.to[1] - w.from[1]) * u, forward, u };
 }
+
+/**
+ * Kehadiran pejalan statis berganti hanya di ujung jalurnya (tak ada orang yang tiba-tiba lenyap atau muncul di tengah trotoar).
+ * `current` = keadaan tampil sekarang, `wanted` = yang diinginkan jam/keramaian, `u` = posisi di jalur (0..1).
+ */
+export function nextPresence(current: boolean | undefined, wanted: boolean, u: number): boolean {
+  if (current === undefined) return wanted; // pertama kali: langsung sesuai keadaan, tanpa kedip
+  if (current === wanted) return current;
+  return u <= 0.04 || u >= 0.96 ? wanted : current;
+}
+
+const presence = new Map<string, boolean>();
 
 /** Posisi sekali jalan pada waktu `ms`: null bila belum mulai atau sudah selesai dan hilang. */
 export function onceStatus(w: Walker, ms: number): { x: number; y: number; moving: boolean } | null {
@@ -221,8 +233,10 @@ export function tickWalkers(ms: number): void {
       x = st.x; y = st.y; moving = st.moving;
       right = w.to[0] - w.from[0] - (w.to[1] - w.from[1]) >= 0;
     } else {
-      if (!presentNow(w, clock.hour, clock.weekend)) { n.el.style.display = 'none'; continue; }
       const p = walkerPosition(w, still ? t0 + (w.dur * 0.5 + w.delay) * 1000 : ms); // gerak dikurangi: berdiri di tengah jalur
+      const shown = nextPresence(presence.get(w.id), presentNow(w, clock.hour, clock.weekend), p.u);
+      presence.set(w.id, shown);
+      if (!shown) { n.el.style.display = 'none'; continue; }
       x = p.x; y = p.y;
       right = (w.to[0] - w.from[0] - (w.to[1] - w.from[1])) * (p.forward ? 1 : -1) >= 0;
     }

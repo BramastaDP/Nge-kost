@@ -30,8 +30,8 @@ export interface Toast {
 
 /** Hanya dua kecepatan; waktu tidak bisa dijeda oleh pemain. */
 export type Speed = 1 | 2;
-/** Milidetik nyata per hari permainan. 1× = 6 detik/hari (satu bulan ±3 menit, satu tahun ±36 menit); 2× = dua kali lebih cepat. */
-export const TICK_MS: Record<Speed, number> = { 1: 6000, 2: 3000 };
+/** Milidetik nyata per hari permainan. 1× = 10 detik/hari (satu bulan ±5 menit, satu tahun ±1 jam); 2× = dua kali lebih cepat. */
+export const TICK_MS: Record<Speed, number> = { 1: 10_000, 2: 5000 };
 
 /**
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).

@@ -31,7 +31,8 @@ const tap = (fn: () => void) => () => {
 };
 
 function tile(x: number, y: number, fill: string) {
-  return <polygon key={`${x}_${y}`} points={points([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]])} fill={fill} />;
+  // garis tepi sewarna menutup celah hairline antar petak akibat antialiasing (terlihat saat zoom)
+  return <polygon key={`${x}_${y}`} points={points([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]])} fill={fill} stroke={fill} stroke-width={0.9} stroke-linejoin="round" />;
 }
 
 function line(key: string, a: [number, number], b: [number, number], opacity: number, width: number, color = '#fff') {

@@ -50,9 +50,9 @@ describe('kecepatan waktu', () => {
     run(3 * D1);
     expect(sim.days).toBe(3);
   });
-  it('kecepatan normal wajar: 1× = 6 detik/hari (satu bulan ±3 menit), bukan 1 hari per detik', async () => {
+  it('kecepatan normal wajar: 1× = 10 detik/hari (satu bulan ±5 menit), bukan 1 hari per detik', async () => {
     const { TICK_MS } = await import('../src/ui/store');
-    expect(TICK_MS[1]).toBeGreaterThanOrEqual(5000);
+    expect(TICK_MS[1]).toBeGreaterThanOrEqual(10_000);
     expect(TICK_MS[2]).toBe(TICK_MS[1] / 2);
   });
   it('hari berjalan sesuai kecepatan: 1× = 1 hari/detik, 2× = 2 hari/detik (hanya dua pilihan)', async () => {
