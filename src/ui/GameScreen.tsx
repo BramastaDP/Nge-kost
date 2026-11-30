@@ -8,6 +8,7 @@ import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
 import { Scene } from './scene/Scene';
 import { WorldMap } from './world/WorldMap';
+import { quality } from './world/quality';
 import { Hud } from './Hud';
 import { Sheet } from './Sheet';
 import { store, useStore } from './store';
@@ -102,7 +103,7 @@ export function GameScreen() {
   // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
   useEffect(() => {
     if (!s.running) return;
-    const id = window.setInterval(() => frame((n) => n + 1), 120);
+    const id = window.setInterval(() => frame((n) => n + 1), quality.low ? 300 : 140);
     return () => window.clearInterval(id);
   }, [s.running, s.speed]);
 

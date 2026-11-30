@@ -204,6 +204,11 @@ body { background: #0e1620; }
 .world { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .world:active { cursor: grabbing; }
 .world svg { display: block; }
+/* kanvas dunia digeser dengan transform CSS dari sudut kiri-atas; lapisan GPU hanya saat digeser agar tetap tajam saat diam */
+.world svg.world-svg, .world svg.world-glow { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+.world.moving svg.world-svg, .world.moving svg.world-glow { will-change: transform; }
+.world.moving .map-labels { opacity: 0; }
+.map-labels { transition: opacity .15s; }
 .world .tap { cursor: pointer; transition: filter .15s; }
 .world .tap:hover { filter: brightness(1.07); }
 .ripple { animation: ripple 4s ease-in-out infinite; }
@@ -324,7 +329,8 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 .walk { animation: veh linear infinite alternate; }
 .step { animation: stepbob .6s ease-in-out infinite; transform-box: fill-box; }
 @keyframes stepbob { 50% { translate: 0 -0.8px; } }
-.glow-layer { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; }
+.glow-layer { position: absolute; inset: 0; pointer-events: none; }
+.glow-layer.rain-layer { mix-blend-mode: normal; }
 .clouds { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity 1s; }
 .cloud { position: absolute; left: -160px; animation: drift linear infinite; }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 320px)); } }
@@ -1250,3 +1256,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 @keyframes hpFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hpRise { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hp-backdrop, .hp-frame { animation: none; } .hp-ico { transition: none; } }
+
+/* mode hemat (otomatis di perangkat yang tak mulus): matikan animasi hiasan agar geser dan zoom tetap lancar */
+.world[data-quality='low'] .step, .world[data-quality='low'] .leg, .world[data-quality='low'] .arm, .world[data-quality='low'] .sway,
+.world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle, .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird,
+.world[data-quality='low'] .rain-drop, .world[data-quality='low'] .kbounce { animation: none !important; }
+.world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }

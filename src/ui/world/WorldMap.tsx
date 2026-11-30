@@ -8,6 +8,7 @@ import { skyAt } from '../scene/palette';
 import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
 import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
+import { quality, watchQuality } from './quality';
 import { compareDate } from '../../engine/calendar';
 import { FloodWater, StreetBunting, WetRoads, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
@@ -23,6 +24,15 @@ import { TripManager, juraganWalker, kostDoor } from './trips';
 import { isWeekend } from '../../engine/helpers';
 
 /** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
+/**
+ * Ukuran kanvas dunia (piksel isometrik). SVG digambar sekali pada ukuran ini dan digeser/diperbesar lewat transform CSS
+ * (lapisan komposit GPU), bukan dengan mengubah transform di dalam SVG yang memaksa seluruh isinya digambar ulang tiap frame.
+ */
+const WX0 = -WORLD_H * 32 - 60;
+const WY0 = -360;
+const WW = (WORLD_W + WORLD_H) * 32 + 120;
+const WH = (WORLD_W + WORLD_H) * 16 + 360 + 140;
+
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
 let savedCam: Camera | null = null;
@@ -60,12 +70,40 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   }, [fp.x, fp.y, fp.w, fp.d]);
   const [cam, setCam] = useState<Camera>(() => savedCam ?? home);
   const camRef = useRef(cam);
-  camRef.current = cam;
+  // `camRef` selalu yang terbaru (digeser langsung lewat DOM); `cam` (state) menyusul beberapa kali per detik untuk label dan detail.
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const glowRef = useRef<SVGSVGElement>(null);
+  const commitTimer = useRef<number | null>(null);
+  const settleTimer = useRef<number | null>(null);
+
+  /** Transform CSS yang memetakan koordinat dunia ke layar untuk kamera `c`. */
+  const cssFor = (c: Camera): string => {
+    const z = c.zoom, sz = sizeRef.current;
+    return `translate(${(sz.w / 2 - c.x * z + WX0 * z).toFixed(2)}px, ${(sz.h / 2 - c.y * z + WY0 * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  };
+  /** Tandai peta sedang digeser/di-zoom: lapisan dipromosikan ke GPU dan label disembunyikan sementara. */
+  const markMoving = (): void => {
+    box.current?.classList.add('moving');
+    if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = null;
+      box.current?.classList.remove('moving');
+      setCam(camRef.current); // sinkronkan label dan tingkat detail setelah berhenti
+    }, 220);
+  };
   const update = (c: Camera): void => {
     const n = clampCamera(c, BOUNDS);
     savedCam = n;
     camRef.current = n;
-    setCam(n);
+    const css = cssFor(n);
+    if (svgRef.current) svgRef.current.style.transform = css;
+    if (glowRef.current) glowRef.current.style.transform = css;
+    markMoving();
+    if (commitTimer.current === null) {
+      commitTimer.current = window.setTimeout(() => { commitTimer.current = null; setCam(camRef.current); }, 160);
+    }
   };
 
   // Luncur halus ke kamera tujuan (pan dan zoom), dibatalkan bila pemain menyentuh peta.
@@ -158,10 +196,10 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const env = useRef({ flood: false, rain: 0 });
   walkerHandlers.onWho = (who) => onWho?.(who);
   useEffect(() => {
-    let raf = 0, last = 0;
+    let raf = 0, last = 0, parity = 0;
     const loop = (now: number): void => {
-      tickWalkers(now);
-      tickTraffic(now);
+      // mode hemat: pejalan dan kendaraan digerakkan tiap dua frame (30 fps)
+      if (!quality.low || (parity ^= 1)) { tickWalkers(now); tickTraffic(now); }
       if (now - last > 250) {
         last = now;
         const { g: gg, hour: hh } = live.current;
@@ -177,7 +215,8 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    const stopWatch = watchQuality((low) => { if (box.current) box.current.dataset.quality = low ? 'low' : 'normal'; });
+    return () => { cancelAnimationFrame(raf); stopWatch(); };
   }, []);
 
   // Lahan milik pemain ikut menentukan gambar; kunci ini memicu gambar ulang saat beli, bangun, atau jual.
@@ -202,8 +241,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
-  const tx = size.w / 2 - cam.x * cam.zoom;
-  const ty = size.h / 2 - cam.y * cam.zoom;
+  const worldCss = cssFor(camRef.current);
   const labels = worldLabels(g, unlockedNorth);
   const wide = size.w >= 900 && size.h >= 540;
   const drawer = wide && hasSheet ? Math.min(460, size.w * 0.42) + 16 : 0;
@@ -243,9 +281,18 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       onPointerLeave={onUp}
     >
       <Clouds night={night} />
-      <svg width={size.w} height={size.h} role="img" aria-label={t('world.aria')}>
+      <svg
+        ref={svgRef}
+        class="world-svg"
+        width={WW}
+        height={WH}
+        viewBox={`${WX0} ${WY0} ${WW} ${WH}`}
+        style={{ transform: worldCss }}
+        role="img"
+        aria-label={t('world.aria')}
+      >
         <defs>{layers.defs}</defs>
-        <g transform={`translate(${tx},${ty}) scale(${cam.zoom})`}>
+        <g>
           {ground}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}
@@ -269,11 +316,11 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       {weather.storm && <div class="lightning" />}
       <MapLabels labels={labels} cam={cam} size={size} inset={inset} />
       {dark && (
-        <svg class="glow-layer" width={size.w} height={size.h} aria-hidden="true">
+        <svg ref={glowRef} class="glow-layer world-glow" width={WW} height={WH} viewBox={`${WX0} ${WY0} ${WW} ${WH}`} style={{ transform: worldCss }} aria-hidden="true">
           <defs>
             <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0.85" /><stop offset="1" stop-color="#ffe9a0" stop-opacity="0" /></radialGradient>
           </defs>
-          <g transform={`translate(${tx},${ty}) scale(${cam.zoom})`} opacity={Math.min(1, night * 1.2)}>
+          <g opacity={Math.min(1, night * 1.2)}>
             <LampGlows opacity={1} />
             <KostGlow g={g} hour={hour} />
           </g>
@@ -304,8 +351,8 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
         </svg>
       )}
       <div class="zoomctl">
-        <button aria-label={t('world.zoom_in')} onClick={() => update(zoomAt(cam, 1.3, size.w / 2, size.h / 2, size.w, size.h))}>＋</button>
-        <button aria-label={t('world.zoom_out')} onClick={() => update(zoomAt(cam, 1 / 1.3, size.w / 2, size.h / 2, size.w, size.h))}>－</button>
+        <button aria-label={t('world.zoom_in')} onClick={() => update(zoomAt(camRef.current, 1.3, size.w / 2, size.h / 2, size.w, size.h))}>＋</button>
+        <button aria-label={t('world.zoom_out')} onClick={() => update(zoomAt(camRef.current, 1 / 1.3, size.w / 2, size.h / 2, size.w, size.h))}>－</button>
         <button aria-label={t('world.center')} onClick={() => glideTo(home)}>⌖</button>
       </div>
     </div>

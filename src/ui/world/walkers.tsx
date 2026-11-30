@@ -3,6 +3,7 @@ import { project } from '../../engine/iso';
 import { WALKERS, type Walker } from '../../data/world';
 import { hashStr } from '../scene/activity';
 import { crowdAt, inHours } from './crowd';
+import { quality } from './quality';
 
 /** Penghubung ketukan avatar ke permainan (diisi WorldMap). */
 export const walkerHandlers = { onWho: (_who: NonNullable<Walker['who']>) => {} };
@@ -213,6 +214,7 @@ export function presentNow(w: Walker, hour: number, weekend: boolean, rain = clo
   if (w.who) return true;
   if (w.kind === 'siswa' && weekend) return false; // sekolah libur akhir pekan
   if (!inHours(hour, w.hours)) return false;
+  if (quality.low && w.crowd !== undefined && w.crowd > 0.4) return false; // mode hemat: separuh pejalan lebih sedikit
   // saat hujan deras banyak orang berteduh di dalam: keramaian jalan turun
   return w.crowd === undefined || crowdAt(hour, weekend) * (1 - 0.6 * Math.min(1, rain)) >= w.crowd;
 }
