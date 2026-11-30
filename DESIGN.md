@@ -551,3 +551,12 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 ## 32. Kecepatan waktu lebih wajar
 
 - 1× = **6 detik nyata per hari** (satu bulan ±3 menit, satu tahun ±36 menit); 2× = 3 detik/hari. Sebelumnya 1 detik/hari terasa terlalu cepat: jam berputar satu hari penuh dalam sedetik, kejadian dan tagihan datang bertubi-tubi. Konstanta tunggal `TICK_MS` di `ui/store.ts`; semua jadwal (jam, tick, simpan berkala) mengikutinya.
+
+## 33. Realisme peta: pejalan, skala, dan detail jalan
+
+- **Pejalan tidak lagi menembus bangunan.** Dulu semua pejalan digambar di atas semuanya dan berjalan lewat animasi CSS. Kini `ui/world/walkers.tsx`: posisi dihitung per frame (`tickWalkers`, bolak-balik lurus dan menghadap arah jalan), dan tiap pejalan punya beberapa salinan (`walkerBands`) yang disisipkan di antara bangunan/pohon/kost menurut kunci kedalaman (x+y) benda tinggi di dekat jalurnya; hanya salinan yang kedalamannya cocok yang tampil. Pejalan di trotoar utara rumah tampak tertutup atap, di selatan tampak di depannya.
+- **Jalur pejalan dibangkitkan dari data** (`sidewalkRuns`): hanya trotoar, tak menyeberang jalan, tak melewati bangunan, pohon, tiang listrik, kios, atau lampu lalu lintas; berjalan di sisi trotoar supaya tak menabrak tiang lampu tengah. Uji memeriksa tiap titik jalur.
+- **Skala**: orang ±10 px (setara 1,7 m), pintu 10,5 px, mobil/angkot/bus diturunkan agar sebanding; ondel-ondel dan gerobak ikut diperkecil. Orang kini beragam (4 warna kulit, jilbab, topi, rok, tas, celana).
+- Halte Transjakarta dipindah ke trotoar (sebelumnya berdiri di jalur busway sehingga bus menembusnya). Tak ada benda berdiri di aspal (diuji).
+- Detail baru: lampu lalu lintas bersiklus merah/hijau/kuning di sudut persimpangan, motor terparkir di halaman dan sekitar kost, kios kaki lima beratap bergaris.
+- Perbaikan galat: kunci elemen ganda di `Ground` (mis. petak (21,4) dan (2,14) sama-sama "m214") pada peta yang lebih luas.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDINGS, DISTRICT_NAME, KOST_SPOT, LANDMARKS, LOTS, PARKING, POLES, TRAFFIC, TREES, WALKERS, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+  BUILDINGS, DISTRICT_NAME, KOST_SPOT, LANDMARKS, LOTS, PARKING, POLES, TRAFFIC, TREES, WALKERS, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints, walkerBlockedTiles, PARKED, STALLS, SIGNALS,
 } from '../src/data/world';
 import { hasKey, t } from '../src/i18n';
 import { currentTip } from '../src/ui/tips';
@@ -131,12 +131,20 @@ describe('isi kota (lampu, perabot, pejalan kaki)', () => {
     }
     expect(props.some((p) => p.kind === 'bush') && props.some((p) => p.kind === 'bench')).toBe(true);
   });
-  it('pejalan kaki berjalan lurus di atas trotoar', () => {
+  it('pejalan kaki berjalan lurus di atas trotoar, tidak menyeberang jalan dan tidak menembus bangunan, pohon, tiang, atau kios', () => {
+    const blocked = walkerBlockedTiles();
+    expect(WALKERS.length).toBeGreaterThanOrEqual(15);
     for (const w of WALKERS) {
-      const straight = w.from[0] === w.to[0] || w.from[1] === w.to[1];
-      expect(straight, w.id).toBe(true);
-      for (const [x, y] of [w.from, w.to]) expect(grid[Math.floor(y)]![Math.floor(x)], `${w.id} ${x},${y}`).toBe('=');
-      expect(w.dur).toBeGreaterThan(5);
+      const horizontal = Math.abs(w.from[1] - w.to[1]) < 1e-9, vertical = Math.abs(w.from[0] - w.to[0]) < 1e-9;
+      expect(horizontal || vertical, w.id).toBe(true);
+      const n = 40;
+      for (let i = 0; i <= n; i++) {
+        const x = w.from[0] + ((w.to[0] - w.from[0]) * i) / n, y = w.from[1] + ((w.to[1] - w.from[1]) * i) / n;
+        const tx = Math.floor(x), ty = Math.floor(y);
+        expect(grid[ty]![tx], `${w.id} di (${x.toFixed(2)},${y.toFixed(2)})`).toBe('=');
+        expect(blocked.has(`${tx},${ty}`), `${w.id} menembus rintangan di (${tx},${ty})`).toBe(false);
+      }
+      expect(w.dur).toBeGreaterThan(10);
     }
     expect(new Set(WALKERS.map((w) => w.id)).size).toBe(WALKERS.length);
   });
@@ -158,12 +166,25 @@ describe('peta Jakarta (Setiabudi)', () => {
     expect(WALKERS.some((w) => w.kind === 'ondel')).toBe(true);
     expect(TRAFFIC.some((v) => v.kind === 'bajaj') && TRAFFIC.some((v) => v.kind === 'bus')).toBe(true);
   });
-  it('jalur busway tersambung di Sudirman dan halte berdiri di atasnya', () => {
+  it('jalur busway tersambung di Sudirman dan halte berdiri di trotoar, tidak menghalangi lajur bus', () => {
     for (const x of [0, 5, 15, 25, 39]) expect(grid[15]![x]).toBe('b');
     for (const id of ['halte1', 'halte2']) {
       const h = BUILDINGS.find((b) => b.id === id)!;
-      for (let x = h.x; x < h.x + h.w; x++) expect(grid[h.y]![x], `${id} (${x},${h.y})`).toBe('b');
+      for (let x = h.x; x < h.x + h.w; x++) expect(grid[h.y]![x], `${id} (${x},${h.y})`).toBe('=');
     }
+    // tak ada benda berdiri di jalan, jadi kendaraan tak pernah menembus apa pun
+    for (const b of BUILDINGS) {
+      if (b.type === 'bridge' || b.type === 'jpo') continue;
+      for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) expect(['#', 'b'].includes(grid[y]![x]!), `${b.id} (${x},${y})`).toBe(false);
+    }
+  });
+  it('motor terparkir, kios, dan lampu lalu lintas tidak menimpa bangunan, pohon, atau jalan', () => {
+    const solid = solidFootprints();
+    const trees = new Set(TREES.map(([x, y]) => `${x},${y}`));
+    const hit = (x: number, y: number): boolean => solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d) || trees.has(`${Math.floor(x)},${Math.floor(y)}`);
+    for (const m of PARKED) { expect(hit(m.x, m.y), `motor ${m.x},${m.y}`).toBe(false); expect(['.', 'p', 'c'].includes(grid[Math.floor(m.y)]![Math.floor(m.x)]!), `motor ${m.x},${m.y}`).toBe(true); }
+    for (const s of STALLS) { expect(hit(s.x, s.y), `kios ${s.x},${s.y}`).toBe(false); expect(['=', '.', 'c', 'p'].includes(grid[Math.floor(s.y)]![Math.floor(s.x)]!)).toBe(true); }
+    for (const g of SIGNALS) { expect(grid[g.y]![g.x], `lampu ${g.x},${g.y}`).toBe('='); expect(hit(g.x, g.y)).toBe(false); }
   });
   it('setiap rute lalu lintas berada di lajur jalan (aspal atau busway) dan di dalam peta', () => {
     for (const r of TRAFFIC) {

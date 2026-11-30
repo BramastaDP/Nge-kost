@@ -86,8 +86,8 @@ export const BUILDINGS: WorldBuilding[] = [
   { id: 'bb1', type: 'billboard', x: 6, y: 12, w: 1, d: 1, h: 46, wall: '#e9c46a' },
   { id: 'bb2', type: 'billboard', x: 36, y: 13, w: 1, d: 1, h: 46, wall: '#2a9d8f' },
   // Transportasi: halte Transjakarta, JPO, MRT
-  { id: 'halte1', type: 'halte', x: 14, y: 15, w: 3, d: 1, h: 10, wall: '#bfe0ee', label: 'Halte Setiabudi' },
-  { id: 'halte2', type: 'halte', x: 24, y: 15, w: 3, d: 1, h: 10, wall: '#bfe0ee', label: 'Halte Karet' },
+  { id: 'halte1', type: 'halte', x: 14, y: 17, w: 3, d: 1, h: 10, wall: '#bfe0ee', label: 'Halte Setiabudi' },
+  { id: 'halte2', type: 'halte', x: 24, y: 13, w: 3, d: 1, h: 10, wall: '#bfe0ee', label: 'Halte Karet' },
   { id: 'jpo1', type: 'jpo', x: 12, y: 13, w: 1, d: 5, h: 18, wall: '#d9dde2', label: 'JPO' },
   { id: 'jpo2', type: 'jpo', x: 28, y: 13, w: 1, d: 5, h: 18, wall: '#d9dde2' },
   { id: 'mrt', type: 'mrt', x: 23, y: 7, w: 4, d: 2, h: 16, wall: '#e6edf2', label: 'MRT Setiabudi', sub: 'Stasiun' },
@@ -234,6 +234,28 @@ export const BUNTING_SPANS: [[number, number], [number, number]][] = [
   [[19.5, 9.5], [22.5, 9.5]], [[19.5, 20.5], [22.5, 20.5]], [[29.5, 9.5], [31.5, 9.5]],
 ];
 
+/** Lampu lalu lintas di sudut persimpangan (tiang di trotoar, menghadap perempatan). */
+export const SIGNALS: { x: number; y: number; phase: number }[] = [
+  { x: 19, y: 13, phase: 0 }, { x: 22, y: 17, phase: 0 }, { x: 22, y: 13, phase: 1 }, { x: 19, y: 17, phase: 1 },
+  { x: 29, y: 13, phase: 1 }, { x: 31, y: 17, phase: 1 }, { x: 31, y: 13, phase: 0 }, { x: 29, y: 17, phase: 0 },
+  { x: 8, y: 13, phase: 0 }, { x: 10, y: 17, phase: 0 },
+];
+
+/** Motor terparkir di halaman kampung dan sekitar kost (ciri khas Jakarta: motor di mana-mana). */
+export const PARKED: { x: number; y: number; color: string; flip?: boolean }[] = [
+  { x: 2.5, y: 9.55, color: '#d9534f' }, { x: 5.5, y: 9.6, color: '#2a9d8f', flip: true }, { x: 2.4, y: 12.55, color: '#5b7c99' },
+  { x: 6.4, y: 9.4, color: '#f6d36b' }, { x: 13.5, y: 11.6, color: '#8e6bbf' }, { x: 16.5, y: 11.6, color: '#d9534f', flip: true },
+  { x: 18.5, y: 9.55, color: '#2a9d8f' }, { x: 4.5, y: 20.55, color: '#e8794f' }, { x: 6.5, y: 20.5, color: '#3b9585', flip: true },
+  { x: 17.5, y: 20.55, color: '#5b7c99' }, { x: 35.5, y: 12.5, color: '#f6d36b' }, { x: 26.5, y: 12.5, color: '#d9534f' },
+];
+
+/** Kios/tenda kaki lima di pinggir jalan (angkringan, kopi keliling, warung tenda). */
+export const STALLS: { x: number; y: number; color: string; label?: string }[] = [
+  { x: 11.5, y: 6.0, color: '#e8794f', label: 'Nasi uduk' },
+  { x: 28.5, y: 12.5, color: '#2a9d8f', label: 'Kopi' },
+  { x: 22.5, y: 22.5, color: '#d9534f' },
+];
+
 /** Lampu jalan di pinggir trotoar: tiap 3 petak sepanjang jalan, tidak di persimpangan dan tidak menimpa tiang listrik. */
 let lampCache: [number, number][] | null = null;
 export function lampPositions(): [number, number][] {
@@ -291,10 +313,10 @@ export function propList(): Prop[] {
 
 export interface Walker {
   id: string;
-  /** Ujung-ujung jalur (koordinat petak), berjalan bolak-balik. */
+  /** Ujung-ujung jalur (koordinat petak, sudah termasuk jalur di sisi trotoar), berjalan bolak-balik. */
   from: [number, number];
   to: [number, number];
-  /** Detik sekali jalan. */
+  /** Detik sekali jalan (satu arah). */
   dur: number;
   delay: number;
   shirt: string;
@@ -302,28 +324,91 @@ export interface Walker {
   kind?: 'ondel' | 'pedagang';
 }
 
-/** Pejalan kaki di sepanjang trotoar (tiap ruas lurus, ujung-ujungnya di trotoar). */
-export const WALKERS: Walker[] = [
-  { id: 'w1', from: [0.5, 13.5], to: [7.5, 13.5], dur: 30, delay: 0, shirt: '#e8794f' },
-  { id: 'w2', from: [18.5, 13.5], to: [10.5, 13.5], dur: 34, delay: -14, shirt: '#3b9585' },
-  { id: 'w3', from: [22.5, 17.5], to: [28.5, 17.5], dur: 28, delay: -6, shirt: '#5b7c99' },
-  { id: 'w4', from: [38.5, 17.5], to: [31.5, 17.5], dur: 32, delay: -20, shirt: '#d9534f' },
-  { id: 'w5', from: [8.5, 7.5], to: [8.5, 22.5], dur: 56, delay: -9, shirt: '#f6d36b' },
-  { id: 'w6', from: [10.5, 22.5], to: [10.5, 7.5], dur: 60, delay: -33, shirt: '#8e6bbf' },
-  { id: 'w7', from: [19.5, 6.5], to: [19.5, 12.5], dur: 26, delay: -3, shirt: '#2f7d4f' },
-  { id: 'w8', from: [22.5, 22.5], to: [22.5, 6.5], dur: 54, delay: -17, shirt: '#c0392b' },
-  { id: 'w9', from: [23.5, 6.5], to: [28.5, 6.5], dur: 26, delay: -11, shirt: '#5b9bd5' },
-  { id: 'w10', from: [39.5, 13.5], to: [31.5, 13.5], dur: 34, delay: -22, shirt: '#e76f51' },
-  { id: 'w11', from: [31.5, 6.5], to: [38.5, 6.5], dur: 33, delay: -5, shirt: '#2a9d8f' },
-  { id: 'w12', from: [0.5, 17.5], to: [7.5, 17.5], dur: 30, delay: -12, shirt: '#8e6bbf' },
-  { id: 'w13', from: [29.5, 6.5], to: [29.5, 22.5], dur: 58, delay: -26, shirt: '#f6d36b' },
-  { id: 'w14', from: [0.5, 23.5], to: [18.5, 23.5], dur: 64, delay: -8, shirt: '#3b9585' },
-  // ikon Jakarta
-  { id: 'ondel1', from: [23.5, 13.5], to: [28.5, 13.5], dur: 40, delay: -10, shirt: '#d9322f', kind: 'ondel' },
-  { id: 'ondel2', from: [10.5, 17.5], to: [18.5, 17.5], dur: 46, delay: -24, shirt: '#e8794f', kind: 'ondel' },
-  { id: 'bakso', from: [0.5, 6.5], to: [7.5, 6.5], dur: 50, delay: -14, shirt: '#2a9d8f', kind: 'pedagang' },
-  { id: 'kopi', from: [32.5, 23.5], to: [38.5, 23.5], dur: 48, delay: -30, shirt: '#8a5a3c', kind: 'pedagang' },
-];
+/** Ruas trotoar lurus yang bebas rintangan: sumbu berjalan, garis tetap, dan petak awal..akhir (inklusif). */
+export interface SidewalkRun {
+  axis: 'x' | 'y';
+  fixed: number;
+  a: number;
+  b: number;
+}
+
+/** Petak yang tak boleh dilewati pejalan kaki: bangunan/lahan, pohon, tiang listrik, dan kios. */
+export function walkerBlockedTiles(): Set<string> {
+  const blocked = new Set<string>();
+  for (const r of solidFootprints()) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) blocked.add(`${x},${y}`);
+  for (const [x, y] of TREES) blocked.add(`${x},${y}`);
+  for (const [x, y] of POLES) blocked.add(`${Math.floor(x)},${Math.floor(y)}`);
+  for (const st of STALLS) blocked.add(`${Math.floor(st.x)},${Math.floor(st.y)}`);
+  for (const sg of SIGNALS) blocked.add(`${sg.x},${sg.y}`);
+  return blocked;
+}
+
+/** Semua ruas trotoar yang boleh dilalui (≥ 3 petak), tanpa menyeberang jalan dan tanpa menembus apa pun. */
+export function sidewalkRuns(): SidewalkRun[] {
+  const g = buildGrid();
+  const blocked = walkerBlockedTiles();
+  const ok = (x: number, y: number): boolean => g[y]?.[x] === '=' && !blocked.has(`${x},${y}`);
+  const runs: SidewalkRun[] = [];
+  for (const axis of ['x', 'y'] as const) {
+    const outer = axis === 'x' ? WORLD_H : WORLD_W;
+    const inner = axis === 'x' ? WORLD_W : WORLD_H;
+    for (let fixed = 0; fixed < outer; fixed++) {
+      let start = -1;
+      for (let i = 0; i <= inner; i++) {
+        const free = i < inner && (axis === 'x' ? ok(i, fixed) : ok(fixed, i));
+        if (free && start < 0) start = i;
+        if (!free && start >= 0) { if (i - start >= 3) runs.push({ axis, fixed, a: start, b: i - 1 }); start = -1; }
+      }
+    }
+  }
+  // Satu petak trotoar yang sama bisa dilewati ruas mendatar dan tegak (sudut): pertahankan yang lebih panjang.
+  return runs.filter((r) => r.b - r.a + 1 >= 3);
+}
+
+const SHIRTS = ['#e8794f', '#3b9585', '#5b7c99', '#d9534f', '#f6d36b', '#8e6bbf', '#2f7d4f', '#c0392b', '#5b9bd5', '#e76f51', '#2a9d8f', '#8a5a3c'] as const;
+
+/** Jalur pejalan: titik tengah petak ± jalur samping supaya tidak menabrak tiang lampu di tengah trotoar. */
+function walkerOf(id: string, run: SidewalkRun, salt: number, over: Partial<Walker> = {}): Walker {
+  const h = tileHash(run.fixed, run.a, salt);
+  const side = h % 2 === 0 ? 0.27 : 0.73;
+  const a = run.a + 0.5, b = run.b + 0.5;
+  const len = b - a;
+  const dur = Math.max(16, Math.round(len * 5.5 + (h % 7)));
+  const rev = (h >> 3) % 2 === 1;
+  const p = (u: number): [number, number] => (run.axis === 'x' ? [u, run.fixed + side] : [run.fixed + side, u]);
+  return { id, from: p(rev ? b : a), to: p(rev ? a : b), dur, delay: -((h >> 5) % dur), shirt: SHIRTS[(h >> 9) % SHIRTS.length]!, ...over };
+}
+
+/** Pejalan kaki: tiap ruas trotoar bebas rintangan diberi satu atau dua orang secara deterministik, ditambah ikon Jakarta. */
+function buildWalkers(): Walker[] {
+  const runs = sidewalkRuns();
+  const out: Walker[] = [];
+  const runAt = (x: number, y: number): SidewalkRun | undefined =>
+    runs.filter((r) => (r.axis === 'x' ? r.fixed === y && x >= r.a && x <= r.b : r.fixed === x && y >= r.a && y <= r.b)).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
+  const used = new Set<SidewalkRun>();
+  const special: [string, number, number, Partial<Walker>][] = [
+    ['ondel1', 25, 6, { kind: 'ondel', shirt: '#d9322f' }],
+    ['ondel2', 14, 6, { kind: 'ondel', shirt: '#e8794f' }],
+    ['bakso', 3, 6, { kind: 'pedagang', shirt: '#2a9d8f' }],
+    ['kopi', 35, 23, { kind: 'pedagang', shirt: '#8a5a3c' }],
+  ];
+  for (const [id, x, y, over] of special) {
+    const r = runAt(x, y);
+    if (!r) continue;
+    used.add(r);
+    out.push(walkerOf(id, r, 99, over));
+  }
+  runs.forEach((r, i) => {
+    if (used.has(r)) return;
+    const h = tileHash(r.fixed + (r.axis === 'x' ? 100 : 0), r.a, 5);
+    const len = r.b - r.a + 1;
+    if (h % 100 < 58) out.push(walkerOf(`w${i}`, r, 11));
+    if (len >= 9 && (h >> 4) % 3 === 0) out.push(walkerOf(`w${i}b`, r, 23));
+  });
+  return out;
+}
+
+export const WALKERS: Walker[] = buildWalkers();
 
 export type VehicleKind = 'sedan' | 'mpv' | 'angkot' | 'motor' | 'bajaj' | 'bus';
 

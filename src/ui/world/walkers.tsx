@@ -1,0 +1,198 @@
+import type { JSX } from 'preact';
+import { project } from '../../engine/iso';
+import { WALKERS, type Walker } from '../../data/world';
+import { hashStr } from '../scene/activity';
+
+/** Skala tubuh: orang setinggi ±1,7 m ≈ 10 px, sedikit lebih rendah dari daun pintu (10,5) dan sebanding dengan mobil. */
+const PERSON_SCALE = 0.78;
+
+const SKINS = ['#e7b48a', '#d9a066', '#c68642', '#f1c9a0'] as const;
+const HAIRS = ['#2b2420', '#4a3222', '#1d1d22', '#3a2a1e'] as const;
+const PANTS = ['#3d4655', '#2f3743', '#4a5a73', '#5a4a3a', '#26303d'] as const;
+
+/** Ondel-ondel Betawi: boneka raksasa bertopeng merah dengan mahkota kembang kelapa, dipikul orang di dalamnya. */
+function Ondel({ color }: { color: string }) {
+  return (
+    <g transform="scale(0.62)">
+      <ellipse cx={4.5} cy={0.8} rx={5.2} ry={1.5} fill="#0000002c" />
+      <path d="M-1 -17 L-3.4 -2 H12.4 L10 -17 Z" fill="#c0392b" />
+      <path d="M0.2 -15 L-1.6 -4 H10.6 L8.8 -15 Z" fill="#f2c94c" opacity={0.55} />
+      <rect x={-1.2} y={-9} width={12.4} height={1.2} fill="#f2c94c" />
+      <circle cx={4.5} cy={-23} r={6.2} fill={color} stroke="#7a1a12" stroke-width={0.7} />
+      <circle cx={2.4} cy={-23.4} r={1.1} fill="#fff" /><circle cx={6.6} cy={-23.4} r={1.1} fill="#fff" />
+      <circle cx={2.4} cy={-23.4} r={0.5} fill="#222" /><circle cx={6.6} cy={-23.4} r={0.5} fill="#222" />
+      <path d="M2 -20.2 q2.5 2 5 0" stroke="#fff" stroke-width={0.9} fill="none" />
+      <path d="M-1.5 -27 L1 -34 L3 -28 L4.5 -36 L6 -28 L8 -34 L10.5 -27 Z" fill="#f4e9c1" stroke="#c9a23a" stroke-width={0.6} />
+    </g>
+  );
+}
+
+/** Pedagang keliling mendorong gerobak beratap payung. */
+function Gerobak({ color }: { color: string }) {
+  return (
+    <g>
+      <ellipse cx={7.5} cy={0.6} rx={6.4} ry={1.6} fill="#0000002c" />
+      <rect x={3.6} y={-8} width={9} height={5.4} rx={0.8} fill="#a06c45" stroke="#6b4a33" stroke-width={0.6} />
+      <rect x={4.4} y={-7.2} width={7.4} height={2} fill="#e9d8b2" />
+      <circle cx={6} cy={-1.8} r={1.7} fill="#2b2f36" /><circle cx={11.2} cy={-1.8} r={1.7} fill="#2b2f36" />
+      <line x1={8.2} y1={-8} x2={8.2} y2={-16} stroke="#4a525c" stroke-width={0.8} />
+      <path d="M1 -14.6 q7.2 -6.4 14.4 0 Z" fill={color} stroke="#ffffffaa" stroke-width={0.6} />
+    </g>
+  );
+}
+
+/** Satu orang: warna kulit, rambut, jilbab/topi, dan celana beragam menurut id-nya. */
+function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
+  const h = hashStr(w.id);
+  const skin = SKINS[h % SKINS.length]!;
+  const hair = HAIRS[(h >> 2) % HAIRS.length]!;
+  const pants = PANTS[(h >> 4) % PANTS.length]!;
+  const female = (h >> 6) % 2 === 0;
+  const hijab = female && (h >> 8) % 3 !== 0;
+  const cap = !female && (h >> 9) % 4 === 0;
+  const bag = (h >> 11) % 2 === 0;
+  return (
+    <g>
+      <ellipse cx={0} cy={0.6} rx={3.3} ry={1.2} fill="#0000002c" />
+      {bag && <rect x={-3.2} y={-9.5} width={1.8} height={4} rx={0.6} fill="#6b4a33" />}
+      {/* kaki & sepatu (rok panjang untuk sebagian perempuan) */}
+      {female && (h >> 12) % 2 === 0 ? (
+        <path d="M-2.4 -5.4 H2.4 L3 -0.6 H-3 Z" fill={pants} />
+      ) : (
+        <>
+          <rect x={-1.6} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} />
+          <rect x={0.4} y={-5.2} width={1.3} height={4.6} rx={0.5} fill={pants} opacity={0.88} />
+        </>
+      )}
+      <ellipse cx={-1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
+      <ellipse cx={1.1} cy={-0.3} rx={1.1} ry={0.55} fill="#222" />
+      {/* badan & lengan */}
+      <line x1={-1.8} y1={-9.8} x2={-2.9} y2={-6.3} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+      <rect x={-2.3} y={-10.8} width={4.6} height={6.2} rx={1.7} fill={w.shirt} />
+      <line x1={1.8} y1={-9.8} x2={2.9} y2={-6.4} stroke={w.shirt} stroke-width={1.3} stroke-linecap="round" />
+      {/* kepala */}
+      <rect x={-0.7} y={-11.8} width={1.4} height={1.4} fill={skin} />
+      <circle cx={0} cy={-13.2} r={2.2} fill={skin} />
+      {hijab ? (
+        <path d="M-2.5 -13 q0 -3.6 2.5 -3.6 q2.5 0 2.5 3.6 q0 2.4 -0.6 3.6 H-1.9 q-0.6 -1.2 -0.6 -3.6 Z" fill={w.shirt === '#f6d36b' ? '#8e6bbf' : '#f4efe4'} stroke="#0002" stroke-width={0.3} />
+      ) : (
+        <path d={female ? 'M-2.4 -13.4 q2.4 -3.8 4.8 0 v2.8 h-1 v-2 h-2.8 v2 h-1 z' : 'M-2.2 -13.6 q2.2 -3.4 4.4 0 z'} fill={hair} />
+      )}
+      {hijab && <circle cx={0.4} cy={-13} r={1.5} fill={skin} />}
+      {cap && <path d="M-2.4 -14 q2.4 -2.6 4.8 0 l1.6 0.6 h-6.4 z" fill="#2f5d8a" />}
+      {raining && (
+        <g>
+          <line x1={1.6} y1={-8.5} x2={1.6} y2={-17.8} stroke="#4a525c" stroke-width={0.75} />
+          <path d="M-5.2 -16.2 q6.8 -5.4 13.6 0 Z" fill={w.shirt} stroke="#ffffffaa" stroke-width={0.6} />
+        </g>
+      )}
+    </g>
+  );
+}
+
+// ---- Gerak dan urutan kedalaman ----
+
+interface Occluder { x: number; y: number; w: number; d: number; key: number }
+
+/** Satu salinan pejalan yang hanya terlihat selama kakinya berada di rentang kedalaman [lo, hi). */
+export interface WalkerBand { lo: number; hi: number; key: number }
+
+const NEAR = 2.6;
+
+/** Jarak terdekat (petak) antara persegi dan ruas garis a→b. */
+function distToSegment(o: Occluder, a: [number, number], b: [number, number]): number {
+  let best = Infinity;
+  for (let i = 0; i <= 12; i++) {
+    const px = a[0] + ((b[0] - a[0]) * i) / 12, py = a[1] + ((b[1] - a[1]) * i) / 12;
+    const dx = Math.max(o.x - px, 0, px - (o.x + o.w)), dy = Math.max(o.y - py, 0, py - (o.y + o.d));
+    best = Math.min(best, Math.hypot(dx, dy));
+  }
+  return best;
+}
+
+/**
+ * Pembagi kedalaman untuk satu pejalan: kakinya (x+y) melewati kunci kedalaman benda tinggi di dekat jalurnya
+ * (bangunan, pohon, kost). Tiap pita menjadi satu salinan yang digambar tepat di antara benda-benda itu, sehingga
+ * pejalan tampak di belakang bangunan di sisi utara dan di depannya di sisi selatan, tidak lagi menembus dinding.
+ */
+export function walkerBands(w: Walker, occluders: Occluder[]): WalkerBand[] {
+  const d0 = w.from[0] + w.from[1], d1 = w.to[0] + w.to[1];
+  const lo = Math.min(d0, d1), hi = Math.max(d0, d1);
+  const cuts = [...new Set(occluders.filter((o) => distToSegment(o, w.from, w.to) <= NEAR && o.key > lo && o.key <= hi).map((o) => o.key))].sort((a, b) => a - b);
+  const edges = [-Infinity, ...cuts, Infinity];
+  const bands: WalkerBand[] = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const a = edges[i]!, b = edges[i + 1]!;
+    bands.push({ lo: a, hi: b, key: Number.isFinite(a) ? a + 0.001 : lo - 1 });
+  }
+  return bands;
+}
+
+interface Node { w: Walker; lo: number; hi: number; el: SVGGElement | null; flip: SVGGElement | null }
+const nodes = new Map<string, Node>();
+const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+let lastFlip = new Map<string, boolean>();
+
+/** Posisi pejalan pada waktu `ms`: bolak-balik lurus dengan kecepatan tetap. */
+export function walkerPosition(w: Walker, ms: number, origin = t0): { x: number; y: number; forward: boolean } {
+  const elapsed = (ms - origin) / 1000 - w.delay;
+  const cyc = (((elapsed / w.dur) % 2) + 2) % 2;
+  const forward = cyc <= 1;
+  const u = forward ? cyc : 2 - cyc;
+  return { x: w.from[0] + (w.to[0] - w.from[0]) * u, y: w.from[1] + (w.to[1] - w.from[1]) * u, forward };
+}
+
+/** Perbarui semua salinan pejalan: geser, balik arah hadap, dan tampilkan hanya salinan yang kedalamannya sesuai. */
+export function tickWalkers(ms: number): void {
+  const still = reduced();
+  for (const n of nodes.values()) {
+    if (!n.el) continue;
+    const p = walkerPosition(n.w, still ? t0 + (n.w.dur * 0.5 + n.w.delay) * 1000 : ms); // gerak dikurangi: berdiri di tengah jalur
+    const depth = p.x + p.y;
+    const visible = depth >= n.lo && depth < n.hi;
+    n.el.style.display = visible ? '' : 'none';
+    if (!visible) continue;
+    const s = project(p.x, p.y);
+    n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
+    const dxTile = n.w.to[0] - n.w.from[0], dyTile = n.w.to[1] - n.w.from[1];
+    const right = (dxTile - dyTile) * (p.forward ? 1 : -1) >= 0;
+    if (n.flip && lastFlip.get(n.w.id + n.lo) !== right) {
+      n.flip.setAttribute('transform', right ? '' : 'scale(-1,1)');
+      lastFlip.set(n.w.id + n.lo, right);
+    }
+  }
+}
+
+/** Gambar satu salinan; elemen disimpan di registri supaya `tickWalkers` bisa menggeraknya tanpa render ulang. */
+function WalkerClone({ w, band, raining }: { w: Walker; band: WalkerBand; raining: boolean }): JSX.Element {
+  const id = `${w.id}@${band.lo}`;
+  return (
+    <g
+      ref={(el: SVGGElement | null) => {
+        if (el) nodes.set(id, { w, lo: band.lo, hi: band.hi, el, flip: el.firstElementChild as SVGGElement | null });
+        else nodes.delete(id);
+      }}
+      pointer-events="none"
+      style="display:none"
+    >
+      <g class="step" transform="">
+        <g transform={`scale(${PERSON_SCALE})`}>
+          {w.kind === 'ondel' ? <Ondel color={w.shirt} /> : w.kind === 'pedagang' ? <Gerobak color={w.shirt} /> : null}
+          {w.kind === 'ondel' ? null : <PersonBody w={w} raining={raining} />}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Semua salinan pejalan sebagai benda berdiri yang akan disisipkan ke daftar terurut kedalaman. */
+export function walkerItems(occluders: Occluder[], raining: boolean): { key: number; el: JSX.Element }[] {
+  lastFlip = new Map();
+  t0 = performance.now();
+  const out: { key: number; el: JSX.Element }[] = [];
+  for (const w of WALKERS) {
+    for (const band of walkerBands(w, occluders)) out.push({ key: band.key, el: <WalkerClone key={`${w.id}@${band.lo}`} w={w} band={band} raining={raining} /> });
+  }
+  return out;
+}

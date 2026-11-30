@@ -1,10 +1,11 @@
 import type { JSX } from 'preact';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
-  BUILDINGS, LOTS, PARKING, POLES, TREES, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+  BUILDINGS, LOTS, PARKED, PARKING, POLES, SIGNALS, STALLS, TREES, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
   type Landmark, type Prop, type WorldBuilding,
 } from '../../data/world';
 import { hashStr } from '../scene/activity';
+import { walkerItems } from './walkers';
 
 export const GROUND = {
   grass: ['#9bd37a', '#93cb72'], sidewalk: '#ebe6d8', road: '#4b4f58', water: '#6fa39a', sand: '#cfd3cb',
@@ -59,33 +60,33 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
           const ax = roadAxis(g, x, y);
           if (ax === 'cross') {
             for (const k of [0.2, 0.4, 0.6, 0.8]) {
-              out.push(line(`za${x}${y}${k}`, [x + k, y + 0.04], [x + k, y + 0.28], 0.8, 2));
-              out.push(line(`zb${x}${y}${k}`, [x + 0.04, y + k], [x + 0.28, y + k], 0.8, 2));
+              out.push(line(`za${x}_${y}${k}`, [x + k, y + 0.04], [x + k, y + 0.28], 0.8, 2));
+              out.push(line(`zb${x}_${y}${k}`, [x + 0.04, y + k], [x + 0.28, y + k], 0.8, 2));
             }
           } else if (ax === 'x') {
-            out.push(line(`m${x}${y}`, [x + 0.25, y + 0.5], [x + 0.75, y + 0.5], 0.78, 1.6));
-            out.push(line(`et${x}${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.2, 0.9));
-            out.push(line(`eb${x}${y}`, [x, y + 0.94], [x + 1, y + 0.94], 0.2, 0.9));
+            out.push(line(`m${x}_${y}`, [x + 0.25, y + 0.5], [x + 0.75, y + 0.5], 0.78, 1.6));
+            out.push(line(`et${x}_${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.2, 0.9));
+            out.push(line(`eb${x}_${y}`, [x, y + 0.94], [x + 1, y + 0.94], 0.2, 0.9));
           } else {
-            out.push(line(`m${x}${y}`, [x + 0.5, y + 0.25], [x + 0.5, y + 0.75], 0.78, 1.6));
-            out.push(line(`el${x}${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.2, 0.9));
-            out.push(line(`er${x}${y}`, [x + 0.94, y], [x + 0.94, y + 1], 0.2, 0.9));
+            out.push(line(`m${x}_${y}`, [x + 0.5, y + 0.25], [x + 0.5, y + 0.75], 0.78, 1.6));
+            out.push(line(`el${x}_${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.2, 0.9));
+            out.push(line(`er${x}_${y}`, [x + 0.94, y], [x + 0.94, y + 1], 0.2, 0.9));
           }
           break;
         }
         case '=': {
           out.push(tile(x, y, alt ? GROUND.sidewalk : '#e5dfd0'));
-          if (g[y + 1]?.[x] === '#') out.push(line(`cb${x}${y}`, [x, y + 0.98], [x + 1, y + 0.98], 0.45, 1.1, '#bbb39f'));
-          if (g[y]?.[x + 1] === '#') out.push(line(`cr${x}${y}`, [x + 0.98, y], [x + 0.98, y + 1], 0.45, 1.1, '#bbb39f'));
+          if (g[y + 1]?.[x] === '#') out.push(line(`cb${x}_${y}`, [x, y + 0.98], [x + 1, y + 0.98], 0.45, 1.1, '#bbb39f'));
+          if (g[y]?.[x + 1] === '#') out.push(line(`cr${x}_${y}`, [x + 0.98, y], [x + 0.98, y + 1], 0.45, 1.1, '#bbb39f'));
           break;
         }
         case '~': {
           out.push(tile(x, y, GROUND.water));
-          if (g[y - 1]?.[x] === 's') out.push(line(`sh${x}${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.5, 1.4, '#d9effb'));
-          if (g[y]?.[x - 1] === 's') out.push(line(`sv${x}${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb'));
+          if (g[y - 1]?.[x] === 's') out.push(line(`sh${x}_${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.5, 1.4, '#d9effb'));
+          if (g[y]?.[x - 1] === 's') out.push(line(`sv${x}_${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb'));
           if (hashStr(`w${x}_${y}`) % 3 === 0) {
             const p = project(x + 0.3, y + 0.5);
-            out.push(<path key={`wv${x}${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#fff" stroke-width={1} fill="none" opacity={0.45} />);
+            out.push(<path key={`wv${x}_${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#fff" stroke-width={1} fill="none" opacity={0.45} />);
           }
           break;
         }
@@ -94,8 +95,8 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
         case 'b': {
           // jalur Transjakarta: aspal merah bata bergaris putih, terpisah dari lajur umum
           out.push(tile(x, y, GROUND.busway));
-          out.push(line(`bt${x}${y}`, [x, y + 0.08], [x + 1, y + 0.08], 0.55, 1.1));
-          out.push(line(`bb${x}${y}`, [x, y + 0.92], [x + 1, y + 0.92], 0.55, 1.1));
+          out.push(line(`bt${x}_${y}`, [x, y + 0.08], [x + 1, y + 0.08], 0.55, 1.1));
+          out.push(line(`bb${x}_${y}`, [x, y + 0.92], [x + 1, y + 0.92], 0.55, 1.1));
           break;
         }
         case 'd': out.push(tile(x, y, GROUND.dirt)); break;
@@ -308,8 +309,8 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
   const du = Math.min(b.w - 0.3, b.w / 2 - 0.12);
   const door = locked ? null : (
     <g>
-      <polygon points={points([[b.x + du, b.y + b.d, 0], [b.x + du + 0.26, b.y + b.d, 0], [b.x + du + 0.26, b.y + b.d, 9], [b.x + du, b.y + b.d, 9]])} fill="#6b4a33" />
-      <polygon points={points([[b.x + du - 0.04, b.y + b.d, 9], [b.x + du + 0.3, b.y + b.d, 9], [b.x + du + 0.3, b.y + b.d + 0.12, 8.2], [b.x + du - 0.04, b.y + b.d + 0.12, 8.2]])} fill={shade(wallColor, 0.58)} />
+      <polygon points={points([[b.x + du, b.y + b.d, 0], [b.x + du + 0.26, b.y + b.d, 0], [b.x + du + 0.26, b.y + b.d, 10.5], [b.x + du, b.y + b.d, 10.5]])} fill="#6b4a33" />
+      <polygon points={points([[b.x + du - 0.04, b.y + b.d, 10.5], [b.x + du + 0.3, b.y + b.d, 10.5], [b.x + du + 0.3, b.y + b.d + 0.12, 9.7], [b.x + du - 0.04, b.y + b.d + 0.12, 9.7]])} fill={shade(wallColor, 0.58)} />
     </g>
   );
   const awning = b.type === 'shop' || b.type === 'cinema' || b.type === 'mall' ? (
@@ -506,7 +507,7 @@ function Cemara({ s }: { s: number }) {
 
 function Tree({ x, y }: { x: number; y: number }) {
   const p = project(x + 0.5, y + 0.5);
-  const s = 0.85 + (hashStr(`t${x}${y}`) % 4) * 0.1;
+  const s = 0.85 + (hashStr(`t${x}_${y}`) % 4) * 0.1;
   const kind = hashStr(`k${x}_${y}`) % 6;
   if (kind === 0 || kind === 1) {
     return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Palm s={s} /></g>;
@@ -745,16 +746,72 @@ export function UtilityWires() {
   return <g pointer-events="none">{out}</g>;
 }
 
+/** Lampu lalu lintas: tiang di sudut persimpangan dengan tiga lampu yang bergantian merah, hijau, kuning. */
+function TrafficLight({ x, y, phase }: { x: number; y: number; phase: number }) {
+  const p = project(x + 0.5, y + 0.5);
+  const delay = phase ? -10 : 0;
+  return (
+    <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+      <ellipse cx={0} cy={1} rx={3} ry={1.2} fill="#00000025" />
+      <rect x={-0.8} y={-24} width={1.6} height={24} fill="#4a525c" />
+      <rect x={-2.8} y={-34} width={5.6} height={11} rx={1.3} fill="#2b2f36" stroke="#111" stroke-width={0.4} />
+      <circle class="sig sig-r" style={`animation-delay:${delay}s`} cx={0} cy={-31.4} r={1.5} fill="#ff4d3d" />
+      <circle class="sig sig-y" style={`animation-delay:${delay}s`} cx={0} cy={-28.4} r={1.5} fill="#ffcf3d" />
+      <circle class="sig sig-g" style={`animation-delay:${delay}s`} cx={0} cy={-25.4} r={1.5} fill="#3ddc84" />
+    </g>
+  );
+}
+
+/** Motor terparkir. */
+function ParkedMotor({ x, y, color, flip }: { x: number; y: number; color: string; flip?: boolean }) {
+  const p = project(x, y);
+  return (
+    <g transform={`translate(${p.sx},${p.sy}) scale(${flip ? -1 : 1},1)`} pointer-events="none">
+      <ellipse cx={0} cy={1} rx={7} ry={2.2} fill="#00000030" />
+      <circle cx={-5} cy={-1.8} r={1.9} fill="#1f2329" /><circle cx={5} cy={-1.8} r={1.9} fill="#1f2329" />
+      <path d="M-5 -2 L-2 -6 H3 L5.5 -2.6 Z" fill={color} stroke="#0003" stroke-width={0.4} />
+      <rect x={-2.6} y={-7.6} width={4} height={1.8} rx={0.8} fill="#2b2f36" />
+      <line x1={3.2} y1={-6} x2={4.4} y2={-9.2} stroke="#4a525c" stroke-width={0.9} />
+      <circle cx={4.8} cy={-5.4} r={0.8} fill="#ffe9a0" />
+    </g>
+  );
+}
+
+/** Tenda/kios kaki lima beratap bergaris dengan meja dagangan. */
+function Stall({ x, y, color }: { x: number; y: number; color: string }) {
+  const p = project(x, y);
+  return (
+    <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+      <ellipse cx={0} cy={1.5} rx={11} ry={3.4} fill="#00000028" />
+      <rect x={-8} y={-12} width={1} height={12} fill="#7a5233" /><rect x={7} y={-12} width={1} height={12} fill="#7a5233" />
+      <rect x={-8.5} y={-6.5} width={17} height={5} rx={0.8} fill="#a06c45" stroke="#6b4a33" stroke-width={0.5} />
+      <rect x={-6.5} y={-8.2} width={4} height={1.8} rx={0.6} fill="#e9d8b2" /><rect x={-1.5} y={-8.2} width={3} height={1.8} rx={0.6} fill="#f2c94c" />
+      {[0, 1, 2, 3, 4, 5].map((i) => <polygon key={i} points={`${-10 + i * 3.4},-12 ${-6.6 + i * 3.4},-12 ${-6.6 + i * 3.4},-17 ${-10 + i * 3.4},-15`} fill={i % 2 ? '#ffffff' : color} />)}
+      <path d="M-10 -15 L0 -19 L10 -15" fill="none" stroke={shade(color, 0.7)} stroke-width={0.8} />
+    </g>
+  );
+}
+
 type Item = { key: number; el: JSX.Element };
 
 /** Benda berdiri terurut kedalaman, dipisah: di belakang kost dan di depan kost. */
-export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false): { behind: JSX.Element[]; front: JSX.Element[] } {
+export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false, raining = false): { behind: JSX.Element[]; front: JSX.Element[] } {
   const items: Item[] = [];
   for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
   for (const l of LOTS) items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
   for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });
   for (const p of propList()) items.push({ key: p.x + p.y + 0.1, el: <PropView key={`pr${p.x}_${p.y}`} p={p} /> });
+  for (const sg of SIGNALS) items.push({ key: sg.x + sg.y + 0.6, el: <TrafficLight key={`sg${sg.x}_${sg.y}`} {...sg} /> });
+  PARKED.forEach((m, i) => items.push({ key: m.x + m.y + 0.05, el: <ParkedMotor key={`pm${i}`} {...m} /> }));
+  STALLS.forEach((st, i) => items.push({ key: st.x + st.y + 0.05, el: <Stall key={`st${i}`} {...st} /> }));
+  // Pejalan: tiap salinan disisipkan di antara bangunan/pohon/kost sesuai kedalamannya, jadi bisa tertutup bangunan.
+  const occluders = [
+    ...BUILDINGS.filter((b) => b.type !== 'bridge').map((b) => ({ x: b.x, y: b.y, w: b.w, d: b.d, key: depthKey(b) })),
+    ...TREES.map(([x, y]) => ({ x, y, w: 1, d: 1, key: x + y + 1 })),
+    { x: kost.x, y: kost.y, w: kost.w, d: kost.d, key: depthKey(kost) },
+  ];
+  items.push(...walkerItems(occluders, raining));
   items.sort((a, b) => a.key - b.key);
   const kk = depthKey(kost);
   return { behind: items.filter((i) => i.key <= kk).map((i) => i.el), front: items.filter((i) => i.key > kk).map((i) => i.el) };

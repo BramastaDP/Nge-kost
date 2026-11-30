@@ -15,15 +15,17 @@ import { hasCommon } from '../../systems/facilities';
 import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
-import { Birds, Clouds, CloudShadows, Walkers } from './life';
+import { Birds, Clouds, CloudShadows } from './life';
+import { tickWalkers } from './walkers';
 
 /** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
 function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }: { sx: number; sy: number; dx: number; dy: number; w: number; d: number; color: string; kind: VehicleKind; dur: number; delay: number; reverse?: boolean; lit?: boolean }) {
   const horiz = w > d;
-  const h = kind === 'bus' ? 11 : kind === 'angkot' ? 9.5 : kind === 'bajaj' ? 7.5 : kind === 'motor' ? 4.5 : 6.2;
-  const ch = kind === 'bus' ? 5.4 : kind === 'angkot' ? 5.2 : kind === 'bajaj' ? 3.6 : 4.2;
+  // Tinggi disesuaikan dengan skala orang (±9 px): mobil ±1,5 m, bus dan angkot lebih tinggi.
+  const h = kind === 'bus' ? 8 : kind === 'angkot' ? 6.6 : kind === 'bajaj' ? 5.2 : kind === 'motor' ? 3.6 : 4.3;
+  const ch = kind === 'bus' ? 4 : kind === 'angkot' ? 3.6 : kind === 'bajaj' ? 3 : 3.1;
   const f = boxFaces(-w / 2, -d / 2, w, d, h, 1.5);
   const cabin = kind === 'angkot' || kind === 'bus'
     ? boxFaces(-w * 0.42, -d * 0.42, w * 0.84, d * 0.84, ch, h + 1.5)
@@ -221,12 +223,21 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     return () => el.removeEventListener('wheel', onWheel);
   });
 
+  // Gerakkan pejalan kaki (posisi dan urutan kedalaman dihitung per frame, tanpa render ulang).
+  useEffect(() => {
+    let raf = 0;
+    const loop = (now: number): void => { tickWalkers(now); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   // Lahan milik pemain ikut menentukan gambar; kunci ini memicu gambar ulang saat beli, bangun, atau jual.
   const ownKey = g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}`).join(',');
   ownership.byLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.building]));
   const unlockedNorth = !!g.world?.unlockedNorth;
   const zoomBucket = cam.zoom >= 0.95 ? 1 : 0;
-  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth]);
+  const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
+  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth, rainingNow), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow]);
   const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} />, [unlockedNorth]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
@@ -241,7 +252,6 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   };
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
   const raining = weather.rain > 0.05;
-  const walkers = useMemo(() => <Walkers raining={raining} />, [raining]);
   const tx = size.w / 2 - cam.x * cam.zoom;
   const ty = size.h / 2 - cam.y * cam.zoom;
   const labels = worldLabels(g, unlockedNorth);
@@ -296,7 +306,6 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
           <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           {layers.front}
           <UtilityWires />
-          {walkers}
           {weather.festive.includes('agustusan') && <StreetBunting />}
         </g>
       </svg>
