@@ -4198,6 +4198,7 @@ const dictionaries = { id: {
 	"hud.income": "{v}/bln",
 	"hud.bills": "{v}/bln",
 	"hud.collect": "Tagih",
+	"hud.collect_none": "Belum ada tagihan yang jatuh tempo. Tagihan terbit tiap tanggal bayar penghuni; tombol ini menagih sekaligus semuanya.",
 	"hud.collect_all": "Tagih semua yang sudah jatuh tempo",
 	"hud.nav": "Menu utama",
 	"side.misi": "Misi",

@@ -174,7 +174,12 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
       </aside>
 
       <aside class="side right">
-        <button class="fab coin" disabled={openTotal === 0} onClick={() => store.dispatch({ type: 'collect_all' })} title={t('hud.collect_all')}>
+        <button
+          class={`fab coin ${openTotal === 0 ? 'idle' : ''}`}
+          aria-disabled={openTotal === 0}
+          onClick={() => (openTotal === 0 ? store.pushToast(t('hud.collect_none'), 'info') : store.dispatch({ type: 'collect_all' }))}
+          title={openTotal === 0 ? t('hud.collect_none') : t('hud.collect_all')}
+        >
           <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : t('hud.collect')}</small>
         </button>
         {SIDE_R.map((id) => {

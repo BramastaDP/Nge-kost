@@ -209,6 +209,7 @@ export const id: Record<string, string> = {
   'hud.income': '{v}/bln',
   'hud.bills': '{v}/bln',
   'hud.collect': 'Tagih',
+  'hud.collect_none': 'Belum ada tagihan yang jatuh tempo. Tagihan terbit tiap tanggal bayar penghuni; tombol ini menagih sekaligus semuanya.',
   'hud.collect_all': 'Tagih semua yang sudah jatuh tempo',
   'hud.nav': 'Menu utama',
   'side.misi': 'Misi', 'side.toko': 'Toko', 'side.hias': 'Hias kost', 'side.juragan': 'Juragan', 'side.menu': 'Menu',
