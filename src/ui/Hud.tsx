@@ -99,7 +99,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         <div class="hud-stats">
           <div class="hud-time">
             <span>{formatDateShort(g.clock.date)}</span>
-            <span class="row-i"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={13} /> {formatClock(hour)}</span>
+            <span class="row-i"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={13} /> {formatClock(hour)}{speed === 0 && <em class="paused-tag">{t('top.paused')}</em>}</span>
           </div>
           <div class={`hud-cash ${g.finance.cash < 0 ? 'neg' : ''}`}><HudIcon name="coin" size={16} /> {formatRupiah(cashShown)}</div>
           <div class="hud-sub"><HudIcon name="home" size={13} /> {t('hud.income', { v: shortMoney(monthlyIncome(g)) })}</div>
@@ -112,7 +112,13 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
       </header>
 
       <div class="speedbar" role="group" aria-label={t('top.speed')}>
-        {sp(0, '⏸')}{sp(1, '1×')}{sp(2, '2×')}{sp(4, '4×')}
+        <button
+          class={`${speed === 0 ? 'on' : ''} ${speed === 0 && g.clock.elapsedDays === 0 ? 'play-pulse' : ''}`}
+          title={speed === 0 ? t('top.resume') : t('top.pause')}
+          aria-label={speed === 0 ? t('top.resume') : t('top.pause')}
+          onClick={() => store.togglePause()}
+        >{speed === 0 ? '▶' : '⏸'}</button>
+        {sp(1, '1×')}{sp(2, '2×')}{sp(4, '4×')}
         <button title={t('top.next_day')} onClick={() => store.step(1)}>⏭</button>
         <button title={t('top.next_week')} onClick={() => store.step(7, true)}>⏩</button>
       </div>
