@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 
 export type HudIconName =
+  | 'hp'
   | 'misi'
   | 'toko'
   | 'hias'
@@ -45,6 +46,18 @@ const C_WOOD = '#8a5a3c';
 
 function glyph(name: HudIconName): JSX.Element {
   switch (name) {
+    case 'hp':
+      return (
+        <>
+          <rect x={5.2} y={1.6} width={9.6} height={16.8} rx={2.4} fill="#e9eef2" stroke="#b7c3cc" stroke-width={0.8} />
+          <rect x={6.4} y={4} width={7.2} height={10.6} rx={1} fill={C_TOSCA} />
+          <rect x={7.4} y={5.4} width={2.4} height={2.4} rx={0.6} fill="#fffaf0" />
+          <rect x={10.4} y={5.4} width={2.4} height={2.4} rx={0.6} fill={C_GOLD} />
+          <rect x={7.4} y={8.6} width={2.4} height={2.4} rx={0.6} fill={C_SENJA} />
+          <rect x={10.4} y={8.6} width={2.4} height={2.4} rx={0.6} fill="#fffaf0" />
+          <circle cx={10} cy={16.2} r={0.9} fill="#8a97a1" />
+        </>
+      );
     case 'misi':
       return (
         <>

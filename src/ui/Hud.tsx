@@ -8,11 +8,9 @@ import { formatClock } from './scene/palette';
 import { currentTip } from './tips';
 import { levelProgress } from '../data/progress';
 import { challengeProgress } from '../systems/challenges';
-import { claimableMissions } from '../systems/progress';
-import { lowSupplyCount } from '../systems/supplies';
 import { HudIcon, type HudIconName } from './icons';
 import { store, type Speed } from './store';
-import { isDailyRewardClaimable } from '../systems/dailyReward';
+import { PhoneMenu } from './PhoneMenu';
 
 const shortMoney = (n: number): string => {
   const a = Math.abs(n);
@@ -66,8 +64,6 @@ interface Props {
   open: (s: string | null) => void;
 }
 
-const SIDE_L: readonly HudIconName[] = ['misi', 'toko', 'hias', 'juragan', 'menu'];
-const SIDE_R: readonly HudIconName[] = ['pesan', 'stok'];
 const SOON = new Set<string>();
 
 export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
@@ -80,11 +76,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const tip = currentTip(g);
   const stars = Math.floor(g.reputation / 20);
   const lv = levelProgress(g.progress.xp);
-  const claimable = claimableMissions(g);
-  const lowSupplies = g.supplies ? lowSupplyCount(g) : 0;
   const ch = challengeProgress(g);
-  const muted = store.audio.isMuted();
-  const ambOn = store.audio.isAmbienceOn();
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['keuangan'],
   ];
@@ -105,10 +97,6 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           <div class="hud-sub"><HudIcon name="home" size={13} /> {t('hud.income', { v: shortMoney(monthlyIncome(g)) })}</div>
           <div class="hud-sub"><HudIcon name="bill" size={13} /> {t('hud.bills', { v: shortMoney(monthlyBills(g)) })}</div>
         </div>
-        <button class="bell" aria-label={t('tab.pesan')} onClick={() => go('pesan')}>
-          <HudIcon name="bell" size={22} />
-          {unread > 0 && <span class="badge">{unread}</span>}
-        </button>
       </header>
 
       <div class="speedbar" role="group" aria-label={t('top.speed')}>
@@ -133,15 +121,6 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           <span class="chip urgent" title="Koneksi internet terputus"><HudIcon name="offline" size={14} /> Offline</span>
         )}
         <div class="util" role="group" aria-label={t('hud.utilities')}>
-          <button title={t(muted ? 'hud.unmute' : 'hud.mute')} aria-label={t(muted ? 'hud.unmute' : 'hud.mute')} onClick={() => store.toggleMute()}>
-            <HudIcon name={muted ? 'mute' : 'sound'} size={16} />
-          </button>
-          <button class={ambOn && !muted ? 'on' : ''} title={t(ambOn ? 'hud.ambience_off' : 'hud.ambience_on')} aria-label={t(ambOn ? 'hud.ambience_off' : 'hud.ambience_on')} onClick={() => store.toggleAmbience()}>
-            <HudIcon name={ambOn ? 'ambience' : 'ambience_off'} size={16} />
-          </button>
-          <button title={t('online.title')} aria-label={t('online.title')} onClick={() => open('online')}>
-            <HudIcon name="trophy" size={16} />
-          </button>
           {store.cloudSyncState === 'error' ? (
             <button title="Gagal sinkron ke Cloud, klik untuk coba lagi" aria-label="Sinkron ulang Cloud" onClick={() => void store.syncCloud('auto')}>
               <HudIcon name="alert" size={16} /><i class="dot err" />
@@ -157,23 +136,14 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
               {store.cloudSyncState === 'synced' && <i class="dot ok" />}
             </button>
           )}
-          <button title="Absen Harian Juragan" aria-label="Absen Harian" onClick={() => open('hadiah')}>
-            <HudIcon name="gift" size={16} />
-            {isDailyRewardClaimable() && <i class="dot urgent" />}
-          </button>
         </div>
       </div>
 
-      <aside class="side left">
-        {SIDE_L.map((id) => (
-          <button class={`fab ${sheet === id || sheet === `soon:${id}` ? 'on' : ''}`} onClick={() => go(id)}>
-            <span class="icon"><HudIcon name={id} size={22} /></span><small>{t(`side.${id}`)}</small>
-            {id === 'misi' && claimable > 0 && <span class="badge">{claimable}</span>}
-          </button>
-        ))}
-      </aside>
-
       <aside class="side right">
+        <button class={`fab ${sheet === 'pesan' ? 'on' : ''}`} onClick={() => go('pesan')}>
+          <span class="icon"><HudIcon name="pesan" size={22} /></span><small>{t('side.pesan')}</small>
+          {unread > 0 && <span class="badge">{unread}</span>}
+        </button>
         <button
           class={`fab coin ${openTotal === 0 ? 'idle' : ''}`}
           aria-disabled={openTotal === 0}
@@ -182,17 +152,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         >
           <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : t('hud.collect')}</small>
         </button>
-        {SIDE_R.map((id) => {
-          const active = id === 'stok' ? sheet === 'stok' || sheet === 'warung' : sheet === id || sheet === `soon:${id}`;
-          const label = id === 'stok' ? t('side.usaha') : t(`side.${id}`);
-          return (
-            <button class={`fab ${active ? 'on' : ''}`} onClick={() => go(id)}>
-              <span class="icon"><HudIcon name={id} size={22} /></span><small>{label}</small>
-              {id === 'pesan' && unread > 0 && <span class="badge">{unread}</span>}
-              {id === 'stok' && lowSupplies > 0 && <span class="badge">{lowSupplies}</span>}
-            </button>
-          );
-        })}
+        <PhoneMenu g={g} hour={hour} open={open} />
       </aside>
 
       <nav class="bottom-nav" aria-label={t('hud.nav')}>

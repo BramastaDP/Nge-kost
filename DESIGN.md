@@ -584,3 +584,9 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 
 - Permintaan pemain: membuka Pesan/panel apa pun, atau datangnya kejadian dan calon penghuni, **tidak lagi menghentikan waktu**. Hanya tab/aplikasi yang tak terlihat yang menahan waktu (`hidden`), supaya permainan tak berjalan sendiri di latar belakang. Penahanan `sheet` dan `attention` (§29) serta label "Berhenti"/"Menunggu" dan chip "Ada kabar baru" dihapus.
 - Karena pemain butuh waktu membaca sementara jam terus jalan (1× = 6 detik/hari), batas waktu menjawab diperpanjang: kejadian bawaan 3 → **5 hari**, calon penghuni 4 → **6 hari** (kejadian yang menentukan `expire` sendiri tidak berubah).
+
+## 36. HP juragan: tombol sisi dirapikan
+
+- Delapan tombol di kiri dan kanan peta digantikan satu **HP juragan** (`ui/PhoneMenu.tsx`, `ui/phoneApps.ts`): tombol "HP" di sisi kanan membuka layar berisi aplikasi **Misi, Toko, Hias kost, Usaha, Juragan, Peringkat, Absen, Pengaturan (suara dan suasana kota, di dalam HP), Menu**. Lencana di ikon HP menjumlahkan misi yang bisa diklaim, stok menipis, dan absen harian yang belum diambil.
+- Tetap di luar HP karena dipakai terus dan harus satu ketukan: navigasi bawah (Peta, Kost, Calon, Penghuni, Keuangan), **Pesan** dan **Tagih** (ditumpuk di sisi kanan bersama tombol HP), **Saran**, bintang reputasi, dan indikator Cloud. Ikon lonceng di HUD dihapus karena ganda dengan Pesan; ikon piala, hadiah, dan dua ikon suara pindah ke HP.
+- Tiap aplikasi membuka panel yang sudah ada; HP menutup sendiri begitu aplikasi dipilih. Esc, ketuk latar, atau tombol ✕ menutup HP.

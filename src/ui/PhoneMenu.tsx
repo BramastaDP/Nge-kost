@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'preact/hooks';
+import { t } from '../i18n';
+import { formatDateShort } from '../i18n/format';
+import type { GameState } from '../engine/types';
+import { isDailyRewardClaimable } from '../systems/dailyReward';
+import { HudIcon } from './icons';
+import { formatClock } from './scene/palette';
+import { phoneApps, phoneBadge } from './phoneApps';
+import { store } from './store';
+
+interface Props {
+  g: GameState;
+  hour: number;
+  open: (sheet: string | null) => void;
+}
+
+/** HP juragan: satu tombol yang membuka layar berisi aplikasi (Misi, Toko, Hias kost, Usaha, Juragan, Peringkat, Absen, Pengaturan, Menu). */
+export function PhoneMenu({ g, hour, open }: Props) {
+  const [shown, setShown] = useState(false);
+  const [page, setPage] = useState<'home' | 'pengaturan'>('home');
+  const apps = phoneApps(g, isDailyRewardClaimable());
+  const badge = phoneBadge(apps);
+
+  const close = (): void => { setShown(false); setPage('home'); };
+  useEffect(() => {
+    if (!shown) return;
+    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shown]);
+
+  const pick = (sheet: string): void => {
+    if (sheet === 'pengaturan') { setPage('pengaturan'); return; }
+    close();
+    open(sheet);
+  };
+  const muted = store.audio.isMuted();
+  const ambOn = store.audio.isAmbienceOn();
+
+  return (
+    <>
+      <button class="fab hp-btn" aria-label={t('hp.title')} aria-expanded={shown} onClick={() => setShown(true)}>
+        <span class="icon"><HudIcon name="hp" size={22} /></span><small>{t('hp.short')}</small>
+        {badge > 0 && <span class="badge">{badge}</span>}
+      </button>
+      {shown && (
+        <div class="hp-backdrop" onClick={close}>
+          <div class="hp-frame" role="dialog" aria-label={t('hp.title')} onClick={(e) => e.stopPropagation()}>
+            <div class="hp-speaker" aria-hidden="true" />
+            <div class="hp-status">
+              <b>{formatClock(hour)}</b>
+              <span>{formatDateShort(g.clock.date)}</span>
+              <span class="hp-signal" aria-hidden="true">▂▄▆ {store.isOnline ? '' : '✕'}</span>
+            </div>
+            {page === 'home' ? (
+              <div class="hp-grid">
+                {apps.map((a) => (
+                  <button class="hp-app" onClick={() => pick(a.sheet)}>
+                    <span class={`hp-ico hp-${a.id}`}><HudIcon name={a.icon} size={26} /></span>
+                    <small>{t(a.label)}</small>
+                    {a.badge > 0 && <span class="badge">{a.badge}</span>}
+                    {a.dot && <i class="dot urgent" />}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div class="hp-settings">
+                <h3>{t('hp.settings')}</h3>
+                <button class={`hp-toggle ${muted ? '' : 'on'}`} role="switch" aria-checked={!muted} onClick={() => store.toggleMute()}>
+                  <HudIcon name={muted ? 'mute' : 'sound'} size={20} /> <span>{t('hp.sound')}</span><b>{muted ? t('hp.off') : t('hp.on')}</b>
+                </button>
+                <button class={`hp-toggle ${ambOn && !muted ? 'on' : ''}`} role="switch" aria-checked={ambOn && !muted} onClick={() => store.toggleAmbience()}>
+                  <HudIcon name={ambOn ? 'ambience' : 'ambience_off'} size={20} /> <span>{t('hp.ambience')}</span><b>{ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
+                </button>
+                <button class="hp-back" onClick={() => setPage('home')}>← {t('hp.back')}</button>
+              </div>
+            )}
+            <button class="hp-close" onClick={close} aria-label={t('hp.close')}>✕</button>
+            <div class="hp-home-bar" aria-hidden="true" />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
