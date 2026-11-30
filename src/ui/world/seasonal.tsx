@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { buildGrid, WORLD_H, WORLD_W } from '../../data/world';
+import { buildGrid, BUNTING_SPANS, WORLD_H, WORLD_W } from '../../data/world';
 import type { SeasonId } from '../../data/calendar';
 import { points, project, type Pt } from '../../engine/iso';
 import { interaction } from './draw';
@@ -121,8 +121,9 @@ export function SeasonDecor({ fp, H, festive }: { fp: { x: number; y: number; w:
 export function StreetBunting() {
   return (
     <g>
-      <Bunting a={project(13.5, 9.5, 30)} b={project(15.5, 9.5, 30)} n={10} sag={8} />
-      <Bunting a={project(13.5, 11.5, 30)} b={project(15.5, 11.5, 30)} n={10} sag={8} />
+      {BUNTING_SPANS.map(([a, b], i) => (
+        <Bunting key={i} a={project(a[0], a[1], 30)} b={project(b[0], b[1], 30)} n={Math.max(8, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4))} sag={8} />
+      ))}
     </g>
   );
 }
@@ -136,7 +137,7 @@ export function FloodWater() {
   for (let y = 0; y < WORLD_H; y++) {
     for (let x = 0; x < WORLD_W; x++) {
       const c = g[y]![x];
-      if (c !== '#' && c !== '=') continue;
+      if (c !== '#' && c !== '=' && c !== 'b' && c !== 'c') continue;
       out.push(<polygon key={`f${x}_${y}`} points={points([[x, y, 1.2], [x + 1, y, 1.2], [x + 1, y + 1, 1.2], [x, y + 1, 1.2]])} fill="#6fb1d6" opacity={0.58} />);
       if ((x * 7 + y * 3) % 4 === 0) {
         const p = project(x + 0.3, y + 0.5, 1.4);

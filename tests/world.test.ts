@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDINGS, KOST_SPOT, LANDMARKS, LOTS, PARKING, TREES, WALKERS, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+  BUILDINGS, DISTRICT_NAME, KOST_SPOT, LANDMARKS, LOTS, PARKING, POLES, TRAFFIC, TREES, WALKERS, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
 } from '../src/data/world';
 import { hasKey, t } from '../src/i18n';
 import { currentTip } from '../src/ui/tips';
@@ -41,7 +41,7 @@ describe('data dunia', () => {
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(WORLD_W);
       expect(r.y + r.d).toBeLessThanOrEqual(WORLD_H);
-      if (r.id === 'jembatan') continue; // jembatan memang di atas air
+      if (r.id === 'jembatan' || r.id.startsWith('jpo')) continue; // jembatan di atas air, JPO melintang di atas jalan
       for (let y = r.y; y < r.y + r.d; y++) {
         for (let x = r.x; x < r.x + r.w; x++) {
           expect(['#', '~'].includes(grid[y]![x]!), `${r.id} di (${x},${y})`).toBe(false);
@@ -65,9 +65,9 @@ describe('data dunia', () => {
     expect(LANDMARKS.length).toBeGreaterThan(3);
   });
   it('arah jalan: lurus di ruas, silang di perempatan', () => {
-    expect(roadAxis(grid, 14, 10)).toBe('cross');
-    expect(roadAxis(grid, 5, 10)).toBe('x');
-    expect(roadAxis(grid, 14, 4)).toBe('y');
+    expect(roadAxis(grid, 20, 14)).toBe('cross'); // Sudirman × Setiabudi Raya
+    expect(roadAxis(grid, 5, 5)).toBe('x');
+    expect(roadAxis(grid, 20, 2)).toBe('y');
   });
   it('kost menempati lahan yang disediakan', () => {
     const g = game();
@@ -139,5 +139,49 @@ describe('isi kota (lampu, perabot, pejalan kaki)', () => {
       expect(w.dur).toBeGreaterThan(5);
     }
     expect(new Set(WALKERS.map((w) => w.id)).size).toBe(WALKERS.length);
+  });
+});
+
+
+describe('peta Jakarta (Setiabudi)', () => {
+  const grid = buildGrid();
+  it('lebih luas dari peta lama dan bernama kawasan Jakarta', () => {
+    expect(WORLD_W * WORLD_H).toBeGreaterThan(28 * 22 * 1.8);
+    expect(DISTRICT_NAME).toContain('Jakarta');
+  });
+  it('memuat ikon Jakarta: gedung pencakar langit, MRT, halte Transjakarta, JPO, masjid, tugu, papan reklame, busway, kanal', () => {
+    const types = new Set(BUILDINGS.map((b) => b.type));
+    for (const t of ['tower', 'mrt', 'halte', 'jpo', 'masjid', 'monumen', 'billboard', 'mall', 'flat'] as const) expect(types.has(t), t).toBe(true);
+    expect(BUILDINGS.filter((b) => b.type === 'tower').length).toBeGreaterThanOrEqual(6);
+    expect(grid.flat().includes('b')).toBe(true);
+    expect(grid.flat().includes('~')).toBe(true);
+    expect(WALKERS.some((w) => w.kind === 'ondel')).toBe(true);
+    expect(TRAFFIC.some((v) => v.kind === 'bajaj') && TRAFFIC.some((v) => v.kind === 'bus')).toBe(true);
+  });
+  it('jalur busway tersambung di Sudirman dan halte berdiri di atasnya', () => {
+    for (const x of [0, 5, 15, 25, 39]) expect(grid[15]![x]).toBe('b');
+    for (const id of ['halte1', 'halte2']) {
+      const h = BUILDINGS.find((b) => b.id === id)!;
+      for (let x = h.x; x < h.x + h.w; x++) expect(grid[h.y]![x], `${id} (${x},${h.y})`).toBe('b');
+    }
+  });
+  it('setiap rute lalu lintas berada di lajur jalan (aspal atau busway) dan di dalam peta', () => {
+    for (const r of TRAFFIC) {
+      expect(r.from).toBeLessThan(r.to);
+      const road = (a: number): boolean => { const [x, y] = r.axis === 'x' ? [a, Math.floor(r.lane)] : [Math.floor(r.lane), a]; return ['#', 'b'].includes(grid[y]?.[x] ?? ''); };
+      let onRoad = 0, n = 0;
+      for (let a = Math.ceil(r.from) + 1; a < Math.min(r.to, r.axis === 'x' ? WORLD_W : WORLD_H); a++) { n++; if (road(a)) onRoad++; }
+      expect(onRoad / n, r.id).toBeGreaterThan(0.85);
+    }
+    expect(new Set(TRAFFIC.map((r) => r.id)).size).toBe(TRAFFIC.length);
+  });
+  it('tiang dan kabel listrik gang berdiri di trotoar dan kabel menyambung antar tiang', () => {
+    for (const [x, y] of POLES) expect(grid[Math.floor(y)]![Math.floor(x)], `tiang ${x},${y}`).toBe('=');
+    const keys = new Set(POLES.map((p) => p.join(',')));
+    for (const [a, b] of WIRES) { expect(keys.has(a!.join(','))).toBe(true); expect(keys.has(b!.join(','))).toBe(true); }
+  });
+  it('kost menghadap halaman depan yang lapang dan lahan parkir berdampingan', () => {
+    expect(grid[KOST_SPOT.y + KOST_SPOT.d]![KOST_SPOT.x]).toBe('.');
+    expect(PARKING.x).toBe(KOST_SPOT.x + 5);
   });
 });

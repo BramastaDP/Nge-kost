@@ -1,7 +1,7 @@
 import { t } from '../../i18n';
 import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import { BUILDINGS, LANDMARKS } from '../../data/world';
+import { BUILDINGS, LANDMARKS, type WorldBuilding } from '../../data/world';
 import type { Camera } from './camera';
 import { kostFootprint } from './KostBuilding';
 
@@ -19,7 +19,7 @@ export interface MapLabel {
   priority: number;
 }
 
-const LANDMARK_PRIORITY: Record<string, number> = { baru: 55, blokb: 38, taman: 32, lapangan: 32, cross: 35, danau: 30, blokc: 28 };
+const LANDMARK_PRIORITY: Record<string, number> = { baru: 55, cbd: 34, taman: 32, lapangan: 30, cross: 36, sudirman: 36, gang: 34, kanal: 30, blokc: 28 };
 
 /** Semua label peta (data murni): kost sendiri, kawasan, dan bangunan bernama. */
 export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
@@ -37,8 +37,12 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
   }
   for (const b of BUILDINGS) {
     if (!b.label) continue;
-    const tone: LabelTone = b.type === 'rival' ? 'red' : b.type === 'campus' || b.type === 'cinema' || b.type === 'school' ? 'blue' : 'dark';
-    const priority = b.type === 'rival' ? 58 : b.type === 'campus' ? 50 : b.type === 'cinema' ? 45 : b.type === 'bridge' ? 40 : 30;
+    const blue = b.type === 'campus' || b.type === 'cinema' || b.type === 'school' || b.type === 'mrt' || b.type === 'halte' || b.type === 'mall';
+    const tone: LabelTone = b.type === 'rival' ? 'red' : blue ? 'blue' : b.type === 'masjid' ? 'green' : 'dark';
+    const PRIORITY: Partial<Record<WorldBuilding['type'], number>> = {
+      rival: 58, campus: 50, mrt: 50, mall: 47, cinema: 45, monumen: 44, bridge: 40, masjid: 38, school: 34, tower: 33,
+    };
+    const priority = PRIORITY[b.type] ?? 30;
     // Saingan yang sedang diskon mengiklankannya di labelnya sendiri.
     const promo = b.type === 'rival' && g.rivals.some((r) => r.id === b.id && r.promoUntilDay > g.clock.elapsedDays);
     out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: promo ? priority + 10 : priority });

@@ -5,28 +5,27 @@ import { boxFaces, project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
 import type { WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
-import { LOTS, BUILDINGS, PARKING } from '../../data/world';
+import { LOTS, BUILDINGS, PARKING, TRAFFIC, WORLD_H, WORLD_W, type VehicleKind } from '../../data/world';
 import { compareDate } from '../../engine/calendar';
 import { FloodWater, StreetBunting, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
 import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
-import { Ground, LampGlows, ParkingSign, interaction, ownership, standingItems } from './draw';
+import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Birds, Clouds, CloudShadows, Walkers } from './life';
 
-const BOUNDS: Bounds = { minX: -560, maxX: 760, minY: 40, maxY: 640 };
+/** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
+const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
-type VehKind = 'sedan' | 'mpv' | 'angkot' | 'motor';
-
-function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }: { sx: number; sy: number; dx: number; dy: number; w: number; d: number; color: string; kind: VehKind; dur: number; delay: number; reverse?: boolean; lit?: boolean }) {
+function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }: { sx: number; sy: number; dx: number; dy: number; w: number; d: number; color: string; kind: VehicleKind; dur: number; delay: number; reverse?: boolean; lit?: boolean }) {
   const horiz = w > d;
-  const h = kind === 'angkot' ? 9.5 : kind === 'motor' ? 4.5 : 6.2;
-  const ch = kind === 'angkot' ? 5.2 : 4.2;
+  const h = kind === 'bus' ? 11 : kind === 'angkot' ? 9.5 : kind === 'bajaj' ? 7.5 : kind === 'motor' ? 4.5 : 6.2;
+  const ch = kind === 'bus' ? 5.4 : kind === 'angkot' ? 5.2 : kind === 'bajaj' ? 3.6 : 4.2;
   const f = boxFaces(-w / 2, -d / 2, w, d, h, 1.5);
-  const cabin = kind === 'angkot'
+  const cabin = kind === 'angkot' || kind === 'bus'
     ? boxFaces(-w * 0.42, -d * 0.42, w * 0.84, d * 0.84, ch, h + 1.5)
     : boxFaces(-w * 0.25, -d * 0.34, w * 0.5, d * 0.68, ch, h + 1.5);
   const wPos = horiz ? [-w * 0.28, w * 0.28] : [-d * 0.28, d * 0.28];
@@ -66,8 +65,9 @@ function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }
             {/* kabin kaca & strip angkot */}
             <polygon points={cabin.left} fill="#a8d5ea" opacity={0.95} />
             <polygon points={cabin.right} fill="#84b8d1" opacity={0.95} />
-            <polygon points={cabin.top} fill={kind === 'angkot' ? '#fffaf0' : color} stroke="#0002" stroke-width={0.4} />
+            <polygon points={cabin.top} fill={kind === 'angkot' || kind === 'bus' ? '#fffaf0' : kind === 'bajaj' ? '#2b2f36' : color} stroke="#0002" stroke-width={0.4} />
             {kind === 'angkot' && <circle cx={0} cy={-h - ch * 0.3} r={1.1} fill="#e76f51" />}
+            {kind === 'bus' && <polygon points={f.left} fill="none" stroke="#ffffff" stroke-width={2.2} opacity={0.85} />}
             {lit && <circle cx={horiz ? beamSign * 6.5 : -beamSign * 6.5} cy={beamSign * 2} r={2} fill="#ffe9a0" opacity={0.95} />}
           </>
         )}
@@ -76,20 +76,27 @@ function Vehicle({ sx, sy, dx, dy, w, d, color, kind, dur, delay, reverse, lit }
   );
 }
 
+const SIZE: Record<VehicleKind, [number, number]> = {
+  sedan: [0.82, 0.38], mpv: [0.86, 0.4], angkot: [0.92, 0.42], motor: [0.42, 0.18], bajaj: [0.6, 0.36], bus: [1.5, 0.46],
+};
+
 function Vehicles({ lit }: { lit: boolean }) {
-  const a = project(0, 10.4);
-  const b = project(0, 10.7);
-  const c = project(14.35, 0);
-  const d = project(14.65, 0);
-  const dxA = 28 * 32, dyA = 28 * 16;
-  const dxB = -22 * 32, dyB = 22 * 16;
   return (
     <g>
-      <Vehicle sx={a.sx} sy={a.sy} dx={dxA} dy={dyA} w={0.86} d={0.4} color="#e8794f" kind="mpv" dur={26} delay={0} lit={lit} />
-      <Vehicle sx={b.sx} sy={b.sy} dx={dxA} dy={dyA} w={0.42} d={0.18} color="#266d5c" kind="motor" dur={20} delay={-9} reverse lit={lit} />
-      <Vehicle sx={a.sx} sy={a.sy} dx={dxA} dy={dyA} w={0.92} d={0.42} color="#2a9d8f" kind="angkot" dur={34} delay={-15} lit={lit} />
-      <Vehicle sx={c.sx} sy={c.sy} dx={dxB} dy={dyB} w={0.4} d={0.84} color="#d9534f" kind="sedan" dur={30} delay={-4} lit={lit} />
-      <Vehicle sx={d.sx} sy={d.sy} dx={dxB} dy={dyB} w={0.18} d={0.42} color="#f6d36b" kind="motor" dur={22} delay={-12} reverse lit={lit} />
+      {TRAFFIC.map((r) => {
+        const len = r.to - r.from;
+        const start = r.axis === 'x' ? project(r.from, r.lane) : project(r.lane, r.from);
+        const dx = r.axis === 'x' ? len * 32 : -len * 32;
+        const dy = len * 16;
+        const [long, short] = SIZE[r.kind];
+        return (
+          <Vehicle
+            key={r.id} sx={start.sx} sy={start.sy} dx={dx} dy={dy}
+            w={r.axis === 'x' ? long : short} d={r.axis === 'x' ? short : long}
+            color={r.color} kind={r.kind} dur={r.dur} delay={r.delay} reverse={r.reverse} lit={lit}
+          />
+        );
+      })}
     </g>
   );
 }
@@ -117,7 +124,9 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const [size, setSize] = useState({ w: 390, h: 800 });
   const fp = kostFootprint(g);
   const home = useMemo(() => {
-    const p = project(fp.x + fp.w / 2, fp.y + fp.d / 2, 40);
+    // Hanya untuk pemeriksaan tampilan (npm run dev): ?at=x,y memusatkan kamera ke petak tertentu.
+    const at = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('at')?.split(',').map(Number) : undefined;
+    const p = at && at.length === 2 && at.every(Number.isFinite) ? project(at[0]!, at[1]!, 20) : project(fp.x + fp.w / 2, fp.y + fp.d / 2, 40);
     const dev = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('zoom')) : 0;
     // Layar lebar menampilkan peta lebih besar: perbesar sedikit supaya kost tidak tampak kecil.
     const wide = window.innerWidth >= 900 ? Math.min(1.35, Math.max(1, window.innerHeight / 760)) : 1;
@@ -286,6 +295,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
           <ParkingSign label={hasCommon(g, 'parkir') ? t('world.parking_built') : t('world.parking')} hint={hasCommon(g, 'parkir') ? t('world.parking_built_hint') : t('world.parking_hint')} />
           <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           {layers.front}
+          <UtilityWires />
           {walkers}
           {weather.festive.includes('agustusan') && <StreetBunting />}
         </g>

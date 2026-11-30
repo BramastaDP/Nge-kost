@@ -1,14 +1,15 @@
 import type { JSX } from 'preact';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
-  BUILDINGS, LOTS, PARKING, TREES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+  BUILDINGS, LOTS, PARKING, POLES, TREES, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
   type Landmark, type Prop, type WorldBuilding,
 } from '../../data/world';
 import { hashStr } from '../scene/activity';
 
 export const GROUND = {
-  grass: ['#9bd37a', '#93cb72'], sidewalk: '#ebe6d8', road: '#4b4f58', water: '#74b9e8', sand: '#ecdcae',
+  grass: ['#9bd37a', '#93cb72'], sidewalk: '#ebe6d8', road: '#4b4f58', water: '#6fa39a', sand: '#cfd3cb',
   dirt: '#b98a5c', park: ['#7fbf66', '#78b860'], field: '#58ad66', locked: '#5f6872', plate: '#8b6a4b',
+  paving: ['#d9d5cb', '#d2cec4'], busway: '#9a4e47',
 } as const;
 
 /** Penghubung klik di peta ke logika permainan; diisi oleh WorldMap. */
@@ -89,6 +90,14 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
           break;
         }
         case 's': out.push(tile(x, y, GROUND.sand)); break;
+        case 'c': out.push(tile(x, y, GROUND.paving[alt]!)); break;
+        case 'b': {
+          // jalur Transjakarta: aspal merah bata bergaris putih, terpisah dari lajur umum
+          out.push(tile(x, y, GROUND.busway));
+          out.push(line(`bt${x}${y}`, [x, y + 0.08], [x + 1, y + 0.08], 0.55, 1.1));
+          out.push(line(`bb${x}${y}`, [x, y + 0.92], [x + 1, y + 0.92], 0.55, 1.1));
+          break;
+        }
         case 'd': out.push(tile(x, y, GROUND.dirt)); break;
         case 'p': out.push(tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100))); break;
         case 'g': out.push(tile(x, y, GROUND.field)); break;
@@ -110,8 +119,13 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
       }
     }
   }
-  out.push(<polygon key="fieldline" points={points([[0.3, 15.3, 0], [3.7, 15.3, 0], [3.7, 19.7, 0], [0.3, 19.7, 0]])} fill="none" stroke="#fff" stroke-width={1.5} opacity={0.8} />);
-  out.push(line('fieldmid', [0.3, 17.5], [3.7, 17.5], 0.8, 1.5));
+  // garis lapangan: kotak di sekeliling petak 'g' dan garis tengah
+  let fx0 = WORLD_W, fy0 = WORLD_H, fx1 = -1, fy1 = -1;
+  for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) if (g[y]![x] === 'g') { fx0 = Math.min(fx0, x); fy0 = Math.min(fy0, y); fx1 = Math.max(fx1, x + 1); fy1 = Math.max(fy1, y + 1); }
+  if (fx1 > 0) {
+    out.push(<polygon key="fieldline" points={points([[fx0 + 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy1 - 0.3, 0], [fx0 + 0.3, fy1 - 0.3, 0]])} fill="none" stroke="#fff" stroke-width={1.5} opacity={0.8} />);
+    out.push(line('fieldmid', [fx0 + 0.3, (fy0 + fy1) / 2], [fx1 - 0.3, (fy0 + fy1) / 2], 0.8, 1.5));
+  }
   return <g>{out}</g>;
 }
 
@@ -136,6 +150,8 @@ const NORTH_WALLS: Record<string, string> = {
   lk3: '#e4d4ea',
   lk4: '#d4e6c9',
   lk5: '#f2cfc2',
+  lk6: '#d6e3f0',
+  lk7: '#f4e3b8',
 };
 
 function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: boolean }) {
@@ -148,12 +164,25 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
 
   // Jendela berbingkai & refleksi kaca
   const win: JSX.Element[] = [];
-  if (!b.roof) {
+  if (b.type === 'halte' || b.type === 'mrt') {
+    // kaca khusus digambar di bagian detail tipe
+  } else if (b.type === 'tower') {
+    // gedung kaca: pita jendela per lantai dan sirip vertikal, jauh lebih hemat daripada jendela satuan
+    const floors = Math.max(3, Math.floor(b.h / 9));
+    for (let r = 0; r < floors; r++) {
+      const z = 5 + r * 9;
+      for (const [face, a, c] of [['l', [b.x + 0.08, b.y + b.d], [b.x + b.w - 0.08, b.y + b.d]], ['r', [b.x + b.w, b.y + 0.08], [b.x + b.w, b.y + b.d - 0.08]]] as const) {
+        win.push(<polygon key={`tw${face}${r}`} class={cls(face, r, 0)} points={points([[a[0], a[1], z], [c[0], c[1], z], [c[0], c[1], z + 5.6], [a[0], a[1], z + 5.6]])} />);
+      }
+    }
+    for (let i = 1; i < b.w * 2; i++) win.push(<polyline key={`mx${i}`} points={points([[b.x + i * 0.5, b.y + b.d, 4], [b.x + i * 0.5, b.y + b.d, b.h - 2]])} stroke={shade(wallColor, 0.7)} stroke-width={0.7} opacity={0.8} />);
+    for (let i = 1; i < b.d * 2; i++) win.push(<polyline key={`my${i}`} points={points([[b.x + b.w, b.y + i * 0.5, 4], [b.x + b.w, b.y + i * 0.5, b.h - 2]])} stroke={shade(wallColor, 0.6)} stroke-width={0.7} opacity={0.8} />);
+  } else if (!b.roof) {
     for (let r = 0; r < rows; r++) {
       const z = 6 + r * 14;
       for (let c = 0; c < b.w * 2; c++) {
         const u = c * 0.5 + 0.12;
-        if (b.type === 'cinema' && r === 0) continue; // lantai dasar bioskop pakai lobi kaca lebar
+        if ((b.type === 'cinema' || b.type === 'mall') && r === 0) continue; // lantai dasar pakai lobi kaca lebar
         win.push(
           <g key={`wl${r}_${c}`}>
             <polygon class={cls('l', r, c)} points={points([[b.x + u, b.y + b.d, z], [b.x + u + 0.27, b.y + b.d, z], [b.x + u + 0.27, b.y + b.d, z + 7.5], [b.x + u, b.y + b.d, z + 7.5]])} stroke={shade(wallColor, 0.72)} stroke-width={0.6} />
@@ -194,7 +223,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
         <polygon points={points([[b.x + 1.4, b.y + b.d, 11], [b.x + 2.6, b.y + b.d, 11], [b.x + 2.6, b.y + b.d + 0.28, 9.5], [b.x + 1.4, b.y + b.d + 0.28, 9.5]])} fill="#2e6fa8" />
       </g>
     );
-  } else if (b.type === 'cinema') {
+  } else if (b.type === 'cinema' || b.type === 'mall') {
     extras = (
       <g pointer-events="none">
         {/* lobi kaca lantai bawah & strip marquee */}
@@ -207,6 +236,63 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
       <g pointer-events="none">
         <polyline points={points([[b.x + 0.1, b.y + b.d, 13.5], [b.x + b.w - 0.1, b.y + b.d, 13.5]])} stroke="#8e6bbf" stroke-width={1.5} />
         <polygon points={points([[b.x + 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 20], [b.x + 0.45, b.y + b.d, 20]])} fill="#fffaf0" stroke="#8e6bbf" stroke-width={0.7} />
+      </g>
+    );
+  } else if (b.type === 'tower') {
+    const ant = project(b.x + b.w / 2, b.y + b.d / 2, b.h + 10);
+    const crown = boxFaces(b.x + 0.28, b.y + 0.28, b.w - 0.56, b.d - 0.56, 10, b.h);
+    extras = (
+      <g pointer-events="none">
+        <polygon points={crown.left} fill={shade(wallColor, 0.9)} />
+        <polygon points={crown.right} fill={shade(wallColor, 0.72)} />
+        <polygon points={crown.top} fill={shade(wallColor, 1.15)} stroke={shade(wallColor, 0.6)} stroke-width={0.6} />
+        <line x1={ant.sx} y1={ant.sy} x2={ant.sx} y2={ant.sy - 22} stroke="#4e5d6c" stroke-width={1.2} />
+        <circle class="twinkle" cx={ant.sx} cy={ant.sy - 23} r={1.7} fill="#e8403a" />
+      </g>
+    );
+  } else if (b.type === 'mrt') {
+    const roofF = boxFaces(b.x - 0.05, b.y - 0.05, b.w + 0.1, b.d + 0.12, 2, b.h);
+    const sign = project(b.x + b.w / 2, b.y + b.d + 0.04, b.h + 7);
+    extras = (
+      <g pointer-events="none">
+        <polygon class="win lit" points={points([[b.x + 0.25, b.y + b.d, 1], [b.x + b.w - 0.25, b.y + b.d, 1], [b.x + b.w - 0.25, b.y + b.d, b.h - 4], [b.x + 0.25, b.y + b.d, b.h - 4]])} stroke="#415d78" stroke-width={0.8} />
+        {Array.from({ length: Math.floor(b.w * 2) - 1 }, (_, i) => <polyline key={`mm${i}`} points={points([[b.x + 0.75 + i * 0.5, b.y + b.d, 1], [b.x + 0.75 + i * 0.5, b.y + b.d, b.h - 4]])} stroke="#415d78" stroke-width={0.7} />)}
+        <polygon points={roofF.left} fill="#2d6fb3" />
+        <polygon points={roofF.right} fill="#1f5688" />
+        <polygon points={roofF.top} fill="#3a82c8" />
+        <circle cx={sign.sx} cy={sign.sy} r={6.4} fill="#fff" stroke="#c0392b" stroke-width={1.6} />
+        <text x={sign.sx} y={sign.sy + 3.2} text-anchor="middle" font-size={8.6} font-weight={900} fill="#c0392b">M</text>
+      </g>
+    );
+  } else if (b.type === 'halte') {
+    const roofF = boxFaces(b.x - 0.05, b.y - 0.12, b.w + 0.1, b.d + 0.34, 1.6, b.h);
+    extras = (
+      <g pointer-events="none">
+        <polygon class="win lit" points={points([[b.x + 0.1, b.y + b.d, 1.5], [b.x + b.w - 0.1, b.y + b.d, 1.5], [b.x + b.w - 0.1, b.y + b.d, b.h - 1], [b.x + 0.1, b.y + b.d, b.h - 1]])} stroke="#4a7d96" stroke-width={0.7} />
+        {Array.from({ length: Math.floor(b.w) }, (_, i) => <polyline key={`hh${i}`} points={points([[b.x + 0.5 + i, b.y + b.d, 1.5], [b.x + 0.5 + i, b.y + b.d, b.h - 1]])} stroke="#4a7d96" stroke-width={0.7} />)}
+        <polygon points={roofF.left} fill="#1d5fa8" />
+        <polygon points={roofF.right} fill="#164a86" />
+        <polygon points={roofF.top} fill="#2d77c4" />
+        <polygon points={points([[b.x + b.w * 0.3, b.y + b.d + 0.2, b.h + 1], [b.x + b.w * 0.7, b.y + b.d + 0.2, b.h + 1], [b.x + b.w * 0.7, b.y + b.d + 0.2, b.h - 1], [b.x + b.w * 0.3, b.y + b.d + 0.2, b.h - 1]])} fill="#fff" />
+      </g>
+    );
+  } else if (b.type === 'masjid') {
+    const c = project(b.x + b.w * 0.42, b.y + b.d * 0.5, b.h);
+    const r = Math.min(b.w, b.d) * 12 + 4;
+    const mn = boxFaces(b.x + b.w - 0.62, b.y + 0.1, 0.5, 0.5, b.h + 34, 0);
+    const cap = project(b.x + b.w - 0.37, b.y + 0.35, b.h + 40);
+    extras = (
+      <g pointer-events="none">
+        {/* kubah hijau berpucuk emas */}
+        <path d={`M${c.sx - r} ${c.sy} A${r} ${r * 0.95} 0 0 1 ${c.sx + r} ${c.sy} Z`} fill="#2f9e8f" stroke="#1d7467" stroke-width={0.8} />
+        <path d={`M${c.sx - r * 0.55} ${c.sy - r * 0.55} A${r * 0.8} ${r * 0.8} 0 0 1 ${c.sx + r * 0.2} ${c.sy - r * 0.86}`} fill="none" stroke="#ffffff66" stroke-width={1.2} />
+        <line x1={c.sx} y1={c.sy - r * 0.95} x2={c.sx} y2={c.sy - r * 0.95 - 7} stroke="#e9b83a" stroke-width={1.2} />
+        <circle cx={c.sx} cy={c.sy - r * 0.95 - 8} r={1.6} fill="#e9b83a" />
+        {/* menara */}
+        <polygon points={mn.left} fill="#f7f3e8" stroke="#cfc8b4" stroke-width={0.5} />
+        <polygon points={mn.right} fill="#d8d1be" stroke="#b9b29d" stroke-width={0.5} />
+        <polygon points={`${cap.sx - 6},${cap.sy + 1} ${cap.sx + 6},${cap.sy + 1} ${cap.sx},${cap.sy - 12}`} fill="#2f9e8f" stroke="#1d7467" stroke-width={0.6} />
+        <circle cx={cap.sx} cy={cap.sy - 14} r={1.2} fill="#e9b83a" />
       </g>
     );
   } else if (b.type === 'shop') {
@@ -226,7 +312,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
       <polygon points={points([[b.x + du - 0.04, b.y + b.d, 9], [b.x + du + 0.3, b.y + b.d, 9], [b.x + du + 0.3, b.y + b.d + 0.12, 8.2], [b.x + du - 0.04, b.y + b.d + 0.12, 8.2]])} fill={shade(wallColor, 0.58)} />
     </g>
   );
-  const awning = b.type === 'shop' || b.type === 'cinema' ? (
+  const awning = b.type === 'shop' || b.type === 'cinema' || b.type === 'mall' ? (
     <g>
       {Array.from({ length: Math.max(2, Math.floor(b.w * 4)) }, (_, i) => (
         <polygon key={`aw${i}`} points={points([[b.x + i * 0.25, b.y + b.d, 10], [b.x + (i + 1) * 0.25, b.y + b.d, 10], [b.x + (i + 1) * 0.25, b.y + b.d + 0.2, 7.8], [b.x + i * 0.25, b.y + b.d + 0.2, 7.8]])} fill={i % 2 ? '#ffffff' : '#d9534f'} />
@@ -247,7 +333,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
 
   // Atap datar: tandon Penguin biru & unit AC berkisi kipas (plus tiang bendera kampus / taman atap distrik utara)
   let rooftop: JSX.Element | null = null;
-  if (!b.roof && !locked) {
+  if (!b.roof && !locked && !['tower', 'halte', 'mrt', 'masjid'].includes(b.type)) {
     const h = hashStr(`roof${b.id}`);
     const t = project(b.x + b.w * 0.3, b.y + b.d * 0.4, b.h);
     const ac = project(b.x + b.w * 0.72, b.y + b.d * 0.55, b.h);
@@ -568,12 +654,103 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
   );
 }
 
+/** Tugu di taman kota: alas bertingkat, tiang menjulang, dan api emas di puncaknya (ikon Jakarta). */
+function Monument({ b }: { b: WorldBuilding }) {
+  const cx = b.x + b.w / 2, cy = b.y + b.d / 2;
+  const base = boxFaces(b.x, b.y, b.w, b.d, 3);
+  const step = boxFaces(b.x + 0.3, b.y + 0.3, b.w - 0.6, b.d - 0.6, 3, 3);
+  const col = boxFaces(cx - 0.17, cy - 0.17, 0.34, 0.34, b.h - 8, 6);
+  const top = project(cx, cy, b.h);
+  return (
+    <g class="tap" onClick={tap(() => interaction.onBuilding(b))}>
+      <polygon class="bshadow" style="--bh:1.6" points={points([[b.x + 0.2, b.y + 0.2, 0], [b.x + b.w + 0.2, b.y + 0.2, 0], [b.x + b.w + 0.2, b.y + b.d + 0.2, 0], [b.x + 0.2, b.y + b.d + 0.2, 0]])} fill="#1a2a1a" />
+      <polygon points={base.left} fill="#c9c1ac" /><polygon points={base.right} fill="#aaa28d" /><polygon points={base.top} fill="#e2dcc9" />
+      <polygon points={step.left} fill="#d6cfba" /><polygon points={step.right} fill="#b8b09b" /><polygon points={step.top} fill="#ece6d4" />
+      <polygon points={col.left} fill="#f1ecdc" stroke="#d3ccb7" stroke-width={0.5} />
+      <polygon points={col.right} fill="#d2cbb6" stroke="#b9b29d" stroke-width={0.5} />
+      <polygon points={col.top} fill="#f6f1e2" />
+      <g transform={`translate(${top.sx},${top.sy})`} pointer-events="none">
+        <ellipse cx={0} cy={-8} rx={9} ry={11} fill="#ffe28a" opacity={0.35} />
+        <path d="M0 -17 C5 -11 5 -5 0 0 C-5 -5 -5 -11 0 -17 Z" fill="#f4c542" stroke="#c9961a" stroke-width={0.7} />
+      </g>
+    </g>
+  );
+}
+
+/** Jembatan penyeberangan orang (JPO) melintang di atas jalan raya, beratap dan bertangga di kedua ujung. */
+function Jpo({ b }: { b: WorldBuilding }) {
+  const z0 = 15, cx = b.x + b.w / 2;
+  const deck = boxFaces(b.x + 0.15, b.y + 0.4, b.w - 0.3, b.d - 0.8, 2, z0);
+  const roof = boxFaces(b.x + 0.1, b.y + 0.4, b.w - 0.2, b.d - 0.8, 1.2, z0 + 10);
+  const pillar = (y: number): JSX.Element => {
+    const f = boxFaces(cx - 0.09, y - 0.09, 0.18, 0.18, z0, 0);
+    return <g key={`p${y}`}><polygon points={f.left} fill="#b9bec4" /><polygon points={f.right} fill="#979da4" /></g>;
+  };
+  const sa = project(cx, b.y - 0.2, 0), sb = project(cx, b.y + 0.7, z0 + 1);
+  const ta = project(cx, b.y + b.d + 0.2, 0), tb = project(cx, b.y + b.d - 0.7, z0 + 1);
+  return (
+    <g class="tap" onClick={tap(() => interaction.onBuilding(b))} pointer-events="none">
+      {pillar(b.y + 0.55)}{pillar(b.y + b.d - 0.55)}
+      <line x1={sa.sx} y1={sa.sy} x2={sb.sx} y2={sb.sy} stroke="#8d949b" stroke-width={4} stroke-linecap="round" />
+      <line x1={ta.sx} y1={ta.sy} x2={tb.sx} y2={tb.sy} stroke="#8d949b" stroke-width={4} stroke-linecap="round" />
+      <polygon points={deck.left} fill="#c9cdd2" /><polygon points={deck.right} fill="#a2a8af" /><polygon points={deck.top} fill="#dfe2e6" />
+      {Array.from({ length: Math.floor(b.d) + 1 }, (_, i) => {
+        const p = project(cx, b.y + 0.4 + i * ((b.d - 0.8) / Math.max(1, Math.floor(b.d))), z0 + 2);
+        return <line key={`jr${i}`} x1={p.sx} y1={p.sy} x2={p.sx} y2={p.sy - 8} stroke="#d9322f" stroke-width={1.2} />;
+      })}
+      <polygon points={roof.left} fill="#2d6fb3" opacity={0.92} /><polygon points={roof.right} fill="#1f5688" opacity={0.92} /><polygon points={roof.top} fill="#3a82c8" />
+    </g>
+  );
+}
+
+/** Papan reklame raksasa di tiang tinggi (pemandangan khas jalan raya Jakarta). */
+function Billboard({ b }: { b: WorldBuilding }) {
+  const cx = b.x + b.w / 2;
+  const x0 = b.x - 0.55, x1 = b.x + b.w + 0.55, y = b.y + b.d * 0.5;
+  const pole = boxFaces(cx - 0.07, y - 0.07, 0.14, 0.14, b.h - 16, 0);
+  const frame = points([[x0, y, b.h - 17], [x1, y, b.h - 17], [x1, y, b.h], [x0, y, b.h]]);
+  const hi = points([[x0 + 0.08, y, b.h - 8.5], [x1 - 0.08, y, b.h - 8.5], [x1 - 0.08, y, b.h - 2], [x0 + 0.08, y, b.h - 2]]);
+  return (
+    <g pointer-events="none">
+      <ellipse cx={project(cx, y).sx} cy={project(cx, y).sy + 1} rx={5} ry={2} fill="#00000025" />
+      <polygon points={pole.left} fill="#59616b" /><polygon points={pole.right} fill="#3d454f" />
+      <polygon points={frame} fill={b.wall} stroke="#3d454f" stroke-width={1.1} />
+      <polygon points={hi} fill="#ffffff" opacity={0.55} />
+      <polyline points={points([[x0 + 0.1, y, b.h - 13], [x1 - 0.1, y, b.h - 13]])} stroke="#3d454f" stroke-width={1} opacity={0.5} />
+    </g>
+  );
+}
+
+/** Tiang listrik dan kabel yang menjuntai di atas gang: lapisan atas peta, tanpa interaksi. */
+export function UtilityWires() {
+  const out: JSX.Element[] = [];
+  const z = 40;
+  WIRES.forEach(([a, c], i) => {
+    const p = project(a![0], a![1], z), q = project(c![0], c![1], z);
+    const sag = 5 + (i % 3) * 1.5;
+    for (const off of [0, 2.4]) {
+      out.push(<path key={`w${i}_${off}`} d={`M${p.sx} ${p.sy + off} Q${(p.sx + q.sx) / 2} ${(p.sy + q.sy) / 2 + off + sag} ${q.sx} ${q.sy + off}`} fill="none" stroke="#2b2f36" stroke-width={0.8} opacity={0.75} />);
+    }
+  });
+  POLES.forEach(([x, y]) => {
+    const g0 = project(x, y, 0), g1 = project(x, y, z + 3);
+    out.push(
+      <g key={`pole${x}_${y}`}>
+        <ellipse cx={g0.sx} cy={g0.sy + 0.6} rx={2.6} ry={1} fill="#00000028" />
+        <line x1={g0.sx} y1={g0.sy} x2={g1.sx} y2={g1.sy} stroke="#7a6b58" stroke-width={2.2} />
+        <line x1={g1.sx - 6} y1={g1.sy + 2} x2={g1.sx + 6} y2={g1.sy + 2} stroke="#5a4d3f" stroke-width={1.5} />
+      </g>,
+    );
+  });
+  return <g pointer-events="none">{out}</g>;
+}
+
 type Item = { key: number; el: JSX.Element };
 
 /** Benda berdiri terurut kedalaman, dipisah: di belakang kost dan di depan kost. */
 export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false): { behind: JSX.Element[]; front: JSX.Element[] } {
   const items: Item[] = [];
-  for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
+  for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
   for (const l of LOTS) items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
   for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });

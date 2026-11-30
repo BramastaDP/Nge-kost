@@ -4,6 +4,37 @@ import { hashStr } from '../scene/activity';
 
 const HAIR_SHADES = ['#2b2420', '#4a3222', '#1d1d22', '#e8794f', '#5b7c99'] as const;
 
+/** Ondel-ondel Betawi: boneka raksasa bertopeng merah dengan mahkota kembang kelapa, dipikul orang di dalamnya. */
+function Ondel({ color }: { color: string }) {
+  return (
+    <g>
+      <ellipse cx={4.5} cy={0.8} rx={5.2} ry={1.5} fill="#0000002c" />
+      <path d="M-1 -17 L-3.4 -2 H12.4 L10 -17 Z" fill="#c0392b" />
+      <path d="M0.2 -15 L-1.6 -4 H10.6 L8.8 -15 Z" fill="#f2c94c" opacity={0.55} />
+      <rect x={-1.2} y={-9} width={12.4} height={1.2} fill="#f2c94c" />
+      <circle cx={4.5} cy={-23} r={6.2} fill={color} stroke="#7a1a12" stroke-width={0.7} />
+      <circle cx={2.4} cy={-23.4} r={1.1} fill="#fff" /><circle cx={6.6} cy={-23.4} r={1.1} fill="#fff" />
+      <circle cx={2.4} cy={-23.4} r={0.5} fill="#222" /><circle cx={6.6} cy={-23.4} r={0.5} fill="#222" />
+      <path d="M2 -20.2 q2.5 2 5 0" stroke="#fff" stroke-width={0.9} fill="none" />
+      <path d="M-1.5 -27 L1 -34 L3 -28 L4.5 -36 L6 -28 L8 -34 L10.5 -27 Z" fill="#f4e9c1" stroke="#c9a23a" stroke-width={0.6} />
+    </g>
+  );
+}
+
+/** Pedagang keliling mendorong gerobak beratap payung. */
+function Gerobak({ color }: { color: string }) {
+  return (
+    <g>
+      <ellipse cx={7.5} cy={0.6} rx={6.4} ry={1.6} fill="#0000002c" />
+      <rect x={3.6} y={-8} width={9} height={5.4} rx={0.8} fill="#a06c45" stroke="#6b4a33" stroke-width={0.6} />
+      <rect x={4.4} y={-7.2} width={7.4} height={2} fill="#e9d8b2" />
+      <circle cx={6} cy={-1.8} r={1.7} fill="#2b2f36" /><circle cx={11.2} cy={-1.8} r={1.7} fill="#2b2f36" />
+      <line x1={8.2} y1={-8} x2={8.2} y2={-16} stroke="#4a525c" stroke-width={0.8} />
+      <path d="M1 -14.6 q7.2 -6.4 14.4 0 Z" fill={color} stroke="#ffffffaa" stroke-width={0.6} />
+    </g>
+  );
+}
+
 function Person({ w, raining }: { w: Walker; raining: boolean }) {
   const a = project(w.from[0], w.from[1]);
   const b = project(w.to[0], w.to[1]);
@@ -16,6 +47,8 @@ function Person({ w, raining }: { w: Walker; raining: boolean }) {
       <g class="walk" style={`--dx:${b.sx - a.sx}px;--dy:${b.sy - a.sy}px;animation-duration:${w.dur}s;animation-delay:${w.delay}s`}>
         <g class="step" transform={right ? '' : 'scale(-1,1)'}>
           <ellipse cx={0} cy={0.6} rx={3.3} ry={1.2} fill="#0000002c" />
+          {w.kind === 'ondel' && <Ondel color={w.shirt} />}
+          {w.kind === 'pedagang' && <Gerobak color={w.shirt} />}
           {/* tas kecil di belakang punggung */}
           {hasBag && <rect x={-3.2} y={-9.5} width={1.8} height={4} rx={0.6} fill="#6b4a33" />}
           {/* kaki & sepatu */}
