@@ -1312,7 +1312,7 @@ function negotiateInvoice(state, ctx, id, approach) {
 	}
 	return OK;
 }
-/** Urutan membuka kota cabang (dari yang paling mudah) dan level juragan yang dibutuhkan untuk tiap urutan. */
+/** Urutan membuka kota cabang (rentang sewa dan persaingan yang makin tinggi) dan level juragan yang dibutuhkan untuk tiap urutan. */
 const BRANCH_ORDER = [
 	"yogyakarta",
 	"bandung",
@@ -1342,11 +1342,6 @@ const CITY_BY_ID = Object.fromEntries([
 		id: "bandung",
 		name: "Bandung",
 		district: "Gang Mawar, Dago",
-		difficulty: "normal",
-		difficultyLabel: "Seimbang (Normal)",
-		difficultyBadge: "🟡 Seimbang",
-		difficultyColor: "#b45309",
-		difficultyBg: "#fef3c7",
 		rentMult: 1,
 		demandMult: 1,
 		rivalQualityShift: 0,
@@ -1360,11 +1355,6 @@ const CITY_BY_ID = Object.fromEntries([
 		id: "yogyakarta",
 		name: "Yogyakarta",
 		district: "Pogung, Sleman",
-		difficulty: "mudah",
-		difficultyLabel: "Santai (Mudah)",
-		difficultyBadge: "🟢 Santai",
-		difficultyColor: "#15803d",
-		difficultyBg: "#dcfce7",
 		rentMult: .85,
 		demandMult: 1.15,
 		rivalQualityShift: -4,
@@ -1373,20 +1363,15 @@ const CITY_BY_ID = Object.fromEntries([
 			freelancer: 1.2,
 			pekerja_pabrik: .5
 		},
-		startCash: 25e6,
-		startTenants: 3,
+		startCash: 15e6,
+		startTenants: 2,
 		tagline: "Kawasan Pelajar Ramah & Hemat",
-		desc: "Biaya hidup murah, calon mahasiswa melimpah, dan modal awal melimpah. Sangat santai untuk pemula."
+		desc: "Biaya hidup murah dan calon mahasiswa melimpah; sewa lebih miring dengan persaingan longgar."
 	},
 	{
 		id: "surabaya",
 		name: "Surabaya",
 		district: "Rungkut, Surabaya",
-		difficulty: "sulit",
-		difficultyLabel: "Menantang (Sulit)",
-		difficultyBadge: "🟠 Menantang",
-		difficultyColor: "#c2410c",
-		difficultyBg: "#ffedd5",
 		rentMult: 1.1,
 		demandMult: 1,
 		rivalQualityShift: 3,
@@ -1396,20 +1381,15 @@ const CITY_BY_ID = Object.fromEntries([
 			perawat: 1.25,
 			mahasiswa: .8
 		},
-		startCash: 1e7,
-		startTenants: 1,
+		startCash: 15e6,
+		startTenants: 2,
 		tagline: "Sentra Industri & Bisnis Cepat",
-		desc: "Didominasi pekerja pabrik dan karyawan. Cuaca terik butuh fasilitas prima, perputaran cepat & persaingan ketat."
+		desc: "Didominasi pekerja pabrik dan karyawan. Cuaca terik butuh fasilitas prima, perputaran cepat dan persaingan cukup ketat."
 	},
 	{
 		id: "jakarta",
 		name: "Jakarta",
 		district: "Setiabudi, Jaksel",
-		difficulty: "sulit",
-		difficultyLabel: "Hardcore (Sangat Sulit)",
-		difficultyBadge: "🔴 Hardcore",
-		difficultyColor: "#b91c1c",
-		difficultyBg: "#fee2e2",
 		rentMult: 1.35,
 		demandMult: 1.05,
 		rivalQualityShift: 8,
@@ -1419,10 +1399,10 @@ const CITY_BY_ID = Object.fromEntries([
 			ojol: 1.2,
 			mahasiswa: .55
 		},
-		startCash: 8e6,
-		startTenants: 1,
+		startCash: 15e6,
+		startTenants: 2,
 		tagline: "Metropolitan Ibu Kota Bertarif Tinggi",
-		desc: "Potensi omset sewa tertinggi, namun modal ketat, biaya operasional mahal, dan saingan kelas kakap."
+		desc: "Potensi omset sewa tertinggi, dengan biaya operasional lebih mahal dan saingan kelas kakap."
 	}
 ].map((c) => [c.id, c]));
 const cityOf = (state) => CITY_BY_ID[state.meta.cityId] ?? CITY_BY_ID["bandung"];
@@ -4001,7 +3981,6 @@ const dictionaries = { id: {
 	"start.kost_name": "Nama kost",
 	"start.kost_type": "Jenis kost",
 	"start.mode": "Mode permainan",
-	"start.difficulty": "Tingkat kesulitan",
 	"start.seed": "Seed (bagikan ke teman supaya kondisi awalnya sama)",
 	"start.seed_random": "Acak",
 	"start.go": "Buka Kost!",
@@ -33444,7 +33423,7 @@ function createNewGame(opts) {
 	const seed = opts.seed ?? `KOST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 	const cityId = opts.cityId ?? "bandung";
 	const city = CITY_BY_ID[cityId] ?? CITY_BY_ID["bandung"];
-	const difficulty = opts.difficulty ?? city.difficulty ?? "normal";
+	const difficulty = opts.difficulty ?? "normal";
 	const diff = DIFFICULTY[difficulty];
 	const mode = opts.mode ?? "cerita";
 	const startCash = city.startCash ?? diff.startCash;

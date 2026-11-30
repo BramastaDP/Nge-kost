@@ -26,7 +26,7 @@ function play(g: GameState, days: number): void {
 }
 const mk = (cityId: string, kostType: 'putra' | 'putri' | 'campur') => {
   const c = CITIES.find((x) => x.id === cityId)!;
-  return createNewGame({ seed: `E2E-${cityId}-${kostType}`, playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Melati', kostType, difficulty: c.difficulty, mode: 'cerita', cityId: c.id, generation: 1, legacyPerks: [] });
+  return createNewGame({ seed: `E2E-${cityId}-${kostType}`, playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Melati', kostType, difficulty: 'normal', mode: 'cerita', cityId: c.id, generation: 1, legacyPerks: [] });
 };
 
 describe('alur utuh: mulai → main → simpan → muat', () => {

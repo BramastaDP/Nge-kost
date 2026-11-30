@@ -195,7 +195,7 @@ export function StartScreen() {
       playerGender: gender,
       kostName: kost.trim() || 'Kost Tanpa Nama',
       kostType: type,
-      difficulty: selectedCity.difficulty,
+      difficulty: 'normal',
       mode: 'cerita',
       cityId: START_CITY,
       generation: archive.generations + 1,
@@ -293,9 +293,6 @@ export function StartScreen() {
             <div class="start-subcard">
               <div class="row between" style="align-items:center;">
                 <b>📍 {t('start.city_fixed', { city: selectedCity.name })}</b>
-                <span class="tag" style={{ background: selectedCity.difficultyBg, color: selectedCity.difficultyColor, fontWeight: 800 }}>
-                  {selectedCity.difficultyBadge}
-                </span>
               </div>
               <p class="hint" style="margin:2px 0 0;">
                 {selectedCity.district} · {selectedCity.tagline}. {t('start.city_more')}

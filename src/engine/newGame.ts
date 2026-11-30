@@ -69,7 +69,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const seed = opts.seed ?? `KOST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const cityId = opts.cityId ?? DEFAULT_CITY;
   const city = CITY_BY_ID[cityId] ?? CITY_BY_ID[DEFAULT_CITY];
-  const difficulty = opts.difficulty ?? city.difficulty ?? 'normal';
+  const difficulty = opts.difficulty ?? 'normal';
   const diff = DIFFICULTY[difficulty];
   const mode = opts.mode ?? 'cerita';
   const startCash = city.startCash ?? diff.startCash;

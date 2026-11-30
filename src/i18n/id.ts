@@ -11,7 +11,6 @@ export const id: Record<string, string> = {
   'start.kost_name': 'Nama kost',
   'start.kost_type': 'Jenis kost',
   'start.mode': 'Mode permainan',
-  'start.difficulty': 'Tingkat kesulitan',
   'start.seed': 'Seed (bagikan ke teman supaya kondisi awalnya sama)',
   'start.seed_random': 'Acak',
   'start.go': 'Buka Kost!',

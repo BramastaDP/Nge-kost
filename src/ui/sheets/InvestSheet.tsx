@@ -64,7 +64,6 @@ function Cities() {
             <li class={`card ${b ? 'active' : locked ? 'locked' : ''}`}>
               <div class="row between">
                 <b>{locked ? '🔒' : b ? '🏠' : '📍'} {c.name}</b>
-                <span class="tag" style={{ background: c.difficultyBg, color: c.difficultyColor }}>{c.difficultyBadge}</span>
               </div>
               <small class="hint">{c.district} · {c.desc}</small>
               <div class="kv">
