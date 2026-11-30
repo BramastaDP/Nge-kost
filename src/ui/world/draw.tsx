@@ -30,105 +30,121 @@ const tap = (fn: () => void) => () => {
   if (!interaction.moved) fn();
 };
 
-function tile(x: number, y: number, fill: string) {
-  // garis tepi sewarna menutup celah hairline antar petak akibat antialiasing (terlihat saat zoom)
-  return <polygon key={`${x}_${y}`} points={points([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]])} fill={fill} stroke={fill} stroke-width={0.9} stroke-linejoin="round" />;
-}
-
-function line(key: string, a: [number, number], b: [number, number], opacity: number, width: number, color = '#fff') {
-  const p = project(a[0], a[1]);
-  const q = project(b[0], b[1]);
-  return <line key={key} x1={p.sx} y1={p.sy} x2={q.sx} y2={q.sy} stroke={color} stroke-width={width} opacity={opacity} />;
-}
-
+/**
+ * Tanah digambar dengan sangat sedikit elemen: semua petak sewarna digabung menjadi satu <path>, begitu juga semua garis
+ * (marka jalan, tepi trotoar, rumput). Dulu ±3.000 elemen terpisah; kini puluhan, sehingga penataan gaya dan penggambaran
+ * di HP jauh lebih ringan.
+ */
 export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
   const g = buildGrid();
   const solid = solidFootprints();
-  const out: JSX.Element[] = [];
   const th = 16;
-  out.push(
+  const fills = new Map<string, string>();
+  const lines = new Map<string, string>();
+  const dots = new Map<string, string>();
+  const ripples: JSX.Element[] = [];
+  const fmt = (n: number): string => (Math.round(n * 10) / 10).toString();
+  const tile = (x: number, y: number, fill: string): void => {
+    const p = [project(x, y), project(x + 1, y), project(x + 1, y + 1), project(x, y + 1)];
+    fills.set(fill, (fills.get(fill) ?? '') + `M${fmt(p[0]!.sx)} ${fmt(p[0]!.sy)}L${fmt(p[1]!.sx)} ${fmt(p[1]!.sy)}L${fmt(p[2]!.sx)} ${fmt(p[2]!.sy)}L${fmt(p[3]!.sx)} ${fmt(p[3]!.sy)}Z`);
+  };
+  const line = (a: [number, number], b: [number, number], opacity: number, width: number, color = '#fff'): void => {
+    const p = project(a[0], a[1]);
+    const q = project(b[0], b[1]);
+    const key = `${color}|${width}|${opacity}`;
+    lines.set(key, (lines.get(key) ?? '') + `M${fmt(p.sx)} ${fmt(p.sy)}L${fmt(q.sx)} ${fmt(q.sy)}`);
+  };
+  const out: JSX.Element[] = [
     <polygon key="island-shadow" points={points([[0.4, WORLD_H + 0.5, -th - 6], [WORLD_W + 0.5, WORLD_H + 0.5, -th - 6], [WORLD_W + 0.5, 0.4, -th - 6], [0.4, 0.4, -th - 6]])} fill="#0e1c24" opacity={0.18} />,
     <polygon key="plate-l" points={points([[0, WORLD_H, 0], [WORLD_W, WORLD_H, 0], [WORLD_W, WORLD_H, -th], [0, WORLD_H, -th]])} fill={shade(GROUND.plate, 0.95)} />,
     <polygon key="plate-r" points={points([[WORLD_W, 0, 0], [WORLD_W, WORLD_H, 0], [WORLD_W, WORLD_H, -th], [WORLD_W, 0, -th]])} fill={shade(GROUND.plate, 0.78)} />,
-  );
-  for (let s = 0; s <= WORLD_W + WORLD_H - 2; s++) {
+  ];
+  for (let sdiag = 0; sdiag <= WORLD_W + WORLD_H - 2; sdiag++) {
     for (let y = 0; y < WORLD_H; y++) {
-      const x = s - y;
+      const x = sdiag - y;
       if (x < 0 || x >= WORLD_W) continue;
       const c = g[y]![x]!;
       const alt = (x + y) % 2;
       switch (c) {
         case '#': {
-          out.push(tile(x, y, GROUND.road));
+          tile(x, y, GROUND.road);
           const ax = roadAxis(g, x, y);
           if (ax === 'cross') {
             for (const k of [0.2, 0.4, 0.6, 0.8]) {
-              out.push(line(`za${x}_${y}${k}`, [x + k, y + 0.04], [x + k, y + 0.28], 0.8, 2));
-              out.push(line(`zb${x}_${y}${k}`, [x + 0.04, y + k], [x + 0.28, y + k], 0.8, 2));
+              line([x + k, y + 0.04], [x + k, y + 0.28], 0.8, 2);
+              line([x + 0.04, y + k], [x + 0.28, y + k], 0.8, 2);
             }
           } else if (ax === 'x') {
-            out.push(line(`m${x}_${y}`, [x + 0.25, y + 0.5], [x + 0.75, y + 0.5], 0.78, 1.6));
-            out.push(line(`et${x}_${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.2, 0.9));
-            out.push(line(`eb${x}_${y}`, [x, y + 0.94], [x + 1, y + 0.94], 0.2, 0.9));
+            line([x + 0.25, y + 0.5], [x + 0.75, y + 0.5], 0.78, 1.6);
+            line([x, y + 0.06], [x + 1, y + 0.06], 0.2, 0.9);
+            line([x, y + 0.94], [x + 1, y + 0.94], 0.2, 0.9);
           } else {
-            out.push(line(`m${x}_${y}`, [x + 0.5, y + 0.25], [x + 0.5, y + 0.75], 0.78, 1.6));
-            out.push(line(`el${x}_${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.2, 0.9));
-            out.push(line(`er${x}_${y}`, [x + 0.94, y], [x + 0.94, y + 1], 0.2, 0.9));
+            line([x + 0.5, y + 0.25], [x + 0.5, y + 0.75], 0.78, 1.6);
+            line([x + 0.06, y], [x + 0.06, y + 1], 0.2, 0.9);
+            line([x + 0.94, y], [x + 0.94, y + 1], 0.2, 0.9);
           }
           break;
         }
         case '=': {
-          out.push(tile(x, y, alt ? GROUND.sidewalk : '#e5dfd0'));
-          if (g[y + 1]?.[x] === '#') out.push(line(`cb${x}_${y}`, [x, y + 0.98], [x + 1, y + 0.98], 0.45, 1.1, '#bbb39f'));
-          if (g[y]?.[x + 1] === '#') out.push(line(`cr${x}_${y}`, [x + 0.98, y], [x + 0.98, y + 1], 0.45, 1.1, '#bbb39f'));
+          tile(x, y, alt ? GROUND.sidewalk : '#e5dfd0');
+          if (g[y + 1]?.[x] === '#') line([x, y + 0.98], [x + 1, y + 0.98], 0.45, 1.1, '#bbb39f');
+          if (g[y]?.[x + 1] === '#') line([x + 0.98, y], [x + 0.98, y + 1], 0.45, 1.1, '#bbb39f');
           break;
         }
         case '~': {
-          out.push(tile(x, y, GROUND.water));
-          if (g[y - 1]?.[x] === 's') out.push(line(`sh${x}_${y}`, [x, y + 0.06], [x + 1, y + 0.06], 0.5, 1.4, '#d9effb'));
-          if (g[y]?.[x - 1] === 's') out.push(line(`sv${x}_${y}`, [x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb'));
+          tile(x, y, GROUND.water);
+          if (g[y - 1]?.[x] === 's') line([x, y + 0.06], [x + 1, y + 0.06], 0.5, 1.4, '#d9effb');
+          if (g[y]?.[x - 1] === 's') line([x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb');
           if (hashStr(`w${x}_${y}`) % 3 === 0) {
             const p = project(x + 0.3, y + 0.5);
-            out.push(<path key={`wv${x}_${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#fff" stroke-width={1} fill="none" opacity={0.45} />);
+            ripples.push(<path key={`wv${x}_${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#fff" stroke-width={1} fill="none" opacity={0.45} />);
           }
           break;
         }
-        case 's': out.push(tile(x, y, GROUND.sand)); break;
-        case 'c': out.push(tile(x, y, GROUND.paving[alt]!)); break;
+        case 's': tile(x, y, GROUND.sand); break;
+        case 'c': tile(x, y, GROUND.paving[alt]!); break;
         case 'b': {
           // jalur Transjakarta: aspal merah bata bergaris putih, terpisah dari lajur umum
-          out.push(tile(x, y, GROUND.busway));
-          out.push(line(`bt${x}_${y}`, [x, y + 0.08], [x + 1, y + 0.08], 0.55, 1.1));
-          out.push(line(`bb${x}_${y}`, [x, y + 0.92], [x + 1, y + 0.92], 0.55, 1.1));
+          tile(x, y, GROUND.busway);
+          line([x, y + 0.08], [x + 1, y + 0.08], 0.55, 1.1);
+          line([x, y + 0.92], [x + 1, y + 0.92], 0.55, 1.1);
           break;
         }
-        case 'd': out.push(tile(x, y, GROUND.dirt)); break;
-        case 'p': out.push(tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100))); break;
-        case 'g': out.push(tile(x, y, GROUND.field)); break;
-        case 'x': out.push(tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked)); break;
+        case 'd': tile(x, y, GROUND.dirt); break;
+        case 'p': tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100)); break;
+        case 'g': tile(x, y, GROUND.field); break;
+        case 'x': tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked); break;
         default: {
           // Nada rumput sedikit berbeda tiap petak supaya tidak tampak seperti papan catur.
-          out.push(tile(x, y, shade(GROUND.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100)));
+          tile(x, y, shade(GROUND.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100));
           const hh = hashStr(`gd${x}_${y}`);
           if (hh % 4 === 0 && !solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) {
             const gp = project(x + 0.25 + ((hh >> 3) % 5) / 10, y + 0.3 + ((hh >> 6) % 4) / 10);
-            out.push(
-              <g key={`tf${x}_${y}`} transform={`translate(${gp.sx},${gp.sy})`} pointer-events="none">
-                <path d="M-2.4 0 q.6 -3 1 -3.6 M0 0 q0 -4 .4 -4.6 M2.4 0 q-.4 -3 -.8 -3.4" fill="none" stroke="#5aa85c" stroke-width={0.9} stroke-linecap="round" />
-                {hh % 8 === 0 && <circle cx={3.2} cy={-1.4} r={1.1} fill={['#f08fb0', '#f6d36b', '#ffffff', '#c7a0e8'][(hh >> 5) % 4]} />}
-              </g>,
-            );
+            lines.set('#5aa85c|0.9|1|round', (lines.get('#5aa85c|0.9|1|round') ?? '') + `M${fmt(gp.sx - 2.4)} ${fmt(gp.sy)}q.6 -3 1 -3.6M${fmt(gp.sx)} ${fmt(gp.sy)}q0 -4 .4 -4.6M${fmt(gp.sx + 2.4)} ${fmt(gp.sy)}q-.4 -3 -.8 -3.4`);
+            if (hh % 8 === 0) {
+              const col = ['#f08fb0', '#f6d36b', '#ffffff', '#c7a0e8'][(hh >> 5) % 4]!;
+              const cx = gp.sx + 3.2, cy = gp.sy - 1.4, r = 1.1;
+              dots.set(col, (dots.get(col) ?? '') + `M${fmt(cx - r)} ${fmt(cy)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`);
+            }
           }
         }
       }
     }
   }
+  for (const [fill, d] of fills) out.push(<path key={`f${fill}`} d={d} fill={fill} stroke={fill} stroke-width={0.9} stroke-linejoin="round" />);
+  for (const [key, d] of lines) {
+    const [color, width, opacity, cap] = key.split('|');
+    out.push(<path key={`l${key}`} d={d} fill="none" stroke={color} stroke-width={Number(width)} opacity={Number(opacity)} stroke-linecap={cap === 'round' ? 'round' : undefined} />);
+  }
+  for (const [col, d] of dots) out.push(<path key={`d${col}`} d={d} fill={col} />);
+  out.push(...ripples);
   // garis lapangan: kotak di sekeliling petak 'g' dan garis tengah
   let fx0 = WORLD_W, fy0 = WORLD_H, fx1 = -1, fy1 = -1;
   for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) if (g[y]![x] === 'g') { fx0 = Math.min(fx0, x); fy0 = Math.min(fy0, y); fx1 = Math.max(fx1, x + 1); fy1 = Math.max(fy1, y + 1); }
   if (fx1 > 0) {
     out.push(<polygon key="fieldline" points={points([[fx0 + 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy1 - 0.3, 0], [fx0 + 0.3, fy1 - 0.3, 0]])} fill="none" stroke="#fff" stroke-width={1.5} opacity={0.8} />);
-    out.push(line('fieldmid', [fx0 + 0.3, (fy0 + fy1) / 2], [fx1 - 0.3, (fy0 + fy1) / 2], 0.8, 1.5));
+    const mid = project(fx0 + 0.3, (fy0 + fy1) / 2), mid2 = project(fx1 - 0.3, (fy0 + fy1) / 2);
+    out.push(<line key="fieldmid" x1={mid.sx} y1={mid.sy} x2={mid2.sx} y2={mid2.sy} stroke="#fff" stroke-width={1.5} opacity={0.8} />);
   }
   return <g>{out}</g>;
 }
