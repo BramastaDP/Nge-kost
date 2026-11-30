@@ -30,7 +30,8 @@ export interface Toast {
 
 /** Hanya dua kecepatan; waktu tidak bisa dijeda oleh pemain. */
 export type Speed = 1 | 2;
-const TICK_MS: Record<Speed, number> = { 1: 1000, 2: 500 };
+/** Milidetik nyata per hari permainan. 1× = 6 detik/hari (satu bulan ±3 menit, satu tahun ±36 menit); 2× = dua kali lebih cepat. */
+export const TICK_MS: Record<Speed, number> = { 1: 6000, 2: 3000 };
 
 /**
  * Alasan waktu berhenti otomatis (bukan pilihan pemain):
@@ -434,7 +435,7 @@ export class GameStore {
         this.scheduleCloudSync(800);
         void this.autoSubmitLeaderboard('net_worth');
       } else if (s.clock.elapsedDays % 7 === 0) {
-        // Simpan berkala tiap pekan: lokal selalu, Cloud dibatasi maksimal sekali per 45 detik nyata (aman di kecepatan 4×).
+        // Simpan berkala tiap pekan: lokal selalu, Cloud dibatasi maksimal sekali per 45 detik nyata.
         this.saves.save('auto', s, 'auto');
         if (Date.now() - this.lastCloudPushAt > 45_000 && !this.sessionExpired) void this.syncCloud('auto');
       }

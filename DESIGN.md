@@ -530,7 +530,7 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 
 ## 29. Waktu: tanpa jeda, hanya 1× dan 2×
 
-- Pemain tidak bisa menjeda waktu dan tidak ada 4×, lompat sehari, atau lompat seminggu (`step()` tinggal API pengembangan/uji). Permainan langsung berjalan 1× saat dimulai/dimuat; kecepatan hanya 1× (1 hari/detik) atau 2×. Pintasan keyboard: `1`, `2`.
+- Pemain tidak bisa menjeda waktu dan tidak ada 4×, lompat sehari, atau lompat seminggu (`step()` tinggal API pengembangan/uji). Permainan langsung berjalan 1× saat dimulai/dimuat; kecepatan hanya 1× atau 2× (kecepatan awal 1 hari/detik dianggap terlalu cepat, lihat §32). Pintasan keyboard: `1`, `2`.
 - Waktu berhenti **otomatis**, bukan pilihan: (`sheet`) selama ada panel/dialog terbuka; (`attention`) saat kejadian/calon penghuni baru muncul, sampai pemain membuka panel apa pun (chip "Ada kabar baru" di HUD mengarah ke Calon/Pesan); (`hidden`) saat tab disembunyikan. Jam menampilkan label "Berhenti"/"Menunggu" selama ditahan. Fase jam dibekukan lalu diteruskan dari tempat berhenti.
 
 ## 30. Kota awal tetap Jakarta + kost cabang antar kota
@@ -547,3 +547,7 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - Bangunan/tipe baru: `tower` (gedung kaca berpita jendela, mahkota, antena lampu merah), `flat` (rusun), `mall`, `mrt` (stasiun berlogo M), `halte` (Transjakarta, di atas busway), `masjid` (kubah hijau + menara), `monumen` (tugu berapi emas), `jpo` (jembatan penyeberangan beratap di atas jalan), `billboard`.
 - Kehidupan kota: bus Transjakarta di busway, bajaj oranye, angkot, ojol, mobil (19 rute di `TRAFFIC`); pejalan kaki termasuk **ondel-ondel** dan pedagang gerobak; tiang dan kabel listrik di gang (`POLES`/`WIRES`); umbul-umbul 17-an melintang di atas jalan (`BUNTING_SPANS`).
 - Mesin gambar disesuaikan: kode petak baru `b` (busway) dan `c` (paving bisnis); `roadAxis` menangani jalan lebar; lampu jalan dihitung dari grid; batas kamera mengikuti ukuran dunia; garis lapangan dihitung dari petak `g`. Parameter dev `?at=x,y` memusatkan kamera ke petak tertentu.
+
+## 32. Kecepatan waktu lebih wajar
+
+- 1× = **6 detik nyata per hari** (satu bulan ±3 menit, satu tahun ±36 menit); 2× = 3 detik/hari. Sebelumnya 1 detik/hari terasa terlalu cepat: jam berputar satu hari penuh dalam sedetik, kejadian dan tagihan datang bertubi-tubi. Konstanta tunggal `TICK_MS` di `ui/store.ts`; semua jadwal (jam, tick, simpan berkala) mengikutinya.
