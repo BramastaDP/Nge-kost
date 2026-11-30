@@ -177,3 +177,12 @@ export const v12to13: Migration = (raw) => {
   state.branches ??= [];
   return state;
 };
+
+/** v13 → v14: ringkasan harian, jenjang karier, dan cabang yang lebih dalam (manajer, renovasi). */
+export const v13to14: Migration = (raw) => {
+  const state = structuredClone(raw) as Obj;
+  state.digest ??= [];
+  state.career ??= { tier: 0, reached: {} };
+  for (const b of (state.branches ?? []) as Obj[]) { b.manager ??= false; b.level ??= 0; }
+  return state;
+};

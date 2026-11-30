@@ -10,8 +10,9 @@ import { RentNegotiationModal } from '../modals/RentNegotiationModal';
 import { Tabs } from '../Tabs';
 import { LoansSheet } from '../sheets/LoansSheet';
 import { InvestSheet } from '../sheets/InvestSheet';
+import { SummaryPanel } from './SummaryPanel';
 
-type FinanceTab = 'kas' | 'pinjaman' | 'investasi' | 'pasar' | 'peringkat';
+type FinanceTab = 'kas' | 'ringkasan' | 'pinjaman' | 'investasi' | 'pasar' | 'peringkat';
 
 function CashPanel() {
   const s = useStore();
@@ -97,11 +98,14 @@ export function FinancePanel({ initialTab = 'kas' }: { initialTab?: FinanceTab }
       onChange={setTab}
       tabs={[
         { id: 'kas', label: t('fin.tab_cash') },
+        { id: 'ringkasan', label: t('fin.tab_summary') },
         { id: 'pinjaman', label: t('fin.tab_loans') },
         { id: 'investasi', label: t('fin.tab_invest') },
       ]}
     >
-      {tab === 'pinjaman' ? (
+      {tab === 'ringkasan' ? (
+        <SummaryPanel />
+      ) : tab === 'pinjaman' ? (
         <LoansSheet />
       ) : tab === 'investasi' ? (
         <InvestSheet initialTab={investSubTab} />

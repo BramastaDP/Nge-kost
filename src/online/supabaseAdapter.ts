@@ -14,7 +14,9 @@ import type {
   PlayerMetaSync,
   ServerDailyClaimResult,
   SubmitScoreRequest,
+  UploadOptions,
 } from './types';
+import { deviceId, isCloudConflict } from './device';
 
 interface StoredSession {
   user: OnlineUser;
@@ -477,9 +479,27 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     }
   }
 
-  async uploadCloudSave(slot: string, state: GameState): Promise<OnlineActionResult<CloudSaveMeta>> {
+  /** Metadata simpanan di server untuk satu slot (tanpa mengunduh seluruh isinya), atau null bila belum ada. */
+  private async remoteMeta(userId: string, slot: string): Promise<CloudSaveMeta | null> {
+    const wrapped = await this.fetchWithAuth(
+      `${this.cfg.url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(userId)}&slot=eq.${encodeURIComponent(slot)}&select=slot,kost_name,city_id,game_date,elapsed_days,net_worth,updated_at,saved_by:state_json->>savedBy`,
+    );
+    if (!wrapped || !wrapped.res.ok) return null;
+    const rows = (await wrapped.res.json()) as { slot: string; kost_name: string; city_id: CityId; game_date: string; elapsed_days: number; net_worth: number; updated_at: string; saved_by: string | null }[];
+    const r = rows[0];
+    return r ? { slot: r.slot, kostName: r.kost_name, cityId: r.city_id, gameDate: r.game_date, elapsedDays: r.elapsed_days, netWorth: Number(r.net_worth), updatedAt: r.updated_at, savedBy: r.saved_by } : null;
+  }
+
+  async uploadCloudSave(slot: string, state: GameState, opts: UploadOptions = {}): Promise<OnlineActionResult<CloudSaveMeta>> {
     const u = this.currentUser();
     if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
+    const device = deviceId(this.storage);
+    if (!opts.force) {
+      try {
+        const remote = await this.remoteMeta(u.id, slot);
+        if (remote && isCloudConflict(remote, device, opts.base)) return { ok: false, error: 'err.cloud_conflict', data: remote };
+      } catch { /* gagal memeriksa: lanjutkan unggah seperti biasa */ }
+    }
     const d = state.clock.date;
     const gameDate = `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
     const nw = Math.round(netWorth(state));
@@ -492,7 +512,7 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       elapsed_days: state.clock.elapsedDays,
       net_worth: nw,
       save_version: state.version,
-      state_json: { version: state.version, savedAt: new Date().toISOString(), label: slot, state },
+      state_json: { version: state.version, savedAt: new Date().toISOString(), label: slot, savedBy: device, state },
       updated_at: new Date().toISOString(),
     };
     try {

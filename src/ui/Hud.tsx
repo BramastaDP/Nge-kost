@@ -122,7 +122,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         )}
         <div class="util" role="group" aria-label={t('hud.utilities')}>
           {store.cloudSyncState === 'error' ? (
-            <button title="Gagal sinkron ke Cloud, klik untuk coba lagi" aria-label="Sinkron ulang Cloud" onClick={() => void store.syncCloud('auto')}>
+            <button title="Gagal sinkron ke Cloud, klik untuk coba lagi" aria-label="Sinkron ulang Cloud" onClick={() => (store.cloudConflict ? (store.cloudConflictDismissed = false, store.notifyOnline()) : void store.syncCloud('auto'))}>
               <HudIcon name="alert" size={16} /><i class="dot err" />
             </button>
           ) : (

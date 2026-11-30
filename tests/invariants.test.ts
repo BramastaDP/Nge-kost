@@ -56,7 +56,7 @@ function randomCmd(g: GameState, rng: Rng): Command | null {
   if (w < 97 && g.holdings.length) return { type: 'build_on_lot', lotId: rng.pick(g.holdings).lotId, kind: rng.pick(['kontrakan', 'cabang'] as const) };
   if (w < 98 && g.staff.length) return { type: rng.pick(['train_staff', 'raise_wage'] as const), staffId: rng.pick(g.staff).id };
   if (w < 99 && inv) return { type: 'negotiate_rent', invoiceId: inv.id, approach: rng.pick(['coffee', 'strict', 'gembok', 'barter'] as const) };
-  if (w < 100 && rng.chance(0.3)) return { type: 'open_branch', cityId: rng.pick(['yogyakarta', 'bandung', 'surabaya', 'jakarta'] as const) };
+  if (w < 100 && rng.chance(0.3)) return rng.chance(0.5) ? { type: rng.pick(['upgrade_branch', 'branch_manager'] as const), cityId: rng.pick(['yogyakarta', 'bandung', 'surabaya'] as const), hire: rng.chance(0.5) } as Command : { type: 'open_branch', cityId: rng.pick(['yogyakarta', 'bandung', 'surabaya', 'jakarta'] as const) };
   if (w < 100) return rng.chance(0.4) ? { type: 'pay_thr' } : rng.chance(0.5) ? { type: 'add_floor' } : { type: 'unlock_district' };
   return null;
 }

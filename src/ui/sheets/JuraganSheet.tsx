@@ -6,6 +6,7 @@ import { netWorth } from '../../systems/invest';
 import { juraganStyle } from '../../systems/legacy';
 import { useStore } from '../store';
 import { Tabs } from '../Tabs';
+import { CareerPanel } from '../panels/CareerPanel';
 import { JournalPanel } from '../panels/JournalPanel';
 import { LegacyPanel } from '../panels/LegacyPanel';
 import { ReputationPanel } from '../panels/ReputationPanel';
@@ -15,7 +16,7 @@ import { StaffPanel } from '../panels/StaffPanel';
 export function JuraganSheet({
   initialTab = 'profil',
 }: {
-  initialTab?: 'profil' | 'catatan' | 'warisan' | 'reputasi' | 'aturan' | 'karyawan';
+  initialTab?: 'profil' | 'karier' | 'catatan' | 'warisan' | 'reputasi' | 'aturan' | 'karyawan';
 }) {
   const s = useStore();
   const g = s.state!;
@@ -32,6 +33,7 @@ export function JuraganSheet({
       onChange={setTab}
       tabs={[
         { id: 'profil', label: t('side.juragan') },
+        { id: 'karier', label: t('career.title') },
         { id: 'catatan', label: t('tab.catatan') },
         { id: 'warisan', label: t('tab.warisan') },
         { id: 'reputasi', label: t('tab.reputasi') },
@@ -39,7 +41,8 @@ export function JuraganSheet({
         { id: 'karyawan', label: t('tab.karyawan') },
       ]}
     >
-      {tab === 'catatan' ? <JournalPanel />
+      {tab === 'karier' ? <CareerPanel />
+        : tab === 'catatan' ? <JournalPanel />
         : tab === 'warisan' ? <LegacyPanel />
           : tab === 'reputasi' ? <ReputationPanel />
             : tab === 'aturan' ? <RulesPanel />

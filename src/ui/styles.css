@@ -1262,3 +1262,16 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle, .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird,
 .world[data-quality='low'] .rain-drop, .world[data-quality='low'] .kbounce { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }
+
+/* panduan bermain: kartu di bawah dan cincin penyorot; tidak menghalangi peta */
+.tut { position: fixed; inset: 0; z-index: 38; pointer-events: none; }
+.tut-ring { position: fixed; border-radius: 14px; border: 3px solid #f4c95d; box-shadow: 0 0 0 4px #f4c95d55, 0 0 24px #f4c95daa; animation: tutPulse 1.4s ease-in-out infinite; pointer-events: none; }
+.tut-card { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(420px, 92vw); padding: 14px 16px 12px; border-radius: 16px; background: #fffaf0; border: 2px solid #d9b55a; box-shadow: 0 10px 30px #0006; pointer-events: auto; }
+.tut-card h3 { margin: 2px 0 6px; font-size: 1.05rem; }
+.tut-card p { margin: 0 0 10px; font-size: .9rem; line-height: 1.45; }
+.tut-skip { background: transparent; border: 0; color: #6b6b6b; text-decoration: underline; cursor: pointer; font: inherit; font-size: .85rem; }
+.tut-dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
+.tut-dots b { width: 7px; height: 7px; border-radius: 50%; background: #d9cfb6; }
+.tut-dots b.on { background: #2a9d8f; }
+@keyframes tutPulse { 50% { box-shadow: 0 0 0 8px #f4c95d33, 0 0 30px #f4c95dcc; } }
+@media (prefers-reduced-motion: reduce) { .tut-ring { animation: none; } }

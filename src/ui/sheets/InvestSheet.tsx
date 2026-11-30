@@ -4,7 +4,7 @@ import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { LOTS } from '../../data/world';
 import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { levelOf } from '../../data/progress';
-import { branchBlocker, branchCities, branchCost, branchIncome, branchOf } from '../../systems/branches';
+import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
 import { holdingOf, netWorth, totalAssets } from '../../systems/invest';
 import { totalDebt } from '../../systems/loans';
@@ -72,7 +72,23 @@ function Cities() {
                 <span>{b ? t('branch.last') : t('branch.forecast')}: <b>{formatRupiah(net)}</b></span>
               </div>
               {b ? (
-                <span class="tag alt">{t('branch.opened')}</span>
+                <div class="stack" style="gap:6px;">
+                  <div class="row wrap" style="gap:6px;">
+                    <span class="tag alt">{t('branch.opened')}</span>
+                    <span class="tag">{t('branch.level', { n: b.level ?? 0, max: BRANCH_MAX_LEVEL })}</span>
+                    <span class={`tag ${b.manager ? 'gold' : ''}`}>{t(b.manager ? 'branch.manager_on' : 'branch.manager_off')}</span>
+                  </div>
+                  <div class="row wrap" style="gap:6px;">
+                    <button onClick={() => s.dispatch({ type: 'branch_manager', cityId: id, hire: !b.manager })}>
+                      {b.manager ? t('branch.manager_fire') : t('branch.manager_hire', { wage: managerWage(g) })}
+                    </button>
+                    {branchUpgradeCost(g, id) !== null ? (
+                      <button class="primary" disabled={g.finance.cash < (branchUpgradeCost(g, id) ?? 0)} onClick={() => s.dispatch({ type: 'upgrade_branch', cityId: id })}>
+                        {t('branch.upgrade', { n: (b.level ?? 0) + 1, cost: branchUpgradeCost(g, id)! })}
+                      </button>
+                    ) : <small class="hint">{t('branch.maxed')}</small>}
+                  </div>
+                </div>
               ) : (
                 <button
                   class="primary"

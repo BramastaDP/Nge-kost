@@ -249,10 +249,25 @@ export interface Holding {
   lastIncome: number;
 }
 
+/** Cuplikan keadaan kost pada satu hari. */
+export interface DigestDay {
+  day: number;
+  cash: number;
+  netWorth: number;
+  occupied: number;
+  rooms: number;
+  reputation: number;
+  satisfaction: number;
+}
+
 /** Kost cabang di kota lain (dihitung abstrak: pendapatan bulanan bersih, tanpa penghuni terpisah). */
 export interface Branch {
   cityId: CityId;
   openedDay: number;
+  /** Manajer cabang (digaji tiap bulan); tanpa manajer cabang hanya berjalan 60%. */
+  manager?: boolean;
+  /** Tingkat renovasi 0-3 (menambah pendapatan). */
+  level?: number;
   /** Modal yang dibayar saat membuka (Rupiah, sebelum inflasi nilai buku). */
   paid: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
@@ -467,6 +482,10 @@ export interface GameState {
   holdings: Holding[];
   /** Kost cabang di kota lain yang sudah dibuka. */
   branches: Branch[];
+  /** Rekam harian ringkas (maks. 120 hari) untuk ringkasan mingguan. */
+  digest: DigestDay[];
+  /** Jenjang karier juragan menuju tujuan akhir permainan. */
+  career: { tier: number; reached: Record<string, number> };
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;

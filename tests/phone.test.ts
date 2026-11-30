@@ -8,13 +8,13 @@ const game = () => createNewGame({ seed: 'HP', playerName: 'Bu Sri', playerGende
 describe('HP juragan', () => {
   it('berisi aplikasi yang dipakai berkala; Pesan dan Tagih tetap di luar HP', () => {
     const ids = phoneApps(game(), false).map((a) => a.id);
-    for (const id of ['misi', 'toko', 'hias', 'usaha', 'juragan', 'peringkat', 'absen', 'pengaturan', 'menu']) expect(ids, id).toContain(id);
+    for (const id of ['misi', 'toko', 'hias', 'usaha', 'juragan', 'peringkat', 'absen', 'pengaturan', 'panduan', 'menu']) expect(ids, id).toContain(id);
     for (const id of ['pesan', 'tagih', 'calon', 'penghuni', 'keuangan', 'peta']) expect(ids, id).not.toContain(id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('semua label aplikasi ada di kamus dan tiap aplikasi membuka panel yang dikenal', () => {
-    const known = new Set(['misi', 'toko', 'hias', 'stok', 'juragan', 'online', 'hadiah', 'pengaturan', 'menu']);
+    const known = new Set(['misi', 'toko', 'hias', 'stok', 'juragan', 'online', 'hadiah', 'pengaturan', 'panduan', 'menu']);
     for (const a of phoneApps(game(), false)) { expect(hasKey(a.label), a.id).toBe(true); expect(known.has(a.sheet), a.id).toBe(true); }
     for (const k of ['hp.title', 'hp.short', 'hp.settings', 'hp.sound', 'hp.ambience', 'hp.on', 'hp.off', 'hp.back', 'hp.close']) expect(hasKey(k), k).toBe(true);
   });

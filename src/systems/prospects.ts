@@ -38,7 +38,9 @@ export const prospectsSystem: System = {
 
   onDay(state, ctx) {
     const date = state.clock.date;
-    state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0);
+    // Calon hilang bila sudah kedaluwarsa atau kamarnya sudah terisi/direnovasi (mis. penghuni dipindahkan ke sana).
+    const free = new Set(allRooms(state).filter((r) => !r.tenantId && !r.renovation).map((r) => r.id));
+    state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0 && free.has(p.roomId));
     if (state.prospects.length >= 3) return;
 
     const reserved = new Set(state.prospects.map((p) => p.roomId));

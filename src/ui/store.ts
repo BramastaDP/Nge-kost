@@ -91,6 +91,13 @@ export class GameStore {
   sessionExpired = false;
   private lastCloudPushAt = 0;
   private autosaveTimer: number | null = null;
+  /** `updatedAt` simpanan Cloud yang terakhir dibaca/ditulis perangkat ini, per slot (untuk mendeteksi bentrok antar perangkat). */
+  private cloudBase: Record<string, string | null> = {};
+  /** Simpanan Cloud berubah dari perangkat lain: menunggu pilihan pemain. */
+  cloudConflict: CloudSaveMeta | null = null;
+  /** Pemain memilih menunda: modal disembunyikan tetapi simpanan Cloud tetap dihentikan. */
+  cloudConflictDismissed = false;
+  private conflictSlot = 'auto';
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -179,17 +186,27 @@ export class GameStore {
     this.listeners.forEach((fn) => fn());
   }
 
-  async syncCloud(slot = 'auto'): Promise<OnlineActionResult<CloudSaveMeta>> {
+  async syncCloud(slot = 'auto', force = false): Promise<OnlineActionResult<CloudSaveMeta>> {
     if (!this.state) return { ok: false, error: 'err.no_game' };
     const u = this.online.currentUser();
     if (!u || u.isGuest) return { ok: false, error: 'err.auth_required' };
+    if (this.cloudConflict && !force) return { ok: false, error: 'err.cloud_conflict', data: this.cloudConflict };
     this.cloudSyncState = 'syncing';
     this.lastCloudPushAt = Date.now();
     this.emit();
-    const r = await this.online.uploadCloudSave(slot, this.state);
+    const r = await this.online.uploadCloudSave(slot, this.state, { force, base: this.cloudBase[slot] ?? null });
     if (r.ok) {
       this.cloudSyncState = 'synced';
       this.lastCloudSyncAt = r.data?.updatedAt ?? new Date().toISOString();
+      this.cloudBase[slot] = r.data?.updatedAt ?? null;
+      this.cloudConflict = null;
+      this.pendingCloudSync = false;
+    } else if (r.error === 'err.cloud_conflict' && r.data) {
+      // Jangan menimpa kemajuan perangkat lain: berhenti menyimpan ke Cloud sampai pemain memilih.
+      this.cloudConflict = r.data;
+      this.cloudConflictDismissed = false;
+      this.conflictSlot = slot;
+      this.cloudSyncState = 'error';
       this.pendingCloudSync = false;
     } else {
       this.cloudSyncState = 'error';
@@ -197,6 +214,19 @@ export class GameStore {
     }
     this.emit();
     return r;
+  }
+
+  /**
+   * Selesaikan bentrok simpanan Cloud: 'cloud' memuat simpanan dari perangkat lain (kemajuan di sini dibuang),
+   * 'local' menimpa Cloud dengan kemajuan di perangkat ini, 'later' menunda (Cloud tetap tidak disimpan).
+   */
+  async resolveConflict(choice: 'cloud' | 'local' | 'later'): Promise<void> {
+    const conflict = this.cloudConflict;
+    if (!conflict || choice === 'later') return;
+    const slot = this.conflictSlot;
+    if (choice === 'local') { await this.syncCloud(slot, true); return; }
+    const r = await this.online.downloadCloudSave(slot);
+    if (r.ok && r.data) this.loadState(r.data, { slot, updatedAt: conflict.updatedAt });
   }
 
   scheduleCloudSync(delayMs = 1200): void {
@@ -218,11 +248,14 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
-    void this.syncCloud('auto');
+    void this.syncCloud('auto', true); // pemain sudah mengonfirmasi menimpa simpanan lama
   }
 
-  loadState(s: GameState): void {
+  /** `from` = slot Cloud asal dan `updatedAt`-nya, supaya unggahan berikutnya bisa mendeteksi bentrok. */
+  loadState(s: GameState, from?: { slot: string; updatedAt: string }): void {
     this.stopClock();
+    if (from) this.cloudBase[from.slot] = from.updatedAt;
+    this.cloudConflict = null;
     this.state = s;
     this.replayOptions = null;
     this.replayActions = [];
@@ -239,8 +272,8 @@ export class GameStore {
     }
     const snap = this.state;
     const u = this.online.currentUser();
-    if (snap && u && !u.isGuest) {
-      void this.online.uploadCloudSave('auto', snap);
+    if (snap && u && !u.isGuest && !this.cloudConflict) {
+      void this.online.uploadCloudSave('auto', snap, { base: this.cloudBase['auto'] ?? null });
     }
     this.stopClock();
     this.audio.setAmbienceMood('off');
@@ -420,6 +453,7 @@ export class GameStore {
     this.phaseStart = performance.now();
     for (let i = 0; i < days; i++) {
       const out = advanceDay(s);
+      if (s.clock.elapsedDays > 0 && s.clock.elapsedDays % 7 === 0) this.pushToast(t('toast.weekly_ready'), 'info');
       if (s.clock.date.d === 1) {
         this.saves.save('auto', s, 'auto');
         this.scheduleCloudSync(800);
@@ -493,7 +527,7 @@ export class GameStore {
   private autoPersist(): void {
     if (!this.state) return;
     this.saves.save('auto', this.state, 'auto');
-    if (Date.now() - this.lastCloudPushAt > 180_000 && !this.sessionExpired && this.isOnline) {
+    if (Date.now() - this.lastCloudPushAt > 180_000 && !this.sessionExpired && this.isOnline && !this.cloudConflict) {
       const u = this.online.currentUser();
       if (u && !u.isGuest) void this.syncCloud('auto');
     }

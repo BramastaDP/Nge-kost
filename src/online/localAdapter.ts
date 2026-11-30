@@ -14,7 +14,9 @@ import type {
   OnlineUser,
   PlayerMetaSync,
   SubmitScoreRequest,
+  UploadOptions,
 } from './types';
+import { deviceId, isCloudConflict } from './device';
 
 interface LocalAccount {
   id: string;
@@ -205,9 +207,15 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     return { ok: true, data: list };
   }
 
-  async uploadCloudSave(slot: string, state: GameState): Promise<OnlineActionResult<CloudSaveMeta>> {
+  async uploadCloudSave(slot: string, state: GameState, opts: UploadOptions = {}): Promise<OnlineActionResult<CloudSaveMeta>> {
     const db = this.load();
     if (!db.session || db.session.isGuest) return { ok: false, error: 'err.auth_required' };
+    const device = deviceId(this.storage);
+    const existing = db.saves.find((s) => s.userId === db.session!.id && s.slot === slot);
+    if (!opts.force && existing && isCloudConflict({ savedBy: existing.savedBy ?? null, updatedAt: existing.updatedAt }, device, opts.base)) {
+      const { userId: _u, stateJson: _j, ...remote } = existing;
+      return { ok: false, error: 'err.cloud_conflict', data: remote };
+    }
     const d = state.clock.date;
     const gameDate = `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
     const rec: LocalCloudRecord = {
@@ -219,6 +227,7 @@ export class LocalOnlineAdapter implements OnlineAdapter {
       elapsedDays: state.clock.elapsedDays,
       netWorth: Math.round(netWorth(state)),
       updatedAt: new Date().toISOString(),
+      savedBy: device,
       stateJson: JSON.stringify({ version: state.version, savedAt: new Date().toISOString(), label: slot, state }),
     };
     const idx = db.saves.findIndex((s) => s.userId === db.session!.id && s.slot === slot);

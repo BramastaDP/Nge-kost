@@ -9,6 +9,9 @@ import { skyAt } from './scene/palette';
 import { Scene } from './scene/Scene';
 import { WorldMap } from './world/WorldMap';
 import { quality } from './world/quality';
+import { Tutorial } from './Tutorial';
+import { CloudConflictModal } from './modals/CloudConflictModal';
+import { tutorialDone } from './tutorialSteps';
 import { Hud } from './Hud';
 import { Sheet } from './Sheet';
 import { store, useStore } from './store';
@@ -61,9 +64,9 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }
   else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
   else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
-  else if (sheet === 'keuangan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
+  else if (sheet === 'keuangan' || sheet === 'ringkasan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
     title = t('nav.keuangan');
-    body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : sheet} />;
+    body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : (sheet as 'ringkasan' | 'pinjaman' | 'investasi' | 'pasar' | 'peringkat')} />;
   }
   else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
   else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
@@ -77,7 +80,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
   else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
-  else if (sheet === 'juragan' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
+  else if (sheet === 'juragan' || sheet === 'karier' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
     title = t('side.juragan');
     body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
   }
@@ -91,6 +94,9 @@ export function GameScreen() {
   const [sheet, setSheet] = useState<string | null>(initialSheet());
   const [view, setView] = useState<'dunia' | 'dalam'>(initialView());
   const [, frame] = useState(0);
+  // Panduan muncul otomatis di permainan baru (sekali per perangkat) dan bisa dibuka lagi dari HP → Panduan.
+  const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));
+  useEffect(() => { if (sheet === 'panduan') { setSheet(null); setGuide(true); } }, [sheet]);
 
   // Kejadian baru: langsung buka percakapannya.
   useEffect(() => {
@@ -168,6 +174,8 @@ export function GameScreen() {
         </div>
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      {guide && <Tutorial onClose={() => setGuide(false)} />}
+      {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}
       {sheet === 'online' && <OnlineSheet onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}

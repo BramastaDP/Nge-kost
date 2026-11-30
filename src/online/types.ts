@@ -23,6 +23,16 @@ export interface CloudSaveMeta {
   elapsedDays: number;
   netWorth: number;
   updatedAt: string;
+  /** Id perangkat yang terakhir menyimpan (untuk mendeteksi bentrok antar perangkat). */
+  savedBy?: string | null;
+}
+
+/** Pilihan saat mengunggah simpanan Cloud. */
+export interface UploadOptions {
+  /** Timpa walau simpanan Cloud berubah dari perangkat lain. */
+  force?: boolean;
+  /** `updatedAt` simpanan yang terakhir dilihat perangkat ini untuk slot tersebut. */
+  base?: string | null;
 }
 
 export interface LeaderboardEntry {
@@ -123,7 +133,7 @@ export interface OnlineAdapter {
   signInGuest(username?: string): Promise<OnlineActionResult<OnlineUser>>;
   signOut(): Promise<void>;
   listCloudSaves(): Promise<OnlineActionResult<CloudSaveMeta[]>>;
-  uploadCloudSave(slot: string, state: GameState): Promise<OnlineActionResult<CloudSaveMeta>>;
+  uploadCloudSave(slot: string, state: GameState, opts?: UploadOptions): Promise<OnlineActionResult<CloudSaveMeta>>;
   downloadCloudSave(slot: string): Promise<OnlineActionResult<GameState>>;
   deleteCloudSave(slot: string): Promise<OnlineActionResult>;
   fetchLeaderboard(category: LeaderboardCategory, scopeKey?: string): Promise<OnlineActionResult<LeaderboardEntry[]>>;

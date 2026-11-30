@@ -250,7 +250,7 @@ export function OnlineSheet({
     setErr('');
     setMsg('');
     setLoading(true);
-    const r = await s.online.uploadCloudSave(slot, g);
+    const r = await s.syncCloud(slot);
     setLoading(false);
     if (!r.ok) setErr(t(r.error ?? 'err.network'));
     else {
@@ -269,7 +269,7 @@ export function OnlineSheet({
       setErr(t(r.error ?? 'err.cloud_missing'));
       return;
     }
-    s.loadState(r.data);
+    s.loadState(r.data, { slot, updatedAt: cloudSaves.find((c) => c.slot === slot)?.updatedAt ?? '' });
     onClose?.();
   };
 

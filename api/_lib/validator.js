@@ -1474,6 +1474,7 @@ const COMMAND_XP = {
 	buy_lot: 8,
 	build_on_lot: 15,
 	open_branch: 30,
+	upgrade_branch: 12,
 	build_warung: 12,
 	upgrade_warung: 8,
 	buy_decor: 4,
@@ -1488,6 +1489,13 @@ const COMMAND_XP = {
 };
 /** Apakah fitur sudah terbuka untuk XP tertentu. */
 const gateOpen = (xp, feature) => levelOf(xp) >= GATES[feature];
+const BRANCH_LEVEL_BONUS = .08;
+const UPGRADE_SHARE = [
+	.25,
+	.4,
+	.6
+];
+const MANAGER_WAGE = 25e5;
 const BRANCH_UPKEEP = 25e4;
 const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
@@ -1501,8 +1509,10 @@ function branchIncome(state, cityId, noise = 0) {
 	const f = inflationFactor(state.clock.elapsedDays);
 	const rent = ECONOMY.marketRent * f * state.market.rentIndex * city.rentMult;
 	const occ = clamp(.55 + (state.reputation / 100 - .5) * .4 + (state.market.demandIndex - 1) * .3 + (city.demandMult - 1) * .5 + noise, .35, .95);
-	const manager = hasStaff(state, "pengelola") ? 1 : .6;
-	const revenue = roundK$1(8 * rent * .95 * occ * manager);
+	const b = branchOf(state, cityId);
+	const manager = b?.manager || hasStaff(state, "pengelola") ? 1 : .6;
+	const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
+	const revenue = roundK$1(8 * rent * .95 * occ * manager * quality);
 	return {
 		revenue,
 		cost: roundK$1(revenue * .3 + BRANCH_UPKEEP * f)
@@ -1527,13 +1537,47 @@ function openBranch(state, cityId) {
 		cityId,
 		openedDay: state.clock.elapsedDays,
 		paid: cost,
-		lastIncome: 0
+		lastIncome: 0,
+		manager: false,
+		level: 0
 	});
 	addJournal(state, {
 		kind: "bangunan",
 		textKey: "journal.open_branch",
 		params: { city: `city.${cityId}` }
 	});
+	return OK;
+}
+/** Gaji manajer cabang per bulan (mengikuti inflasi). */
+const managerWage = (state) => roundK$1(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
+/** Biaya renovasi ke tingkat berikutnya; null bila sudah maksimal. */
+function branchUpgradeCost(state, cityId) {
+	const b = branchOf(state, cityId);
+	const lv = b?.level ?? 0;
+	if (!b || lv >= 3) return null;
+	return roundK$1(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
+}
+function upgradeBranch(state, cityId) {
+	const b = branchOf(state, cityId);
+	if (!b) return fail("err.branch_none");
+	const cost = branchUpgradeCost(state, cityId);
+	if (cost === null) return fail("err.maxed");
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "renovasi",
+		amount: cost,
+		note: `cabang_${cityId}_lv${(b.level ?? 0) + 1}`
+	});
+	b.level = (b.level ?? 0) + 1;
+	return OK;
+}
+/** Tunjuk atau berhentikan manajer cabang. */
+function setBranchManager(state, cityId, hire) {
+	const b = branchOf(state, cityId);
+	if (!b) return fail("err.branch_none");
+	if (!!b.manager === hire) return fail("err.no_change");
+	b.manager = hire;
 	return OK;
 }
 const branchesSystem = {
@@ -1557,6 +1601,66 @@ const branchesSystem = {
 				note: `cabang_${b.cityId}`
 			});
 			b.lastIncome = revenue - cost;
+			if (b.manager) {
+				const wage = managerWage(state);
+				book(state, {
+					kind: "expense",
+					category: "gaji",
+					amount: wage,
+					period: prev,
+					note: `manajer_${b.cityId}`
+				});
+				b.lastIncome -= wage;
+			}
+			if (ctx.rng.chance(.25)) {
+				const pick = ctx.rng.int(0, 2);
+				const base = Math.max(3e5, revenue - cost);
+				if (pick === 0) {
+					const amount = roundK$1(base * ctx.rng.float(.3, .9));
+					book(state, {
+						kind: "expense",
+						category: "perawatan",
+						amount,
+						period: prev,
+						note: `cabang_${b.cityId}_perbaikan`
+					});
+					pushMessage(state, ctx, {
+						from: "Kabar Cabang",
+						kind: "info",
+						textKey: "msg.branch_event.repair",
+						params: {
+							city: `city.${b.cityId}`,
+							amount
+						}
+					});
+				} else if (pick === 1) {
+					const amount = roundK$1(base * ctx.rng.float(.2, .6));
+					book(state, {
+						kind: "income",
+						category: "sewa_investasi",
+						amount,
+						period: prev,
+						note: `cabang_${b.cityId}_ramai`
+					});
+					pushMessage(state, ctx, {
+						from: "Kabar Cabang",
+						kind: "info",
+						textKey: "msg.branch_event.busy",
+						params: {
+							city: `city.${b.cityId}`,
+							amount
+						}
+					});
+				} else if (!b.manager && !hasStaff(state, "pengelola")) {
+					state.reputation = clamp(state.reputation - 1, 0, 100);
+					pushMessage(state, ctx, {
+						from: "Kabar Cabang",
+						kind: "info",
+						textKey: "msg.branch_event.complaint",
+						params: { city: `city.${b.cityId}` }
+					});
+				}
+			}
 		}
 	}
 };
@@ -5202,6 +5306,17 @@ const dictionaries = { id: {
 	"start.fact_tenants": "Penghuni awal",
 	"branch.map_soon": "Peta kota segera hadir",
 	"branch.map_soon_hint": "Cabang sudah bisa dibuka dan menghasilkan pendapatan. Peta kota ini (jalan, gedung, dan kehidupannya) menyusul di pembaruan berikutnya.",
+	"branch.manager_hire": "Tunjuk manajer ({wage|rp}/bln)",
+	"branch.manager_fire": "Berhentikan manajer",
+	"branch.manager_on": "Manajer aktif",
+	"branch.manager_off": "Tanpa manajer (60%)",
+	"branch.upgrade": "Renovasi ke Lv {n} ({cost|rp})",
+	"branch.level": "Renovasi Lv {n}/{max}",
+	"branch.maxed": "Renovasi maksimal",
+	"err.branch_none": "Cabang di kota ini belum dibuka.",
+	"msg.branch_event.repair": "Cabang {city|t}: ada perbaikan mendadak, biaya {amount|rp}.",
+	"msg.branch_event.busy": "Cabang {city|t}: bulan yang ramai, tambahan pendapatan {amount|rp}.",
+	"msg.branch_event.complaint": "Cabang {city|t} dikeluhkan karena tak ada yang mengurus. Tunjuk manajer agar reputasi tak turun.",
 	"branch.title": "Kost cabang antar kota",
 	"branch.intro": "Buka kost cabang di kota lain. Setiap kota punya pasar sendiri; pendapatan bersih masuk tiap awal bulan. Punya pengelola membuat cabang berjalan penuh, tanpa itu hanya 60%.",
 	"branch.home": "Kota asal",
@@ -5217,6 +5332,113 @@ const dictionaries = { id: {
 	"err.bad_city": "Kota tidak dikenal.",
 	"err.branch_home": "Itu kota asal kost kamu.",
 	"err.branch_owned": "Cabang di kota ini sudah dibuka.",
+	"cat.acara": "Acara bersama",
+	"cat.air": "Air",
+	"cat.bahan_warung": "Bahan warung",
+	"cat.biaya_investasi": "Biaya investasi",
+	"cat.biaya_pinjaman": "Biaya pinjaman",
+	"cat.bunga": "Bunga pinjaman",
+	"cat.challenge": "Tantangan",
+	"cat.denda_pinjaman": "Denda pinjaman",
+	"cat.deposit_kembali": "Deposit dikembalikan",
+	"cat.deposit": "Deposit penghuni",
+	"cat.ekspansi": "Ekspansi",
+	"cat.gaji": "Gaji karyawan",
+	"cat.hias": "Hias kost",
+	"cat.iuran_rt": "Iuran RT dan keamanan",
+	"cat.kebersihan": "Kebersihan",
+	"cat.kejadian": "Kejadian",
+	"cat.lain": "Lain-lain",
+	"cat.legacy_score": "Warisan",
+	"cat.listrik": "Listrik",
+	"cat.misi": "Misi",
+	"cat.net_worth": "Kekayaan",
+	"cat.pbb": "PBB",
+	"cat.pelatihan": "Pelatihan",
+	"cat.pemasaran": "Pemasaran",
+	"cat.perawatan": "Perawatan",
+	"cat.perbaikan": "Perbaikan",
+	"cat.renovasi": "Renovasi",
+	"cat.sewa_investasi": "Pendapatan investasi dan cabang",
+	"cat.sewa": "Sewa kamar",
+	"cat.stok": "Stok operasional",
+	"cat.thr": "THR karyawan",
+	"cat.warung": "Warung",
+	"cat.weekly": "Mingguan",
+	"cat.wifi": "WiFi",
+	"fin.tab_summary": "Ringkasan",
+	"sum.title": "Ringkasan 7 hari terakhir",
+	"sum.intro": "Arus kas, hunian, dan suasana kost selama seminggu permainan terakhir, lengkap dengan saran.",
+	"sum.cash_in": "Uang masuk",
+	"sum.cash_out": "Uang keluar",
+	"sum.net": "Bersih",
+	"sum.cash": "Perubahan kas",
+	"sum.occupancy": "Hunian",
+	"sum.reputation": "Reputasi",
+	"sum.satisfaction": "Kepuasan rata-rata",
+	"sum.networth": "Kekayaan bersih",
+	"sum.new_tenants": "Penghuni baru",
+	"sum.events": "Kejadian ditangani",
+	"sum.overdue": "Tagihan telat",
+	"sum.top_in": "Pemasukan terbesar",
+	"sum.top_out": "Pengeluaran terbesar",
+	"sum.advice": "Saran minggu ini",
+	"sum.none": "Belum ada data. Mainkan beberapa hari dulu.",
+	"sum.adv.loss": "Minggu ini rugi {amount|rp}. Periksa pengeluaran terbesar dan tagih sewa yang tertunda.",
+	"sum.adv.vacant": "{n} kamar masih kosong. Pasang iklan, turunkan harga sedikit, atau rapikan kamarnya.",
+	"sum.adv.sat_down": "Kepuasan penghuni turun {n} poin. Cek kebersihan, kondisi kamar, stok, dan keluhan di Pesan.",
+	"sum.adv.overdue": "{n} tagihan telat. Tagih atau negosiasi sebelum menumpuk.",
+	"sum.adv.supply": "Stok listrik, air, atau gas hampir habis. Isi ulang di Usaha agar reputasi tidak turun.",
+	"sum.adv.big_expense": "Lebih dari separuh pengeluaran minggu ini dari {cat|t}. Cari cara menghematnya.",
+	"sum.adv.good": "Semua terlihat sehat. Pertimbangkan menabung untuk ekspansi atau membuka cabang.",
+	"toast.weekly_ready": "Ringkasan mingguan siap di Keuangan → Ringkasan.",
+	"career.pemula": "Juragan Pemula",
+	"career.mapan": "Juragan Mapan",
+	"career.kota": "Juragan Kota",
+	"career.taipan": "Taipan Kos",
+	"career.legenda": "Legenda Kos Jakarta",
+	"career.title": "Jenjang karier",
+	"career.intro": "Tujuan jangka panjang: dari kost kecil sampai legenda kota. Tiap jenjang memberi hadiah.",
+	"career.current": "Sekarang",
+	"career.next": "Berikutnya",
+	"career.done": "Puncak karier tercapai!",
+	"career.req.level": "Level juragan",
+	"career.req.netWorth": "Kekayaan bersih",
+	"career.req.reputation": "Reputasi",
+	"career.req.branches": "Kost cabang",
+	"career.req.days": "Hari bertahan",
+	"career.reached": "Hari ke-{day}",
+	"career.reward": "Hadiah: {cash|rp} + {xp} XP",
+	"journal.career": "Naik jenjang karier menjadi {tier|t}.",
+	"msg.career_up": "Selamat! Kamu kini {tier|t}. Hadiah {cash|rp} dan {xp} XP masuk.",
+	"msg.career_legend": "Luar biasa! Kamu menjadi {tier|t}, puncak karier juragan. Hadiah {cash|rp} dan {xp} XP. Permainan boleh terus dilanjutkan untuk memecahkan rekormu sendiri.",
+	"tut.aria": "Panduan bermain",
+	"tut.step": "Langkah {n} dari {total}",
+	"tut.next": "Lanjut",
+	"tut.prev": "Kembali",
+	"tut.skip": "Lewati",
+	"tut.done": "Mulai main",
+	"tut.hud.title": "Kas, tanggal, dan jam",
+	"tut.hud.body": "Ini kas, tanggal, dan jam kost kamu. Waktu berjalan seperti jam asli: 1 detik nyata = 1 menit di permainan, jadi satu hari = 24 menit.",
+	"tut.speed.title": "Kecepatan waktu",
+	"tut.speed.body": "Pilih 1× atau 2×. Waktu terus berjalan walau panel atau pesan sedang dibuka, jadi pilih kecepatan yang nyaman.",
+	"tut.calon.title": "Calon penghuni",
+	"tut.calon.body": "Calon penghuni datang tiap beberapa hari dan menunggu di depan kost. Terima yang cocok supaya kamar terisi dan uang sewa mengalir.",
+	"tut.pesan.title": "Pesan",
+	"tut.pesan.body": "Pesan memuat kejadian yang perlu kamu jawab: keluhan, permintaan, dan kabar baik. Jawab sebelum waktunya habis; pilihanmu memengaruhi kepuasan dan reputasi.",
+	"tut.tagih.title": "Tagih sewa",
+	"tut.tagih.body": "Tombol ini menagih semua sewa yang sudah jatuh tempo sekaligus. Kebanyakan penghuni membayar sendiri; tombol ini untuk yang terlambat.",
+	"tut.hp.title": "HP juragan",
+	"tut.hp.body": "HP berisi Misi, Toko, Hias kost, Usaha, Juragan, Peringkat, Absen harian, Pengaturan, dan Menu. Buka Misi dulu untuk hadiah awal.",
+	"tut.peta.title": "Peta kota",
+	"tut.peta.body": "Geser dan cubit peta untuk menjelajah Setiabudi. Ketuk penghuni yang berjalan untuk melihat profilnya, atau ketuk bangunan untuk melihat pengaruhnya ke kostmu.",
+	"hp.guide": "Panduan",
+	"err.cloud_conflict": "Simpanan Cloud diubah dari perangkat lain.",
+	"conflict.title": "Simpanan Cloud berbeda",
+	"conflict.body": "Simpanan Cloud di slot ini baru diubah dari perangkat lain ({kost}, hari ke-{days}, kekayaan {nw|rp}). Kalau kamu menimpa, kemajuan di perangkat lain hilang; kalau memuat, kemajuan di perangkat ini hilang.",
+	"conflict.use_cloud": "Pakai simpanan Cloud",
+	"conflict.use_local": "Timpa dengan perangkat ini",
+	"conflict.later": "Nanti saja (Cloud berhenti menyimpan)",
 	"auth.welcome": "Selamat datang, {name}!",
 	"auth.logged_out": "Sudah keluar dari akun.",
 	"auth.forgot_pwd": "Lupa kata sandi?",
@@ -33290,7 +33512,8 @@ const prospectsSystem = {
 	id: "prospects",
 	onDay(state, ctx) {
 		const date = state.clock.date;
-		state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0);
+		const free = new Set(allRooms(state).filter((r) => !r.tenantId && !r.renovation).map((r) => r.id));
+		state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0 && free.has(p.roomId));
 		if (state.prospects.length >= 3) return;
 		const reserved = new Set(state.prospects.map((p) => p.roomId));
 		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
@@ -34134,6 +34357,183 @@ function applyChallengeSetup(state, id) {
 		});
 	} else if (id === "raja_kawasan") for (const r of state.rivals) r.quality = clamp(r.quality + 10, 0, 98);
 }
+const challengesSystem = {
+	id: "challenges",
+	onDay(state, ctx) {
+		const ch = state.challenge;
+		if (!ch || ch.status !== "active") return;
+		const def = CHALLENGE_BY_ID[ch.id];
+		if (def.won(state)) {
+			ch.status = "won";
+			ch.finishedDate = { ...state.clock.date };
+			addJournal(state, {
+				kind: "prestasi",
+				textKey: "journal.challenge_won",
+				params: { name: `challenge.${def.id}` }
+			});
+			pushMessage(state, ctx, {
+				from: "Kabar Kost",
+				kind: "info",
+				textKey: "msg.challenge_won",
+				params: {
+					name: `challenge.${def.id}`,
+					xp: 200
+				}
+			});
+			addXp(state, ctx, 200);
+		} else if (state.clock.elapsedDays >= ch.deadlineDay) {
+			ch.status = "lost";
+			ch.finishedDate = { ...state.clock.date };
+			addJournal(state, {
+				kind: "prestasi",
+				textKey: "journal.challenge_lost",
+				params: { name: `challenge.${def.id}` }
+			});
+			pushMessage(state, ctx, {
+				from: "Kabar Kost",
+				kind: "info",
+				textKey: "msg.challenge_lost",
+				params: { name: `challenge.${def.id}` }
+			});
+		}
+	}
+};
+// src/data/career.ts
+/** Jenjang karier juragan: tujuan jangka panjang dari kost kecil sampai legenda kota. */
+const CAREER_TIERS = [
+	{
+		id: "pemula",
+		level: 1,
+		netWorth: 0,
+		reputation: 0,
+		branches: 0,
+		days: 0,
+		reward: {
+			cash: 0,
+			xp: 0
+		}
+	},
+	{
+		id: "mapan",
+		level: 4,
+		netWorth: 4e7,
+		reputation: 55,
+		branches: 0,
+		days: 0,
+		reward: {
+			cash: 2e6,
+			xp: 80
+		}
+	},
+	{
+		id: "kota",
+		level: 8,
+		netWorth: 15e7,
+		reputation: 65,
+		branches: 1,
+		days: 0,
+		reward: {
+			cash: 8e6,
+			xp: 200
+		}
+	},
+	{
+		id: "taipan",
+		level: 11,
+		netWorth: 4e8,
+		reputation: 75,
+		branches: 2,
+		days: 540,
+		reward: {
+			cash: 25e6,
+			xp: 400
+		}
+	},
+	{
+		id: "legenda",
+		level: 13,
+		netWorth: 9e8,
+		reputation: 85,
+		branches: 3,
+		days: 1095,
+		reward: {
+			cash: 1e8,
+			xp: 1e3
+		}
+	}
+];
+// src/systems/career.ts
+/** Tingkat karier berikutnya, atau null bila sudah di puncak. */
+const nextTier = (state) => CAREER_TIERS[state.career.tier + 1] ?? null;
+function criteriaFor(state, tier) {
+	const have = {
+		level: levelOf(state.progress.xp),
+		netWorth: Math.round(netWorth(state)),
+		reputation: Math.round(state.reputation),
+		branches: state.branches.length,
+		days: state.clock.elapsedDays
+	};
+	const need = {
+		level: tier.level,
+		netWorth: tier.netWorth,
+		reputation: tier.reputation,
+		branches: tier.branches,
+		days: tier.days
+	};
+	return Object.keys(have).filter((k) => need[k] > 0).map((k) => ({
+		key: k,
+		have: have[k],
+		need: need[k],
+		met: have[k] >= need[k]
+	}));
+}
+const careerSystem = {
+	id: "career",
+	onMonthStart(state, ctx) {
+		for (let guard = 0; guard < CAREER_TIERS.length; guard++) {
+			const next = nextTier(state);
+			if (!next || !criteriaFor(state, next).every((c) => c.met)) break;
+			state.career.tier += 1;
+			state.career.reached[next.id] = state.clock.elapsedDays;
+			if (next.reward.cash > 0) book(state, {
+				kind: "income",
+				category: "lain",
+				amount: next.reward.cash,
+				note: `karier_${next.id}`
+			});
+			if (next.reward.xp > 0) addXp(state, ctx, next.reward.xp);
+			addJournal(state, {
+				kind: "prestasi",
+				textKey: "journal.career",
+				params: { tier: `career.${next.id}` }
+			});
+			pushMessage(state, ctx, {
+				from: "Kabar Kost",
+				kind: "info",
+				textKey: next.id === "legenda" ? "msg.career_legend" : "msg.career_up",
+				params: {
+					tier: `career.${next.id}`,
+					cash: next.reward.cash,
+					xp: next.reward.xp
+				}
+			});
+		}
+	}
+};
+/** Cuplikan keadaan kost hari ini. */
+function snapshotOf(state) {
+	const rooms = allRooms(state);
+	const living = livingTenants(state).filter((t) => t.status === "tinggal");
+	return {
+		day: state.clock.elapsedDays,
+		cash: state.finance.cash,
+		netWorth: Math.round(netWorth(state)),
+		occupied: rooms.filter((r) => r.tenantId).length,
+		rooms: rooms.length,
+		reputation: Math.round(state.reputation * 10) / 10,
+		satisfaction: living.length ? Math.round(living.reduce((a, t) => a + t.satisfaction, 0) / living.length * 10) / 10 : 0
+	};
+}
 // src/systems/index.ts
 /** Urutan eksekusi tetap supaya simulasi deterministik. */
 const SYSTEMS = [
@@ -34160,45 +34560,13 @@ const SYSTEMS = [
 	progressSystem,
 	storiesSystem,
 	achievementsSystem,
+	challengesSystem,
+	careerSystem,
 	{
-		id: "challenges",
-		onDay(state, ctx) {
-			const ch = state.challenge;
-			if (!ch || ch.status !== "active") return;
-			const def = CHALLENGE_BY_ID[ch.id];
-			if (def.won(state)) {
-				ch.status = "won";
-				ch.finishedDate = { ...state.clock.date };
-				addJournal(state, {
-					kind: "prestasi",
-					textKey: "journal.challenge_won",
-					params: { name: `challenge.${def.id}` }
-				});
-				pushMessage(state, ctx, {
-					from: "Kabar Kost",
-					kind: "info",
-					textKey: "msg.challenge_won",
-					params: {
-						name: `challenge.${def.id}`,
-						xp: 200
-					}
-				});
-				addXp(state, ctx, 200);
-			} else if (state.clock.elapsedDays >= ch.deadlineDay) {
-				ch.status = "lost";
-				ch.finishedDate = { ...state.clock.date };
-				addJournal(state, {
-					kind: "prestasi",
-					textKey: "journal.challenge_lost",
-					params: { name: `challenge.${def.id}` }
-				});
-				pushMessage(state, ctx, {
-					from: "Kabar Kost",
-					kind: "info",
-					textKey: "msg.challenge_lost",
-					params: { name: `challenge.${def.id}` }
-				});
-			}
+		id: "digest",
+		onDay(state) {
+			state.digest.push(snapshotOf(state));
+			if (state.digest.length > 120) state.digest.splice(0, state.digest.length - 120);
 		}
 	}
 ];
@@ -34421,6 +34789,8 @@ function run(state, ctx, cmd) {
 		case "buy_lot": return buyLot(state, cmd.lotId);
 		case "sell_lot": return sellLot(state, cmd.lotId);
 		case "open_branch": return openBranch(state, cmd.cityId);
+		case "upgrade_branch": return upgradeBranch(state, cmd.cityId);
+		case "branch_manager": return setBranchManager(state, cmd.cityId, cmd.hire);
 		case "build_on_lot": return buildOnLot(state, cmd.lotId, cmd.kind);
 		case "buy_upgrade": return buyUpgrade(state, cmd.roomId, cmd.upgrade);
 		case "build_common": return buildCommon(state, cmd.id);
@@ -34527,7 +34897,7 @@ function createNewGame(opts) {
 	const mode = opts.mode ?? "cerita";
 	const startCash = city.startCash ?? diff.startCash;
 	const state = {
-		version: 13,
+		version: 14,
 		meta: {
 			seed,
 			difficulty,
@@ -34589,6 +34959,11 @@ function createNewGame(opts) {
 		credit: 50,
 		holdings: [],
 		branches: [],
+		digest: [],
+		career: {
+			tier: 0,
+			reached: {}
+		},
 		progress: { xp: 0 },
 		stats: {},
 		missions: {

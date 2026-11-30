@@ -1,5 +1,5 @@
 import { prevPeriod } from '../engine/calendar';
-import { book, clamp, fail, OK, type CommandResult } from '../engine/helpers';
+import { book, clamp, fail, OK, pushMessage, type CommandResult } from '../engine/helpers';
 import type { Branch, CityId, GameState } from '../engine/types';
 import { BRANCH_COST, BRANCH_ORDER, branchUnlockLevel, CITY_BY_ID } from '../data/cities';
 import { ECONOMY, inflationFactor } from '../data/economy';
@@ -11,6 +11,11 @@ import type { System } from './types';
 
 /** Cabang dihitung abstrak sebagai kost 8 kamar. */
 export const BRANCH_ROOMS = 8;
+/** Renovasi cabang: tingkat maksimum, tambahan pendapatan per tingkat, dan biaya (bagian dari modal cabang). */
+export const BRANCH_MAX_LEVEL = 3;
+export const BRANCH_LEVEL_BONUS = 0.08;
+const UPGRADE_SHARE = [0.25, 0.4, 0.6] as const;
+const MANAGER_WAGE = 2_500_000;
 const BRANCH_UPKEEP = 250_000;
 const roundK = (n: number): number => Math.round(n / 1000) * 1000;
 
@@ -32,8 +37,10 @@ export function branchIncome(state: GameState, cityId: CityId, noise = 0): { rev
   const f = inflationFactor(state.clock.elapsedDays);
   const rent = ECONOMY.marketRent * f * state.market.rentIndex * city.rentMult;
   const occ = clamp(0.55 + (state.reputation / 100 - 0.5) * 0.4 + (state.market.demandIndex - 1) * 0.3 + (city.demandMult - 1) * 0.5 + noise, 0.35, 0.95);
-  const manager = hasStaff(state, 'pengelola') ? 1 : 0.6;
-  const revenue = roundK(BRANCH_ROOMS * rent * 0.95 * occ * manager);
+  const b = branchOf(state, cityId);
+  const manager = b?.manager || hasStaff(state, 'pengelola') ? 1 : 0.6;
+  const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
+  const revenue = roundK(BRANCH_ROOMS * rent * 0.95 * occ * manager * quality);
   return { revenue, cost: roundK(revenue * 0.3 + BRANCH_UPKEEP * f) };
 }
 
@@ -53,8 +60,39 @@ export function openBranch(state: GameState, cityId: CityId): CommandResult {
   const cost = branchCost(state, cityId);
   if (state.finance.cash < cost) return fail('err.no_cash');
   state.finance.cash -= cost; // pembelian aset: bukan pengeluaran operasional
-  state.branches.push({ cityId, openedDay: state.clock.elapsedDays, paid: cost, lastIncome: 0 });
+  state.branches.push({ cityId, openedDay: state.clock.elapsedDays, paid: cost, lastIncome: 0, manager: false, level: 0 });
   addJournal(state, { kind: 'bangunan', textKey: 'journal.open_branch', params: { city: `city.${cityId}` } });
+  return OK;
+}
+
+/** Gaji manajer cabang per bulan (mengikuti inflasi). */
+export const managerWage = (state: GameState): number => roundK(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
+
+/** Biaya renovasi ke tingkat berikutnya; null bila sudah maksimal. */
+export function branchUpgradeCost(state: GameState, cityId: CityId): number | null {
+  const b = branchOf(state, cityId);
+  const lv = b?.level ?? 0;
+  if (!b || lv >= BRANCH_MAX_LEVEL) return null;
+  return roundK(branchCost(state, cityId) * UPGRADE_SHARE[lv]!);
+}
+
+export function upgradeBranch(state: GameState, cityId: CityId): CommandResult {
+  const b = branchOf(state, cityId);
+  if (!b) return fail('err.branch_none');
+  const cost = branchUpgradeCost(state, cityId);
+  if (cost === null) return fail('err.maxed');
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `cabang_${cityId}_lv${(b.level ?? 0) + 1}` });
+  b.level = (b.level ?? 0) + 1;
+  return OK;
+}
+
+/** Tunjuk atau berhentikan manajer cabang. */
+export function setBranchManager(state: GameState, cityId: CityId, hire: boolean): CommandResult {
+  const b = branchOf(state, cityId);
+  if (!b) return fail('err.branch_none');
+  if (!!b.manager === hire) return fail('err.no_change');
+  b.manager = hire;
   return OK;
 }
 
@@ -68,6 +106,28 @@ export const branchesSystem: System = {
       book(state, { kind: 'income', category: 'sewa_investasi', amount: revenue, period: prev, note: `cabang_${b.cityId}` });
       book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, period: prev, note: `cabang_${b.cityId}` });
       b.lastIncome = revenue - cost;
+      if (b.manager) {
+        const wage = managerWage(state);
+        book(state, { kind: 'expense', category: 'gaji', amount: wage, period: prev, note: `manajer_${b.cityId}` });
+        b.lastIncome -= wage;
+      }
+      // Kabar bulanan dari cabang: kadang biaya perbaikan mendadak, kadang bulan ramai, kadang keluhan.
+      if (ctx.rng.chance(0.25)) {
+        const pick = ctx.rng.int(0, 2);
+        const base = Math.max(300_000, revenue - cost);
+        if (pick === 0) {
+          const amount = roundK(base * ctx.rng.float(0.3, 0.9));
+          book(state, { kind: 'expense', category: 'perawatan', amount, period: prev, note: `cabang_${b.cityId}_perbaikan` });
+          pushMessage(state, ctx, { from: 'Kabar Cabang', kind: 'info', textKey: 'msg.branch_event.repair', params: { city: `city.${b.cityId}`, amount } });
+        } else if (pick === 1) {
+          const amount = roundK(base * ctx.rng.float(0.2, 0.6));
+          book(state, { kind: 'income', category: 'sewa_investasi', amount, period: prev, note: `cabang_${b.cityId}_ramai` });
+          pushMessage(state, ctx, { from: 'Kabar Cabang', kind: 'info', textKey: 'msg.branch_event.busy', params: { city: `city.${b.cityId}`, amount } });
+        } else if (!b.manager && !hasStaff(state, 'pengelola')) {
+          state.reputation = clamp(state.reputation - 1, 0, 100);
+          pushMessage(state, ctx, { from: 'Kabar Cabang', kind: 'info', textKey: 'msg.branch_event.complaint', params: { city: `city.${b.cityId}` } });
+        }
+      }
     }
   },
 };

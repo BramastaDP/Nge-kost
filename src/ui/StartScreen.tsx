@@ -151,7 +151,7 @@ export function StartScreen() {
       setErr(t(r.error ?? 'err.cloud_missing'));
       return;
     }
-    store.loadState(r.data);
+    store.loadState(r.data, { slot, updatedAt: cloudSaves.find((c) => c.slot === slot)?.updatedAt ?? '' });
   };
 
   const migrateLocalToCloud = async (slot: string) => {
