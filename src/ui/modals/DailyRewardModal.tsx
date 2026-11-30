@@ -65,6 +65,7 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
 
     setClaiming(false);
     if (granted) {
+      store.invalidateReplay();
       setClaimedReward(granted);
       setRewardState(getDailyRewardState());
       store.audio.play('tingting');

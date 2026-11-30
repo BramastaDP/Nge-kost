@@ -7,13 +7,23 @@ interface Props {
   religion?: Religion;
   occupation?: OccupationId;
   size?: number;
+  /** Kepuasan 0-100: memberi cincin berwarna dan wajah kecil di pojok. */
+  mood?: number;
 }
 
-export function TenantAvatar({ id, gender, religion, occupation, size = 36 }: Props) {
+/** Golongan suasana hati untuk cincin avatar dan label kepuasan. */
+export function moodOf(sat: number): 'ok' | 'mid' | 'bad' {
+  return sat >= 70 ? 'ok' : sat >= 45 ? 'mid' : 'bad';
+}
+
+const MOOD_COLOR = { ok: '#2a9d8f', mid: '#f4c95d', bad: '#e76f51' } as const;
+
+export function TenantAvatar({ id, gender, religion, occupation, size = 36, mood }: Props) {
   const lk = looks(id, gender, religion, occupation);
+  const m = mood === undefined ? null : moodOf(mood);
   return (
     <svg class="tenant-avatar" width={size} height={size} viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx={18} cy={18} r={17} fill="#f4efe2" stroke="#dfd3ba" stroke-width={1.5} />
+      <circle cx={18} cy={18} r={17} fill="#f4efe2" stroke={m ? MOOD_COLOR[m] : '#dfd3ba'} stroke-width={m ? 2.2 : 1.5} />
       <clipPath id={`av-${id}`}>
         <circle cx={18} cy={18} r={15.5} />
       </clipPath>
@@ -54,6 +64,16 @@ export function TenantAvatar({ id, gender, religion, occupation, size = 36 }: Pr
           </>
         )}
       </g>
+      {m && (
+        <g transform="translate(29.5,29.5)">
+          <circle r={6.4} fill={MOOD_COLOR[m]} stroke="#fff" stroke-width={1.4} />
+          <circle cx={-2.1} cy={-1.6} r={0.75} fill="#fff" />
+          <circle cx={2.1} cy={-1.6} r={0.75} fill="#fff" />
+          {m === 'ok' && <path d="M-2.8 1.2 q2.8 3 5.6 0" fill="none" stroke="#fff" stroke-width={1.1} stroke-linecap="round" />}
+          {m === 'mid' && <line x1={-2.4} y1={2.2} x2={2.4} y2={2.2} stroke="#5a4300" stroke-width={1.1} stroke-linecap="round" />}
+          {m === 'bad' && <path d="M-2.8 3.4 q2.8 -3 5.6 0" fill="none" stroke="#fff" stroke-width={1.1} stroke-linecap="round" />}
+        </g>
+      )}
     </svg>
   );
 }

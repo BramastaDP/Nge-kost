@@ -4,6 +4,8 @@ import {
 } from '../helpers';
 import type { GameState, Room, Tenant } from '../types';
 import { inflationFactor } from '../../data/economy';
+import { annuity } from '../../data/loans';
+import { settleOverdue } from '../../systems/billing';
 import { adjustAffinity } from '../../systems/social';
 import { evictTenant, pickRelocationRoom, relocateTenant } from '../../systems/tenants';
 import { activeFlags } from './conditions';
@@ -102,6 +104,16 @@ export function applyEffect(state: GameState, ctx: Ctx, fx: Effect, s: Subjects,
       const [b] = targets(state, 'other', s);
       const partners = b ? [b] : targets(state, 'neighbors', s);
       for (const p of partners) adjustAffinity(state, a.id, p.id, fx.v * 1.5);
+      return;
+    }
+    case 'settle': for (const t of targets(state, fx.to, s)) settleOverdue(state, t.id); return;
+    case 'loan': {
+      const principal = Math.round(fx.v);
+      state.finance.cash += principal;
+      state.loans.push({
+        id: nextId(state, 'loan'), kind: 'bank', principal, remaining: principal, rate: fx.rate, termMonths: fx.months, monthsLeft: fx.months,
+        installment: annuity(principal, fx.rate, fx.months), startDay: state.clock.elapsedDays, missed: 0,
+      });
       return;
     }
     case 'relocate': {

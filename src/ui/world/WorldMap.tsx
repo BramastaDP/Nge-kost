@@ -3,14 +3,19 @@ import { t } from '../../i18n';
 import { flagActive } from '../../engine/events/conditions';
 import { boxFaces, project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import { seasonsOn } from '../../data/calendar';
-import { LANDMARKS, type WorldBuilding } from '../../data/world';
+import type { WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
+import { LOTS, BUILDINGS, PARKING } from '../../data/world';
+import { compareDate } from '../../engine/calendar';
+import { FloodWater, StreetBunting, type Marker } from './seasonal';
+import { HeroRing, ParkingLot } from './progressDeco';
+import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
-import { Ground, LampGlows, ParkingSign, Pill, interaction, ownership, standingItems } from './draw';
+import { Ground, LampGlows, ParkingSign, interaction, ownership, standingItems } from './draw';
+import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
-import { Clouds, Walkers } from './life';
+import { Birds, Clouds, CloudShadows, Walkers } from './life';
 
 const BOUNDS: Bounds = { minX: -560, maxX: 760, minY: 40, maxY: 640 };
 
@@ -94,6 +99,12 @@ let savedCam: Camera | null = null;
 interface Props {
   g: GameState;
   hour: number;
+  /** Panel samping terbuka (layar lebar): label menghindari area panel. */
+  hasSheet?: boolean;
+  /** Lembar yang sedang terbuka; kamera meluncur ke lahan/bangunan yang dibahas. */
+  focus?: string | null;
+  /** Ketuk penanda di atas kost. */
+  onMarker?: (sheet: Marker['id']) => void;
   onEnter: () => void;
   onRoom: (id: string) => void;
   onBuilding: (b: WorldBuilding) => void;
@@ -101,7 +112,7 @@ interface Props {
   onParking: () => void;
 }
 
-export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParking }: Props) {
+export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 800 });
   const fp = kostFootprint(g);
@@ -122,6 +133,26 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
     setCam(n);
   };
 
+  // Luncur halus ke kamera tujuan (pan dan zoom), dibatalkan bila pemain menyentuh peta.
+  const glide = useRef<number | null>(null);
+  const stopGlide = (): void => {
+    if (glide.current !== null) cancelAnimationFrame(glide.current);
+    glide.current = null;
+  };
+  const glideTo = (to: Camera, ms = 420): void => {
+    stopGlide();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { update(to); return; }
+    const from = camRef.current;
+    const t0 = performance.now();
+    const step = (now: number): void => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      update({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, zoom: from.zoom + (to.zoom - from.zoom) * e });
+      glide.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    glide.current = requestAnimationFrame(step);
+  };
+
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -139,6 +170,7 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef({ x: 0, y: 0, dist: 0 });
   const onDown = (e: PointerEvent): void => {
+    stopGlide();
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     start.current = { x: e.clientX, y: e.clientY, dist: 0 };
     interaction.moved = false;
@@ -169,6 +201,7 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
   };
   const onWheel = (e: WheelEvent): void => {
     e.preventDefault();
+    stopGlide();
     const rect = box.current!.getBoundingClientRect();
     update(zoomAt(camRef.current, Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top, size.w, size.h));
   };
@@ -188,26 +221,52 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
   const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} />, [unlockedNorth]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
+  const weather = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') });
+  const sun = sunAt(hour);
+  const grade = gradeAt(hour);
+  const dark = night > 0.04 && !weather.blackout;
+  const markerCounts = {
+    events: g.events.pending.length,
+    prospects: g.prospects.length,
+    overdue: g.invoices.filter((i) => i.status === 'open' && compareDate(i.due, g.clock.date) < 0).length,
+  };
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
-  const raining = seasonsOn(g.clock.date).has('hujan') || flagActive(g, 'banjir');
+  const raining = weather.rain > 0.05;
   const walkers = useMemo(() => <Walkers raining={raining} />, [raining]);
   const tx = size.w / 2 - cam.x * cam.zoom;
   const ty = size.h / 2 - cam.y * cam.zoom;
-  const lm = useMemo(
-    () =>
-      LANDMARKS.filter((l) => zoomBucket === 1 || l.tone !== 'dark').map((l) =>
-        l.id === 'baru' && unlockedNorth
-          ? <Pill key={l.id} x={l.x} y={l.y} z={l.z} text={t('world.north_open_pill')} tone="green" />
-          : <Pill key={l.id} x={l.x} y={l.y} z={l.z} text={l.text} tone={l.tone} />,
-      ),
-    [zoomBucket, unlockedNorth],
-  );
+  const labels = worldLabels(g, unlockedNorth);
+  const wide = size.w >= 900 && size.h >= 540;
+  const drawer = wide && hasSheet ? Math.min(460, size.w * 0.42) + 16 : 0;
+  const inset = wide ? { top: 150, bottom: 100, left: 96, right: 96 + drawer } : { top: 182, bottom: 92, left: 72, right: 72 };
+
+  // Kamera meluncur ke lahan/bangunan yang sedang dibahas di panel (digeser agar tidak tertutup panel).
+  useEffect(() => {
+    if (!focus) return;
+    const target = focusPoint(focus, fp);
+    if (!target) return;
+    const zoom = Math.max(camRef.current.zoom, 1.1);
+    glideTo({ x: target.sx + (drawer > 0 ? drawer / 2 / zoom : 0), y: target.sy, zoom });
+    return stopGlide;
+  }, [focus, drawer > 0]);
+
+  const skyTop = tintSky(sky.top, weather.rain);
+  const skyBot = tintSky(sky.bot, weather.rain);
+  const rainDrops = Math.round(14 + 44 * weather.rain);
+  const shadowAlpha = sun.alpha * (1 - weather.rain * 0.7);
 
   return (
     <div
-      class="world"
+      class={`world ${weather.blackout ? 'blackout' : ''}`}
       ref={box}
-      style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)`, '--night': night.toFixed(2) } as never}
+      style={{
+        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 100%)`,
+        '--night': night.toFixed(2),
+        '--shx': sun.dx.toFixed(1),
+        '--shy': sun.dy.toFixed(1),
+        '--shs': sun.scale.toFixed(2),
+        '--sha': shadowAlpha.toFixed(3),
+      } as never}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -218,17 +277,27 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
       <svg width={size.w} height={size.h} role="img" aria-label={t('world.aria')}>
         <g transform={`translate(${tx},${ty}) scale(${cam.zoom})`}>
           {ground}
+          {weather.flood && <FloodWater />}
+          <CloudShadows />
+          <HeroRing fp={fp} />
+          <ParkingLot g={g} />
           {vehicles}
           {layers.behind}
           <ParkingSign label={hasCommon(g, 'parkir') ? t('world.parking_built') : t('world.parking')} hint={hasCommon(g, 'parkir') ? t('world.parking_built_hint') : t('world.parking_hint')} />
-          <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} />
+          <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           {layers.front}
           {walkers}
-          {lm}
+          {weather.festive.includes('agustusan') && <StreetBunting />}
         </g>
       </svg>
+      <Birds night={night} rain={weather.rain} />
+      <div class="grade" style={{ background: `rgba(${grade.color},${grade.alpha.toFixed(3)})` }} />
+      <div class="rain-tint" style={{ opacity: weather.rain * 0.34 }} />
+      {weather.fog > 0.02 && <div class="fog" style={{ opacity: weather.fog }} />}
       <div class="night" style={{ opacity: sky.dark * 0.7 }} />
-      {night > 0.04 && (
+      {weather.storm && <div class="lightning" />}
+      <MapLabels labels={labels} cam={cam} size={size} inset={inset} />
+      {dark && (
         <svg class="glow-layer" width={size.w} height={size.h} aria-hidden="true">
           <defs>
             <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0.85" /><stop offset="1" stop-color="#ffe9a0" stop-opacity="0" /></radialGradient>
@@ -240,9 +309,9 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
         </svg>
       )}
       {raining && (
-        <svg class="glow-layer" width={size.w} height={size.h} aria-hidden="true">
-          <g opacity={0.38}>
-            {Array.from({ length: 32 }, (_, i) => {
+        <svg class="glow-layer rain-layer" width={size.w} height={size.h} aria-hidden="true">
+          <g opacity={0.2 + weather.rain * 0.3}>
+            {Array.from({ length: rainDrops }, (_, i) => {
               const rx = ((i * 79 + 17) % Math.max(100, size.w));
               const ry = ((i * 61 + 13) % Math.max(100, size.h));
               return (
@@ -266,9 +335,23 @@ export function WorldMap({ g, hour, onEnter, onRoom, onBuilding, onLot, onParkin
       <div class="zoomctl">
         <button aria-label={t('world.zoom_in')} onClick={() => update(zoomAt(cam, 1.3, size.w / 2, size.h / 2, size.w, size.h))}>＋</button>
         <button aria-label={t('world.zoom_out')} onClick={() => update(zoomAt(cam, 1 / 1.3, size.w / 2, size.h / 2, size.w, size.h))}>－</button>
-        <button aria-label={t('world.center')} onClick={() => update(home)}>⌖</button>
+        <button aria-label={t('world.center')} onClick={() => glideTo(home)}>⌖</button>
       </div>
     </div>
   );
 }
 
+/** Titik layar yang dituju kamera untuk lembar tertentu (lahan, bangunan, parkir, kost). */
+export function focusPoint(focus: string, fp: { x: number; y: number; w: number; d: number }): { sx: number; sy: number } | null {
+  if (focus.startsWith('lot:')) {
+    const l = LOTS.find((x) => x.id === focus.slice(4));
+    return l ? { ...project(l.x + l.w / 2, l.y + l.d / 2, 8) } : null;
+  }
+  if (focus.startsWith('obj:')) {
+    const b = BUILDINGS.find((x) => x.id === focus.slice(4));
+    return b ? { ...project(b.x + b.w / 2, b.y + b.d / 2, b.h / 2) } : null;
+  }
+  if (focus === 'parking') return { ...project(PARKING.x + PARKING.w / 2, PARKING.y + PARKING.d / 2, 4) };
+  if (focus.startsWith('room:') || focus.startsWith('toko:')) return { ...project(fp.x + fp.w / 2, fp.y + fp.d / 2, 30) };
+  return null;
+}

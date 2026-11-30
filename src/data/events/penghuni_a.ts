@@ -417,7 +417,7 @@ export default defineEvents([
           {
             w: 3,
             result: '{name} mengangguk haru dan benar-benar melunasi di hari kelima.',
-            fx: [{ t: 'bond', to: 'subject', v: 8, kind: 'dikasih_tenggat' }, { t: 'stress', to: 'subject', v: -5 }, { t: 'money', v: 700_000 }],
+            fx: [{ t: 'bond', to: 'subject', v: 8, kind: 'dikasih_tenggat' }, { t: 'stress', to: 'subject', v: -5 }, { t: 'settle', to: 'subject' }],
           },
           {
             w: 1,
@@ -431,7 +431,7 @@ export default defineEvents([
         outcomes: [
           {
             result: '{name} pinjam sana-sini dan menyetor besoknya. Bibirnya terkatup rapat.',
-            fx: [{ t: 'money', v: 735_000 }, { t: 'sat', to: 'subject', v: -7 }, { t: 'bond', to: 'subject', v: -5, kind: 'ditagih_keras' }, { t: 'stress', to: 'subject', v: 5 }],
+            fx: [{ t: 'settle', to: 'subject' }, { t: 'money', v: 35_000 }, { t: 'sat', to: 'subject', v: -7 }, { t: 'bond', to: 'subject', v: -5, kind: 'ditagih_keras' }, { t: 'stress', to: 'subject', v: 5 }],
           },
         ],
       },
@@ -555,7 +555,7 @@ export default defineEvents([
           {
             w: 3,
             result: 'Kiriman datang di hari ketiga dan {name} langsung bayar. Hatinya lebih tenang.',
-            fx: [{ t: 'money', v: 800_000 }, { t: 'bond', to: 'subject', v: 5, kind: 'dispensasi_sewa' }, { t: 'sat', to: 'subject', v: 3 }],
+            fx: [{ t: 'settle', to: 'subject' }, { t: 'bond', to: 'subject', v: 5, kind: 'dispensasi_sewa' }, { t: 'sat', to: 'subject', v: 3 }],
           },
           {
             w: 1,
@@ -569,7 +569,7 @@ export default defineEvents([
         outcomes: [
           {
             result: '{name} menerima, agak cemberut. Sewa masuk beberapa hari kemudian lengkap dengan denda.',
-            fx: [{ t: 'money', v: 830_000 }, { t: 'sat', to: 'subject', v: -3 }, { t: 'bond', to: 'subject', v: -1, kind: 'dispensasi_berdenda' }],
+            fx: [{ t: 'settle', to: 'subject' }, { t: 'money', v: 30_000 }, { t: 'sat', to: 'subject', v: -3 }, { t: 'bond', to: 'subject', v: -1, kind: 'dispensasi_berdenda' }],
           },
         ],
       },
@@ -578,7 +578,7 @@ export default defineEvents([
         outcomes: [
           {
             result: '{name} pinjam ke teman sana-sini dan akhirnya membayar. Raut mukanya masam seminggu penuh.',
-            fx: [{ t: 'money', v: 800_000 }, { t: 'sat', to: 'subject', v: -7 }, { t: 'bond', to: 'subject', v: -6, kind: 'tidak_dipercaya' }],
+            fx: [{ t: 'settle', to: 'subject' }, { t: 'sat', to: 'subject', v: -7 }, { t: 'bond', to: 'subject', v: -6, kind: 'tidak_dipercaya' }],
           },
         ],
       },

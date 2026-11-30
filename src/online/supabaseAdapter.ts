@@ -181,7 +181,7 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     try {
       // 1. Cek ketersediaan nama juragan (unik & tidak case-sensitive)
       const checkRes = await fetch(
-        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser)}&select=id`,
+        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser.replace(/([\\%_*])/g, '\\$1'))}&select=id`,
         { headers: this.headers() },
       );
       if (checkRes.ok) {
@@ -206,7 +206,8 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         error_description?: string;
       };
       if (!res.ok || !body.user?.id) {
-        return { ok: false, error: body.error_description ?? body.msg ?? 'err.auth_exists' };
+        const detail = `${body.error_description ?? ''} ${body.msg ?? ''}`.toLowerCase();
+        return { ok: false, error: /password|sandi/.test(detail) ? 'err.auth_invalid' : 'err.auth_exists' };
       }
 
       if (body.access_token) {
@@ -617,7 +618,7 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
 
     try {
       const dup = await this.fetchWithAuth(
-        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser)}&id=neq.${encodeURIComponent(u.id)}&select=id`,
+        `${this.cfg.url}/rest/v1/profiles?username=ilike.${encodeURIComponent(cleanUser.replace(/([\\%_*])/g, '\\$1'))}&id=neq.${encodeURIComponent(u.id)}&select=id`,
       );
       if (!dup) return { ok: false, error: 'err.auth_required' };
       if (dup.res.ok) {

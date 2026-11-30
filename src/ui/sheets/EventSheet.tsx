@@ -52,7 +52,7 @@ export function EventSheet({ pendingId, onClose }: { pendingId: string; onClose:
       <div class="bubble event">
         <div class="row between">
           <span class="row">
-            {subjTenant && <TenantAvatar id={subjTenant.id} gender={subjTenant.gender} religion={subjTenant.religion} occupation={subjTenant.occupation} size={30} />}
+            {subjTenant && <TenantAvatar id={subjTenant.id} gender={subjTenant.gender} religion={subjTenant.religion} occupation={subjTenant.occupation} size={34} mood={subjTenant.satisfaction} />}
             <b>{sender}</b>
           </span>
           <small class="hint">{daysLeft <= 0 ? t('event.expires_today') : t('event.expires', { days: daysLeft })}</small>

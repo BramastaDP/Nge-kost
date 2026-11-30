@@ -1,5 +1,5 @@
 import { addDays } from './calendar';
-import type { Ctx } from './helpers';
+import { sweepInbox, type Ctx } from './helpers';
 import { Rng } from './rng';
 import type { GameState, Message } from './types';
 import { SYSTEMS } from '../systems';
@@ -17,5 +17,6 @@ export function advanceDay(state: GameState): Message[] {
 
   for (const s of SYSTEMS) s.onDay?.(state, ctx);
   if (monthStart) for (const s of SYSTEMS) s.onMonthStart?.(state, ctx);
+  sweepInbox(state);
   return ctx.out;
 }

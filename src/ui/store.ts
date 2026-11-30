@@ -49,6 +49,8 @@ function safeStorage(): StorageLike {
 export class GameStore {
   state: GameState | null = null;
   speed: Speed = 0;
+  /** Kecepatan terakhir yang dipilih pemain; dipakai saat melanjutkan dari jeda. */
+  private lastSpeed: Exclude<Speed, 0> = 1;
   /** Kejadian baru yang harus langsung dibuka layar. */
   focusEvent: string | null = null;
   private readonly storage = safeStorage();
@@ -72,13 +74,28 @@ export class GameStore {
   private pendingCloudSync = false;
   private lastAutoLbSubmitAt = 0;
   private lastHydratedUserId: string | null = null;
+  /** True bila sesi login habis saat permainan berjalan: simpanan Cloud berhenti sampai pemain masuk lagi. */
+  sessionExpired = false;
+  private lastCloudPushAt = 0;
 
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('online:session-changed', () => {
         const u = this.online.currentUser();
-        if (!u || u.isGuest) this.lastHydratedUserId = null;
-        else void this.hydratePlayerMeta();
+        if (!u || u.isGuest) {
+          this.lastHydratedUserId = null;
+          if (this.state && !this.sessionExpired) {
+            this.sessionExpired = true;
+            this.saves.save('auto', this.state, 'auto'); // cadangan lokal selagi Cloud tak bisa dijangkau
+            this.pushToast(t('toast.session_expired'), 'bad');
+          }
+        } else {
+          void this.hydratePlayerMeta();
+          if (this.sessionExpired) {
+            this.sessionExpired = false;
+            if (this.state) void this.syncCloud('auto');
+          }
+        }
         this.emit();
       });
       window.addEventListener('online', () => {
@@ -89,6 +106,12 @@ export class GameStore {
       window.addEventListener('offline', () => {
         this.isOnline = false;
         this.emit();
+      });
+    }
+    if (typeof window !== 'undefined') {
+      // Tab ditutup atau dimuat ulang: simpan cadangan lokal secara sinkron (permintaan jaringan tak dijamin selesai).
+      window.addEventListener('pagehide', () => {
+        if (this.state) this.saves.save('auto', this.state, 'auto');
       });
     }
     if (typeof document !== 'undefined') {
@@ -108,6 +131,7 @@ export class GameStore {
     if (this.lastHydratedUserId === u.id) return;
     this.lastHydratedUserId = u.id;
     const r = await this.online.fetchPlayerMeta?.();
+    if (!r?.ok) this.lastHydratedUserId = null; // gagal (mis. jaringan): boleh dicoba lagi nanti
     if (r?.ok && r.data) {
       if (r.data.dailyReward) syncDailyRewardFromRemote(r.data.dailyReward);
       if (r.data.legacyArchive) this.legacy.mergeRemote(r.data.legacyArchive as Partial<LegacyArchive>);
@@ -145,6 +169,7 @@ export class GameStore {
     const u = this.online.currentUser();
     if (!u || u.isGuest) return { ok: false, error: 'err.auth_required' };
     this.cloudSyncState = 'syncing';
+    this.lastCloudPushAt = Date.now();
     this.emit();
     const r = await this.online.uploadCloudSave(slot, this.state);
     if (r.ok) {
@@ -207,6 +232,7 @@ export class GameStore {
     this.replayActions = [];
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
+    this.sessionExpired = false;
     this.emit();
   }
 
@@ -221,6 +247,15 @@ export class GameStore {
       targetDays: this.state.clock.elapsedDays,
       actions: [...this.replayActions],
     };
+  }
+
+  /**
+   * Dipanggil setelah state berubah di luar `dispatch` (mis. hadiah absen harian dari server). Log aksi tidak lagi bisa
+   * memutar ulang kejadian ini, jadi verifikasi replay dimatikan; skor tetap bisa dikirim tanpa label "terverifikasi".
+   */
+  invalidateReplay(): void {
+    this.replayOptions = null;
+    this.replayActions = [];
   }
 
   toggleMute(): void {
@@ -254,7 +289,7 @@ export class GameStore {
       triggerHaptic('warn');
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
-      if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS) {
+      if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all') {
         this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
       }
       if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') {
@@ -323,8 +358,22 @@ export class GameStore {
     return r;
   }
 
-  /** Majukan `days` hari; berhenti kalau ada calon penghuni baru. */
+  /**
+   * Lompat manual `days` hari (tombol ⏭ dan ⏩). Bila waktu sedang berjalan, jadwal pengatur waktu disinkronkan ulang
+   * supaya pergantian hari berikutnya tetap selaras dengan jam di layar (jam di-reset ke pagi setelah lompat).
+   */
   step(days: number, untilMonday = false): void {
+    this.advance(days, untilMonday);
+    if (this.speed !== 0) this.setSpeed(this.speed);
+  }
+
+  /** Jeda atau lanjutkan; lanjut memakai kecepatan terakhir yang dipilih (bukan selalu 1×). */
+  togglePause(): void {
+    this.setSpeed(this.speed === 0 ? this.lastSpeed : 0);
+  }
+
+  /** Majukan `days` hari; berhenti kalau ada kejadian atau calon penghuni baru. */
+  private advance(days: number, untilMonday = false): void {
     const s = this.state;
     if (!s) return;
     this.phaseAt = 0;
@@ -335,6 +384,10 @@ export class GameStore {
         this.saves.save('auto', s, 'auto');
         this.scheduleCloudSync(800);
         void this.autoSubmitLeaderboard('net_worth');
+      } else if (s.clock.elapsedDays % 7 === 0) {
+        // Simpan berkala tiap pekan: lokal selalu, Cloud dibatasi maksimal sekali per 45 detik nyata (aman di kecepatan 4×).
+        this.saves.save('auto', s, 'auto');
+        if (Date.now() - this.lastCloudPushAt > 45_000 && !this.sessionExpired) void this.syncCloud('auto');
       }
       if (out.some((m) => m.textKey === 'msg.challenge_won')) {
         this.audio.play('win');
@@ -378,6 +431,7 @@ export class GameStore {
     this.phaseAt = this.phase();
     this.phaseStart = performance.now();
     this.speed = sp;
+    if (sp !== 0) this.lastSpeed = sp;
     if (this.timer !== null) {
       window.clearInterval(this.timer);
       window.clearTimeout(this.timer);
@@ -387,8 +441,8 @@ export class GameStore {
       // Tick pertama menunggu sisa hari ini supaya jam tampilan sinkron dengan pergantian hari.
       const remaining = Math.max(50, (1 - this.phaseAt) * TICK_MS[sp]);
       this.timer = window.setTimeout(() => {
-        this.step(1);
-        if (this.speed === sp) this.timer = window.setInterval(() => this.step(1), TICK_MS[sp]);
+        this.advance(1);
+        if (this.speed === sp) this.timer = window.setInterval(() => this.advance(1), TICK_MS[sp]);
       }, remaining);
     }
     this.emit();

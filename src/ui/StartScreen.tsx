@@ -5,6 +5,7 @@ import { parseIso } from '../engine/calendar';
 import { CITIES, CITY_BY_ID } from '../data/cities';
 import type { CityId, PlayerGender, RoomType } from '../engine/types';
 import type { CloudSaveMeta } from '../online';
+import { nameProblem } from '../online/profanity';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { store, useStore } from './store';
 
@@ -173,12 +174,22 @@ export function StartScreen() {
   const displayKost = (kost.trim() || 'Kost Tanpa Nama').toUpperCase();
   const displayOwner = `${titlePrefix} ${name.trim() || '...'}`;
 
+  // Nama panggilan wajib (2-20 huruf); nama kost boleh kosong (bawaan), tetapi bila diisi harus 3-30 huruf dan santun.
+  const nameErr = nameProblem(name, 2, 20);
+  const kostErr = kost.trim() ? nameProblem(kost, 3, 30) : null;
+
   const start = () => {
+    if (nameErr || kostErr) {
+      setErr(t((nameErr ?? kostErr)!));
+      return;
+    }
     if (!isLoggedIn) {
       setErr('Game Full Online: Silakan masuk dengan Google atau Email terlebih dahulu agar data permainan tersimpan aman.');
       setShowOnline(true);
       return;
     }
+    // Hanya ada satu slot Cloud otomatis: jangan menimpa kost yang sedang berjalan tanpa persetujuan.
+    if ((cloudSaves.length > 0 || slots.length > 0) && typeof window !== 'undefined' && !window.confirm(t('start.overwrite_cloud'))) return;
     store.newGame({
       seed: randomSeed(),
       playerName: displayOwner,
@@ -270,8 +281,14 @@ export function StartScreen() {
             </div>
 
             <div class="start-fields">
-              <label>{t('start.name')}<input value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
-              <label>{t('start.kost_name')}<input value={kost} onInput={(e) => setKost((e.target as HTMLInputElement).value)} /></label>
+              <label>{t('start.name')}
+                <input value={name} maxLength={20} aria-invalid={!!nameErr} class={nameErr ? 'invalid' : ''} onInput={(e) => { setName((e.target as HTMLInputElement).value); setErr(''); }} />
+                {nameErr && <small class="field-error">{t(nameErr)}</small>}
+              </label>
+              <label>{t('start.kost_name')}
+                <input value={kost} maxLength={30} aria-invalid={!!kostErr} class={kostErr ? 'invalid' : ''} onInput={(e) => { setKost((e.target as HTMLInputElement).value); setErr(''); }} />
+                {kostErr && <small class="field-error">{t(kostErr)}</small>}
+              </label>
             </div>
 
             <div class="start-subcard">
@@ -340,7 +357,7 @@ export function StartScreen() {
               </div>
             </div>
 
-            <button class="primary start-cta" onClick={start}>{t('start.go')}</button>
+            <button class="primary start-cta" disabled={!!(nameErr || kostErr)} onClick={start}>{t('start.go')}</button>
           </section>
 
           <div class="start-side">

@@ -1,3 +1,4 @@
+import { HudIcon } from '../icons';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
@@ -159,6 +160,12 @@ export function OnlineSheet({
       return;
     }
     setPassword('');
+    if (authMode === 'register' && !s.online.currentUser()) {
+      // Server meminta konfirmasi email: belum ada sesi, jadi arahkan pemain untuk memeriksa email lalu masuk.
+      setAuthMode('login');
+      setMsg(t('auth.confirm_email'));
+      return;
+    }
     setMsg(t('auth.welcome', { name: r.data?.username ?? '' }));
     s.notifyOnline();
   };
@@ -430,7 +437,7 @@ export function OnlineSheet({
             /* Tampilan Utama: Masuk / Daftar via Google atau Email */
             <div style="text-align:left;animation:fadeIn 0.15s ease;">
               <div style="text-align:center;margin-bottom:1.1rem;">
-                <div class="auth-hero-icon" aria-hidden="true" style="font-size:3rem;margin-bottom:4px;">🏠</div>
+                <div class="auth-hero-icon" aria-hidden="true" style="margin-bottom:4px;"><HudIcon name="kos" size={56} /></div>
                 <h2 class="auth-hero-title" style="margin:0 0 6px!important;">{t('auth.hero_title')}</h2>
                 <p class="auth-hero-subtitle" style="margin:0 auto 10px;">{t('auth.hero_subtitle')}</p>
               </div>

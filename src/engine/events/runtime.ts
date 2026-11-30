@@ -1,5 +1,5 @@
 import {
-  addMemory, allRooms, clamp, fail, findRoom, livingTenants, nextId, OK, playerTitle, pushMessage,
+  addMemory, allRooms, clamp, fail, findRoom, livingTenants, nextId, playerTitle, pushMessage,
   type CommandResult, type Ctx,
 } from '../helpers';
 import type { Rng } from '../rng';
@@ -143,11 +143,23 @@ export function fireEvent(state: GameState, ctx: Ctx, def: RegisteredEvent, s: S
     from: senderOf(state, def, s), kind: 'event', textKey: def.textKey,
     params: eventParams(state, s), ref: { type: 'event', id },
   });
-  const pending: PendingEvent = { id, defId: def.id, ...s, expiresDay: day + (def.expire ?? 3), msgId: msg.id };
+  const pending: PendingEvent = {
+    id, defId: def.id,
+    ...(s.tenantId ? { subjectId: s.tenantId } : {}),
+    ...(s.otherId ? { otherId: s.otherId } : {}),
+    ...(s.roomId ? { roomId: s.roomId } : {}),
+    expiresDay: day + (def.expire ?? 3), msgId: msg.id,
+  };
   state.events.pending.push(pending);
   state.events.seen[def.id] = (state.events.seen[def.id] ?? 0) + 1;
   state.events.cooldowns[def.id] = day + (def.cooldown ?? 45);
   return pending;
+}
+
+/** Para pihak dari kejadian yang menunggu. Save lama menyimpan penghuni dengan nama `tenantId`; keduanya diterima. */
+function subjectsOf(p: PendingEvent): Subjects {
+  const legacy = (p as PendingEvent & { tenantId?: string }).tenantId;
+  return { tenantId: p.subjectId ?? legacy, otherId: p.otherId, roomId: p.roomId };
 }
 
 function pickOutcome(rng: Rng, outcomes: Outcome[]): { outcome: Outcome; index: number } {
@@ -177,7 +189,7 @@ export function chooseEvent(state: GameState, ctx: Ctx, pendingId: string, choic
   const cost = choiceCost(state, choice.cost);
   if (cost > 0 && state.finance.cash < cost) return fail('err.cash_short');
 
-  const subjects: Subjects = { tenantId: pending.subjectId, otherId: pending.otherId, roomId: pending.roomId };
+  const subjects = subjectsOf(pending);
   state.events.pending.splice(pi, 1);
   const { outcome, index } = pickOutcome(ctx.rng, choice.outcomes);
   if (cost > 0) {
@@ -195,7 +207,7 @@ function expirePending(state: GameState, ctx: Ctx, pending: PendingEvent): void 
   const def = EVENT_BY_ID[pending.defId];
   state.events.pending = state.events.pending.filter((p) => p.id !== pending.id);
   if (!def) return;
-  const subjects: Subjects = { tenantId: pending.subjectId, otherId: pending.otherId, roomId: pending.roomId };
+  const subjects = subjectsOf(pending);
   applyEffects(state, ctx, def.ignore.fx, subjects, def.id);
   record(state, def, -1);
   logResult(state, ctx, def, def.ignoreKey, subjects);
@@ -257,20 +269,3 @@ export function stepEvents(state: GameState, ctx: Ctx): void {
   const chosen = cands[pick]!;
   fireEvent(state, ctx, chosen.def, chosen.subjects);
 }
-
-/** Perintah: perbaiki kamar (menepati janji bila ada). */
-export function repairRoom(state: GameState, roomId: string): CommandResult {
-  const room = findRoom(state, roomId);
-  if (!room) return fail('err.no_room');
-  const cost = Math.round((150_000 * (1 - 0.4 * staffSkill(state, 'tukang')) * inflationFactor(state.clock.elapsedDays)) / 1000) * 1000;
-  if (state.finance.cash < cost) return fail('err.cash_short');
-  state.finance.cash -= cost;
-  state.finance.ledger.push({
-    date: { ...state.clock.date }, period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, '0')}`,
-    kind: 'expense', category: 'perbaikan', amount: cost, note: room.name,
-  });
-  room.condition = clamp(room.condition + 25, 0, 100);
-  state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
-  return OK;
-}
-

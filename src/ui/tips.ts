@@ -1,6 +1,7 @@
 import { compareDate } from '../engine/calendar';
 import { allRooms, livingTenants } from '../engine/helpers';
 import type { GameState } from '../engine/types';
+import { substandardVacant } from '../systems/prospects';
 import { livingRelations } from '../systems/social';
 import { lowSupplyCount } from '../systems/supplies';
 
@@ -35,6 +36,9 @@ export function currentTip(g: GameState): Tip {
   if (g.supplies && (g.supplies.token < 20 || g.supplies.galon < 20 || g.supplies.gas < 20)) {
     return { key: 'tip.low_supply', params: { n: lowSupplyCount(g) }, urgent: true };
   }
+
+  const weak = substandardVacant(g).length;
+  if (weak > 0) return { key: 'tip.substandard', params: { n: weak }, urgent: true };
 
   const vacant = allRooms(g).filter((r) => !r.tenantId).length;
   if (vacant >= 2 && activeCampaignCount(g) === 0) return { key: 'tip.no_ads', params: { n: vacant }, urgent: false };

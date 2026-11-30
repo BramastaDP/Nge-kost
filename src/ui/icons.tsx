@@ -29,7 +29,11 @@ export type HudIconName =
   | 'mute'
   | 'ambience'
   | 'ambience_off'
-  | 'trophy';
+  | 'trophy'
+  | 'cloud'
+  | 'gift'
+  | 'offline'
+  | 'alert';
 
 const C_TOSCA = '#2a9d8f';
 const C_TOSCA_D = '#1f7a70';
@@ -244,6 +248,36 @@ function glyph(name: HudIconName): JSX.Element {
           <circle cx={13} cy={13} r={2} fill="currentColor" stroke="none" opacity={0.45} />
           <line x1={3} y1={3} x2={17} y2={17} />
         </g>
+      );
+    case 'cloud':
+      return (
+        <>
+          <path d="M6 15.5a3.5 3.5 0 0 1-.6-6.95A4.6 4.6 0 0 1 14.3 8a3.8 3.8 0 0 1 .2 7.5Z" fill="#dff1f7" stroke={C_SENG} stroke-width={1.2} stroke-linejoin="round" />
+        </>
+      );
+    case 'gift':
+      return (
+        <>
+          <rect x={3.5} y={8} width={13} height={9} rx={1.2} fill={C_SENJA} />
+          <rect x={3} y={6} width={14} height={3.2} rx={1} fill="#f08a6f" />
+          <rect x={9} y={6} width={2} height={11} fill={C_GOLD} />
+          <path d="M10 6C8.4 3.4 5.6 3.8 6 5.4c.3 1 2.4 1 4 .6Zm0 0c1.6-2.6 4.4-2.2 4-.6-.3 1-2.4 1-4 .6Z" fill={C_GOLD} stroke={C_GOLD_D} stroke-width={0.7} />
+        </>
+      );
+    case 'offline':
+      return (
+        <g fill="none" stroke="currentColor" stroke-width={1.7} stroke-linecap="round">
+          <path d="M3 8.5a10 10 0 0 1 14 0M5.5 11.3a6.4 6.4 0 0 1 9 0M8 14a2.8 2.8 0 0 1 4 0" opacity={0.55} />
+          <line x1={3.5} y1={3.5} x2={16.5} y2={16.5} />
+        </g>
+      );
+    case 'alert':
+      return (
+        <>
+          <path d="M10 3 18 16.5H2Z" fill={C_GOLD} stroke={C_GOLD_D} stroke-width={1.2} stroke-linejoin="round" />
+          <rect x={9.1} y={7.6} width={1.8} height={5} rx={0.9} fill="#7a5a00" />
+          <circle cx={10} cy={14.3} r={1} fill="#7a5a00" />
+        </>
       );
     case 'trophy':
       return (

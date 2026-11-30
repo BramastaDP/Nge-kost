@@ -57,7 +57,8 @@ export function repayLoan(state: GameState, loanId: string, amount: number): Com
   loan.remaining -= pay;
   if (loan.remaining <= 0) {
     state.loans.splice(i, 1);
-    state.credit = clamp(state.credit + 5, 0, 100);
+    // Bonus kredit hanya untuk pinjaman yang benar-benar dipegang minimal sebulan (mencegah ambil-lunasi berulang demi skor kredit).
+    if (state.clock.elapsedDays - loan.startDay >= 30) state.credit = clamp(state.credit + 5, 0, 100);
   } else if (loan.monthsLeft > 1) {
     loan.installment = annuity(loan.remaining, loan.rate, loan.monthsLeft);
   }

@@ -43,6 +43,17 @@ export function migrate(
     if (!step) throw new Error(`Migrasi v${v} → v${v + 1} tidak ada`);
     state = step(state);
   }
+  // Perbaikan data: kejadian menunggu versi lama menyimpan penghuni sebagai `tenantId` (seharusnya `subjectId`).
+  const pend = (state.events as { pending?: Record<string, unknown>[] } | undefined)?.pending;
+  if (Array.isArray(pend)) {
+    state = { ...state, events: { ...(state.events as object), pending: pend.map((p) => {
+      if (p.subjectId === undefined && typeof p.tenantId === 'string') {
+        const { tenantId, ...rest } = p;
+        return { ...rest, subjectId: tenantId };
+      }
+      return p;
+    }) } };
+  }
   return { ...(file as unknown as SaveFile), version: target, state: { ...state, version: target } as unknown as GameState };
 }
 

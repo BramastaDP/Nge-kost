@@ -99,7 +99,7 @@ export function ParkingSheet() {
 export function TipsSheet({ g }: { g: GameState }) {
   const tip = currentTip(g);
   const steps = [
-    { id: 1, done: (g.stats.roomManaged ?? 0) >= 1 || allRooms(g).some((r) => r.cleanliness >= 95) },
+    { id: 1, done: (g.stats.roomManaged ?? 0) + (g.stats.rentSet ?? 0) >= 1 || allRooms(g).some((r) => r.cleanliness >= 95) },
     { id: 2, done: (g.stats.moveIns ?? 0) >= 1 || (g.stats.screens ?? 0) >= 1 },
     { id: 3, done: (g.stats.campaigns ?? 0) >= 1 },
     { id: 4, done: (g.stats.rulesChanged ?? 0) >= 1 },

@@ -447,4 +447,83 @@ Gaji masuk `computeMonthlyBills` (kategori `gaji`; fasilitas bersama = `perawata
 - **Leaderboard Multi-Kategori (`leaderboard_entries`)**: Kategori **Terkaya** (bisa disaring per kota), **Warisan**, **Tantangan** (hari tercepat), dan **Seed Mingguan** (`src/online/weekly.ts`). Penulisan tabel dikunci RLS agar hanya bisa diisi melalui endpoint server `/api/leaderboard/submit` memakai `SUPABASE_SERVICE_ROLE_KEY`.
 - **Anti-Cheat Server + Verifikasi Replay (`src/online/validator.ts`)**: Menolak angka tidak masuk akal (`validateSanity`) sekaligus merekam aksi pemain (`store.getReplayLog()`) agar server memutar ulang simulasi deterministik dari `seed` (`verifyReplay`) untuk menandai entri terverifikasi (`✓`).
 
+## 25. Peningkatan visual bertahap (Paket 1–5)
 
+Hasil analisis visual terhadap tampilan yang sudah berjalan, dikerjakan dalam lima paket. Semua gambar tetap prosedural buatan sendiri; logika baru ditaruh di fungsi murni dan diuji.
+
+**Paket 1 — Rapikan.**
+- *Label peta di lapisan layar* (`ui/world/labels.tsx`): ukuran tetap berapa pun zoom-nya, lebar mengikuti teks, tak bertabrakan (prioritas lalu penempatan serakah, `placeLabels` murni), menghindari area HUD dan panel samping, dan sebagian dimunculkan hanya saat zoom cukup dekat. Bangunan bernama (kampus, sekolah, bioskop, kost saingan) kini ikut berlabel. Saingan yang sedang promo mengiklankannya di labelnya sendiri. Papan parkir muat teksnya.
+- *Chip HUD*: tiga gaya yang tercampur diganti satu kelompok ikon (`.util`) dengan titik status (cloud: tersimpan/menyimpan/gagal; absen harian: bisa diklaim); tombol samping dan navigasi memakai ikon 27–32 px dan label ≥ 11 px; lencana tidak lagi menimpa label.
+- *Tumpukan peta*: awan dipindah ke belakang peta (tadinya menempel di atas atap), diganti bayangan awan yang lewat di tanah.
+- Perbaikan lain: kolom isian layar masuk yang gelap di kartu terang, ikon emoji di layar masuk, harga sewa di penampang kamar yang terpotong pagar balkon (`RentPill` digambar terpisah), penghuni malam hari diberi cahaya tepi, judul ganda dan ikon jenis pesan di kotak masuk.
+
+**Paket 2 — Hidupkan** (`ui/world/weather.ts`, `seasonal.tsx`).
+- *Cuaca deterministik* (`weatherAt`): hujan di sebagian hari musim hujan hanya beberapa jam siang-sore (sebelumnya menyala sepanjang musim), badai berpetir hanya saat hujan deras, kabut pagi dan sisa kabut sesudah hujan, banjir menggenangi jalan, mati listrik memadamkan lampu jalan, jendela, dan kamar. Langit meredup saat hujan (`tintSky` membaca `#hex` maupun `rgb()`; bug awalnya hanya mengenali hex sehingga latar jadi hitam, ditemukan lewat tangkapan layar).
+- *Cahaya*: `sunAt` menggeser bayangan bangunan lewat variabel CSS (pagi ke kiri, sore ke kanan, panjang saat matahari rendah, makin panjang untuk gedung tinggi); `gradeAt` memberi nuansa fajar, jam emas, dan senja.
+- *Musim perayaan* di kost dan jalan: umbul-umbul dan bendera 17-an, lampu dan lentera Ramadan/Lebaran, lampu dan pohon Natal, lampion Imlek.
+- *Penanda di atas kost*: tanda "!" berdenyut untuk kejadian menunggu, "+" untuk calon penghuni, "Rp" untuk tagihan telat; bisa diketuk.
+- Kamera meluncur halus ke lahan/bangunan yang dibahas panel (digeser agar tak tertutup panel), kas di HUD menghitung naik/turun.
+
+**Paket 3 — Tampakkan progres** (`ui/world/progressDeco.tsx`): CCTV, antena wifi dan jemuran di atap/fasad, unit AC di bawah jendela kamar ber-AC, dapur bersama (cerobong beruap) dan mesin cuci di samping, taman berbunga, lahan parkir beraspal bergaris dengan kendaraan, dan cincin cahaya lembut di bawah kost supaya tokoh utama menonjol.
+
+**Paket 4 — Kualitas aset**: rumput bernuansa per petak dengan rumpun dan bunga kecil (menghindari bangunan dan lahan), tiga jenis pohon (rindang, kelapa, cemara), atap pelana berselang-seling dengan atap limas, kawasan terkunci tampil sebagai lahan konstruksi (perancah, jalur bahaya, derek yang berputar), dan kawanan burung di siang yang tak hujan.
+
+**Paket 5 — Interior dan UI**: font Nunito (variabel, subset latin ±39 KB, di-*host* sendiri lewat `@fontsource-variable/nunito`, tanpa panggilan ke CDN), token desain (radius, bayangan, fokus), angka tabular di HUD, fokus papan ketik yang jelas, tombol Usir diperkecil agar tidak mendominasi kartu, avatar penghuni dengan cincin dan wajah kecil menurut kepuasan (`moodOf`), dan label kepuasan berwarna.
+
+**Keputusan:**
+- D61 – Cuaca dan bayangan murni fungsi tampilan dari tanggal, jam, dan bendera, bukan state simulasi, sehingga tidak memengaruhi angka acak maupun save.
+- D62 – Label peta dipindah dari dalam dunia (ikut zoom) ke lapisan layar; papan fisik (DIJUAL, parkir) tetap di dunia karena memang benda di peta.
+- D63 – Satu kelompok `.util` untuk pengaturan cepat daripada chip terpisah; status ditandai titik kecil, penjelasan di tooltip.
+- D64 – Penimpaan tema gelap tidak ditambahkan pada komponen baru: lembar permainan sudah dipaksa terang oleh gaya lain, jadi penimpaan gelap membuat teks pudar (ditemukan lewat tangkapan layar).
+- D65 – Parameter pengembangan `?bangun=…&ac=1&promo=1` (hanya `npm run dev`) memberi uang/XP dan membangun fasilitas supaya hasil belanja bisa diperiksa secara visual.
+
+**Keterbatasan yang diketahui:** gedung kost masih 2 lantai tetap; pejalan kaki digambar di depan semua bangunan; tak ada pencahayaan dinamis per sumber (lampu hanya halo); dan gambar prosedural tidak menyaingi aset ilustrasi komersial. Tidak ada tangkapan layar otomatis di CI, jadi regresi visual masih bergantung pemeriksaan manual.
+
+## 26. Perbaikan bug dan logika (tanpa fitur baru)
+
+Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simulasi, lalu menulis tes yang gagal dulu sebelum diperbaiki. Dua alat baru dijadikan tes permanen: `tests/invariants.test.ts` (simulasi acak 6 seed × 2 tingkat kesulitan × 400 hari dengan ±25 jenis aksi pemain acak, memeriksa konsistensi kamar↔penghuni, tagihan, pesan, calon penghuni, relasi, stok, antrean kejadian, dan **kekekalan uang**: perubahan kas harus sama dengan jumlah buku kas per aksi dan per hari) dan `tests/store_speed.test.ts` (penjadwalan waktu dengan jam palsu dan `advanceDay` yang di-mock). Regresi tiap bug ada di `tests/bugfix.test.ts`.
+
+**Pembersihan dan perbaikan kamar** (`systems/rooms.ts`):
+- Membersihkan tidak mengecek kas, sehingga kas bisa jadi minus. Kini ditolak (`err.no_cash`).
+- Biaya bersih-bersih tetap 30 rb, tidak ikut inflasi, dan UI memakai angka literal. Kini `cleanCost`/`repairCost` jadi satu sumber untuk engine dan UI.
+- Membersihkan kamar yang sudah 100% justru menurunkannya ke 95 dan tetap memungut biaya; memperbaiki kamar berkondisi 100 juga tetap memungut. Kini ditolak bila ≥ 90 (`err.already_clean`/`err.already_good`), dan kebersihan tak pernah turun.
+- Kamar yang sedang direnovasi bisa dibersihkan/diperbaiki (uang terbuang). Kini ditolak.
+- Renovasi yang selesai (cat, kamar mandi, total) tidak menepati janji perbaikan, sehingga penghuni tetap dihukum karena "janji ingkar". Kini janji ikut terpenuhi.
+- Calon penghuni untuk kamar yang mulai direnovasi tetap menggantung dengan tombol Terima. Kini dibatalkan.
+- Aksi bersih-bersih yang ditolak dan mengubah harga sewa dihitung sebagai "aksi perawatan", sehingga misi bulanan bisa digarap dengan klik berulang. Kini hanya bersih/perbaikan yang berhasil yang dihitung; ubah harga memakai penghitung sendiri (`rentSet`).
+- Tombol di UI nonaktif dengan penjelasan ("Sudah bersih", "Kondisi bagus") dan menampilkan biaya sebenarnya.
+
+**Penagihan** (`systems/billing.ts`): menunda, memberi keringanan, bernegosiasi, dan menagih bisa diulang tanpa batas untuk menumpuk kepuasan, kedekatan, keandalan bayar, atau reputasi. Kini penundaan maksimal 2× per tagihan, keringanan 1×, negosiasi punya jeda 3 hari per tagihan, dan menagih penghuni yang sudah berjanji tidak menghukumnya lagi (`collect_all` melewatinya diam-diam). Barter yang tadinya mengisi semua kamar jadi 100% kini menambah 35 poin. Mengusir penghuni yang sudah pamit berulang kali memotong reputasi tiap kali; kini ditolak.
+
+**Pesan** (`engine/helpers.ts`): penghitung "belum dibaca" membengkak tanpa batas (sampai 100+) karena pesan kejadian yang sudah dijawab, calon yang sudah diterima/ditolak/kedaluwarsa, dan tagihan yang sudah lunas tidak pernah ditandai terbaca. Kini `sweepInbox` menandainya setelah tiap aksi dan tiap hari. Saat penuh (200), `trimInbox` membuang pesan lama yang sudah dibaca lebih dulu daripada yang belum dibaca (sebelumnya selalu yang paling lama). Membuka kotak masuk menandai semuanya terbaca setelah 1,2 detik; pesan yang urusannya selesai diberi tanda "✓ Sudah selesai". Perintah baca pesan tidak lagi dicatat di log replay.
+
+**Kecepatan waktu** (`ui/store.ts`): setelah lompat manual (⏭/⏩) saat waktu berjalan, jam tampilan di-reset ke pagi tetapi pengatur waktu tidak dijadwal ulang, sehingga pergantian hari tidak sejalan dengan jam. Kini `step` menyelaraskan ulang jadwal. Spasi (jeda/lanjut) selalu melanjutkan di 1×; kini memakai kecepatan terakhir yang dipilih (`togglePause`), dan tidak aktif saat fokus di kolom pilihan. Penghitungan kecepatan sendiri (1×/2×/4× = 1/2/5 hari per detik, jeda, tidak ada pengatur waktu ganda, berhenti saat ada kejadian/calon) ternyata benar dan kini diuji.
+
+**Bukan bug** (diperiksa dan dibiarkan): kas minus di awal bulan (tagihan, gaji, cicilan, dan pengembalian deposit jatuh bersamaan) memang bagian dari permainan; waktu berhenti otomatis saat ada kejadian atau calon penghuni baru adalah rancangan.
+
+**Keterbatasan:** kecepatan 4× masih berhenti sering karena kejadian dan calon baru (±11 kali per 50 hari dalam uji); itu perilaku yang disengaja tetapi bisa melelahkan, dan belum ada pilihan untuk menahannya. Waktu tidak otomatis dijeda saat tab disembunyikan.
+
+
+## 27. Audit fondasi: alur register → in-game
+
+- Mesin: uji `tests/e2e_flow.test.ts` (3 kota × 1 tahun, simpan/muat identik, JSON cloud, pensiun) lulus tanpa temuan.
+- Daftar akun: bila server meminta konfirmasi email (tanpa sesi), pemain diberi pesan dan diarahkan ke Masuk. Galat Supabase dipetakan ke kunci i18n. Cek nama juragan meng-escape `% _ *`.
+- Kost baru meminta konfirmasi jika sudah ada simpanan (slot Cloud `auto` tunggal akan tertimpa).
+- Autosave: lokal tiap awal bulan **dan** tiap 7 hari game; Cloud maksimal sekali per 45 detik nyata (aman di 4×); `pagehide` menyimpan cadangan lokal.
+- Sesi habis saat bermain: `store.sessionExpired`, toast + chip "Masuk lagi" di HUD, cadangan lokal; setelah masuk lagi Cloud langsung disinkron.
+- Meta pemain gagal diambil (jaringan) akan dicoba ulang.
+
+## 28. Pemeriksaan logika dasar & keseimbangan
+
+- Celah ditutup: bonus kredit pelunasan hanya bila pinjaman dipegang ≥30 hari; `set_rule`/`set_rent` ke nilai sama ditolak (`err.no_change`); `set_rule` tidak lagi memberi XP.
+- Keseimbangan: stok habis kini mengurangi kepuasan **6 per jenis** (maks −18; dulu −2). Simulasi 3 tahun (bot pasif vs rajin): pasif turun ke reputasi 33–63 dan 7–24 penghuni pindah, rajin 65–92 dan 6 pindah. Selisih kas pemain rajin vs pasif menyempit (Jakarta 93 vs 95 jt).
+- Uji acak `invariants.test.ts` kini ikut mengacak misi, warung, hias, lahan, staf, negosiasi, THR, ekspansi, dan sebagian simulasi dimulai kaya raya.
+- `e2e_flow.test.ts` menambah alur generasi berikutnya (pensiun → arsip → kost baru dengan perk).
+- Premi reputasi (`reputationPremium` = 0,9 + 0,2 × reputasi/100): harga wajar dan anggaran calon penghuni ikut naik/turun hingga ±10%. Reputasi tidak mengangkat dirinya sendiri lewat harga (faktor `rep.price` dibagi premi). Catatan: dalam simulasi 7 tahun pemain pasif masih unggul kas atas pemain rajin; menutup selisih itu butuh perubahan desain biaya/standar penghuni, belum dikerjakan.
+- Sapuan runtime: 30 layar/sheet dibuka di hari 2, 200, dan 900 (kaya, fasilitas penuh) di Chrome tanpa galat konsol.
+- Merawat kost kini terbayar: (1) **Standar kamar** (`roomStandard`, 25 naik ke 50 dalam ~4 tahun): kamar kosong dengan rata-rata kebersihan+kondisi di bawahnya tak ditawarkan ke calon, dan saran `tip.substandard` memberi tahu pemain. (2) **Permintaan** (`reputationDemand` = 0,25 + 1,5 × reputasi/100, 0,3–1,6) menggantikan kurva lama yang landai. (3) **Stok habis** menurunkan reputasi (−4 per jenis, maks −12, faktor `rep.supplies`) dan kedatangan calon ×0,6. Simulasi 7 tahun: pemain rajin hunian 94–99% dan reputasi 71–83; pasif 83–90% dan 24–47. Kas: rajin sudah mengungguli pasif di Yogyakarta dan Surabaya (3 th), Jakarta (7 th hampir imbang); Bandung masih unggul pasif karena ekspansi/upgrade tak dimodelkan bot.
+- Leaderboard: hadiah absen harian mengubah state di luar `dispatch`, sehingga replay server tak bisa menirunya dan skor terverifikasi ditolak (`err.replay_mismatch`). Kini `store.invalidateReplay()` dipanggil setelah klaim: skor tetap terkirim lewat validasi kewajaran (tanpa label terverifikasi). Uji baru memastikan permainan nyata lolos replay dan skor palsu ditolak.
+- **Bug kritis kejadian**: `fireEvent` menyimpan penghuni terlibat sebagai `tenantId` padahal dibaca sebagai `subjectId`, sehingga saat pemain memilih jawaban, semua efek ke penghuni (kepuasan, stres, ikatan, sakit, pamit, usir, pindah kamar, ...) dan nama di teks hasil hilang. Kini disimpan sebagai `subjectId`; `parseSave` memulihkan save lama.
+- Uang gratis dari kejadian ditutup: efek baru `settle` (penghuni melunasi tagihan yang ada, bukan uang tambahan) dipakai di `penghuni_nunggak_curhat_uang` dan `penghuni_dispensasi_kiriman_telat`; efek baru `loan` membuat KUR menjadi pinjaman nyata dengan cicilan otomatis (sebelumnya Rp25 juta cair hanya dengan satu kali "angsuran" Rp1,2 juta). Kejadian lanjutan `eko_kur_survei_lanjutan` dihapus.
+- Uji `events_all.test.ts`: tiap kejadian × tiap pilihan (2.535 kombinasi pada 3 permainan berjalan) dijalankan lalu 8 hari disimulasikan; aturan dasar (`invariants_check.ts`, dipakai bersama uji acak) dan kelengkapan teks hasil harus tetap benar. Semua jenis efek punya penanganan; semua `chain` dan `flag` konsisten.
+- Sapuan detail: monkey-click semua tombol/tab/dropdown di 28 sheet (tanpa galat), tata letak HP 390px di 30 sheet (tanpa meluap horizontal), determinisme mesin (tak ada `Math.random`/`Date` di engine selain pembuatan seed), kunci i18n dinamis. Format uang ringkas HUD: 999.500 kini "1jt", bukan "1000rb".

@@ -10,6 +10,9 @@ import type { System } from './types';
 
 const remaining = (i: Invoice): number => i.amount - i.paid;
 
+export const MAX_DEFERRALS = 2;
+export const NEGOTIATION_COOLDOWN = 3;
+
 function payDelayDays(ctx: Ctx, r: number, chase = 0): number {
   const days = r >= 0.7 ? 0 : r >= 0.5 ? (ctx.rng.chance(0.45) ? 0 : ctx.rng.int(1, 4)) : r >= 0.3 ? ctx.rng.int(2, 10) : ctx.rng.int(5, 21);
   // Pengelola yang rajin mengingatkan memperpendek keterlambatan.
@@ -24,6 +27,21 @@ function payInvoice(state: GameState, inv: Invoice, t: Tenant): void {
   if (compareDate(state.clock.date, inv.due) <= 0) t.record.onTime += 1;
   else t.record.late += 1;
   book(state, { kind: 'income', category: 'sewa', amount: amt, note: t.name });
+}
+
+/** Penghuni melunasi semua tagihan yang sudah jatuh tempo (mis. setelah mendapat kiriman). Mengembalikan jumlah yang masuk. */
+export function settleOverdue(state: GameState, tenantId: string): number {
+  const t = state.tenants[tenantId];
+  if (!t || t.status === 'pindah') return 0;
+  let total = 0;
+  for (const inv of state.invoices) {
+    if (inv.tenantId !== tenantId || inv.status !== 'open' || compareDate(inv.due, state.clock.date) > 0) continue;
+    const amt = remaining(inv);
+    t.cash = Math.max(t.cash, amt);
+    payInvoice(state, inv, t);
+    total += amt;
+  }
+  return total;
 }
 
 export const billingSystem: System = {
@@ -99,6 +117,8 @@ export function collectInvoice(state: GameState, ctx: Ctx, id: string): CommandR
     payInvoice(state, inv, t);
     return OK;
   }
+  // Sudah berjanji bayar di kemudian hari: menagih lagi tak mengubah apa-apa dan tak menghukumnya berkali-kali.
+  if (compareDate(inv.payOn, state.clock.date) > 0) return fail('err.already_promised');
   const days = ctx.rng.int(3, 8);
   inv.payOn = addDays(state.clock.date, days);
   t.satisfaction = clamp(t.satisfaction - 3, 0, 100);
@@ -115,6 +135,9 @@ export function deferInvoice(state: GameState, ctx: Ctx, id: string, days: numbe
   const g = getOpen(state, id);
   if (!g) return fail('err.invoice_gone');
   const { inv, t } = g;
+  // Penundaan dibatasi supaya tidak bisa dipakai menggarap kepuasan/kedekatan tanpa batas.
+  if ((inv.deferrals ?? 0) >= MAX_DEFERRALS) return fail('err.defer_limit');
+  inv.deferrals = (inv.deferrals ?? 0) + 1;
   inv.due = addDays(inv.due, days);
   inv.payOn = addDays(compareDate(inv.payOn, state.clock.date) > 0 ? inv.payOn : state.clock.date, days);
   inv.notified = false;
@@ -132,6 +155,8 @@ export function reliefInvoice(state: GameState, ctx: Ctx, id: string, pct: numbe
   if (!g) return fail('err.invoice_gone');
   const { inv, t } = g;
   if (inv.paid > 0) return fail('err.invoice_partial');
+  if (inv.relieved) return fail('err.already_relieved');
+  inv.relieved = true;
   inv.amount = Math.round(inv.amount * (1 - pct));
   t.satisfaction = clamp(t.satisfaction + 8, 0, 100);
   addMemory(t, state, 'keringanan', 5);
@@ -154,6 +179,9 @@ export function negotiateInvoice(
   const g = getOpen(state, id);
   if (!g) return fail('err.invoice_gone');
   const { inv, t } = g;
+  // Jeda antar-negosiasi: klik berulang tak menumpuk keandalan, kepuasan, atau reputasi.
+  if (inv.lastNegotiationDay !== undefined && state.clock.elapsedDays - inv.lastNegotiationDay < NEGOTIATION_COOLDOWN) return fail('err.negotiate_cooldown');
+  inv.lastNegotiationDay = state.clock.elapsedDays;
 
   if (approach === 'coffee') {
     // Pendekatan ngopi santai: Dengarkan curhat & beri kelonggaran
@@ -206,10 +234,9 @@ export function negotiateInvoice(
     t.satisfaction = clamp(t.satisfaction + 10, 0, 100);
     state.reputation = clamp(state.reputation + 2, 0, 100);
     addMemory(t, state, 'barter_kerjaan', 4);
+    // Membantu bersih-bersih memulihkan sebagian kebersihan (sebanding jasa kebersihan sebulan), bukan menyulap semua jadi sempurna.
     for (const prop of state.properties) {
-      for (const r of prop.rooms) {
-        r.cleanliness = 100;
-      }
+      for (const r of prop.rooms) r.cleanliness = clamp(r.cleanliness + 35, 0, 100);
     }
     if (t.cash >= remaining(inv) && remaining(inv) > 0) {
       payInvoice(state, inv, t);

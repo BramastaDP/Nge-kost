@@ -317,13 +317,13 @@ export default defineEvents([
       {
         label: 'Ambil KUR untuk renovasi kamar',
         outcomes: [
-          { w: 2, result: 'Pinjaman cair setelah survei. Modal renovasi aman, tapi angsuran bulanan menunggu.', fx: [{ t: 'money', v: 25_000_000 }, { t: 'stress', to: 'all', v: 2 }, { t: 'chain', id: 'eko_kur_survei_lanjutan', days: 12 }] },
-          { w: 1, result: 'Survei lama dan syarat bertambah. Cairnya telat sebulan, tapi akhirnya ada.', fx: [{ t: 'money', v: 20_000_000 }, { t: 'chain', id: 'eko_kur_survei_lanjutan', days: 20 }] },
+          { w: 2, result: 'Pinjaman cair setelah survei. Modal renovasi aman, tapi angsuran bulanan menunggu.', fx: [{ t: 'loan', v: 25_000_000, months: 24, rate: 0.005 }, { t: 'stress', to: 'all', v: 2 }] },
+          { w: 1, result: 'Survei lama dan syarat bertambah. Cairnya telat sebulan, tapi akhirnya ada.', fx: [{ t: 'loan', v: 20_000_000, months: 24, rate: 0.005 }] },
         ],
       },
       {
         label: 'Ambil KUR kecil Rp10 juta saja',
-        outcomes: [{ result: 'Cair dalam seminggu dan angsuran ringan. Cukup untuk perbaikan penting.', fx: [{ t: 'money', v: 10_000_000 }, { t: 'rep', v: 1 }] }],
+        outcomes: [{ result: 'Cair dalam seminggu dan angsuran ringan. Cukup untuk perbaikan penting.', fx: [{ t: 'loan', v: 10_000_000, months: 12, rate: 0.005 }, { t: 'rep', v: 1 }] }],
       },
       {
         label: 'Tolak, nggak mau berutang',
@@ -331,29 +331,6 @@ export default defineEvents([
       },
     ],
     ignore: { result: 'Tawaran lewat begitu saja. Mbak Dewi menutup berkasmu.', fx: [{ t: 'rep', v: 1 }] },
-  },
-  {
-    id: 'eko_kur_survei_lanjutan',
-    cat: 'ekonomi',
-    chain: true,
-    weight: 1,
-    from: 'Bank (Mbak Dewi, marketing KUR)',
-    text: 'Info angsuran KUR pertama sudah jatuh tempo: Rp1,2 juta per bulan. Mau bayar tepat waktu atau minta keringanan?',
-    choices: [
-      {
-        label: 'Bayar penuh tepat waktu',
-        cost: 1_200_000,
-        outcomes: [{ result: 'Rekam jejak bagus. Bank menawarkan limit lebih besar suatu hari nanti.', fx: [{ t: 'rep', v: 1 }, { t: 'sat', to: 'all', v: 1 }] }],
-      },
-      {
-        label: 'Minta keringanan karena kas lagi seret',
-        outcomes: [
-          { w: 1, result: 'Keringanan diterima, tapi bunga bertambah.', fx: [{ t: 'money', v: -800_000 }, { t: 'stress', to: 'all', v: 2 }] },
-          { w: 1, result: 'Ditolak, kena denda keterlambatan.', fx: [{ t: 'money', v: -1_400_000 }, { t: 'rep', v: -1 }] },
-        ],
-      },
-    ],
-    ignore: { result: 'Angsuran telat dan petugas bank datang menagih ke kost. Penghuni jadi curiga.', fx: [{ t: 'money', v: -1_500_000 }, { t: 'rep', v: -2 }, { t: 'stress', to: 'all', v: 4 }] },
   },
   {
     id: 'eko_promo_wifi_provider',

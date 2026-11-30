@@ -99,7 +99,11 @@ export type Effect =
   /** Hubungan antar penghuni subjek dan pihak lain berubah (M5 membuatnya jadi graf). */
   | { t: 'rift'; v: number }
   /** Pindahkan penghuni ke kamar kosong yang cocok (diutamakan yang jauh dari pihak lain). Tak berbuat apa-apa bila tak ada. */
-  | { t: 'relocate'; to: 'subject' | 'other' };
+  | { t: 'relocate'; to: 'subject' | 'other' }
+  /** Penghuni subjek melunasi tagihan sewa yang sudah jatuh tempo (uang masuk lewat tagihan, bukan uang baru). */
+  | { t: 'settle'; to: 'subject' }
+  /** Pinjaman nyata dari bank (mis. KUR): kas masuk sekarang, cicilan dipotong otomatis tiap bulan lewat sistem pinjaman. */
+  | { t: 'loan'; v: number; months: number; rate: number };
 
 export interface Outcome {
   /** Bobot peluang (default 1). */

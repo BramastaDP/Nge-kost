@@ -2,10 +2,9 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
-import { choiceCost } from '../../engine/events/runtime';
 import { store, useStore } from '../store';
 import { TenantDetail } from '../panels/TenantDetail';
-import { staffSkill } from '../../systems/staff';
+import { cleanBlocker, cleanCost, repairBlocker, repairCost } from '../../systems/rooms';
 import { RentNegotiationModal } from '../modals/RentNegotiationModal';
 
 export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) => void }) {
@@ -15,6 +14,8 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
   const r = findRoom(g, roomId);
   if (!r) return null;
   const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+  const cleanBlock = cleanBlocker(r);
+  const repairBlock = repairBlocker(r);
   const openInvoice = tenant ? g.invoices.find((i) => i.tenantId === tenant.id && i.status === 'open') : null;
   return (
     <div class="stack">
@@ -41,8 +42,12 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
           </span>
         </div>
         <div class="row wrap">
-          <button onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>{t('room.clean_btn', { cost: 30000 })}</button>
-          <button onClick={() => store.dispatch({ type: 'repair_room', roomId: r.id })}>{t('room.repair_btn', { cost: choiceCost(g, 150_000 * (1 - 0.4 * staffSkill(g, 'tukang'))) })}</button>
+          <button disabled={!!cleanBlock || g.finance.cash < cleanCost(g)} title={cleanBlock ? t(cleanBlock) : g.finance.cash < cleanCost(g) ? t('err.no_cash') : undefined} onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>
+            {cleanBlock === 'err.already_clean' ? `✓ ${t('room.clean_done')}` : t('room.clean_btn', { cost: cleanCost(g) })}
+          </button>
+          <button disabled={!!repairBlock || g.finance.cash < repairCost(g)} title={repairBlock ? t(repairBlock) : g.finance.cash < repairCost(g) ? t('err.no_cash') : undefined} onClick={() => store.dispatch({ type: 'repair_room', roomId: r.id })}>
+            {repairBlock === 'err.already_good' ? `✓ ${t('room.repair_done')}` : t('room.repair_btn', { cost: repairCost(g) })}
+          </button>
           <button onClick={() => open(`toko:${r.id}`)}>🛒 {t('side.toko')}</button>
         </div>
       </div>

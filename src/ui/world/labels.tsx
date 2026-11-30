@@ -1,0 +1,93 @@
+import { t } from '../../i18n';
+import { project } from '../../engine/iso';
+import type { GameState } from '../../engine/types';
+import { BUILDINGS, LANDMARKS } from '../../data/world';
+import type { Camera } from './camera';
+import { kostFootprint } from './KostBuilding';
+
+export type LabelTone = 'dark' | 'green' | 'blue' | 'red' | 'lock' | 'kost';
+
+export interface MapLabel {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  text: string;
+  sub?: string;
+  tone: LabelTone;
+  /** Makin tinggi makin dipertahankan saat layar sesak. */
+  priority: number;
+}
+
+const LANDMARK_PRIORITY: Record<string, number> = { baru: 55, blokb: 38, taman: 32, lapangan: 32, cross: 35, danau: 30, blokc: 28 };
+
+/** Semua label peta (data murni): kost sendiri, kawasan, dan bangunan bernama. */
+export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
+  const fp = kostFootprint(g);
+  const out: MapLabel[] = [
+    { id: 'kost', x: fp.x + fp.w / 2, y: fp.y + fp.d + 1.05, z: 0, text: t('world.kost_main', { name: g.properties[0]!.name }), tone: 'kost', priority: 100 },
+  ];
+  for (const l of LANDMARKS) {
+    out.push({
+      id: l.id, x: l.x, y: l.y, z: l.z,
+      text: l.id === 'baru' && unlockedNorth ? t('world.north_open_pill') : l.text,
+      tone: l.id === 'baru' && unlockedNorth ? 'green' : l.tone,
+      priority: LANDMARK_PRIORITY[l.id] ?? 30,
+    });
+  }
+  for (const b of BUILDINGS) {
+    if (!b.label) continue;
+    const tone: LabelTone = b.type === 'rival' ? 'red' : b.type === 'campus' || b.type === 'cinema' || b.type === 'school' ? 'blue' : 'dark';
+    const priority = b.type === 'rival' ? 58 : b.type === 'campus' ? 50 : b.type === 'cinema' ? 45 : b.type === 'bridge' ? 40 : 30;
+    // Saingan yang sedang diskon mengiklankannya di labelnya sendiri.
+    const promo = b.type === 'rival' && g.rivals.some((r) => r.id === b.id && r.promoUntilDay > g.clock.elapsedDays);
+    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: promo ? priority + 10 : priority });
+  }
+  return out;
+}
+
+interface Box { x: number; y: number; w: number; h: number }
+const overlaps = (a: Box, b: Box, pad: number): boolean => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
+export interface Insets { top: number; bottom: number; left: number; right: number }
+
+/** Perkiraan ukuran label di layar (piksel). */
+export function labelSize(l: MapLabel): { w: number; h: number } {
+  const main = l.text.length * (l.tone === 'kost' ? 7.6 : 7) + 24;
+  const sub = l.sub ? l.sub.length * 5.4 + 24 : 0;
+  return { w: Math.max(main, sub), h: l.sub ? 34 : l.tone === 'kost' ? 27 : 23 };
+}
+
+/** Pilih label yang muat: prioritas tinggi dulu, tak bertabrakan, dan di luar area HUD. Murni, agar bisa dites. */
+export function placeLabels(labels: MapLabel[], cam: Camera, size: { w: number; h: number }, inset: Insets): { label: MapLabel; x: number; y: number }[] {
+  const tx = size.w / 2 - cam.x * cam.zoom;
+  const ty = size.h / 2 - cam.y * cam.zoom;
+  const placed: Box[] = [];
+  const out: { label: MapLabel; x: number; y: number }[] = [];
+  for (const l of [...labels].sort((a, b) => b.priority - a.priority)) {
+    const minZoom = l.priority >= 60 ? 0 : l.priority >= 40 ? 0.55 : 0.8;
+    if (cam.zoom < minZoom) continue;
+    const p = project(l.x, l.y, l.z);
+    const { w, h } = labelSize(l);
+    const box: Box = { x: tx + p.sx * cam.zoom - w / 2, y: ty + p.sy * cam.zoom - h, w, h };
+    if (box.x < inset.left || box.x + w > size.w - inset.right || box.y < inset.top || box.y + h > size.h - inset.bottom) continue;
+    if (placed.some((b) => overlaps(b, box, 4))) continue;
+    placed.push(box);
+    out.push({ label: l, x: box.x, y: box.y });
+  }
+  return out;
+}
+
+/** Label di lapisan layar: ukuran tetap berapa pun zoom-nya. */
+export function MapLabels({ labels, cam, size, inset }: { labels: MapLabel[]; cam: Camera; size: { w: number; h: number }; inset: Insets }) {
+  return (
+    <div class="map-labels" aria-hidden="true">
+      {placeLabels(labels, cam, size, inset).map(({ label: l, x, y }) => (
+        <div key={l.id} class={`map-label tone-${l.tone}`} style={{ transform: `translate(${Math.round(x)}px,${Math.round(y)}px)` }}>
+          <span>{l.text}</span>
+          {l.sub && <small>{l.sub}</small>}
+        </div>
+      ))}
+    </div>
+  );
+}

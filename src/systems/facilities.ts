@@ -45,7 +45,11 @@ export function buyUpgrade(state: GameState, roomId: string, upgradeId: string):
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${room.name}: ${up.id}` });
   if (up.days <= 0) applyUpgrade(room, up);
-  else room.renovation = { id: up.id, untilDay: state.clock.elapsedDays + up.days };
+  else {
+    room.renovation = { id: up.id, untilDay: state.clock.elapsedDays + up.days };
+    // Calon penghuni untuk kamar yang sedang dibongkar tidak bisa masuk: batalkan, jangan digantung.
+    state.prospects = state.prospects.filter((p) => p.roomId !== room.id);
+  }
   return OK;
 }
 
@@ -109,7 +113,11 @@ export const facilitiesSystem: System = {
       const tenant = room.tenantId ? state.tenants[room.tenantId] : undefined;
       if (day >= rn.untilDay) {
         const up = UPGRADE_BY_ID[rn.id];
-        if (up) applyUpgrade(room, up);
+        if (up) {
+          applyUpgrade(room, up);
+          // Renovasi yang memperbaiki kamar (cat, kamar mandi, total) menepati janji perbaikan ke penghuninya.
+          if (up.kind !== 'facility') state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
+        }
         room.renovation = null;
         pushMessage(state, ctx, { from: 'Tukang', kind: 'info', textKey: 'msg.renovation_done', params: { room: room.name, what: `upgrade.${rn.id}` } });
       } else if (tenant && tenant.status !== 'pindah') {

@@ -22,10 +22,17 @@ export interface Factor {
 }
 
 
+/**
+ * Kost yang bereputasi baik boleh menaruh harga sedikit lebih tinggi dan penghuni menganggapnya wajar;
+ * reputasi buruk menekan harga yang bisa diterima. Reputasi 50 = netral (×1,0), 100 = ×1,1, 0 = ×0,9.
+ */
+export const reputationPremium = (state: Pick<GameState, 'reputation'>): number => 0.9 + 0.2 * (state.reputation / 100);
+
 /** Harga pasar wajar untuk sebuah kamar saat ini. */
 export function marketRentFor(state: GameState, sizeM2: number, inside: boolean, facilities: string[] = []): number {
   return (
     ECONOMY.marketRent *
+    reputationPremium(state) *
     inflationFactor(state.clock.elapsedDays) *
     state.market.rentIndex *
     cityOf(state).rentMult *

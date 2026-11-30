@@ -36,7 +36,7 @@ export function lowSupplyCount(state: GameState): number {
 
 export function supplySatisfaction(state: GameState): number {
   const empty = SUPPLY_KINDS.filter((k) => state.supplies[k] <= 0).length;
-  if (empty > 0) return -empty * 2;
+  if (empty > 0) return -empty * 6;
   if (SUPPLY_KINDS.every((k) => state.supplies[k] >= 40)) return 2;
   return 0;
 }

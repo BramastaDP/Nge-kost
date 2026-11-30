@@ -1,0 +1,177 @@
+import type { JSX } from 'preact';
+import { boxFaces, points, project, shade } from '../../engine/iso';
+import type { GameState } from '../../engine/types';
+import { PARKING } from '../../data/world';
+import { hasCommon } from '../../systems/facilities';
+import { hashStr } from '../scene/activity';
+
+interface Fp { x: number; y: number; w: number; d: number }
+
+/** Hasil belanja pemain yang tampak di peta: fasilitas bersama di sekitar kost. Murni gambar dari `state`. */
+export function facilityIds(g: GameState): string[] {
+  return ['cctv', 'wifi_cepat', 'mesin_cuci', 'dapur_bersama', 'jemuran', 'taman', 'parkir'].filter((id) => hasCommon(g, id));
+}
+
+/** Kamera CCTV dan antena wifi di atap/fasad, jemuran di atap. */
+export function RoofAndFacadeGear({ g, fp, H }: { g: GameState; fp: Fp; H: number }) {
+  const out: JSX.Element[] = [];
+  if (hasCommon(g, 'cctv')) {
+    const p = project(fp.x + 0.12, fp.y + fp.d, H - 9);
+    out.push(
+      <g key="cctv" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <rect x={-1} y={-1} width={2} height={5} fill="#6b7782" />
+        <rect x={-4} y={-4} width={8.5} height={4.2} rx={1.6} fill="#e6eaee" stroke="#6b7782" stroke-width={0.6} />
+        <circle cx={3.2} cy={-1.9} r={1.1} fill="#2b3441" />
+        <circle class="twinkle" cx={-2.6} cy={-1.9} r={0.8} fill="#e8403a" />
+        <polygon points="3.6,-1.9 12,2 12,-6" fill="#ffffff" opacity={0.1} />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'wifi_cepat')) {
+    const p = project(fp.x + fp.w * 0.55, fp.y + fp.d * 0.35, H);
+    out.push(
+      <g key="wifi" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <line x1={0} y1={0} x2={0} y2={-14} stroke="#6b7782" stroke-width={1.3} />
+        <circle cx={0} cy={-15} r={1.6} fill="#2a9d8f" />
+        {[5, 9, 13].map((r, i) => (
+          <path key={r} class="wifi-wave" style={`animation-delay:${i * 0.3}s`} d={`M${-r} ${-15 - r * 0.45} a${r} ${r} 0 0 1 ${2 * r} 0`} fill="none" stroke="#2a9d8f" stroke-width={1.2} stroke-linecap="round" />
+        ))}
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'jemuran')) {
+    const a = project(fp.x + fp.w * 0.12, fp.y + fp.d * 0.75, H);
+    const b = project(fp.x + fp.w * 0.5, fp.y + fp.d * 0.75, H);
+    const shirts = ['#e8794f', '#5b7c99', '#f6d36b', '#8e6bbf', '#f08fb0'];
+    out.push(
+      <g key="jemur" pointer-events="none">
+        <line x1={a.sx} y1={a.sy} x2={a.sx} y2={a.sy - 9} stroke="#6b7782" stroke-width={1.1} />
+        <line x1={b.sx} y1={b.sy} x2={b.sx} y2={b.sy - 9} stroke="#6b7782" stroke-width={1.1} />
+        <line x1={a.sx} y1={a.sy - 9} x2={b.sx} y2={b.sy - 9} stroke="#4a4a4a" stroke-width={0.8} />
+        {shirts.map((c, i) => {
+          const t = (i + 0.7) / (shirts.length + 0.4);
+          const x = a.sx + (b.sx - a.sx) * t;
+          const y = a.sy - 9 + (b.sy - a.sy) * t;
+          return <rect key={i} class="sway" style={`animation-delay:${i * 0.3}s`} x={x - 2.2} y={y} width={4.4} height={6.5} rx={0.8} fill={c} opacity={0.92} />;
+        })}
+      </g>,
+    );
+  }
+  return <g>{out}</g>;
+}
+
+/** Unit AC kecil di bawah jendela kamar ber-AC. */
+export function FacadeAC({ g, fp }: { g: GameState; fp: Fp }) {
+  const prop = g.properties[0]!;
+  const out: JSX.Element[] = [];
+  const floors = [...new Set(prop.rooms.map((r) => r.floor))];
+  for (const fl of floors) {
+    prop.rooms
+      .filter((r) => r.floor === fl)
+      .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+      .forEach((r, c) => {
+        if (!r.facilities.includes('ac')) return;
+        const z = (fl - 1) * 34 + 2.5;
+        const y = fp.y + fp.d;
+        const u = c + 0.55;
+        out.push(
+          <g key={r.id} pointer-events="none">
+            <polygon points={points([[fp.x + u, y, z], [fp.x + u + 0.34, y, z], [fp.x + u + 0.34, y, z + 5], [fp.x + u, y, z + 5]])} fill="#eef2f5" stroke="#00000030" stroke-width={0.5} />
+            <polyline points={points([[fp.x + u + 0.03, y, z + 1.6], [fp.x + u + 0.31, y, z + 1.6]])} stroke="#9aa7ad" stroke-width={0.6} />
+          </g>,
+        );
+      });
+  }
+  return <g>{out}</g>;
+}
+
+/** Dapur bersama, mesin cuci, dan taman di sisi kanan/kiri kost. */
+export function SideStructures({ g, fp }: { g: GameState; fp: Fp }) {
+  const out: JSX.Element[] = [];
+  if (hasCommon(g, 'dapur_bersama')) {
+    const f = boxFaces(fp.x + fp.w + 0.14, fp.y + 0.1, 0.6, 0.7, 12);
+    const chim = project(fp.x + fp.w + 0.55, fp.y + 0.3, 12);
+    out.push(
+      <g key="dapur" pointer-events="none">
+        <polygon points={f.left} fill="#f3e6cf" stroke="#8a5a3c" stroke-width={0.5} />
+        <polygon points={f.right} fill="#dccdb1" />
+        <polygon points={f.top} fill="#c9573b" stroke="#9b3f29" stroke-width={0.5} />
+        <rect x={chim.sx - 1.4} y={chim.sy - 7} width={2.8} height={7} fill="#7a6a5a" />
+        <g class="steam"><circle cx={chim.sx} cy={chim.sy - 10} r={2.2} fill="#ffffff" opacity={0.7} /><circle cx={chim.sx + 2} cy={chim.sy - 14} r={1.8} fill="#ffffff" opacity={0.5} /></g>
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'mesin_cuci')) {
+    const p = project(fp.x + fp.w + 1.05, fp.y + 0.45, 0);
+    out.push(
+      <g key="cuci" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <ellipse cx={0} cy={1} rx={7} ry={2.4} fill="#00000025" />
+        <rect x={-5.5} y={-11} width={11} height={11} rx={1.4} fill="#f4f7fa" stroke="#9aa7ad" stroke-width={0.7} />
+        <circle cx={0} cy={-5} r={3.5} fill="#8fc3dc" stroke="#6b7782" stroke-width={0.8} />
+        <circle class="spin" cx={0} cy={-5} r={1.3} fill="#ffffffaa" />
+        <rect x={-4} y={-9.6} width={3} height={1.4} rx={0.5} fill="#2a9d8f" />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'taman')) {
+    for (const [i, [ox, oy]] of [[-0.5, -0.25], [-0.78, 0.15], [-0.3, 0.45]].entries()) {
+      const p = project(fp.x + ox!, fp.y + fp.d + oy!, 0);
+      const colors = ['#e8403a', '#f6d36b', '#f08fb0', '#ffffff'];
+      out.push(
+        <g key={`tm${i}`} transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+          <ellipse cx={0} cy={1} rx={8} ry={3} fill="#00000020" />
+          <ellipse cx={-3} cy={-3} rx={5.5} ry={4.2} fill="#3f9a5b" />
+          <ellipse cx={3} cy={-3.4} rx={5.5} ry={4.4} fill="#52b36e" />
+          {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={-5 + k * 2.6} cy={-5 + (k % 2) * 2} r={1.1} fill={colors[(k + i) % colors.length]} />)}
+        </g>,
+      );
+    }
+  }
+  return <g>{out}</g>;
+}
+
+/** Lahan parkir yang sudah dibangun: aspal, garis petak, dan beberapa kendaraan. */
+export function ParkingLot({ g }: { g: GameState }) {
+  if (!hasCommon(g, 'parkir')) return null;
+  const { x, y, w, d } = PARKING;
+  const slots = 4;
+  const cars: JSX.Element[] = [];
+  for (let i = 0; i < slots; i++) {
+    const sx = x + 0.1 + (i * (w - 0.2)) / slots;
+    const car = hashStr(`prk${i}`) % 3 === 0;
+    const colors = ['#e8794f', '#5b7c99', '#f6d36b', '#3b9585', '#d9534f', '#8e6bbf'];
+    const col = colors[hashStr(`pc${i}`) % colors.length]!;
+    if (i === 2) continue; // satu petak dibiarkan kosong
+    const f = boxFaces(sx + 0.05, y + d * 0.35, car ? 0.38 : 0.2, car ? 0.7 : 0.55, car ? 7 : 4.5, 0.5);
+    cars.push(
+      <g key={i} pointer-events="none">
+        <polygon points={f.left} fill={col} /><polygon points={f.right} fill={shade(col, 0.78)} /><polygon points={f.top} fill={shade(col, 1.18)} stroke="#0002" stroke-width={0.4} />
+      </g>,
+    );
+  }
+  return (
+    <g pointer-events="none">
+      <polygon points={points([[x, y, 0.5], [x + w, y, 0.5], [x + w, y + d, 0.5], [x, y + d, 0.5]])} fill="#6a6f78" stroke="#4a4f58" stroke-width={0.8} />
+      {Array.from({ length: slots + 1 }, (_, i) => (
+        <polyline key={i} points={points([[x + 0.1 + (i * (w - 0.2)) / slots, y + 0.15, 0.7], [x + 0.1 + (i * (w - 0.2)) / slots, y + d - 0.15, 0.7]])} stroke="#ffffffcc" stroke-width={1} fill="none" />
+      ))}
+      {cars}
+    </g>
+  );
+}
+
+/** Lingkaran cahaya lembut di tanah di bawah kost supaya tokoh utama menonjol dari bangunan sekitar. */
+export function HeroRing({ fp }: { fp: Fp }) {
+  const pad = 0.45;
+  return (
+    <polygon
+      class="hero-ring"
+      points={points([[fp.x - pad, fp.y - pad, 0.3], [fp.x + fp.w + pad, fp.y - pad, 0.3], [fp.x + fp.w + pad, fp.y + fp.d + pad, 0.3], [fp.x - pad, fp.y + fp.d + pad, 0.3]])}
+      fill="#fff3c4"
+      stroke="#fff6d6"
+      stroke-width={1.6}
+      stroke-linejoin="round"
+      pointer-events="none"
+    />
+  );
+}

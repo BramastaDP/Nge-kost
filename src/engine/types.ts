@@ -135,6 +135,12 @@ export interface Invoice {
   payOn: GameDate; // kapan penghuni berencana bayar
   status: 'open' | 'paid' | 'hapus';
   notified: boolean;
+  /** Berapa kali ditunda pemain (dibatasi). */
+  deferrals?: number;
+  /** Sudah diberi keringanan (hanya sekali). */
+  relieved?: boolean;
+  /** Hari berjalan terakhir pemain bernegosiasi (jeda antar-negosiasi). */
+  lastNegotiationDay?: number;
 }
 
 export type ReliabilityHint = 'baik' | 'sedang' | 'ragu';

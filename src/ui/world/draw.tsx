@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
-  BUILDINGS, LOTS, PARKING, TREES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis,
+  BUILDINGS, LOTS, PARKING, TREES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
   type Landmark, type Prop, type WorldBuilding,
 } from '../../data/world';
 import { hashStr } from '../scene/activity';
@@ -38,6 +38,7 @@ function line(key: string, a: [number, number], b: [number, number], opacity: nu
 
 export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
   const g = buildGrid();
+  const solid = solidFootprints();
   const out: JSX.Element[] = [];
   const th = 16;
   out.push(
@@ -89,10 +90,23 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
         }
         case 's': out.push(tile(x, y, GROUND.sand)); break;
         case 'd': out.push(tile(x, y, GROUND.dirt)); break;
-        case 'p': out.push(tile(x, y, GROUND.park[alt]!)); break;
+        case 'p': out.push(tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100))); break;
         case 'g': out.push(tile(x, y, GROUND.field)); break;
         case 'x': out.push(tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked)); break;
-        default: out.push(tile(x, y, GROUND.grass[alt]!));
+        default: {
+          // Nada rumput sedikit berbeda tiap petak supaya tidak tampak seperti papan catur.
+          out.push(tile(x, y, shade(GROUND.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100)));
+          const hh = hashStr(`gd${x}_${y}`);
+          if (hh % 4 === 0 && !solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) {
+            const gp = project(x + 0.25 + ((hh >> 3) % 5) / 10, y + 0.3 + ((hh >> 6) % 4) / 10);
+            out.push(
+              <g key={`tf${x}_${y}`} transform={`translate(${gp.sx},${gp.sy})`} pointer-events="none">
+                <path d="M-2.4 0 q.6 -3 1 -3.6 M0 0 q0 -4 .4 -4.6 M2.4 0 q-.4 -3 -.8 -3.4" fill="none" stroke="#5aa85c" stroke-width={0.9} stroke-linecap="round" />
+                {hh % 8 === 0 && <circle cx={3.2} cy={-1.4} r={1.1} fill={['#f08fb0', '#f6d36b', '#ffffff', '#c7a0e8'][(hh >> 5) % 4]} />}
+              </g>,
+            );
+          }
+        }
       }
     }
   }
@@ -220,8 +234,16 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
     </g>
   ) : null;
 
-  const sh = 0.18 + Math.min(1.1, b.h / 90);
-  const shadow = <polygon points={points([[b.x + sh * 0.4, b.y + sh * 0.2, 0], [b.x + b.w + sh, b.y + sh * 0.2, 0], [b.x + b.w + sh, b.y + b.d + sh * 0.5, 0], [b.x + sh * 0.4, b.y + b.d + sh * 0.5, 0]])} fill="#1a2a1a" opacity={0.14} />;
+  // Bayangan mengikuti matahari (variabel CSS dari WorldMap): pagi ke kiri, sore ke kanan, makin panjang untuk gedung tinggi.
+  const bh = Math.min(2.4, 0.5 + b.h / 45);
+  const shadow = (
+    <polygon
+      class="bshadow"
+      style={`--bh:${bh.toFixed(2)}`}
+      points={points([[b.x + 0.1, b.y + 0.1, 0], [b.x + b.w + 0.1, b.y + 0.1, 0], [b.x + b.w + 0.1, b.y + b.d + 0.1, 0], [b.x + 0.1, b.y + b.d + 0.1, 0]])}
+      fill="#1a2a1a"
+    />
+  );
 
   // Atap datar: tandon Penguin biru & unit AC berkisi kipas (plus tiang bendera kampus / taman atap distrik utara)
   let rooftop: JSX.Element | null = null;
@@ -266,7 +288,29 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
     const E = [b.x + b.w / 2, b.y + b.d / 2, b.h + rh] as const;
     const mid1 = [(D[0] + E[0]) / 2, (D[1] + E[1]) / 2, b.h + rh * 0.5] as const;
     const mid2 = [(C[0] + E[0]) / 2, (C[1] + E[1]) / 2, b.h + rh * 0.5] as const;
-    roof = (
+    // Variasi bentuk atap: sebagian rumah beratap pelana (dua sisi miring), sebagian limas.
+    const gable = hashStr(`gable${b.id}`) % 2 === 1;
+    const alongX = b.w >= b.d;
+    const gh = 10 + Math.min(8, (alongX ? b.d : b.w) * 4);
+    const R1 = (alongX ? [b.x - ov, b.y + b.d / 2, b.h + gh] : [b.x + b.w / 2, b.y - ov, b.h + gh]) as readonly [number, number, number];
+    const R2 = (alongX ? [b.x + b.w + ov, b.y + b.d / 2, b.h + gh] : [b.x + b.w / 2, b.y + b.d + ov, b.h + gh]) as readonly [number, number, number];
+    roof = gable ? (
+      <g>
+        {alongX ? (
+          <>
+            <polygon points={points([B, C, R2])} fill={shade(wallColor, 0.82)} />
+            <polygon points={points([D, C, R2, R1])} fill={shade(b.roof, 1.05)} />
+          </>
+        ) : (
+          <>
+            <polygon points={points([D, C, R2])} fill={wallColor} />
+            <polygon points={points([B, C, R2, R1])} fill={shade(b.roof, 0.9)} />
+          </>
+        )}
+        <polyline points={points([R1, R2])} fill="none" stroke={shade(b.roof, 1.35)} stroke-width={1.1} stroke-linecap="round" />
+        <polyline points={points(alongX ? [D, C] : [B, C])} fill="none" stroke={shade(b.roof, 0.6)} stroke-width={0.8} />
+      </g>
+    ) : (
       <g>
         <polygon points={points([A, B, E])} fill={shade(b.roof, 0.75)} />
         <polygon points={points([A, D, E])} fill={shade(b.roof, 0.8)} />
@@ -279,6 +323,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
     );
   }
   const wall = locked ? '#677483' : wallColor;
+  const construction = locked ? <ConstructionGear b={b} /> : null;
   const mist = locked ? project(b.x + b.w * 0.5, b.y + b.d * 0.5, b.h + 4) : null;
   return (
     <g class="tap" onClick={tap(() => interaction.onBuilding(b))}>
@@ -294,6 +339,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
       {awning}
       {roof ?? <polygon points={f.top} fill={shade(wall, 1.1)} stroke={shade(wall, 0.7)} stroke-width={0.9} />}
       {rooftop}
+      {construction}
       {mist && (
         <g pointer-events="none" opacity={0.45}>
           <ellipse cx={mist.sx - 8} cy={mist.sy} rx={16} ry={7} fill="#eef3f8" />
@@ -304,9 +350,84 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
   );
 }
 
+/** Kawasan konstruksi: perancah, jalur bahaya di dasar, dan derek menara pada beberapa blok. */
+function ConstructionGear({ b }: { b: WorldBuilding }) {
+  const out: JSX.Element[] = [];
+  const z1 = Math.min(b.h - 4, 44);
+  // perancah silang di sisi depan-kiri dan depan-kanan
+  for (let k = 0; k < Math.floor(b.w * 2); k++) {
+    const u = k * 0.5;
+    out.push(<polyline key={`sx${k}`} points={points([[b.x + u, b.y + b.d + 0.02, 4], [b.x + u + 0.5, b.y + b.d + 0.02, z1]])} fill="none" stroke="#c9a15a" stroke-width={0.8} opacity={0.75} />);
+    out.push(<polyline key={`sy${k}`} points={points([[b.x + u + 0.5, b.y + b.d + 0.02, 4], [b.x + u, b.y + b.d + 0.02, z1]])} fill="none" stroke="#c9a15a" stroke-width={0.8} opacity={0.75} />);
+  }
+  for (let k = 0; k < Math.floor(b.d * 2); k++) {
+    const u = k * 0.5;
+    out.push(<polyline key={`rx${k}`} points={points([[b.x + b.w + 0.02, b.y + u, 4], [b.x + b.w + 0.02, b.y + u + 0.5, z1]])} fill="none" stroke="#b08a48" stroke-width={0.8} opacity={0.7} />);
+  }
+  for (const z of [14, 28, 42]) {
+    if (z < z1) out.push(<polyline key={`sh${z}`} points={points([[b.x, b.y + b.d + 0.02, z], [b.x + b.w, b.y + b.d + 0.02, z]])} fill="none" stroke="#9a7a3c" stroke-width={1} opacity={0.8} />);
+  }
+  // jalur kuning-hitam di dasar
+  for (let k = 0; k < Math.floor(b.w * 4); k++) {
+    out.push(<polygon key={`hz${k}`} points={points([[b.x + k * 0.25, b.y + b.d + 0.04, 0], [b.x + (k + 1) * 0.25, b.y + b.d + 0.04, 0], [b.x + (k + 1) * 0.25, b.y + b.d + 0.04, 3], [b.x + k * 0.25, b.y + b.d + 0.04, 3]])} fill={k % 2 ? '#2b2b2b' : '#f2b01e'} />);
+  }
+  // derek menara pada blok bernomor ganjil
+  if (/[13]$/.test(b.id)) {
+    const base = project(b.x + 0.35, b.y + 0.35, b.h);
+    out.push(
+      <g key="crane" transform={`translate(${base.sx},${base.sy})`} pointer-events="none">
+        <line x1={0} y1={0} x2={0} y2={-38} stroke="#f2b01e" stroke-width={2.4} />
+        <line x1={-3} y1={0} x2={-3} y2={-38} stroke="#d99a10" stroke-width={0.7} />
+        <g class="crane-jib">
+          <line x1={-12} y1={-40} x2={34} y2={-40} stroke="#f2b01e" stroke-width={2} />
+          <line x1={0} y1={-46} x2={34} y2={-40} stroke="#d99a10" stroke-width={0.8} />
+          <line x1={0} y1={-46} x2={-12} y2={-40} stroke="#d99a10" stroke-width={0.8} />
+          <rect x={-15} y={-42} width={5} height={5} fill="#7a7f88" />
+          <line x1={26} y1={-40} x2={26} y2={-24} stroke="#2b2b2b" stroke-width={0.7} />
+          <rect x={23.5} y={-24} width={5} height={3.4} fill="#d9322f" />
+        </g>
+        <circle class="twinkle" cx={0} cy={-47} r={1.6} fill="#e8403a" />
+      </g>,
+    );
+  }
+  return <g pointer-events="none">{out}</g>;
+}
+
+function Palm({ s }: { s: number }) {
+  return (
+    <g transform={`scale(${s})`}>
+      <ellipse cx={0} cy={1.2} rx={8} ry={3.2} fill="#00000024" />
+      <path d="M-1.6 0 Q-3 -14 1.2 -27 L3 -26.4 Q-0.2 -14 1.6 0 Z" fill="#8a6a45" />
+      {[[-12, -4], [-9, -9], [-3, -12], [5, -11], [11, -6], [13, -1]].map(([dx, dy], i) => (
+        <path key={i} d={`M2 -27 Q${(dx as number) * 0.6 + 2} ${-27 + (dy as number) - 6} ${(dx as number) + 2} ${-27 + (dy as number) + 4}`} fill="none" stroke={i % 2 ? '#3f9a5b' : '#2f8a4f'} stroke-width={3.2} stroke-linecap="round" />
+      ))}
+      <circle cx={1} cy={-26} r={1.7} fill="#7a5233" /><circle cx={3.6} cy={-25.5} r={1.5} fill="#7a5233" />
+    </g>
+  );
+}
+
+function Cemara({ s }: { s: number }) {
+  return (
+    <g transform={`scale(${s})`}>
+      <ellipse cx={0} cy={1.2} rx={8} ry={3.2} fill="#00000024" />
+      <rect x={-1.2} y={-6} width={2.4} height={6} fill="#6b4a2e" />
+      <polygon points="0,-38 -8,-18 8,-18" fill="#2c7a47" />
+      <polygon points="0,-30 -10,-10 10,-10" fill="#348a52" />
+      <polygon points="0,-21 -12,-4 12,-4" fill="#3d9a5c" />
+    </g>
+  );
+}
+
 function Tree({ x, y }: { x: number; y: number }) {
   const p = project(x + 0.5, y + 0.5);
   const s = 0.85 + (hashStr(`t${x}${y}`) % 4) * 0.1;
+  const kind = hashStr(`k${x}_${y}`) % 6;
+  if (kind === 0 || kind === 1) {
+    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Palm s={s} /></g>;
+  }
+  if (kind === 2) {
+    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Cemara s={s} /></g>;
+  }
   return (
     <g transform={`translate(${p.sx},${p.sy}) scale(${s})`} pointer-events="none">
       <ellipse cx={0} cy={1.2} rx={9} ry={3.8} fill="#00000024" />
@@ -464,9 +585,11 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
 
 export function ParkingSign({ label, hint }: { label: string; hint: string }) {
   const c = project(PARKING.x + PARKING.w / 2, PARKING.y + PARKING.d / 2);
+  // Lebar mengikuti teks terpanjang supaya tidak bocor keluar papan.
+  const w = Math.max(72, Math.max(label.length * 4.9, hint.length * 3.7) + 16);
   return (
     <g transform={`translate(${c.sx},${c.sy})`} class="tap" onClick={tap(() => interaction.onParking())}>
-      <rect x={-36} y={-10} width={72} height={20} rx={3} fill="#2f7d4f" stroke="#fff" stroke-width={1} />
+      <rect x={-w / 2} y={-10} width={w} height={20} rx={3} fill="#2f7d4f" stroke="#fff" stroke-width={1} />
       <text y={-1} text-anchor="middle" font-size={6.5} font-weight={800} fill="#fff">{label}</text>
       <text y={6.5} text-anchor="middle" font-size={5.4} fill="#d4f0dd">{hint}</text>
     </g>

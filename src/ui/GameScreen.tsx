@@ -67,8 +67,8 @@ export function GameScreen() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.code === 'Space') { e.preventDefault(); store.setSpeed(store.speed === 0 ? 1 : 0); }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') { e.preventDefault(); store.togglePause(); }
       else if (e.key === '1') store.setSpeed(1);
       else if (e.key === '2') store.setSpeed(2);
       else if (e.key === '3') store.setSpeed(4);
@@ -134,6 +134,9 @@ export function GameScreen() {
           <WorldMap
             g={g}
             hour={hour}
+            hasSheet={!!body}
+            focus={sheet}
+            onMarker={(id) => setSheet(id)}
             onEnter={() => setView('dalam')}
             onRoom={(id) => setSheet(`room:${id}`)}
             onBuilding={(b) => setSheet(`obj:${b.id}`)}

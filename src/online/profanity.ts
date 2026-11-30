@@ -11,6 +11,9 @@ const BLOCKED_WORDS = new Set([
   'ngentot', 'ngewe', 'sange', 'bokep', 'porno', 'mesum',
   'pantek', 'puki', 'jancuk', 'jancok', 'dancok', 'cuk',
   'lonte', 'perek', 'pelacur', 'bencong', 'banci',
+  'ngentod', 'entot', 'tempik', 'pukimak', 'kimak', 'keparat', 'jablay', 'pecun', 'sundal', 'kunyuk', 'kimcil', 'bangke', 'brengsek',
+  'anjg', 'bgst', 'bngst', 'jnck', 'ngntd', 'mmk', 'kntl',
+  'bitchy', 'motherfucker', 'cock', 'penis', 'vagina', 'rape', 'nazi',
   // Bahasa Inggris umum
   'fuck', 'fucking', 'fucker', 'shit', 'bitch', 'bastard', 'asshole', 'cunt',
   'dick', 'pussy', 'whore', 'slut', 'nigger', 'nigga', 'faggot',
@@ -83,6 +86,16 @@ export function containsProfanity(text: string): boolean {
   }
 
   return false;
+}
+
+export type NameProblem = 'err.name_length' | 'err.profanity';
+
+/** Periksa nama (juragan atau kost): panjang dan kata tidak pantas. Null bila boleh. */
+export function nameProblem(text: string, min = 2, max = 30): NameProblem | null {
+  const clean = text.trim();
+  if (clean.length < min || clean.length > max) return 'err.name_length';
+  if (containsProfanity(clean)) return 'err.profanity';
+  return null;
 }
 
 /**

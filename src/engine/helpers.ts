@@ -63,6 +63,30 @@ export function variantKey(rng: Rng, base: string): string {
   return n ? `${base}.${rng.int(1, n)}` : base;
 }
 
+export const INBOX_LIMIT = 200;
+
+/** Batasi kotak masuk: yang dibuang lebih dulu adalah pesan lama yang sudah dibaca; yang belum dibaca dipertahankan. */
+export function trimInbox(state: GameState): void {
+  while (state.inbox.length > INBOX_LIMIT) {
+    const i = state.inbox.findIndex((m) => m.read);
+    state.inbox.splice(i === -1 ? 0 : i, 1);
+  }
+}
+
+/**
+ * Tandai terbaca pesan yang urusannya sudah selesai: kejadian sudah dijawab/lewat, calon penghuni sudah diterima,
+ * ditolak, atau kedaluwarsa, dan tagihan sudah lunas. Tanpa ini penghitung "belum dibaca" membengkak tanpa batas.
+ */
+export function sweepInbox(state: GameState): void {
+  for (const m of state.inbox) {
+    if (m.read || !m.ref) continue;
+    const { type, id } = m.ref;
+    if (type === 'event' && !state.events.pending.some((p) => p.id === id)) m.read = true;
+    else if (type === 'prospect' && !state.prospects.some((p) => p.id === id)) m.read = true;
+    else if (type === 'invoice' && !state.invoices.some((i) => i.id === id && i.status === 'open')) m.read = true;
+  }
+}
+
 export function pushMessage(
   state: GameState,
   ctx: Ctx,
@@ -75,7 +99,7 @@ export function pushMessage(
     ...m,
   };
   state.inbox.push(msg);
-  if (state.inbox.length > 200) state.inbox.splice(0, state.inbox.length - 200);
+  trimInbox(state);
   ctx.out.push(msg);
   return msg;
 }

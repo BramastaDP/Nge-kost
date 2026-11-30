@@ -4,11 +4,11 @@ import { compareDate } from '../../engine/calendar';
 import { flagActive } from '../../engine/events/conditions';
 import { isWeekend } from '../../engine/helpers';
 import type { GameState, Room } from '../../engine/types';
-import { seasonsOn } from '../../data/calendar';
 import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
 import { C, skyAt } from './palette';
 import { hashStr } from './activity';
-import { ROOM_H, ROOM_W, RoomView } from './Room';
+import { tintSky, weatherAt } from '../world/weather';
+import { ROOM_H, ROOM_W, RentPill, RoomView } from './Room';
 
 const SLAB = 10;
 const FLOOR_H = ROOM_H + SLAB;
@@ -129,7 +129,9 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
   const hasGardenLamp = g.decor.owned.includes('lampu_taman');
   const hasMural = g.decor.owned.includes('mural');
   const hasPoster = g.decor.owned.includes('poster_aturan');
-  const raining = seasonsOn(g.clock.date).has('hujan') || flagActive(g, 'banjir');
+  const weather = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') });
+  const raining = weather.rain > 0.05;
+  const blackout = weather.blackout;
 
   const lamps: number[] = [];
   for (let lx = 60; lx < viewW - 40; lx += 195) {
@@ -147,8 +149,8 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
       >
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color={sky.top} />
-            <stop offset="1" stop-color={sky.bot} />
+            <stop offset="0" stop-color={tintSky(sky.top, weather.rain)} />
+            <stop offset="1" stop-color={tintSky(sky.bot, weather.rain)} />
           </linearGradient>
           <radialGradient id="lampGlow" cx="0.5" cy="0.35" r="0.7">
             <stop offset="0" stop-color={C.lampu} stop-opacity="0.5" />
@@ -220,7 +222,7 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
         <SceneTree x={Math.max(24, bx - 34)} y={yGround} s={0.9} />
         <SceneTree x={Math.min(viewW - 24, bx + kostW + 68)} y={yGround} s={1} />
         {viewW > 600 && <SceneTree x={viewW - 56} y={yGround} s={0.82} />}
-        {lamps.map((lx) => <StreetLamp key={lx} x={lx} y={yGround} night={night} />)}
+        {lamps.map((lx) => <StreetLamp key={lx} x={lx} y={yGround} night={blackout ? 0 : night} />)}
 
         {/* atap dak beton + listplang seng + tandon Penguin + AC outdoor + papan nama */}
         <g>
@@ -295,6 +297,7 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
                   dayKey={dayKey}
                   overdue={overdueOf(r.tenantId)}
                   night={night}
+                  blackout={blackout}
                   selected={selectedRoom === r.id}
                   facadeWall={facade.wall}
                   onClick={() => onRoom(r.id)}
@@ -326,6 +329,10 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
                   ))}
                 </g>
               )}
+              {/* harga sewa di atas pagar balkon */}
+              {row.map((r, ci) => (
+                <RentPill key={`rp${r.id}`} x={bx + ci * ROOM_W} y={y} room={r} tenant={r.tenantId ? g.tenants[r.tenantId] ?? null : null} overdue={overdueOf(r.tenantId)} />
+              ))}
             </g>
           );
         })}

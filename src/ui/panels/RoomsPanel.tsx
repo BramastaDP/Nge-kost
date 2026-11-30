@@ -1,6 +1,7 @@
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { allRooms } from '../../engine/helpers';
+import { cleanBlocker, cleanCost } from '../../systems/rooms';
 import { store, useStore } from '../store';
 
 const Bar = ({ v, label }: { v: number; label: string }) => (
@@ -40,8 +41,8 @@ export function RoomsPanel() {
                   <button aria-label={t('room.rent_up')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent + 50_000 })}>+</button>
                 </span>
               </div>
-              <button onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>
-                {t('room.clean_btn', { cost: 30000 })}
+              <button disabled={!!cleanBlocker(r) || g.finance.cash < cleanCost(g)} title={cleanBlocker(r) ? t(cleanBlocker(r)!) : undefined} onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>
+                {cleanBlocker(r) === 'err.already_clean' ? `✓ ${t('room.clean_done')}` : t('room.clean_btn', { cost: cleanCost(g) })}
               </button>
             </article>
           );

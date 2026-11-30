@@ -173,8 +173,10 @@ describe('listrik, uang masuk telat, kesehatan', () => {
     const t = put(s, 'room_1');
     let sick = 0;
     let recovered = false;
-    for (let i = 0; i < 700; i++) {
+    for (let i = 0; i < 2500; i++) {
       advanceDay(s);
+      t.satisfaction = Math.max(t.satisfaction, 60); // jangan pindah sebelum sempat sakit; yang diuji hanya penyakit
+      s.supplies.token = s.supplies.galon = s.supplies.gas = 100; // fokus pada kesehatan, bukan stok habis
       if (t.sickUntil) sick++;
       else if (sick > 0) recovered = true;
       if (t.status === 'pindah') break;

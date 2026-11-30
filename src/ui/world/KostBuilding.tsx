@@ -9,7 +9,10 @@ import { shortRp } from '../scene/Room';
 import { ACTIVITY_ICON } from '../scene/Person';
 import { tenantVisual } from '../scene/activity';
 import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
-import { Pill, interaction } from './draw';
+import type { SeasonId } from '../../data/calendar';
+import { interaction } from './draw';
+import { FacadeAC, RoofAndFacadeGear, SideStructures } from './progressDeco';
+import { KostMarkers, SeasonDecor, type Marker, type MarkerCounts } from './seasonal';
 
 export const FLOOR_PX = 34;
 
@@ -57,13 +60,20 @@ interface Props {
   zoom: number;
   onRoom: (id: string) => void;
   onEnter: () => void;
+  /** Musim perayaan yang menghias kost. */
+  festive?: SeasonId[];
+  /** Mati listrik: jendela tidak menyala. */
+  blackout?: boolean;
+  /** Penanda kejadian, calon penghuni, dan tagihan telat di atas kost. */
+  counts?: MarkerCounts;
+  onMarker?: (sheet: Marker['id']) => void;
 }
 
 const tap = (fn: () => void) => () => {
   if (!interaction.moved) fn();
 };
 
-export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
+export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = [], blackout = false, counts, onMarker }: Props) {
   const prop = g.properties[0]!;
   const fp = kostFootprint(g);
   const H = fp.floors * FLOOR_PX + 8;
@@ -88,7 +98,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
       const y = fp.y + fp.d;
       const quad = points([[fp.x + u0, y, z0], [fp.x + u1, y, z0], [fp.x + u1, y, z1], [fp.x + u0, y, z1]]);
       const present = !!vis && vis.status !== 'out';
-      const fill = !tenant ? '#8a5a3c' : present ? (night > 0.15 ? '#ffe08a' : '#cfe9f5') : '#5f7f93';
+      const fill = !tenant ? '#8a5a3c' : present ? (night > 0.15 && !blackout ? '#ffe08a' : '#cfe9f5') : '#5f7f93';
       const overdue = !!tenant && g.invoices.some((i) => i.tenantId === tenant.id && i.status === 'open' && compareDate(i.due, g.clock.date) < 0);
       const mid = project(fp.x + (u0 + u1) / 2, y, (z0 + z1) / 2);
       wins.push(
@@ -251,6 +261,9 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
       })}
       {bikes}
       {wins}
+      <FacadeAC g={g} fp={fp} />
+      <RoofAndFacadeGear g={g} fp={fp} H={H} />
+      <SideStructures g={g} fp={fp} />
       {pills}
       {/* papan nama di atap */}
       <g transform={`translate(${roofC.sx},${roofC.sy - 14})`} class="tap" onClick={tap(onEnter)}>
@@ -269,7 +282,8 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter }: Props) {
         <text y={0} text-anchor="middle" font-size={6.3} font-weight={700} fill={sign.sub}>{t('scene.sign', { type: t(`roomtype.${type}`).toUpperCase() })}</text>
         <rect x={-30} y={4} width={2.5} height={7} fill="#8a5a3c" /><rect x={28} y={4} width={2.5} height={7} fill="#8a5a3c" />
       </g>
-      <Pill x={fp.x + fp.w / 2} y={fp.y + fp.d + 1.05} z={0} text={t('world.kost_main', { name: prop.name })} tone="green" />
+      <SeasonDecor fp={fp} H={H} festive={festive} />
+      {counts && onMarker && <KostMarkers fp={fp} H={H} counts={counts} onOpen={onMarker} />}
       <g transform={`translate(${front.sx},${front.sy + 2})`} pointer-events="none" />
     </g>
   );

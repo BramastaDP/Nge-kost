@@ -1,7 +1,9 @@
 import { addDays, compareDate } from '../engine/calendar';
+import type { GameState, Room } from '../engine/types';
 import { allRooms, clamp, nextId, playerTitle, pushMessage, variantKey } from '../engine/helpers';
 import { flagMult } from '../engine/events/flags';
 import { seasonProspectMult } from '../data/calendar';
+import { SUPPLY_KINDS } from '../data/supplies';
 import { cityOf } from '../data/cities';
 import { DIFFICULTY, inflationFactor } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
@@ -12,7 +14,23 @@ import { NORTH_PROSPECT_MULT } from './expansion';
 import { commonEffects } from './facilities';
 import { marketingMult, occupationMults, pickSource } from './marketing';
 import { generateProfile, roomFits } from './tenants';
+import { reputationPremium } from './wellbeing';
 import type { System } from './types';
+
+/**
+ * Standar kelayakan kamar untuk disewakan (rata-rata kebersihan dan kondisi, 0-100). Naik pelan seiring waktu karena
+ * ekspektasi calon penghuni ikut naik: kamar yang dibiarkan kotor atau rusak tak laku lagi.
+ */
+export const roomStandard = (state: GameState): number => clamp(25 + (state.clock.elapsedDays / 365) * 6, 25, 50);
+
+export const roomMeetsStandard = (state: GameState, r: Room): boolean => (r.cleanliness + r.condition) / 2 >= roomStandard(state);
+
+/** Kamar kosong yang tak dilirik calon penghuni karena kurang layak. */
+export const substandardVacant = (state: GameState): Room[] =>
+  allRooms(state).filter((r) => !r.tenantId && !r.renovation && !roomMeetsStandard(state, r));
+
+/** Pengali kedatangan calon dari reputasi: 50 = ×1,0; di bawah itu turun tajam, di atas naik. */
+export const reputationDemand = (state: GameState): number => clamp(0.25 + 1.5 * (state.reputation / 100), 0.3, 1.6);
 
 export const prospectsSystem: System = {
   id: 'prospects',
@@ -23,7 +41,7 @@ export const prospectsSystem: System = {
     if (state.prospects.length >= 3) return;
 
     const reserved = new Set(state.prospects.map((p) => p.roomId));
-    const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
+    const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
     if (vacant.length === 0) return;
 
     // Peluang calon penghuni datang: banyak kamar kosong, harga wajar, reputasi baik.
@@ -31,10 +49,12 @@ export const prospectsSystem: System = {
     const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
     const priceFactor = Math.pow(clamp(market / avgRent, 0.35, 1.6), 2.0);
     const city = cityOf(state);
+    const noSupply = SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? 0.6 : 1; // kost tanpa listrik/air/gas tak menarik
     const p =
+      noSupply *
       (0.03 + 0.018 * Math.min(vacant.length, 5)) *
       DIFFICULTY[state.meta.difficulty].prospectMult *
-      (0.6 + (state.reputation / 100) * 0.8) *
+      reputationDemand(state) *
       priceFactor *
       flagMult(state, 'prospectMult') *
       seasonProspectMult(date) *
@@ -57,7 +77,7 @@ export const prospectsSystem: System = {
     // Calon yang kebiasaannya jelas dilarang keras tidak jadi melamar (kebiasaan tersembunyi tetap lolos).
     const blocked = profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2));
     if (blocked && ctx.rng.chance(0.6)) return;
-    const budget = profile.budget * inflationFactor(state.clock.elapsedDays);
+    const budget = profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
     const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.2);
     if (candidates.length === 0) return;
 

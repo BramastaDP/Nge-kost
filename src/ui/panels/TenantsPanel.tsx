@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
-import { TenantAvatar } from '../scene/Avatar';
+import { moodOf, TenantAvatar } from '../scene/Avatar';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
 import { GatheringsPanel } from './GatheringsPanel';
@@ -35,7 +35,7 @@ export function TenantsPanel({ initialTab = 'daftar' }: { initialTab?: 'daftar' 
             <li class="card tenant">
               <div class="row between">
                 <span class="row">
-                  <TenantAvatar id={x.id} gender={x.gender} religion={x.religion} occupation={x.occupation} size={34} />
+                  <TenantAvatar id={x.id} gender={x.gender} religion={x.religion} occupation={x.occupation} size={38} mood={x.status === 'pindah' ? undefined : x.satisfaction} />
                   <b>{x.name}</b>
                 </span>
                 <span class="tag">{t(`status.${x.status}`)}</span>
@@ -47,7 +47,7 @@ export function TenantsPanel({ initialTab = 'daftar' }: { initialTab?: 'daftar' 
                 <span>{t('tenants.room')}: <b>{room?.name ?? '-'}</b></span>
                 <span>{t('tenants.rent')}: <b>{formatRupiah(x.rent)}</b></span>
                 <span>{t('tenants.since')}: <b>{formatDateShort(x.moveIn)}</b></span>
-                <span>{t('tenants.satisfaction')}: <b>{Math.round(x.satisfaction)}%</b></span>
+                <span class={`mood-chip mood-${moodOf(x.satisfaction)}`}>{t('tenants.satisfaction')}: <b>{Math.round(x.satisfaction)}%</b></span>
                 {owed > 0 && <span class="neg">{t('tenants.owed')}: <b>{formatRupiah(owed)}</b></span>}
                 {x.leaveOn && <span>{t('tenants.leaves')}: <b>{formatDateShort(x.leaveOn)}</b> ({t(`reason.${x.leaveReason ?? 'pindah_kerja'}`)})</span>}
               </div>

@@ -1,9 +1,10 @@
 import { allRooms, clamp, livingTenants } from '../engine/helpers';
 import type { Ctx } from '../engine/helpers';
 import type { GameState, LeaveReason, Review, Tenant } from '../engine/types';
+import { SUPPLY_KINDS } from '../data/supplies';
 import { appealTotal } from './facilities';
 import { averageAffinity } from './social';
-import { marketRentFor } from './wellbeing';
+import { marketRentFor, reputationPremium } from './wellbeing';
 import type { System } from './types';
 
 export interface RepFactor {
@@ -41,13 +42,17 @@ export function reputationFactors(state: GameState): { target: number; factors: 
   const rooms = allRooms(state);
   if (rooms.length > 0) {
     const avgRent = rooms.reduce((a, r) => a + r.rent, 0) / rooms.length;
-    const market = rooms.reduce((a, r) => a + marketRentFor(state, r.sizeM2, r.bathroom === 'dalam', r.facilities), 0) / rooms.length;
+    // Dibagi premi reputasi supaya harga tidak ikut menaikkan reputasi lewat lingkaran tertutup.
+    const market = rooms.reduce((a, r) => a + marketRentFor(state, r.sizeM2, r.bathroom === 'dalam', r.facilities), 0) / rooms.length / reputationPremium(state);
     f.push({ key: 'rep.price', value: clamp((1 - avgRent / market) * 10, -6, 6) });
   }
   const open = living.reduce((a, t) => a + t.openViolations.length, 0);
   const appeal = appealTotal(state);
   if (appeal > 0) f.push({ key: 'rep.facilities', value: Math.min(6, appeal * 0.7) });
   if (living.length >= 2) f.push({ key: 'rep.social', value: clamp(averageAffinity(state) * 0.12, -5, 5) });
+  // Token listrik, air galon, atau gas habis: kabar buruknya cepat menyebar di antara penghuni dan calon penghuni.
+  const empty = SUPPLY_KINDS.filter((k) => state.supplies[k] <= 0).length;
+  if (empty > 0) f.push({ key: 'rep.supplies', value: -Math.min(12, empty * 4) });
   f.push({ key: 'rep.order', value: -Math.min(8, open * 2) });
   return { target: clamp(50 + f.reduce((a, x) => a + x.value, 0), 0, 100), factors: f };
 }

@@ -282,6 +282,8 @@ export function rejectProspect(state: GameState, prospectId: string): CommandRes
 export function evictTenant(state: GameState, ctx: Ctx, tenantId: string): CommandResult {
   const t = state.tenants[tenantId];
   if (!t || t.status === 'pindah') return fail('err.no_tenant');
+  // Yang sudah pamit tidak diusir lagi: tiap pengusiran memotong reputasi dan menimpa tanggal pindahnya.
+  if (t.status === 'pamit') return fail('err.already_leaving');
   t.status = 'pamit';
   t.leaveReason = 'diusir';
   t.leaveOn = addDays(state.clock.date, 3);

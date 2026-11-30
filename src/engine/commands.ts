@@ -1,11 +1,11 @@
 import { compareDate } from './calendar';
 import { makeCtx } from './game';
-import { chooseEvent, repairRoom } from './events/runtime';
+import { chooseEvent } from './events/runtime';
 import { fail, OK, type CommandResult } from './helpers';
 import type { GameState } from './types';
 import { collectInvoice, deferInvoice, reliefInvoice, negotiateInvoice, type NegotiationApproach } from '../systems/billing';
 import { startCampaign, stopCampaign } from '../systems/marketing';
-import { cleanRoom, setRent } from '../systems/rooms';
+import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
 import { setRule, warnTenant } from '../systems/rules';
 import { addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { buildCommon, buyUpgrade } from '../systems/facilities';
@@ -17,7 +17,7 @@ import { buyDecor, setFacade, setSign, renameKost } from '../systems/decor';
 import { addXp, bump, claimMission, claimMonthlyMission } from '../systems/progress';
 import { buildWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
-import type { Ctx } from './helpers';
+import { sweepInbox, type Ctx } from './helpers';
 import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
@@ -77,7 +77,7 @@ export type Command =
 const STAT_OF: Partial<Record<Command['type'], string>> = {
   start_campaign: 'campaigns', screen_prospect: 'screens', host_gathering: 'gatherings', buy_upgrade: 'upgrades',
   build_common: 'upgrades', hire_staff: 'hires', take_loan: 'loansTaken', accept_prospect: 'moveIns',
-  set_rule: 'rulesChanged', set_rent: 'roomManaged', clean_room: 'roomManaged',
+  set_rule: 'rulesChanged', set_rent: 'rentSet', clean_room: 'roomManaged', repair_room: 'roomManaged',
   refill_supply: 'suppliesRefilled', add_room: 'expansions', add_floor: 'expansions',
 };
 
@@ -85,6 +85,7 @@ const STAT_OF: Partial<Record<Command['type'], string>> = {
 export function applyCommand(state: GameState, cmd: Command): CommandResult {
   const ctx = makeCtx(state);
   const r = run(state, ctx, cmd);
+  sweepInbox(state);
   if (r.ok) {
     const key = STAT_OF[cmd.type];
     if (key) bump(state, key);

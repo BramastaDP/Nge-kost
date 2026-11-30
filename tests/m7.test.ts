@@ -232,10 +232,32 @@ describe('M7 — pinjaman', () => {
     expect(l.remaining).toBe(15_000_000);
     expect(l.installment).toBeLessThan(inst);
     const credit = g.credit;
+    g.clock.elapsedDays += 45; // sudah dipegang lebih dari sebulan
     expect(applyCommand(g, { type: 'repay_loan', id: l.id, amount: 1e9 }).ok).toBe(true);
     expect(g.loans).toHaveLength(0);
     expect(g.credit).toBeGreaterThan(credit);
     expect(applyCommand(g, { type: 'repay_loan', id: 'x', amount: 1 })).toMatchObject({ ok: false, error: 'err.no_loan' });
+  });
+
+  it('ambil-lunasi di hari yang sama tidak mendongkrak skor kredit', () => {
+    const g = rich(game());
+    g.credit = 50;
+    for (let i = 0; i < 10; i++) {
+      applyCommand(g, { type: 'take_loan', kind: 'koperasi', amount: 500_000, months: 6 });
+      const l = g.loans.at(-1);
+      if (l) applyCommand(g, { type: 'repay_loan', id: l.id, amount: l.remaining });
+    }
+    expect(g.credit).toBe(50);
+  });
+
+  it('mengatur sewa/aturan ke nilai yang sama ditolak (tak bisa dipakai menambah penghitung misi)', () => {
+    const g = rich(game());
+    const room = g.properties[0]!.rooms[0]!;
+    expect(applyCommand(g, { type: 'set_rent', roomId: room.id, rent: room.rent })).toMatchObject({ ok: false, error: 'err.no_change' });
+    const xp = g.progress.xp;
+    const cur = g.rules.tamu;
+    expect(applyCommand(g, { type: 'set_rule', rule: 'tamu', option: cur as string })).toMatchObject({ ok: false, error: 'err.no_change' });
+    expect(g.progress.xp).toBe(xp);
   });
 });
 

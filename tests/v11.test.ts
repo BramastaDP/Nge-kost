@@ -106,10 +106,10 @@ describe('v1.1: Stok Operasional & Token Listrik', () => {
     g.supplies.gas = 0.2;
     advanceDay(g);
     expect(g.supplies.token).toBe(0);
-    expect(supplySatisfaction(g)).toBe(-6);
+    expect(supplySatisfaction(g)).toBe(-18);
     expect(lowSupplyCount(g)).toBe(3);
     const ten = livingTenants(g)[0]!;
-    expect(satisfactionFactors(g, ten).factors.some((f) => f.key === 'sat.supplies' && f.value === -6)).toBe(true);
+    expect(satisfactionFactors(g, ten).factors.some((f) => f.key === 'sat.supplies' && f.value === -18)).toBe(true);
     expect(g.inbox.some((m) => m.textKey === 'msg.supply_low')).toBe(true);
 
     const allCost = refillAllCost(g);

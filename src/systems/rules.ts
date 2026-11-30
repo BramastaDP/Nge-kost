@@ -44,6 +44,7 @@ export const rulesSystem: System = {
 export function setRule(state: GameState, rule: RuleId, option: string): CommandResult {
   const def = RULE_BY_ID[rule];
   if (!def || !def.options.some((o) => o.id === option)) return fail('err.bad_rule');
+  if (state.rules[rule] === option) return fail('err.no_change');
   state.rules[rule] = option;
   // Aturan yang sudah dilonggarkan tidak bisa lagi dilanggar.
   for (const t of livingTenants(state)) t.openViolations = t.openViolations.filter((r) => ruleLevel(state.rules, r) > 0);

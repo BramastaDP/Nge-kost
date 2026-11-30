@@ -6,6 +6,7 @@ import { EVENT_BY_ID } from './data/events';
 import { store } from './ui/store';
 import { registerServiceWorker } from './ui/pwa';
 import { App } from './ui/App';
+import '@fontsource-variable/nunito/index.css';
 import './ui/styles.css';
 
 registerServiceWorker();
@@ -33,6 +34,15 @@ if (import.meta.env.DEV) {
       advanceDay(s);
       for (const p of [...s.prospects]) applyCommand(s, { type: 'accept_prospect', id: p.id });
       s.events.pending = []; // jalan pintas: kejadian acak diabaikan agar tampilan bersih
+    }
+    // Hanya untuk memeriksa tampilan: beri uang/XP, bangun fasilitas (bangun=cctv,wifi_cepat,...), AC semua kamar (ac=1), promo saingan (promo=1).
+    if (q.get('bangun') || q.get('ac') || q.get('promo')) {
+      s.finance.cash += 5e8;
+      s.progress.xp = 9999;
+      for (const id of (q.get('bangun') ?? '').split(',').filter(Boolean)) applyCommand(s, { type: 'build_common', id });
+      if (q.get('ac')) for (const r of s.properties[0]!.rooms) applyCommand(s, { type: 'buy_upgrade', roomId: r.id, upgrade: 'ac' });
+      if (q.get('promo')) for (const r of s.rivals) r.promoUntilDay = s.clock.elapsedDays + 30;
+      if (q.get('ac')) for (let i = 0; i < 3; i++) advanceDay(s);
     }
     const ev = q.get('event');
     if (ev && EVENT_BY_ID[ev]) {

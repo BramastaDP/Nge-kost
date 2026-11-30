@@ -8,6 +8,7 @@ import { DIFFICULTY, ECONOMY } from '../data/economy';
 import { DEFAULT_RULES } from '../data/rules';
 import { initialRivals } from '../data/rivals';
 import { DEFAULT_DECOR } from '../data/decor';
+import { containsProfanity } from '../online/profanity';
 import { applyChallengeSetup } from '../systems/challenges';
 import { addJournal } from '../systems/journal';
 import { createMonthlyMission } from '../systems/progress';
@@ -63,6 +64,7 @@ function buildRooms(type: RoomType, rentMult = 1): Room[] {
 }
 
 export function createNewGame(opts: NewGameOptions): GameState {
+  const kostName = containsProfanity(opts.kostName) ? 'Kost Santun' : opts.kostName;
   const startDate = opts.startDate ?? { y: 2026, m: 1, d: 5 };
   const seed = opts.seed ?? `KOST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const cityId = opts.cityId ?? DEFAULT_CITY;
@@ -76,12 +78,13 @@ export function createNewGame(opts: NewGameOptions): GameState {
     meta: { seed, difficulty, mode, cityId, startDate },
     rng: createRngState(seed),
     clock: { date: { ...startDate }, elapsedDays: 0 },
-    player: { name: opts.playerName, gender: opts.playerGender },
+    // Pagar terakhir: nama tidak pantas (mis. lewat replay atau skrip) diganti nama bawaan.
+    player: { name: containsProfanity(opts.playerName) ? 'Juragan Santun' : opts.playerName, gender: opts.playerGender },
     finance: { cash: startCash, ledger: [], reports: [], accum: { occupiedRoomDays: 0, roomDays: 0 } },
     properties: [
       {
         id: 'prop_1',
-        name: opts.kostName,
+        name: kostName,
         city: city.name,
         district: city.district,
         ageYears: 18,
@@ -148,7 +151,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   refreshCandidates(state, ctx);
   pushMessage(state, ctx, {
     from: 'Bu Sri (tetangga)', kind: 'info', textKey: 'msg.welcome',
-    params: { bu: opts.playerGender === 'ibu' ? 'Bu' : 'Pak', kost: opts.kostName, deposit: ECONOMY.depositMonths },
+    params: { bu: opts.playerGender === 'ibu' ? 'Bu' : 'Pak', kost: kostName, deposit: ECONOMY.depositMonths },
   });
 
   for (const perk of state.legacy.perks) {
@@ -163,7 +166,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   addJournal(state, {
     kind: 'bangunan',
     textKey: 'journal.opened',
-    params: { kost: opts.kostName, gen: state.legacy.generation },
+    params: { kost: kostName, gen: state.legacy.generation },
   });
 
   if (opts.mode === 'tantangan') {

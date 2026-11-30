@@ -56,6 +56,127 @@ function prevPeriod(date) {
 		d: 1
 	}, -1));
 }
+// src/data/messageVariants.ts
+/** Jumlah varian teks per kunci pesan (`base.1` ... `base.N` di i18n). */
+const MESSAGE_VARIANTS = {
+	"msg.late": 3,
+	"msg.deferred": 2,
+	"msg.prospect.ok": 2,
+	"msg.prospect.nego": 2,
+	"msg.thanks_defer": 2,
+	"msg.thanks_relief": 2
+};
+// src/engine/helpers.ts
+const OK = { ok: true };
+const fail = (error) => ({
+	ok: false,
+	error
+});
+function nextId(state, prefix) {
+	return `${prefix}_${state.counters.nextId++}`;
+}
+function clamp(v, lo, hi) {
+	return Math.min(hi, Math.max(lo, v));
+}
+function allRooms(state) {
+	return state.properties.flatMap((p) => p.rooms);
+}
+function findRoom(state, id) {
+	return allRooms(state).find((r) => r.id === id);
+}
+/** Penghuni yang masih tinggal (termasuk yang sudah pamit tapi belum pindah). */
+function livingTenants(state) {
+	return Object.values(state.tenants).filter((t) => t.status !== "pindah");
+}
+function book(state, e) {
+	const amount = Math.round(e.amount);
+	if (amount === 0) return;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: e.period ?? periodOf(state.clock.date),
+		kind: e.kind,
+		category: e.category,
+		amount,
+		note: e.note
+	});
+	state.finance.cash += e.kind === "income" ? amount : -amount;
+}
+/** Pilih kunci varian acak: `base.N`. */
+function variantKey(rng, base) {
+	const n = MESSAGE_VARIANTS[base];
+	return n ? `${base}.${rng.int(1, n)}` : base;
+}
+/** Batasi kotak masuk: yang dibuang lebih dulu adalah pesan lama yang sudah dibaca; yang belum dibaca dipertahankan. */
+function trimInbox(state) {
+	while (state.inbox.length > 200) {
+		const i = state.inbox.findIndex((m) => m.read);
+		state.inbox.splice(i === -1 ? 0 : i, 1);
+	}
+}
+/**
+* Tandai terbaca pesan yang urusannya sudah selesai: kejadian sudah dijawab/lewat, calon penghuni sudah diterima,
+* ditolak, atau kedaluwarsa, dan tagihan sudah lunas. Tanpa ini penghitung "belum dibaca" membengkak tanpa batas.
+*/
+function sweepInbox(state) {
+	for (const m of state.inbox) {
+		if (m.read || !m.ref) continue;
+		const { type, id } = m.ref;
+		if (type === "event" && !state.events.pending.some((p) => p.id === id)) m.read = true;
+		else if (type === "prospect" && !state.prospects.some((p) => p.id === id)) m.read = true;
+		else if (type === "invoice" && !state.invoices.some((i) => i.id === id && i.status === "open")) m.read = true;
+	}
+}
+function pushMessage(state, ctx, m) {
+	const msg = {
+		id: nextId(state, "msg"),
+		date: { ...state.clock.date },
+		read: false,
+		...m
+	};
+	state.inbox.push(msg);
+	trimInbox(state);
+	ctx.out.push(msg);
+	return msg;
+}
+function addMemory(t, state, kind, weight) {
+	t.memories.push({
+		date: { ...state.clock.date },
+		kind,
+		weight
+	});
+	if (t.memories.length > 50) t.memories.shift();
+}
+function playerTitle(state) {
+	return state.player.gender === "ibu" ? "Bu" : "Pak";
+}
+/** Kedekatan dengan Ibu/Bapak Kost (0-100), dihitung dari memori yang pelan-pelan memudar (paruh ~1 tahun). */
+function bondOf(t, now) {
+	let sum = 0;
+	for (const m of t.memories) sum += m.weight * Math.pow(.5, diffDays(now, m.date) / 365);
+	return clamp(50 + sum, 0, 100);
+}
+const isWeekend = (d) => {
+	const w = weekday(d);
+	return w === 0 || w === 6;
+};
+/** Tetangga: kamar berurutan di lantai yang sama + kamar di atas/bawahnya. */
+function linkNeighbors(rooms) {
+	const byFloor = /* @__PURE__ */ new Map();
+	for (const r of rooms) byFloor.set(r.floor, [...byFloor.get(r.floor) ?? [], r]);
+	for (const [, row] of byFloor) row.sort((a, b) => a.id.localeCompare(b.id, void 0, { numeric: true }));
+	for (const r of rooms) {
+		const row = byFloor.get(r.floor) ?? [];
+		const i = row.indexOf(r);
+		const n = /* @__PURE__ */ new Set();
+		if (row[i - 1]) n.add(row[i - 1].id);
+		if (row[i + 1]) n.add(row[i + 1].id);
+		for (const df of [-1, 1]) {
+			const other = byFloor.get(r.floor + df)?.[i];
+			if (other) n.add(other.id);
+		}
+		r.neighbors = [...n];
+	}
+}
 // src/engine/rng.ts
 /** Ubah string seed jadi angka 32-bit (FNV-1a). */
 function hashSeed(seed) {
@@ -107,107 +228,6 @@ var Rng = class {
 		return items[items.length - 1][0];
 	}
 };
-// src/data/messageVariants.ts
-/** Jumlah varian teks per kunci pesan (`base.1` ... `base.N` di i18n). */
-const MESSAGE_VARIANTS = {
-	"msg.late": 3,
-	"msg.deferred": 2,
-	"msg.prospect.ok": 2,
-	"msg.prospect.nego": 2,
-	"msg.thanks_defer": 2,
-	"msg.thanks_relief": 2
-};
-// src/engine/helpers.ts
-const OK = { ok: true };
-const fail = (error) => ({
-	ok: false,
-	error
-});
-function nextId(state, prefix) {
-	return `${prefix}_${state.counters.nextId++}`;
-}
-function clamp(v, lo, hi) {
-	return Math.min(hi, Math.max(lo, v));
-}
-function allRooms(state) {
-	return state.properties.flatMap((p) => p.rooms);
-}
-function findRoom(state, id) {
-	return allRooms(state).find((r) => r.id === id);
-}
-/** Penghuni yang masih tinggal (termasuk yang sudah pamit tapi belum pindah). */
-function livingTenants(state) {
-	return Object.values(state.tenants).filter((t) => t.status !== "pindah");
-}
-function book(state, e) {
-	const amount = Math.round(e.amount);
-	if (amount === 0) return;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period: e.period ?? periodOf(state.clock.date),
-		kind: e.kind,
-		category: e.category,
-		amount,
-		note: e.note
-	});
-	state.finance.cash += e.kind === "income" ? amount : -amount;
-}
-/** Pilih kunci varian acak: `base.N`. */
-function variantKey(rng, base) {
-	const n = MESSAGE_VARIANTS[base];
-	return n ? `${base}.${rng.int(1, n)}` : base;
-}
-function pushMessage(state, ctx, m) {
-	const msg = {
-		id: nextId(state, "msg"),
-		date: { ...state.clock.date },
-		read: false,
-		...m
-	};
-	state.inbox.push(msg);
-	if (state.inbox.length > 200) state.inbox.splice(0, state.inbox.length - 200);
-	ctx.out.push(msg);
-	return msg;
-}
-function addMemory(t, state, kind, weight) {
-	t.memories.push({
-		date: { ...state.clock.date },
-		kind,
-		weight
-	});
-	if (t.memories.length > 50) t.memories.shift();
-}
-function playerTitle(state) {
-	return state.player.gender === "ibu" ? "Bu" : "Pak";
-}
-/** Kedekatan dengan Ibu/Bapak Kost (0-100), dihitung dari memori yang pelan-pelan memudar (paruh ~1 tahun). */
-function bondOf(t, now) {
-	let sum = 0;
-	for (const m of t.memories) sum += m.weight * Math.pow(.5, diffDays(now, m.date) / 365);
-	return clamp(50 + sum, 0, 100);
-}
-const isWeekend = (d) => {
-	const w = weekday(d);
-	return w === 0 || w === 6;
-};
-/** Tetangga: kamar berurutan di lantai yang sama + kamar di atas/bawahnya. */
-function linkNeighbors(rooms) {
-	const byFloor = /* @__PURE__ */ new Map();
-	for (const r of rooms) byFloor.set(r.floor, [...byFloor.get(r.floor) ?? [], r]);
-	for (const [, row] of byFloor) row.sort((a, b) => a.id.localeCompare(b.id, void 0, { numeric: true }));
-	for (const r of rooms) {
-		const row = byFloor.get(r.floor) ?? [];
-		const i = row.indexOf(r);
-		const n = /* @__PURE__ */ new Set();
-		if (row[i - 1]) n.add(row[i - 1].id);
-		if (row[i + 1]) n.add(row[i + 1].id);
-		for (const df of [-1, 1]) {
-			const other = byFloor.get(r.floor + df)?.[i];
-			if (other) n.add(other.id);
-		}
-		r.neighbors = [...n];
-	}
-}
 // src/data/people.ts
 const REGIONS = [
 	{
@@ -1076,6 +1096,20 @@ function payInvoice(state, inv, t) {
 		note: t.name
 	});
 }
+/** Penghuni melunasi semua tagihan yang sudah jatuh tempo (mis. setelah mendapat kiriman). Mengembalikan jumlah yang masuk. */
+function settleOverdue(state, tenantId) {
+	const t = state.tenants[tenantId];
+	if (!t || t.status === "pindah") return 0;
+	let total = 0;
+	for (const inv of state.invoices) {
+		if (inv.tenantId !== tenantId || inv.status !== "open" || compareDate(inv.due, state.clock.date) > 0) continue;
+		const amt = remaining(inv);
+		t.cash = Math.max(t.cash, amt);
+		payInvoice(state, inv, t);
+		total += amt;
+	}
+	return total;
+}
 const billingSystem = {
 	id: "billing",
 	onDay(state, ctx) {
@@ -1152,6 +1186,7 @@ function collectInvoice(state, ctx, id) {
 		payInvoice(state, inv, t);
 		return OK;
 	}
+	if (compareDate(inv.payOn, state.clock.date) > 0) return fail("err.already_promised");
 	const days = ctx.rng.int(3, 8);
 	inv.payOn = addDays(state.clock.date, days);
 	t.satisfaction = clamp(t.satisfaction - 3, 0, 100);
@@ -1177,6 +1212,8 @@ function deferInvoice(state, ctx, id, days) {
 	const g = getOpen(state, id);
 	if (!g) return fail("err.invoice_gone");
 	const { inv, t } = g;
+	if ((inv.deferrals ?? 0) >= 2) return fail("err.defer_limit");
+	inv.deferrals = (inv.deferrals ?? 0) + 1;
 	inv.due = addDays(inv.due, days);
 	inv.payOn = addDays(compareDate(inv.payOn, state.clock.date) > 0 ? inv.payOn : state.clock.date, days);
 	inv.notified = false;
@@ -1199,6 +1236,8 @@ function reliefInvoice(state, ctx, id, pct) {
 	if (!g) return fail("err.invoice_gone");
 	const { inv, t } = g;
 	if (inv.paid > 0) return fail("err.invoice_partial");
+	if (inv.relieved) return fail("err.already_relieved");
+	inv.relieved = true;
 	inv.amount = Math.round(inv.amount * (1 - pct));
 	t.satisfaction = clamp(t.satisfaction + 8, 0, 100);
 	addMemory(t, state, "keringanan", 5);
@@ -1218,6 +1257,8 @@ function negotiateInvoice(state, ctx, id, approach) {
 	const g = getOpen(state, id);
 	if (!g) return fail("err.invoice_gone");
 	const { inv, t } = g;
+	if (inv.lastNegotiationDay !== void 0 && state.clock.elapsedDays - inv.lastNegotiationDay < 3) return fail("err.negotiate_cooldown");
+	inv.lastNegotiationDay = state.clock.elapsedDays;
 	if (approach === "coffee") {
 		t.satisfaction = clamp(t.satisfaction + 8, 0, 100);
 		addMemory(t, state, "diajak_ngopi_saat_bokek", 3);
@@ -1264,7 +1305,7 @@ function negotiateInvoice(state, ctx, id, approach) {
 		t.satisfaction = clamp(t.satisfaction + 10, 0, 100);
 		state.reputation = clamp(state.reputation + 2, 0, 100);
 		addMemory(t, state, "barter_kerjaan", 4);
-		for (const prop of state.properties) for (const r of prop.rooms) r.cleanliness = 100;
+		for (const prop of state.properties) for (const r of prop.rooms) r.cleanliness = clamp(r.cleanliness + 35, 0, 100);
 		if (t.cash >= remaining(inv) && remaining(inv) > 0) payInvoice(state, inv, t);
 		else inv.payOn = addDays(state.clock.date, 4);
 		return OK;
@@ -1784,7 +1825,6 @@ const COMMAND_XP = {
 	build_common: 10,
 	host_gathering: 3,
 	hire_staff: 5,
-	set_rule: 1,
 	raise_rent: 1,
 	warn_tenant: 1,
 	buy_lot: 8,
@@ -1846,6 +1886,33 @@ const BLOCKED_WORDS = /* @__PURE__ */ new Set([
 	"pelacur",
 	"bencong",
 	"banci",
+	"ngentod",
+	"entot",
+	"tempik",
+	"pukimak",
+	"kimak",
+	"keparat",
+	"jablay",
+	"pecun",
+	"sundal",
+	"kunyuk",
+	"kimcil",
+	"bangke",
+	"brengsek",
+	"anjg",
+	"bgst",
+	"bngst",
+	"jnck",
+	"ngntd",
+	"mmk",
+	"kntl",
+	"bitchy",
+	"motherfucker",
+	"cock",
+	"penis",
+	"vagina",
+	"rape",
+	"nazi",
 	"fuck",
 	"fucking",
 	"fucker",
@@ -1897,11 +1964,11 @@ function containsProfanity(text) {
 	return false;
 }
 // src/systems/decor.ts
-const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-const decorCost = (state, id) => money$3(state, DECOR_BY_ID[id]?.cost ?? 0);
-const facadeCost = (state) => money$3(state, FACADE_COST);
-const signCost = (state) => money$3(state, SIGN_COST);
-const renameKostCost = (state) => money$3(state, RENAME_KOST_COST);
+const money$4 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const decorCost = (state, id) => money$4(state, DECOR_BY_ID[id]?.cost ?? 0);
+const facadeCost = (state) => money$4(state, FACADE_COST);
+const signCost = (state) => money$4(state, SIGN_COST);
+const renameKostCost = (state) => money$4(state, RENAME_KOST_COST);
 const hasDecor = (state, id) => state.decor.owned.includes(id);
 function decorEffects(state) {
 	const out = {
@@ -2002,9 +2069,9 @@ function renameKost(state, name) {
 	return OK;
 }
 // src/systems/facilities.ts
-const money$2 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-const upgradeCost = (state, up) => money$2(state, up.cost);
-const commonCost = (state, id) => money$2(state, COMMON_BY_ID[id]?.cost ?? 0);
+const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const upgradeCost = (state, up) => money$3(state, up.cost);
+const commonCost = (state, id) => money$3(state, COMMON_BY_ID[id]?.cost ?? 0);
 const hasCommon = (state, id) => (state.properties[0]?.common ?? []).includes(id);
 /** Kunci galat bila peningkatan tak bisa dipasang di kamar ini, atau null bila boleh. */
 function upgradeBlocker(room, up) {
@@ -2047,10 +2114,13 @@ function buyUpgrade(state, roomId, upgradeId) {
 		note: `${room.name}: ${up.id}`
 	});
 	if (up.days <= 0) applyUpgrade(room, up);
-	else room.renovation = {
-		id: up.id,
-		untilDay: state.clock.elapsedDays + up.days
-	};
+	else {
+		room.renovation = {
+			id: up.id,
+			untilDay: state.clock.elapsedDays + up.days
+		};
+		state.prospects = state.prospects.filter((p) => p.roomId !== room.id);
+	}
 	return OK;
 }
 function buildCommon(state, id) {
@@ -2084,7 +2154,7 @@ function commonEffects(state) {
 		out.securityMult *= c.security ?? 1;
 		out.kwh += c.kwh;
 		out.water += c.water + (c.waterPerTenant ?? 0) * tenants;
-		out.upkeep += money$2(state, c.upkeep);
+		out.upkeep += money$3(state, c.upkeep);
 	}
 	const d = decorEffects(state);
 	out.prospectMult *= d.prospectMult;
@@ -2108,7 +2178,10 @@ const facilitiesSystem = {
 			const tenant = room.tenantId ? state.tenants[room.tenantId] : void 0;
 			if (day >= rn.untilDay) {
 				const up = UPGRADE_BY_ID[rn.id];
-				if (up) applyUpgrade(room, up);
+				if (up) {
+					applyUpgrade(room, up);
+					if (up.kind !== "facility") state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
+				}
 				room.renovation = null;
 				pushMessage(state, ctx, {
 					from: "Tukang",
@@ -2124,6 +2197,32 @@ const facilitiesSystem = {
 				tenant.stress = clamp(tenant.stress + 1, 0, 100);
 			}
 		}
+	}
+};
+// src/data/supplies.ts
+const SUPPLY_KINDS = [
+	"token",
+	"galon",
+	"gas"
+];
+const SUPPLY_DEFS = {
+	token: {
+		id: "token",
+		fullCost: 25e4,
+		minCost: 25e3,
+		icon: "⚡"
+	},
+	galon: {
+		id: "galon",
+		fullCost: 15e4,
+		minCost: 2e4,
+		icon: "💧"
+	},
+	gas: {
+		id: "gas",
+		fullCost: 12e4,
+		minCost: 2e4,
+		icon: "🔥"
 	}
 };
 // src/data/gatherings.ts
@@ -3169,6 +3268,7 @@ const rulesSystem = {
 function setRule(state, rule, option) {
 	const def = RULE_BY_ID[rule];
 	if (!def || !def.options.some((o) => o.id === option)) return fail("err.bad_rule");
+	if (state.rules[rule] === option) return fail("err.no_change");
 	state.rules[rule] = option;
 	for (const t of livingTenants(state)) t.openViolations = t.openViolations.filter((r) => ruleLevel(state.rules, r) > 0);
 	return OK;
@@ -3205,11 +3305,11 @@ const WARUNG_LEVELS = [
 /** Biaya bahan dari pendapatan kotor. */
 const WARUNG_COGS = .55;
 // src/systems/warung.ts
-const money$1 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const money$2 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
 /** Biaya membangun (level 0 → 1) atau menaikkan ke level berikutnya; null bila sudah maksimal. */
 function warungNextCost(state) {
 	const next = WARUNG_LEVELS[state.warung.level];
-	return next ? money$1(state, next.cost) : null;
+	return next ? money$2(state, next.cost) : null;
 }
 function revenue(state, mult) {
 	const f = inflationFactor(state.clock.elapsedDays);
@@ -3269,32 +3369,6 @@ const warungSystem = {
 		state.warung.lastProfit = gross - cost;
 	}
 };
-// src/data/supplies.ts
-const SUPPLY_KINDS = [
-	"token",
-	"galon",
-	"gas"
-];
-const SUPPLY_DEFS = {
-	token: {
-		id: "token",
-		fullCost: 25e4,
-		minCost: 25e3,
-		icon: "⚡"
-	},
-	galon: {
-		id: "galon",
-		fullCost: 15e4,
-		minCost: 2e4,
-		icon: "💧"
-	},
-	gas: {
-		id: "gas",
-		fullCost: 12e4,
-		minCost: 2e4,
-		icon: "🔥"
-	}
-};
 // src/systems/supplies.ts
 const round1 = (n) => Math.round(n * 10) / 10;
 function dailyBurn(state) {
@@ -3315,7 +3389,7 @@ function refillCost(state, kind) {
 }
 function supplySatisfaction(state) {
 	const empty = SUPPLY_KINDS.filter((k) => state.supplies[k] <= 0).length;
-	if (empty > 0) return -empty * 2;
+	if (empty > 0) return -empty * 6;
 	if (SUPPLY_KINDS.every((k) => state.supplies[k] >= 40)) return 2;
 	return 0;
 }
@@ -3370,9 +3444,14 @@ const suppliesSystem = {
 	}
 };
 // src/systems/wellbeing.ts
+/**
+* Kost yang bereputasi baik boleh menaruh harga sedikit lebih tinggi dan penghuni menganggapnya wajar;
+* reputasi buruk menekan harga yang bisa diterima. Reputasi 50 = netral (×1,0), 100 = ×1,1, 0 = ×0,9.
+*/
+const reputationPremium = (state) => .9 + .2 * (state.reputation / 100);
 /** Harga pasar wajar untuk sebuah kamar saat ini. */
 function marketRentFor(state, sizeM2, inside, facilities = []) {
-	return ECONOMY.marketRent * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities));
+	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities));
 }
 /** Rincian faktor kepuasan dan targetnya (0-100). */
 function satisfactionFactors(state, t) {
@@ -3585,7 +3664,7 @@ function reputationFactors(state) {
 	const rooms = allRooms(state);
 	if (rooms.length > 0) {
 		const avgRent = rooms.reduce((a, r) => a + r.rent, 0) / rooms.length;
-		const market = rooms.reduce((a, r) => a + marketRentFor(state, r.sizeM2, r.bathroom === "dalam", r.facilities), 0) / rooms.length;
+		const market = rooms.reduce((a, r) => a + marketRentFor(state, r.sizeM2, r.bathroom === "dalam", r.facilities), 0) / rooms.length / reputationPremium(state);
 		f.push({
 			key: "rep.price",
 			value: clamp((1 - avgRent / market) * 10, -6, 6)
@@ -3600,6 +3679,11 @@ function reputationFactors(state) {
 	if (living.length >= 2) f.push({
 		key: "rep.social",
 		value: clamp(averageAffinity(state) * .12, -5, 5)
+	});
+	const empty = SUPPLY_KINDS.filter((k) => state.supplies[k] <= 0).length;
+	if (empty > 0) f.push({
+		key: "rep.supplies",
+		value: -Math.min(12, empty * 4)
 	});
 	f.push({
 		key: "rep.order",
@@ -4085,6 +4169,7 @@ const dictionaries = { id: {
 	"world.type.bridge": "Jembatan penghubung ke kawasan seberang danau. Dibuka di tahap akhir permainan.",
 	"tips.title": "Saran",
 	"tips.pill": "Saran",
+	"tip.substandard": "{n} kamar kosong belum dilirik calon penghuni karena terlalu kotor atau rusak. Bersihkan dan perbaiki dulu.",
 	"tip.cash_negative": "Kas kost minus! Tagih sewa yang tertunggak dan tunda pengeluaran. Hati-hati, pinjaman gampang bikin masalah makin besar.",
 	"tip.overdue": "Ada {n} tagihan yang sudah lewat jatuh tempo. Buka Keuangan: tagih, tunda, atau beri keringanan, dan tiap pilihan diingat penghuni.",
 	"tip.prospect": "Ada {n} calon penghuni menunggu jawabanmu di menu Calon penghuni. Jangan kelamaan, nanti mereka cari kost lain.",
@@ -4245,6 +4330,7 @@ const dictionaries = { id: {
 	"rep.rooms": "Kebersihan dan kondisi kamar",
 	"rep.reviews": "Ulasan mantan penghuni",
 	"rep.price": "Harga sewa vs pasar",
+	"rep.supplies": "Stok habis (listrik/air/gas)",
 	"rep.order": "Ketertiban",
 	"rep.reviews_title": "Ulasan terbaru",
 	"rep.no_reviews": "Belum ada ulasan. Ulasan muncul saat penghuni pindah.",
@@ -4971,6 +5057,11 @@ const dictionaries = { id: {
 	"auth.logout": "Keluar dari Akun",
 	"auth.edit_profile": "Ubah Profil",
 	"auth.profile_saved": "Profil berhasil diperbarui!",
+	"auth.confirm_email": "Akun dibuat! Cek email kamu untuk konfirmasi, lalu masuk.",
+	"start.overwrite_cloud": "Simpanan Cloud lama akan tertimpa kost baru ini. Lanjutkan?",
+	"toast.session_expired": "Sesi login habis. Simpanan Cloud berhenti; masuk lagi agar progres aman.",
+	"hud.relogin": "Masuk lagi",
+	"err.no_change": "Tidak ada yang berubah.",
 	"auth.welcome": "Selamat datang, {name}!",
 	"auth.logged_out": "Sudah keluar dari akun.",
 	"auth.forgot_pwd": "Lupa kata sandi?",
@@ -5028,7 +5119,23 @@ const dictionaries = { id: {
 	"err.cheat_invalid_payload": "Data pengiriman skor tidak valid.",
 	"err.cheat_sanity": "Skor ditolak oleh validasi kewajaran server.",
 	"err.cheat_requirement": "Belum memenuhi syarat kategori peringkat ini.",
-	"err.replay_mismatch": "Hasil simulasi replay tidak cocok dengan skor yang dikirim."
+	"err.replay_mismatch": "Hasil simulasi replay tidak cocok dengan skor yang dikirim.",
+	"hud.utilities": "Pengaturan cepat",
+	"inbox.unread": "{n} pesan belum dibaca",
+	"inbox.all_read": "Semua pesan sudah dibaca",
+	"world.rival_promo": "PROMO • DISKON SEWA!",
+	"err.already_clean": "Kamar ini sudah bersih.",
+	"err.already_good": "Kondisi kamar ini masih bagus.",
+	"err.already_promised": "Penghuni ini sudah berjanji akan bayar. Tunggu sampai janjinya jatuh tempo.",
+	"err.defer_limit": "Tagihan ini sudah ditunda dua kali. Tidak bisa ditunda lagi.",
+	"err.already_relieved": "Tagihan ini sudah pernah diberi keringanan.",
+	"err.negotiate_cooldown": "Baru saja bernegosiasi soal tagihan ini. Beri waktu beberapa hari.",
+	"room.clean_done": "Sudah bersih",
+	"room.repair_done": "Kondisi bagus",
+	"inbox.done": "Sudah selesai",
+	"err.already_leaving": "Penghuni ini sudah akan pindah.",
+	"err.profanity": "Nama tidak boleh mengandung kata yang tidak pantas. Gunakan nama yang santun.",
+	"err.name_length": "Panjang nama tidak sesuai (nama panggilan 2–20 huruf, nama kost 3–30 huruf)."
 } };
 /** Tambah kamus (mis. teks kejadian dari berkas data). Kunci yang sama ditimpa. */
 function addMessages(locale, messages) {
@@ -9578,32 +9685,24 @@ var ekonomi_default = defineEvents([
 				outcomes: [{
 					w: 2,
 					result: "Pinjaman cair setelah survei. Modal renovasi aman, tapi angsuran bulanan menunggu.",
-					fx: [
-						{
-							t: "money",
-							v: 25e6
-						},
-						{
-							t: "stress",
-							to: "all",
-							v: 2
-						},
-						{
-							t: "chain",
-							id: "eko_kur_survei_lanjutan",
-							days: 12
-						}
-					]
+					fx: [{
+						t: "loan",
+						v: 25e6,
+						months: 24,
+						rate: .005
+					}, {
+						t: "stress",
+						to: "all",
+						v: 2
+					}]
 				}, {
 					w: 1,
 					result: "Survei lama dan syarat bertambah. Cairnya telat sebulan, tapi akhirnya ada.",
 					fx: [{
-						t: "money",
-						v: 2e7
-					}, {
-						t: "chain",
-						id: "eko_kur_survei_lanjutan",
-						days: 20
+						t: "loan",
+						v: 2e7,
+						months: 24,
+						rate: .005
 					}]
 				}]
 			},
@@ -9612,8 +9711,10 @@ var ekonomi_default = defineEvents([
 				outcomes: [{
 					result: "Cair dalam seminggu dan angsuran ringan. Cukup untuk perbaikan penting.",
 					fx: [{
-						t: "money",
-						v: 1e7
+						t: "loan",
+						v: 1e7,
+						months: 12,
+						rate: .005
 					}, {
 						t: "rep",
 						v: 1
@@ -9641,71 +9742,6 @@ var ekonomi_default = defineEvents([
 				t: "rep",
 				v: 1
 			}]
-		}
-	},
-	{
-		id: "eko_kur_survei_lanjutan",
-		cat: "ekonomi",
-		chain: true,
-		weight: 1,
-		from: "Bank (Mbak Dewi, marketing KUR)",
-		text: "Info angsuran KUR pertama sudah jatuh tempo: Rp1,2 juta per bulan. Mau bayar tepat waktu atau minta keringanan?",
-		choices: [{
-			label: "Bayar penuh tepat waktu",
-			cost: 12e5,
-			outcomes: [{
-				result: "Rekam jejak bagus. Bank menawarkan limit lebih besar suatu hari nanti.",
-				fx: [{
-					t: "rep",
-					v: 1
-				}, {
-					t: "sat",
-					to: "all",
-					v: 1
-				}]
-			}]
-		}, {
-			label: "Minta keringanan karena kas lagi seret",
-			outcomes: [{
-				w: 1,
-				result: "Keringanan diterima, tapi bunga bertambah.",
-				fx: [{
-					t: "money",
-					v: -8e5
-				}, {
-					t: "stress",
-					to: "all",
-					v: 2
-				}]
-			}, {
-				w: 1,
-				result: "Ditolak, kena denda keterlambatan.",
-				fx: [{
-					t: "money",
-					v: -14e5
-				}, {
-					t: "rep",
-					v: -1
-				}]
-			}]
-		}],
-		ignore: {
-			result: "Angsuran telat dan petugas bank datang menagih ke kost. Penghuni jadi curiga.",
-			fx: [
-				{
-					t: "money",
-					v: -15e5
-				},
-				{
-					t: "rep",
-					v: -2
-				},
-				{
-					t: "stress",
-					to: "all",
-					v: 4
-				}
-			]
 		}
 	},
 	{
@@ -21931,8 +21967,8 @@ var penghuni_a_default = defineEvents([
 							v: -5
 						},
 						{
-							t: "money",
-							v: 7e5
+							t: "settle",
+							to: "subject"
 						}
 					]
 				}, {
@@ -21956,8 +21992,12 @@ var penghuni_a_default = defineEvents([
 					result: "{name} pinjam sana-sini dan menyetor besoknya. Bibirnya terkatup rapat.",
 					fx: [
 						{
+							t: "settle",
+							to: "subject"
+						},
+						{
 							t: "money",
-							v: 735e3
+							v: 35e3
 						},
 						{
 							t: "sat",
@@ -22225,8 +22265,8 @@ var penghuni_a_default = defineEvents([
 					result: "Kiriman datang di hari ketiga dan {name} langsung bayar. Hatinya lebih tenang.",
 					fx: [
 						{
-							t: "money",
-							v: 8e5
+							t: "settle",
+							to: "subject"
 						},
 						{
 							t: "bond",
@@ -22261,8 +22301,12 @@ var penghuni_a_default = defineEvents([
 					result: "{name} menerima, agak cemberut. Sewa masuk beberapa hari kemudian lengkap dengan denda.",
 					fx: [
 						{
+							t: "settle",
+							to: "subject"
+						},
+						{
 							t: "money",
-							v: 83e4
+							v: 3e4
 						},
 						{
 							t: "sat",
@@ -22284,8 +22328,8 @@ var penghuni_a_default = defineEvents([
 					result: "{name} pinjam ke teman sana-sini dan akhirnya membayar. Raut mukanya masam seminggu penuh.",
 					fx: [
 						{
-							t: "money",
-							v: 8e5
+							t: "settle",
+							to: "subject"
 						},
 						{
 							t: "sat",
@@ -30563,6 +30607,51 @@ const FLAGS = {
 		stressPerDay: .3
 	}
 };
+const LOAN_BY_ID = Object.fromEntries([
+	{
+		id: "bank",
+		icon: "🏦",
+		rate: .0092,
+		terms: [
+			12,
+			24,
+			36
+		],
+		fee: .01,
+		minCredit: 40,
+		minRep: 40,
+		base: 1e7,
+		perCredit: 12e5
+	},
+	{
+		id: "koperasi",
+		icon: "🤝",
+		rate: .018,
+		terms: [6, 12],
+		fee: 0,
+		minCredit: 20,
+		minRep: 0,
+		base: 8e6,
+		perCredit: 24e4
+	},
+	{
+		id: "pinjol",
+		icon: "📲",
+		rate: .25,
+		terms: [1],
+		fee: 0,
+		minCredit: 0,
+		minRep: 0,
+		base: 5e6,
+		perCredit: 0
+	}
+].map((l) => [l.id, l]));
+/** Cicilan tetap (anuitas) per bulan. Untuk 1 bulan: pokok + bunga. */
+function annuity(principal, rate, months) {
+	if (months <= 1) return Math.round(principal * (1 + rate));
+	const f = Math.pow(1 + rate, -months);
+	return Math.round(principal * rate / (1 - f));
+}
 // src/systems/tenants.ts
 function pickTraits(rng, allowNocturnal) {
 	const count = rng.weighted([
@@ -30866,6 +30955,7 @@ function rejectProspect(state, prospectId) {
 function evictTenant(state, ctx, tenantId) {
 	const t = state.tenants[tenantId];
 	if (!t || t.status === "pindah") return fail("err.no_tenant");
+	if (t.status === "pamit") return fail("err.already_leaving");
 	t.status = "pamit";
 	t.leaveReason = "diusir";
 	t.leaveOn = addDays(state.clock.date, 3);
@@ -31007,11 +31097,11 @@ function targets(state, who, s) {
 function fulfillPromises(state, roomId) {
 	state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
 }
-const money = (state, v) => Math.round(v * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const money$1 = (state, v) => Math.round(v * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
 function applyEffect(state, ctx, fx, s, note) {
 	switch (fx.t) {
 		case "money": {
-			const v = money(state, fx.v);
+			const v = money$1(state, fx.v);
 			if (v > 0) book(state, {
 				kind: "income",
 				category: "kejadian",
@@ -31103,6 +31193,26 @@ function applyEffect(state, ctx, fx, s, note) {
 			const [b] = targets(state, "other", s);
 			const partners = b ? [b] : targets(state, "neighbors", s);
 			for (const p of partners) adjustAffinity(state, a.id, p.id, fx.v * 1.5);
+			return;
+		}
+		case "settle":
+			for (const t of targets(state, fx.to, s)) settleOverdue(state, t.id);
+			return;
+		case "loan": {
+			const principal = Math.round(fx.v);
+			state.finance.cash += principal;
+			state.loans.push({
+				id: nextId(state, "loan"),
+				kind: "bank",
+				principal,
+				remaining: principal,
+				rate: fx.rate,
+				termMonths: fx.months,
+				monthsLeft: fx.months,
+				installment: annuity(principal, fx.rate, fx.months),
+				startDay: state.clock.elapsedDays,
+				missed: 0
+			});
 			return;
 		}
 		case "relocate": {
@@ -31252,7 +31362,9 @@ function fireEvent(state, ctx, def, s) {
 	const pending = {
 		id,
 		defId: def.id,
-		...s,
+		...s.tenantId ? { subjectId: s.tenantId } : {},
+		...s.otherId ? { otherId: s.otherId } : {},
+		...s.roomId ? { roomId: s.roomId } : {},
 		expiresDay: day + (def.expire ?? 3),
 		msgId: msg.id
 	};
@@ -31260,6 +31372,15 @@ function fireEvent(state, ctx, def, s) {
 	state.events.seen[def.id] = (state.events.seen[def.id] ?? 0) + 1;
 	state.events.cooldowns[def.id] = day + (def.cooldown ?? 45);
 	return pending;
+}
+/** Para pihak dari kejadian yang menunggu. Save lama menyimpan penghuni dengan nama `tenantId`; keduanya diterima. */
+function subjectsOf(p) {
+	const legacy = p.tenantId;
+	return {
+		tenantId: p.subjectId ?? legacy,
+		otherId: p.otherId,
+		roomId: p.roomId
+	};
 }
 function pickOutcome(rng, outcomes) {
 	const idx = rng.weighted(outcomes.map((o, i) => [i, o.w ?? 1]));
@@ -31295,11 +31416,7 @@ function chooseEvent(state, ctx, pendingId, choiceIdx) {
 	if (!def || !choice) return fail("err.event_choice");
 	const cost = choiceCost(state, choice.cost);
 	if (cost > 0 && state.finance.cash < cost) return fail("err.cash_short");
-	const subjects = {
-		tenantId: pending.subjectId,
-		otherId: pending.otherId,
-		roomId: pending.roomId
-	};
+	const subjects = subjectsOf(pending);
 	state.events.pending.splice(pi, 1);
 	const { outcome, index } = pickOutcome(ctx.rng, choice.outcomes);
 	if (cost > 0) applyEffects(state, ctx, [{
@@ -31323,11 +31440,7 @@ function expirePending(state, ctx, pending) {
 	const def = EVENT_BY_ID[pending.defId];
 	state.events.pending = state.events.pending.filter((p) => p.id !== pending.id);
 	if (!def) return;
-	const subjects = {
-		tenantId: pending.subjectId,
-		otherId: pending.otherId,
-		roomId: pending.roomId
-	};
+	const subjects = subjectsOf(pending);
 	applyEffects(state, ctx, def.ignore.fx, subjects, def.id);
 	record(state, def, -1);
 	logResult(state, ctx, def, def.ignoreKey, subjects);
@@ -31389,25 +31502,6 @@ function stepEvents(state, ctx) {
 	if (cands.length === 0) return;
 	const chosen = cands[ctx.rng.weighted(cands.map((c, i) => [i, c.weight]))];
 	fireEvent(state, ctx, chosen.def, chosen.subjects);
-}
-/** Perintah: perbaiki kamar (menepati janji bila ada). */
-function repairRoom(state, roomId) {
-	const room = findRoom(state, roomId);
-	if (!room) return fail("err.no_room");
-	const cost = Math.round(15e4 * (1 - .4 * staffSkill(state, "tukang")) * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-	if (state.finance.cash < cost) return fail("err.cash_short");
-	state.finance.cash -= cost;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, "0")}`,
-		kind: "expense",
-		category: "perbaikan",
-		amount: cost,
-		note: room.name
-	});
-	room.condition = clamp(room.condition + 25, 0, 100);
-	state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
-	return OK;
 }
 // src/systems/events.ts
 const eventsSystem = {
@@ -31739,51 +31833,6 @@ const investSystem = {
 		}
 	}
 };
-const LOAN_BY_ID = Object.fromEntries([
-	{
-		id: "bank",
-		icon: "🏦",
-		rate: .0092,
-		terms: [
-			12,
-			24,
-			36
-		],
-		fee: .01,
-		minCredit: 40,
-		minRep: 40,
-		base: 1e7,
-		perCredit: 12e5
-	},
-	{
-		id: "koperasi",
-		icon: "🤝",
-		rate: .018,
-		terms: [6, 12],
-		fee: 0,
-		minCredit: 20,
-		minRep: 0,
-		base: 8e6,
-		perCredit: 24e4
-	},
-	{
-		id: "pinjol",
-		icon: "📲",
-		rate: .25,
-		terms: [1],
-		fee: 0,
-		minCredit: 0,
-		minRep: 0,
-		base: 5e6,
-		perCredit: 0
-	}
-].map((l) => [l.id, l]));
-/** Cicilan tetap (anuitas) per bulan. Untuk 1 bulan: pokok + bunga. */
-function annuity(principal, rate, months) {
-	if (months <= 1) return Math.round(principal * (1 + rate));
-	const f = Math.pow(1 + rate, -months);
-	return Math.round(principal * rate / (1 - f));
-}
 // src/systems/loans.ts
 const STEP = 5e5;
 /** Sisa batas pinjaman untuk jenis tertentu; 0 bila belum memenuhi syarat. */
@@ -31843,7 +31892,7 @@ function repayLoan(state, loanId, amount) {
 	loan.remaining -= pay;
 	if (loan.remaining <= 0) {
 		state.loans.splice(i, 1);
-		state.credit = clamp(state.credit + 5, 0, 100);
+		if (state.clock.elapsedDays - loan.startDay >= 30) state.credit = clamp(state.credit + 5, 0, 100);
 	} else if (loan.monthsLeft > 1) loan.installment = annuity(loan.remaining, loan.rate, loan.monthsLeft);
 	return OK;
 }
@@ -32037,6 +32086,14 @@ function stopCampaign(state, id) {
 	return OK;
 }
 // src/systems/prospects.ts
+/**
+* Standar kelayakan kamar untuk disewakan (rata-rata kebersihan dan kondisi, 0-100). Naik pelan seiring waktu karena
+* ekspektasi calon penghuni ikut naik: kamar yang dibiarkan kotor atau rusak tak laku lagi.
+*/
+const roomStandard = (state) => clamp(25 + state.clock.elapsedDays / 365 * 6, 25, 50);
+const roomMeetsStandard = (state, r) => (r.cleanliness + r.condition) / 2 >= roomStandard(state);
+/** Pengali kedatangan calon dari reputasi: 50 = ×1,0; di bawah itu turun tajam, di atas naik. */
+const reputationDemand = (state) => clamp(.25 + 1.5 * (state.reputation / 100), .3, 1.6);
 const prospectsSystem = {
 	id: "prospects",
 	onDay(state, ctx) {
@@ -32044,13 +32101,13 @@ const prospectsSystem = {
 		state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0);
 		if (state.prospects.length >= 3) return;
 		const reserved = new Set(state.prospects.map((p) => p.roomId));
-		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
+		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
 		if (vacant.length === 0) return;
 		const market = marketAverageRent(state);
 		const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
 		const priceFactor = Math.pow(clamp(market / avgRent, .35, 1.6), 2);
 		const city = cityOf(state);
-		const p = (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * (.6 + state.reputation / 100 * .8) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
+		const p = (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
 		if (!ctx.rng.chance(p)) return;
 		const occMult = { ...occupationMults(state) };
 		for (const [k, v] of Object.entries(city.occMult)) {
@@ -32059,7 +32116,7 @@ const prospectsSystem = {
 		}
 		const profile = generateProfile(ctx.rng, state, occMult);
 		if (profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2)) && ctx.rng.chance(.6)) return;
-		const budget = profile.budget * inflationFactor(state.clock.elapsedDays);
+		const budget = profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
 		const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.2);
 		if (candidates.length === 0) return;
 		const room = ctx.rng.pick(candidates);
@@ -32111,19 +32168,60 @@ const roomsSystem = {
 function setRent(state, roomId, rent) {
 	const room = findRoom(state, roomId);
 	if (!room) return fail("err.no_room");
-	room.rent = clamp(Math.round(rent / 1e4) * 1e4, 2e5, 5e6);
+	const next = clamp(Math.round(rent / 1e4) * 1e4, 2e5, 5e6);
+	if (next === room.rent) return fail("err.no_change");
+	room.rent = next;
 	return OK;
+}
+const money = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+/** Biaya membersihkan satu kamar (ikut inflasi). Dipakai engine dan UI supaya selalu sama. */
+const cleanCost = (state) => money(state, ECONOMY.cleanRoomCost);
+/** Biaya memperbaiki satu kamar: lebih murah bila ada tukang. */
+const repairCost = (state) => money(state, REPAIR_BASE * (1 - .4 * staffSkill(state, "tukang")));
+const REPAIR_BASE = 15e4;
+/** Kunci galat bila kamar tak perlu/tak bisa dibersihkan, atau null bila boleh. */
+function cleanBlocker(room) {
+	if (room.renovation) return "err.room_renovating";
+	if (room.cleanliness >= 90) return "err.already_clean";
+	return null;
+}
+function repairBlocker(room) {
+	if (room.renovation) return "err.room_renovating";
+	if (room.condition >= 90) return "err.already_good";
+	return null;
 }
 function cleanRoom(state, roomId) {
 	const room = findRoom(state, roomId);
 	if (!room) return fail("err.no_room");
+	const blocked = cleanBlocker(room);
+	if (blocked) return fail(blocked);
+	const cost = cleanCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
 		kind: "expense",
 		category: "kebersihan",
-		amount: ECONOMY.cleanRoomCost,
+		amount: cost,
 		note: room.name
 	});
-	room.cleanliness = 95;
+	room.cleanliness = Math.max(room.cleanliness, 95);
+	return OK;
+}
+/** Perbaiki kamar. Menepati janji perbaikan bila ada. */
+function repairRoom(state, roomId) {
+	const room = findRoom(state, roomId);
+	if (!room) return fail("err.no_room");
+	const blocked = repairBlocker(room);
+	if (blocked) return fail(blocked);
+	const cost = repairCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "perbaikan",
+		amount: cost,
+		note: room.name
+	});
+	room.condition = clamp(room.condition + 25, 0, 100);
+	state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
 	return OK;
 }
 // src/systems/progress.ts
@@ -32922,6 +33020,7 @@ function advanceDay(state) {
 	const monthStart = state.clock.date.d === 1;
 	for (const s of SYSTEMS) s.onDay?.(state, ctx);
 	if (monthStart) for (const s of SYSTEMS) s.onMonthStart?.(state, ctx);
+	sweepInbox(state);
 	return ctx.out;
 }
 // src/data/legacy.ts
@@ -33059,8 +33158,9 @@ const STAT_OF = {
 	take_loan: "loansTaken",
 	accept_prospect: "moveIns",
 	set_rule: "rulesChanged",
-	set_rent: "roomManaged",
+	set_rent: "rentSet",
 	clean_room: "roomManaged",
+	repair_room: "roomManaged",
 	refill_supply: "suppliesRefilled",
 	add_room: "expansions",
 	add_floor: "expansions"
@@ -33069,6 +33169,7 @@ const STAT_OF = {
 function applyCommand(state, cmd) {
 	const ctx = makeCtx(state);
 	const r = run(state, ctx, cmd);
+	sweepInbox(state);
 	if (r.ok) {
 		const key = STAT_OF[cmd.type];
 		if (key) bump(state, key);
@@ -33214,6 +33315,7 @@ function buildRooms(type, rentMult = 1) {
 	return rooms;
 }
 function createNewGame(opts) {
+	const kostName = containsProfanity(opts.kostName) ? "Kost Santun" : opts.kostName;
 	const startDate = opts.startDate ?? {
 		y: 2026,
 		m: 1,
@@ -33241,7 +33343,7 @@ function createNewGame(opts) {
 			elapsedDays: 0
 		},
 		player: {
-			name: opts.playerName,
+			name: containsProfanity(opts.playerName) ? "Juragan Santun" : opts.playerName,
 			gender: opts.playerGender
 		},
 		finance: {
@@ -33255,7 +33357,7 @@ function createNewGame(opts) {
 		},
 		properties: [{
 			id: "prop_1",
-			name: opts.kostName,
+			name: kostName,
 			city: city.name,
 			district: city.district,
 			ageYears: 18,
@@ -33350,7 +33452,7 @@ function createNewGame(opts) {
 		textKey: "msg.welcome",
 		params: {
 			bu: opts.playerGender === "ibu" ? "Bu" : "Pak",
-			kost: opts.kostName,
+			kost: kostName,
 			deposit: ECONOMY.depositMonths
 		}
 	});
@@ -33362,7 +33464,7 @@ function createNewGame(opts) {
 		kind: "bangunan",
 		textKey: "journal.opened",
 		params: {
-			kost: opts.kostName,
+			kost: kostName,
 			gen: state.legacy.generation
 		}
 	});

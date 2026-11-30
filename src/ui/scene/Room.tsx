@@ -18,9 +18,23 @@ interface Props {
   dayKey: number;
   overdue: boolean;
   night: number; // 0..1
+  /** Mati listrik: lampu kamar padam. */
+  blackout?: boolean;
   selected: boolean;
   facadeWall?: string;
   onClick: () => void;
+}
+
+/** Gelembung harga sewa. Digambar terpisah di atas pagar balkon supaya tidak terpotong. */
+export function RentPill({ x, y, room, tenant, overdue }: { x: number; y: number; room: RoomT; tenant: Tenant | null; overdue: boolean }) {
+  return (
+    <g transform={`translate(${x + ROOM_W / 2},${y + ROOM_H - 14.5})`} pointer-events="none">
+      <rect x={-21} y={-9} width={42} height={13} rx={6.5} fill={overdue ? '#d9534f' : tenant ? '#fffaf0' : C.lampu} stroke="#00000033" stroke-width={0.7} />
+      <text y={0.5} font-size={8} text-anchor="middle" font-weight={800} fill={overdue ? '#fff' : '#2b2b2b'}>
+        {shortRp(tenant ? tenant.rent : room.rent)}
+      </text>
+    </g>
+  );
 }
 
 export const shortRp = (n: number): string =>
@@ -35,11 +49,11 @@ const TYPE_ACCENT = {
 } as const;
 
 export function RoomView({
-  room, tenant, x, y, hour, weekend, dayKey, overdue, night, selected, facadeWall = '#b9e6da', onClick,
+  room, tenant, x, y, hour, weekend, dayKey, overdue, night, blackout = false, selected, facadeWall = '#b9e6da', onClick,
 }: Props) {
   const vis = tenant ? tenantVisual(tenant, weekend, hour, dayKey) : null;
   const present = !!vis && vis.status !== 'out';
-  const lightOn = present && night > 0.15;
+  const lightOn = present && night > 0.15 && !blackout;
   const dirty = room.cleanliness < 40;
   const worn = room.condition < 40;
   const h = tenant ? hashStr(tenant.id) : 0;
@@ -244,6 +258,7 @@ export function RoomView({
 
       {/* penghuni / sandal di depan pintu saat keluar */}
       {tenant && vis && vis.status !== 'out' && (
+        <g style={night > 0.2 ? { filter: 'brightness(1.3) drop-shadow(0 0 1.4px #fff3c4)' } : undefined}>
         <Person
           id={tenant.id}
           x={vis.status === 'sleep' || vis.activity === 'sakit' ? ROOM_W - 22 : personX}
@@ -255,6 +270,7 @@ export function RoomView({
           religion={tenant.religion}
           occupation={tenant.occupation}
         />
+        </g>
       )}
       {tenant && vis?.status === 'out' && (
         <g transform="translate(27,76.5)" opacity={0.85}>
@@ -291,13 +307,7 @@ export function RoomView({
         </g>
       )}
 
-      {/* gelembung harga sewa */}
-      <g transform={`translate(${ROOM_W / 2},${ROOM_H - 6.5})`}>
-        <rect x={-21} y={-9} width={42} height={13} rx={6.5} fill={overdue ? '#d9534f' : tenant ? '#fffaf0' : C.lampu} stroke="#00000033" stroke-width={0.7} />
-        <text y={0.5} font-size={8} text-anchor="middle" font-weight={800} fill={overdue ? '#fff' : '#2b2b2b'}>
-          {shortRp(tenant ? tenant.rent : room.rent)}
-        </text>
-      </g>
+
 
       {/* lencana status vektor */}
       {overdue && (
