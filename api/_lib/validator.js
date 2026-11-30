@@ -31508,7 +31508,7 @@ function fireEvent(state, ctx, def, s) {
 		...s.tenantId ? { subjectId: s.tenantId } : {},
 		...s.otherId ? { otherId: s.otherId } : {},
 		...s.roomId ? { roomId: s.roomId } : {},
-		expiresDay: day + (def.expire ?? 3),
+		expiresDay: day + (def.expire ?? 5),
 		msgId: msg.id
 	};
 	state.events.pending.push(pending);
@@ -33312,7 +33312,7 @@ const prospectsSystem = {
 			profile,
 			roomId: room.id,
 			offer,
-			expires: addDays(date, 4),
+			expires: addDays(date, 6),
 			...source ? { source } : {}
 		});
 		pushMessage(state, ctx, {

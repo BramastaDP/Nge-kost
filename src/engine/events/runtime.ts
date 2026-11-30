@@ -148,7 +148,7 @@ export function fireEvent(state: GameState, ctx: Ctx, def: RegisteredEvent, s: S
     ...(s.tenantId ? { subjectId: s.tenantId } : {}),
     ...(s.otherId ? { otherId: s.otherId } : {}),
     ...(s.roomId ? { roomId: s.roomId } : {}),
-    expiresDay: day + (def.expire ?? 3), msgId: msg.id,
+    expiresDay: day + (def.expire ?? 5), msgId: msg.id,
   };
   state.events.pending.push(pending);
   state.events.seen[def.id] = (state.events.seen[def.id] ?? 0) + 1;

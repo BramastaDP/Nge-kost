@@ -85,59 +85,31 @@ describe('kecepatan waktu', () => {
     run(0.1 * D1);
     expect(sim.days).toBe(2);
   });
-  it('panel terbuka menghentikan waktu, menutupnya melanjutkan jam dari tempat berhenti', async () => {
+  it('membuka panel atau pesan tidak menghentikan waktu: API penahanan panel tidak ada', async () => {
     const s = await freshStore();
-    run(0.6 * D1);
-    s.setSheetOpen(true);
-    expect(s.running).toBe(false);
-    const frozen = s.phase();
-    expect(frozen).toBeGreaterThan(0.4);
-    const d = sim.days;
-    run(10 * D1);
-    expect(sim.days).toBe(d);
-    expect(s.phase()).toBeCloseTo(frozen, 5);
-    s.setSheetOpen(false);
+    expect((s as any).setSheetOpen).toBeUndefined();
+    run(2 * D1);
+    expect(sim.days).toBe(2);
+    run(5 * D1); // "membuka pesan" tidak mengubah apa pun pada pengatur waktu
+    expect(sim.days).toBe(7);
     expect(s.running).toBe(true);
-    run(0.1 * D1);
-    expect(s.phase()).toBeGreaterThan(frozen);
-    run(10 * D1);
-    expect(sim.days).toBeGreaterThan(d);
   });
-  it('mengganti kecepatan saat panel terbuka tidak menjalankan waktu', async () => {
-    const s = await freshStore();
-    s.setSheetOpen(true);
-    s.setSpeed(2);
-    const d = sim.days;
-    run(5 * D1);
-    expect(sim.days).toBe(d);
-    s.setSheetOpen(false);
-    run(1 * D1);
-    expect(sim.days).toBeGreaterThanOrEqual(d + 2);
-  });
-  it('kejadian baru menahan waktu sampai dilihat (dan tidak ada hari tambahan setelahnya)', async () => {
+  it('kejadian baru tetap menyalakan fokus tetapi waktu terus berjalan', async () => {
     const s = await freshStore();
     sim.eventOnDay = 3;
     s.setSpeed(2);
     run(10 * D1);
-    expect(s.running).toBe(false);
-    expect(s.waiting).toBe(true);
-    expect(sim.days).toBe(3);
-    expect(s.focusEvent).toBe('evt_1');
-    s.setSheetOpen(true); // pemain membuka kabarnya
-    expect(s.waiting).toBe(false);
-    run(5 * D1);
-    expect(sim.days).toBe(3);
-    s.setSheetOpen(false);
-    run(1 * D1);
-    expect(sim.days).toBeGreaterThan(3);
+    expect(s.running).toBe(true);
+    expect(s.focusEvent).toBe('evt_1'); // percakapan kejadian tetap dibuka otomatis
+    expect(sim.days).toBeGreaterThan(10); // 2× selama 10 hari penuh
   });
-  it('calon penghuni baru juga menahan waktu sampai dilihat', async () => {
+  it('calon penghuni baru tidak menghentikan waktu', async () => {
     const s = await freshStore();
     sim.prospectOnDay = 2;
     s.setSpeed(2);
     run(10 * D1);
-    expect(s.waiting).toBe(true);
-    expect(sim.days).toBe(2);
+    expect(s.running).toBe(true);
+    expect(sim.days).toBeGreaterThan(10);
   });
   it('tab tersembunyi menahan waktu dan melanjutkannya saat terlihat lagi', async () => {
     const s = await freshStore();
@@ -151,7 +123,7 @@ describe('kecepatan waktu', () => {
   });
   it('keluar dari permainan menghentikan waktu dan membersihkan penahanan', async () => {
     const s = await freshStore();
-    s.setSheetOpen(true);
+    s.hold('hidden');
     s.quit();
     const d = sim.days;
     run(5 * D1);

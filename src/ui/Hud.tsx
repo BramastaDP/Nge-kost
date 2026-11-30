@@ -57,8 +57,6 @@ interface Props {
   g: GameState;
   hour: number;
   speed: Speed;
-  /** Waktu sedang ditahan (panel terbuka, menunggu kabar, atau tab tersembunyi). */
-  held: boolean;
   unread: number;
   prospects: number;
   openTotal: number;
@@ -72,7 +70,7 @@ const SIDE_L: readonly HudIconName[] = ['misi', 'toko', 'hias', 'juragan', 'menu
 const SIDE_R: readonly HudIconName[] = ['pesan', 'stok'];
 const SOON = new Set<string>();
 
-export function Hud({ g, hour, speed, held, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
+export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
   const prop = g.properties[0]!;
   const cashShown = useCountUp(g.finance.cash);
   const go = (id: string) => open(sheet === id ? null : SOON.has(id) ? `soon:${id}` : id);
@@ -101,7 +99,7 @@ export function Hud({ g, hour, speed, held, unread, prospects, openTotal, sheet,
         <div class="hud-stats">
           <div class="hud-time">
             <span>{formatDateShort(g.clock.date)}</span>
-            <span class="row-i"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={13} /> {formatClock(hour)}{held && <em class="paused-tag">{t(store.waiting ? 'top.waiting' : 'top.paused')}</em>}</span>
+            <span class="row-i"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={13} /> {formatClock(hour)}</span>
           </div>
           <div class={`hud-cash ${g.finance.cash < 0 ? 'neg' : ''}`}><HudIcon name="coin" size={16} /> {formatRupiah(cashShown)}</div>
           <div class="hud-sub"><HudIcon name="home" size={13} /> {t('hud.income', { v: shortMoney(monthlyIncome(g)) })}</div>
@@ -117,11 +115,6 @@ export function Hud({ g, hour, speed, held, unread, prospects, openTotal, sheet,
         {sp(1, '1×')}{sp(2, '2×')}
       </div>
       <div class="chips">
-        {store.waiting && (
-          <button class="chip urgent" onClick={() => open(prospects > 0 ? 'calon' : 'pesan')}>
-            <HudIcon name="alert" size={14} /> {t('hud.waiting')}
-          </button>
-        )}
         <button class={`chip ${tip.urgent ? 'urgent' : ''}`} onClick={() => open('tips')}>
           <HudIcon name="tips" size={14} /> {t('tips.pill')}
         </button>

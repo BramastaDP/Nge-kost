@@ -64,12 +64,6 @@ export function GameScreen() {
     return () => window.clearInterval(id);
   }, [s.running, s.speed]);
 
-  // Waktu berhenti selama ada panel/dialog terbuka, dan jalan lagi begitu ditutup.
-  useEffect(() => {
-    store.setSheetOpen(sheet !== null);
-    return () => store.setSheetOpen(false);
-  }, [sheet !== null]);
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
@@ -160,7 +154,7 @@ export function GameScreen() {
           ))}
         </div>
       )}
-      <Hud g={g} hour={hour} speed={s.speed} held={s.held} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
       {sheet === 'online' && <OnlineSheet onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}

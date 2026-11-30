@@ -34,12 +34,10 @@ export type Speed = 1 | 2;
 export const TICK_MS: Record<Speed, number> = { 1: 6000, 2: 3000 };
 
 /**
- * Alasan waktu berhenti otomatis (bukan pilihan pemain):
- * - `sheet`: ada panel/dialog terbuka, supaya keputusan tak terburu-buru;
- * - `attention`: kejadian atau calon penghuni baru menunggu dilihat;
- * - `hidden`: tab/aplikasi tidak terlihat.
+ * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
+ * Membuka panel atau pesan, atau datangnya kejadian dan calon penghuni, TIDAK menghentikan waktu.
  */
-export type HoldReason = 'sheet' | 'attention' | 'hidden';
+export type HoldReason = 'hidden';
 
 function safeStorage(): StorageLike {
   try {
@@ -212,7 +210,6 @@ export class GameStore {
     this.saves.save('auto', this.state, 'auto');
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
-    this.holds.delete('sheet'); this.holds.delete('attention');
     this.startClock();
     this.emit();
     void this.syncCloud('auto');
@@ -225,7 +222,6 @@ export class GameStore {
     this.replayActions = [];
     this.cloudSyncState = 'synced';
     this.pendingCloudSync = false;
-    this.holds.delete('sheet'); this.holds.delete('attention');
     this.startClock();
     this.emit();
   }
@@ -394,11 +390,6 @@ export class GameStore {
     return this.state !== null && this.holds.size > 0;
   }
 
-  /** Waktu berhenti karena menunggu pemain melihat kabar baru (kejadian/calon penghuni). */
-  get waiting(): boolean {
-    return this.holds.has('attention');
-  }
-
   hold(reason: HoldReason): void {
     if (this.holds.has(reason)) return;
     this.freezePhase();
@@ -413,13 +404,6 @@ export class GameStore {
     this.holds.delete(reason);
     this.reschedule();
     this.emit();
-  }
-
-  /** Pemain membuka panel: waktu berhenti, dan kabar baru dianggap sudah dilihat. */
-  setSheetOpen(open: boolean): void {
-    if (open) this.holds.delete('attention');
-    if (open) this.hold('sheet'); else this.release('sheet');
-    if (open) this.emit();
   }
 
   /** Majukan `days` hari; berhenti kalau ada kejadian atau calon penghuni baru. */
@@ -455,11 +439,7 @@ export class GameStore {
         this.audio.play('notify');
         triggerHaptic('tap');
       }
-      if (ev || out.some((m) => m.kind === 'prospect')) {
-        this.holds.add('attention'); // waktu menunggu sampai pemain membuka kabarnya
-        this.reschedule();
-        break;
-      }
+      if (ev || out.some((m) => m.kind === 'prospect')) break; // lompat banyak hari berhenti di kabar baru; waktu berjalan tidak ikut berhenti
       if (untilMonday && weekday(s.clock.date) === 1) break;
     }
     this.emit();

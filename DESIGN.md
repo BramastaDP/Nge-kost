@@ -579,3 +579,8 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 **Bangunan**: tipe `ruko` (rolling door, papan nama, balkon) dan `kolonial` (jendela berlengkung, tiang, jam; "Gedung Arsip Tua"); atap seng bergelombang pada rumah kampung; kontrakan (dua rumah) dan cabang (rusun hijau) di lahan tampil berbeda; kost tampak kusam saat kamar dibiarkan kotor/rusak (noda, retakan, jamur; `roomScore`) dan menjemur pakaian di balkon sesuai penghuni. **Pengaruh lingkungan** (`data/neighborhood.ts`): stasiun/kampus/mal/gedung kantor/halte/SD menambah peluang calon dengan pekerjaan tertentu menurut jarak ke kost (terbatas ×1,18), tampil di sheet bangunan.
 
 **Peta kota lain**: kartu kota di tab Kota diberi label "Peta kota segera hadir"; cabang tetap bisa dibuka.
+
+## 35. Waktu tidak berhenti saat membuka panel atau ada kabar baru
+
+- Permintaan pemain: membuka Pesan/panel apa pun, atau datangnya kejadian dan calon penghuni, **tidak lagi menghentikan waktu**. Hanya tab/aplikasi yang tak terlihat yang menahan waktu (`hidden`), supaya permainan tak berjalan sendiri di latar belakang. Penahanan `sheet` dan `attention` (§29) serta label "Berhenti"/"Menunggu" dan chip "Ada kabar baru" dihapus.
+- Karena pemain butuh waktu membaca sementara jam terus jalan (1× = 6 detik/hari), batas waktu menjawab diperpanjang: kejadian bawaan 3 → **5 hari**, calon penghuni 4 → **6 hari** (kejadian yang menentukan `expire` sendiri tidak berubah).
