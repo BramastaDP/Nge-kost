@@ -30,8 +30,13 @@ export interface Toast {
 
 /** Hanya dua kecepatan; waktu tidak bisa dijeda oleh pemain. */
 export type Speed = 1 | 2;
-/** Milidetik nyata per hari permainan. 1× = 10 detik/hari (satu bulan ±5 menit, satu tahun ±1 jam); 2× = dua kali lebih cepat. */
-export const TICK_MS: Record<Speed, number> = { 1: 10_000, 2: 5000 };
+/**
+ * Milidetik nyata per hari permainan. Waktu normal (1×) berjalan seperti jam asli: 1 detik nyata = 1 menit permainan,
+ * jadi satu hari = 24 menit, satu bulan = 12 jam. 2× = dua menit permainan per detik (satu hari = 12 menit).
+ */
+export const TICK_MS: Record<Speed, number> = { 1: 24 * 60 * 1000, 2: 12 * 60 * 1000 };
+/** Satu jam permainan dalam milidetik nyata pada 1×. */
+export const GAME_MINUTE_MS = 1000;
 
 /**
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
@@ -85,6 +90,7 @@ export class GameStore {
   /** True bila sesi login habis saat permainan berjalan: simpanan Cloud berhenti sampai pemain masuk lagi. */
   sessionExpired = false;
   private lastCloudPushAt = 0;
+  private autosaveTimer: number | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -477,10 +483,25 @@ export class GameStore {
     this.phaseAt = 0.12;
     this.phaseStart = performance.now();
     this.reschedule();
+    // Hari permainan sangat panjang (24 menit), jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.
+    if (typeof window !== 'undefined') {
+      if (this.autosaveTimer !== null) window.clearInterval(this.autosaveTimer);
+      this.autosaveTimer = window.setInterval(() => this.autoPersist(), 60_000);
+    }
+  }
+
+  private autoPersist(): void {
+    if (!this.state) return;
+    this.saves.save('auto', this.state, 'auto');
+    if (Date.now() - this.lastCloudPushAt > 180_000 && !this.sessionExpired && this.isOnline) {
+      const u = this.online.currentUser();
+      if (u && !u.isGuest) void this.syncCloud('auto');
+    }
   }
 
   private stopClock(): void {
     this.clearTimers();
+    if (this.autosaveTimer !== null && typeof window !== 'undefined') { window.clearInterval(this.autosaveTimer); this.autosaveTimer = null; }
     this.holds.clear();
   }
 

@@ -103,7 +103,7 @@ export function GameScreen() {
   // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
   useEffect(() => {
     if (!s.running) return;
-    const id = window.setInterval(() => frame((n) => n + 1), quality.low ? 300 : 140);
+    const id = window.setInterval(() => frame((n) => n + 1), quality.low ? 1000 : 500);
     return () => window.clearInterval(id);
   }, [s.running, s.speed]);
 

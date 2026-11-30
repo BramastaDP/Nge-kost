@@ -65,3 +65,25 @@ describe('replay leaderboard', () => {
     vi.useRealTimers(); delete (globalThis as any).window; vi.resetModules();
   });
 });
+
+describe('simpan berdasarkan waktu nyata', () => {
+  it('menyimpan cadangan lokal tiap menit nyata walau hari permainan belum berganti', async () => {
+    vi.useFakeTimers();
+    const mem2 = new Map<string, string>();
+    (globalThis as any).window = {
+      setTimeout, clearTimeout, setInterval, clearInterval, addEventListener() {}, matchMedia: () => ({ matches: false }),
+      localStorage: { getItem: (k: string) => mem2.get(k) ?? null, setItem: (k: string, v: string) => void mem2.set(k, v), removeItem: (k: string) => void mem2.delete(k) },
+    };
+    const { GameStore } = await import('../src/ui/store');
+    const s = new GameStore();
+    s.newGame({ seed: 'rt', playerName: 'X', playerGender: 'ibu', kostName: 'K', kostType: 'campur', difficulty: 'mudah', mode: 'bebas' });
+    const key = 'nge-kost:slot:auto';
+    mem2.delete(key);
+    s.state!.finance.cash += 777;
+    vi.advanceTimersByTime(61_000);
+    expect(JSON.parse(mem2.get(key)!).state.finance.cash).toBe(s.state!.finance.cash);
+    expect(s.state!.clock.elapsedDays).toBe(0); // hari belum berganti
+    s.quit();
+    vi.useRealTimers(); delete (globalThis as any).window; vi.resetModules();
+  });
+});
