@@ -50,6 +50,7 @@ describe('v1.2: Event DSL & 36 Kejadian Ekspansi', () => {
     g.finance.cash = 1_000_000_000;
     g.progress.xp = LEVEL_XP[GATES.ekspansi - 1]!;
     applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' });
+    for (let i = 0; i < 3; i++) advanceDay(g); // proyek tukang selesai
     expect(worldOk(g, { minRooms: 7 })).toBe(true);
 
     expect(worldOk(g, { unlockedNorth: true })).toBe(false);

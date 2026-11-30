@@ -36,6 +36,16 @@ export const SPEEDS: readonly Speed[] = [1, 2, 8, 24];
  * jadi satu hari = 24 menit, satu bulan = 12 jam. 2× = dua menit permainan per detik (satu hari = 12 menit).
  */
 export const TICK_MS: Record<Speed, number> = { 1: 24 * 60 * 1000, 2: 12 * 60 * 1000, 8: 3 * 60 * 1000, 24: 60 * 1000 };
+/** Kemajuan saat pemain pergi: tiap 24 menit nyata (satu hari pada 1×) = 1 hari permainan, paling banyak 14 hari. */
+export const OFFLINE_CAP_DAYS = 14;
+const LAST_SEEN_KEY = 'nge-kost:lastSeen';
+
+/** Berapa hari permainan yang berlalu selama pemain pergi `awayMs` milidetik (0 bila belum sehari). */
+export function offlineDays(awayMs: number): number {
+  if (!Number.isFinite(awayMs) || awayMs <= 0) return 0;
+  return Math.min(OFFLINE_CAP_DAYS, Math.floor(awayMs / TICK_MS[1]));
+}
+
 /** Permainan baru/dimuat mulai pukul 07.00 pagi (tanggal berganti pukul 00.00). */
 const DAY_START_PHASE = 7 / 24;
 /** Satu jam permainan dalam milidetik nyata pada 1×. */
@@ -67,6 +77,8 @@ export class GameStore {
   /** Kecepatan yang dipilih pemain (1× atau 2×). Waktu selalu berjalan kecuali sedang ditahan (lihat `holds`). */
   speed: Speed = 1;
   private readonly holds = new Set<HoldReason>();
+  /** Waktu nyata (ms) saat tab disembunyikan; dasar menghitung kemajuan saat pemain pergi. */
+  private hiddenAt: number | null = null;
   /** Kejadian baru yang harus langsung dibuka layar. */
   focusEvent: string | null = null;
   private readonly storage = safeStorage();
@@ -135,15 +147,23 @@ export class GameStore {
     if (typeof window !== 'undefined') {
       // Tab ditutup atau dimuat ulang: simpan cadangan lokal secara sinkron (permintaan jaringan tak dijamin selesai).
       window.addEventListener('pagehide', () => {
+        this.markSeen();
         if (this.state) this.saves.save('auto', this.state, 'auto');
       });
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
+          this.hiddenAt = Date.now();
+          this.markSeen();
           this.hold('hidden');
           if (this.state) void this.syncCloud('auto');
-        } else this.release('hidden');
+        } else {
+          const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+          this.hiddenAt = null;
+          this.release('hidden');
+          this.catchUp(away);
+        }
       });
     }
     const u = this.online.currentUser();
@@ -270,9 +290,50 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
+    if (!from) this.catchUp(this.awaySinceLastSeen(s)); // lanjut dari simpanan lokal: hitung waktu selama pemain pergi
+  }
+
+  /** Catat waktu nyata dan hari permainan terakhir yang dilihat pemain (untuk kemajuan saat game ditutup). */
+  private markSeen(): void {
+    const s = this.state;
+    if (!s) return;
+    try { this.storage.setItem(LAST_SEEN_KEY, JSON.stringify({ seed: s.meta.seed, day: s.clock.elapsedDays, at: Date.now() })); } catch { /* tak tersedia */ }
+  }
+
+  /** Lama (ms) pemain pergi, hanya bila simpanan ini persis yang terakhir dilihat (seed dan hari sama). */
+  private awaySinceLastSeen(s: GameState): number {
+    try {
+      const raw = this.storage.getItem(LAST_SEEN_KEY);
+      if (!raw) return 0;
+      const v = JSON.parse(raw) as { seed?: string; day?: number; at?: number };
+      if (v.seed !== s.meta.seed || v.day !== s.clock.elapsedDays || typeof v.at !== 'number') return 0;
+      return Date.now() - v.at;
+    } catch { return 0; }
+  }
+
+  /**
+   * Majukan permainan selama pemain pergi (tab disembunyikan atau game ditutup), memakai mesin harian yang sama sehingga
+   * replay tetap sah. Kabar yang lewat batas waktunya sudah ditangani aturan kedaluwarsa; hasilnya diringkas satu toast.
+   */
+  catchUp(awayMs: number): number {
+    const s = this.state;
+    if (!s) return 0;
+    const days = offlineDays(awayMs);
+    if (days < 1) return 0;
+    const cash0 = s.finance.cash;
+    for (let i = 0; i < days; i++) advanceDay(s);
+    this.phaseAt = DAY_START_PHASE;
+    this.phaseStart = performance.now();
+    this.saves.save('auto', s, 'auto');
+    this.markSeen();
+    this.reschedule();
+    this.pushToast(t('toast.offline', { days, delta: s.finance.cash - cash0 }), 'info');
+    this.emit();
+    return days;
   }
 
   quit(): void {
+    this.markSeen();
     if (this.cloudSyncTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(this.cloudSyncTimer);
       this.cloudSyncTimer = null;
@@ -349,7 +410,7 @@ export class GameStore {
       if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all') {
         this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
       }
-      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') {
+      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission') {
         this.audio.play('coin');
         triggerHaptic('coin');
       } else if (cmd.type === 'negotiate_rent') {
@@ -374,7 +435,7 @@ export class GameStore {
         triggerHaptic('tap');
       }
 
-      if ((cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission') && delta > 0) {
+      if ((cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission') && delta > 0) {
         this.pushToast(`+${formatRupiah(delta)}`, 'pos');
       } else if (cmd.type === 'clean_room') {
         this.pushToast(t('toast.cleaned'), 'info');
@@ -531,6 +592,7 @@ export class GameStore {
   private autoPersist(): void {
     if (!this.state) return;
     this.saves.save('auto', this.state, 'auto');
+    this.markSeen();
     if (Date.now() - this.lastCloudPushAt > 180_000 && !this.sessionExpired && this.isOnline && !this.cloudConflict) {
       const u = this.online.currentUser();
       if (u && !u.isGuest) void this.syncCloud('auto');

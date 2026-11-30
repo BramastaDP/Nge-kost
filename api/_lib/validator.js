@@ -3290,6 +3290,13 @@ function holdGathering(state, ctx, id) {
 		}
 	};
 }
+/** Level minimum untuk membangun lantai ke-n. */
+const FLOOR_LEVELS = {
+	3: 6,
+	4: 9,
+	5: 12
+};
+const floorLevel = (floor) => FLOOR_LEVELS[floor] ?? 99;
 const NORTH_BASE_COST = 25e6;
 const NORTH_PROSPECT_MULT = 1.18;
 const NORTH_RENT_MULT = 1.06;
@@ -3298,8 +3305,16 @@ const round100k = (n) => Math.round(n / 1e5) * 1e5;
 function addRoomCost(state, bathroom) {
 	return round100k((bathroom === "dalam" ? 125e5 : 8e6) * inflationFactor(state.clock.elapsedDays));
 }
-function addFloorCost(state) {
-	return round100k(28e6 * inflationFactor(state.clock.elapsedDays));
+/** Biaya membangun lantai ke-n (makin tinggi makin mahal). */
+function addFloorCost(state, floor = 3) {
+	return round100k(28e6 * (floor >= 5 ? 1.7 : floor === 4 ? 1.35 : 1) * inflationFactor(state.clock.elapsedDays));
+}
+/** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */
+const builderCapacity = (state) => 1 + (hasStaff(state, "tukang") ? 1 : 0);
+/** Nomor lantai berikutnya yang bisa dibangun (memperhitungkan proyek lantai yang sedang berjalan). */
+function nextFloorNumber(state) {
+	const rooms = state.properties[0]?.rooms ?? [];
+	return (rooms.length ? Math.max(...rooms.map((r) => r.floor)) : 1) + state.projects.filter((p) => p.kind === "floor").length + 1;
 }
 function districtUnlockCost(state) {
 	return round100k(NORTH_BASE_COST * inflationFactor(state.clock.elapsedDays));
@@ -3343,14 +3358,16 @@ function makeRoom(num, floor, type, bathroom) {
 		renovation: null
 	};
 }
-/** Bangun 1 kamar tambahan di lantai yang sudah ada (maks 5 kamar per lantai). */
+/** Mulai proyek 1 kamar tambahan di lantai yang sudah ada (maks 5 kamar per lantai); jadi setelah `ROOM_BUILD_DAYS` hari. */
 function addRoom(state, floor, bathroom) {
 	if (!gateOpen(state.progress.xp, "ekspansi")) return fail("err.need_level");
 	const prop = state.properties[0];
 	if (!prop || prop.rooms.length === 0) return fail("err.no_room");
 	const onFloor = prop.rooms.filter((r) => r.floor === floor);
 	if (onFloor.length === 0) return fail("err.bad_floor");
-	if (onFloor.length >= 5) return fail("err.floor_full");
+	const pending = state.projects.filter((p) => p.kind === "room" && p.floor === floor).length;
+	if (onFloor.length + pending >= 5) return fail("err.floor_full");
+	if (state.projects.length >= builderCapacity(state)) return fail("err.builders_busy");
 	const cost = addRoomCost(state, bathroom);
 	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
@@ -3359,46 +3376,95 @@ function addRoom(state, floor, bathroom) {
 		amount: cost,
 		note: `room_f${floor}_${bathroom}`
 	});
-	const room = makeRoom(nextRoomNumber(prop.rooms), floor, prop.rooms[0]?.type ?? "campur", bathroom);
-	prop.rooms.push(room);
-	linkNeighbors(prop.rooms);
-	addJournal(state, {
-		kind: "bangunan",
-		textKey: "journal.add_room",
-		params: {
-			room: room.name,
-			floor
-		}
-	});
+	startProject(state, {
+		kind: "room",
+		floor,
+		bathroom
+	}, 2);
 	return OK;
 }
-/** Tambah Lantai 3 beserta 3 kamar awal. */
+/** Mulai proyek lantai berikutnya (lantai 3-5) beserta 3 kamar awal; jadi setelah `FLOOR_BUILD_DAYS` hari. */
 function addFloor(state) {
-	if (levelOf(state.progress.xp) < 6) return fail("err.need_level");
 	const prop = state.properties[0];
 	if (!prop || prop.rooms.length === 0) return fail("err.no_room");
-	const maxFloor = Math.max(...prop.rooms.map((r) => r.floor));
-	if (maxFloor >= 3) return fail("err.max_floors");
-	const cost = addFloorCost(state);
+	const newFloor = nextFloorNumber(state);
+	if (newFloor > 5) return fail("err.max_floors");
+	if (levelOf(state.progress.xp) < floorLevel(newFloor)) return fail("err.need_level");
+	if (state.projects.length >= builderCapacity(state)) return fail("err.builders_busy");
+	const cost = addFloorCost(state, newFloor);
 	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
 		kind: "expense",
 		category: "ekspansi",
 		amount: cost,
-		note: `floor_${maxFloor + 1}`
+		note: `floor_${newFloor}`
 	});
-	const newFloor = maxFloor + 1;
-	const type = prop.rooms[0]?.type ?? "campur";
-	let num = nextRoomNumber(prop.rooms);
-	prop.rooms.push(makeRoom(num++, newFloor, type, "luar"), makeRoom(num++, newFloor, type, "luar"), makeRoom(num++, newFloor, type, "dalam"));
-	linkNeighbors(prop.rooms);
-	addJournal(state, {
-		kind: "bangunan",
-		textKey: "journal.add_floor",
-		params: { floor: newFloor }
-	});
+	startProject(state, {
+		kind: "floor",
+		floor: newFloor,
+		bathroom: "luar"
+	}, 5);
 	return OK;
 }
+function startProject(state, p, days) {
+	const startDay = state.clock.elapsedDays;
+	state.projects.push({
+		id: `prj_${startDay}_${state.projects.length}_${p.kind}${p.floor}`,
+		...p,
+		startDay,
+		untilDay: startDay + days
+	});
+}
+/** Selesaikan proyek yang waktunya tiba: kamar/lantai muncul, tetangga dihubungkan ulang, penghuni diberi kabar. */
+function finishProjects(state, ctx) {
+	const prop = state.properties[0];
+	if (!prop || state.projects.length === 0) return;
+	const done = state.projects.filter((p) => p.untilDay <= state.clock.elapsedDays);
+	if (done.length === 0) return;
+	state.projects = state.projects.filter((p) => p.untilDay > state.clock.elapsedDays);
+	for (const p of done) {
+		const type = prop.rooms[0]?.type ?? "campur";
+		let num = nextRoomNumber(prop.rooms);
+		if (p.kind === "room") {
+			const room = makeRoom(num, p.floor, type, p.bathroom);
+			prop.rooms.push(room);
+			addJournal(state, {
+				kind: "bangunan",
+				textKey: "journal.add_room",
+				params: {
+					room: room.name,
+					floor: p.floor
+				}
+			});
+			pushMessage(state, ctx, {
+				from: "Tukang",
+				kind: "info",
+				textKey: "msg.build_room_done",
+				params: { room: room.name }
+			});
+		} else {
+			prop.rooms.push(makeRoom(num++, p.floor, type, "luar"), makeRoom(num++, p.floor, type, "luar"), makeRoom(num++, p.floor, type, "dalam"));
+			addJournal(state, {
+				kind: "bangunan",
+				textKey: "journal.add_floor",
+				params: { floor: p.floor }
+			});
+			pushMessage(state, ctx, {
+				from: "Tukang",
+				kind: "info",
+				textKey: "msg.build_floor_done",
+				params: { floor: p.floor }
+			});
+		}
+		linkNeighbors(prop.rooms);
+	}
+}
+const constructionSystem = {
+	id: "construction",
+	onDay(state, ctx) {
+		finishProjects(state, ctx);
+	}
+};
 /** Buka akses ke kawasan utara peta untuk memperluas pasar kost. */
 function unlockDistrict(state, ctx) {
 	if (state.world.unlockedNorth) return fail("err.already_unlocked");
@@ -4552,6 +4618,11 @@ const dictionaries = { id: {
 	"prospect.traits": "Sifat",
 	"prospect.habits": "Kebiasaan",
 	"prospect.unknown": "Belum diketahui",
+	"prospect.budget": "Anggaran sewa",
+	"prospect.hassle": "Kerepotan",
+	"prospect.hassle.ringan": "Ringan",
+	"prospect.hassle.sedang": "Sedang",
+	"prospect.hassle.repot": "Repot",
 	"prospect.reliability": "Referensi bayar",
 	"prospect.reliability.baik": "Baik, tepat waktu",
 	"prospect.reliability.sedang": "Cukup",
@@ -5147,8 +5218,8 @@ const dictionaries = { id: {
 	"toast.cleaned": "Kamar bersih mengilap!",
 	"toast.repaired": "Perbaikan kamar selesai!",
 	"toast.built": "Fasilitas berhasil dipasang!",
-	"toast.room_added": "Kamar baru berhasil dibangun!",
-	"toast.floor_added": "Lantai 3 berhasil dibangun!",
+	"toast.room_added": "Tukang mulai membangun kamar baru.",
+	"toast.floor_added": "Tukang mulai membangun lantai baru.",
 	"toast.north_unlocked": "Kawasan baru resmi dibuka!",
 	"toast.supply_refilled": "Stok operasional diisi ulang!",
 	"toast.staff_trained": "Kecakapan karyawan meningkat!",
@@ -5174,10 +5245,15 @@ const dictionaries = { id: {
 	"expand.room_hint": "Tambah kamar kosong langsung siap huni.",
 	"expand.add_std": "+ Kamar Standar ({cost|rp})",
 	"expand.add_dlx": "+ Kamar KM Dalam ({cost|rp})",
-	"expand.floor3_title": "Tambah Lantai 3",
-	"expand.floor3_done": "Sudah 3 Lantai",
-	"expand.floor3_desc": "Bangun lantai 3 beserta 3 kamar awal (2 standar + 1 KM dalam).",
-	"expand.add_floor3": "Bangun Lantai 3 ({cost|rp})",
+	"expand.new_floor_title": "Tambah Lantai {floor}",
+	"expand.floor_done": "Sudah {floor} Lantai",
+	"expand.floor_desc": "Bangun lantai {floor} beserta 3 kamar awal (2 standar + 1 KM dalam). Pengerjaan {days} hari.",
+	"expand.add_floor": "Bangun Lantai {floor} ({cost|rp})",
+	"expand.builders": "Tukang: {busy} dari {cap} proyek berjalan",
+	"expand.builders_hint": "Mempekerjakan karyawan tukang menambah satu proyek yang bisa berjalan bersamaan.",
+	"expand.project_room": "Kamar baru di lantai {floor}",
+	"expand.project_floor": "Lantai {floor}",
+	"expand.project_left": "selesai {left} hari lagi",
 	"world.north_open_pill": "KAWASAN BARU • RAMAI",
 	"world.north_open_title": "Kawasan Utara (Terbuka)",
 	"world.north_open_badge": "Aktif",
@@ -5191,6 +5267,9 @@ const dictionaries = { id: {
 	"world.north_req_rep": "Reputasi ≥ {need} (sekarang {cur})",
 	"world.north_req_cash": "Biaya proyek {cost|rp}",
 	"world.north_unlock_btn": "Buka Kawasan Baru ({cost})",
+	"msg.build_room_done": "Tukang selesai: {room} siap dipakai.",
+	"msg.build_floor_done": "Tukang selesai membangun lantai {floor}. Tiga kamar baru siap disewakan.",
+	"err.builders_busy": "Tukang masih mengerjakan proyek lain. Tunggu selesai atau pekerjakan tukang.",
 	"msg.north_unlocked": "Kawasan utara kini resmi terhubung dengan Gang Mawar! Minat calon penghuni dan nilai sewa kawasan ikut terdongkrak.",
 	"journal.unlock_north": "Membuka akses Kawasan Utara untuk memperluas pasar kost.",
 	"journal.add_room": "Membangun {room} baru di Lantai {floor}.",
@@ -5214,6 +5293,7 @@ const dictionaries = { id: {
 	"msg.supply_low": "{item|t} hampir habis! Segera isi ulang di menu Stok agar penghuni tetap betah.",
 	"tip.low_supply": "{n} kebutuhan pokok (token/galon/gas) hampir habis. Segera isi di menu Stok.",
 	"mission.monthly_title": "Misi bulanan",
+	"mission.weekly_title": "Misi mingguan",
 	"monthly.profit": "Catat laba bulan ini minimal {goal|rp}.",
 	"monthly.avg_sat": "Jaga rata-rata kepuasan penghuni minimal {goal}.",
 	"monthly.clean_rooms": "Pertahankan rata-rata kebersihan kamar minimal {goal}.",
@@ -5370,6 +5450,7 @@ const dictionaries = { id: {
 	"sum.adv.supply": "Stok listrik, air, atau gas hampir habis. Isi ulang di Usaha agar reputasi tidak turun.",
 	"sum.adv.big_expense": "Lebih dari separuh pengeluaran minggu ini dari {cat|t}. Cari cara menghematnya.",
 	"sum.adv.good": "Semua terlihat sehat. Pertimbangkan menabung untuk ekspansi atau membuka cabang.",
+	"toast.offline": "Selama kamu pergi, {days} hari berlalu. Kas berubah {delta|rp}.",
 	"toast.weekly_ready": "Ringkasan mingguan siap di Keuangan → Ringkasan.",
 	"career.pemula": "Juragan Pemula",
 	"career.mapan": "Juragan Mapan",
@@ -33857,8 +33938,71 @@ function createMonthlyMission(state) {
 		};
 	}
 }
+const WEEKLY_KINDS = [
+	"avg_sat",
+	"clean_rooms",
+	"care_actions",
+	"occupancy"
+];
+/**
+* Misi mingguan: berganti tiap 7 hari permainan (deterministik, tanpa ctx.rng). Targetnya relatif terhadap keadaan saat
+* dibuat (naik sedikit dari sekarang), sehingga tak pernah langsung selesai begitu muncul.
+*/
+function createWeeklyMission(state) {
+	const period = `w${Math.floor(state.clock.elapsedDays / 7)}`;
+	const rooms = allRooms(state);
+	const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+	const sat = Math.round(avgSat(state));
+	const clean = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
+	const occ = rooms.length ? Math.round(occupied(state) / rooms.length * 100) : 0;
+	const kinds = WEEKLY_KINDS.filter((k) => k === "avg_sat" ? sat < 92 : k === "clean_rooms" ? clean < 94 : k === "occupancy" ? occ <= 85 : true);
+	const kind = kinds[hashMission(`${state.meta.seed}|${period}`) % kinds.length];
+	switch (kind) {
+		case "avg_sat": return {
+			period,
+			kind,
+			goal: clamp(sat + 5, 65, 96),
+			baseline: 0,
+			cash: 25e4,
+			xp: 10,
+			claimed: false
+		};
+		case "clean_rooms": return {
+			period,
+			kind,
+			goal: clamp(clean + 6, 70, 98),
+			baseline: 0,
+			cash: 22e4,
+			xp: 10,
+			claimed: false
+		};
+		case "occupancy": return {
+			period,
+			kind,
+			goal: clamp(occ + 12, 60, 100),
+			baseline: 0,
+			cash: 3e5,
+			xp: 12,
+			claimed: false
+		};
+		default: return {
+			period,
+			kind: "care_actions",
+			goal: 2,
+			baseline: careActionTotal(state),
+			cash: 26e4,
+			xp: 12,
+			claimed: false
+		};
+	}
+}
 function monthlyMissionStatus(state) {
-	const m = state.missions.monthly;
+	return statusOfMission(state, state.missions.monthly);
+}
+function weeklyMissionStatus(state) {
+	return statusOfMission(state, state.missions.weekly);
+}
+function statusOfMission(state, m) {
 	if (!m) return null;
 	let raw = 0;
 	switch (m.kind) {
@@ -33895,7 +34039,12 @@ function monthlyMissionStatus(state) {
 	};
 }
 function claimMonthlyMission(state, ctx) {
-	const st = monthlyMissionStatus(state);
+	return claimPeriodMission(state, ctx, monthlyMissionStatus(state));
+}
+function claimWeeklyMission(state, ctx) {
+	return claimPeriodMission(state, ctx, weeklyMissionStatus(state));
+}
+function claimPeriodMission(state, ctx, st) {
 	if (!st) return fail("err.bad_mission");
 	if (st.claimed) return fail("err.already_claimed");
 	if (!st.done) return fail("err.mission_open");
@@ -33932,6 +34081,7 @@ function claimMission(state, ctx, id) {
 const progressSystem = {
 	id: "progress",
 	onDay(state, ctx) {
+		if (!state.missions.weekly || state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`) state.missions.weekly = createWeeklyMission(state);
 		for (const m of missionStatuses(state)) {
 			const key = `notified_${m.def.id}`;
 			if (m.done && !m.claimed && !state.stats[key]) {
@@ -34379,6 +34529,7 @@ function snapshotOf(state) {
 const SYSTEMS = [
 	roomsSystem,
 	facilitiesSystem,
+	constructionSystem,
 	householdSystem,
 	tenantsSystem,
 	rulesSystem,
@@ -34664,6 +34815,7 @@ function run(state, ctx, cmd) {
 		case "unlock_district": return unlockDistrict(state, ctx);
 		case "refill_supply": return refillSupply(state, cmd.kind);
 		case "claim_monthly_mission": return claimMonthlyMission(state, ctx);
+		case "claim_weekly_mission": return claimWeeklyMission(state, ctx);
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "pay_thr": return payThr(state);
 	}
@@ -34736,7 +34888,7 @@ function createNewGame(opts) {
 	const mode = opts.mode ?? "cerita";
 	const startCash = city.startCash ?? diff.startCash;
 	const state = {
-		version: 14,
+		version: 15,
 		meta: {
 			seed,
 			difficulty,
@@ -34807,8 +34959,10 @@ function createNewGame(opts) {
 		stats: {},
 		missions: {
 			claimed: [],
-			monthly: null
+			monthly: null,
+			weekly: null
 		},
+		projects: [],
 		supplies: {
 			token: 100,
 			galon: 100,
@@ -34881,6 +35035,7 @@ function createNewGame(opts) {
 		}
 	});
 	state.missions.monthly = createMonthlyMission(state);
+	state.missions.weekly = createWeeklyMission(state);
 	return state;
 }
 // src/online/validator.ts

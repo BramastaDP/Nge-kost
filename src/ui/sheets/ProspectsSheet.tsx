@@ -4,6 +4,7 @@ import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
 import type { Prospect } from '../../engine/types';
 import { rulesAgainst } from '../../data/rules';
+import { hassleLevel } from '../../systems/prospects';
 import type { GameState } from '../../engine/types';
 import { TenantAvatar } from '../scene/Avatar';
 import { store, useStore } from '../store';
@@ -29,6 +30,7 @@ function ProspectCard({ g, p }: { g: GameState; p: Prospect }) {
         <span>{t('tenants.room')}: <b>{room?.name}</b></span>
         <span>{t('prospect.list_price')}: <b>{room ? formatRupiah(room.rent) : '-'}</b></span>
         <span class={p.offer < (room?.rent ?? 0) ? 'neg' : ''}>{t('prospect.offer')}: <b>{formatRupiah(p.offer)}</b></span>
+        <span>{t('prospect.budget')}: <b>{formatRupiah(pr.budget)}</b></span>
         <span>{t('prospect.until')}: <b>{formatDateShort(p.expires)}</b></span>
         <span>{t('prospect.source')}: <b>{p.source ? t(`channel.${p.source}`) : t('prospect.source.organik')}</b></span>
       </div>
@@ -37,6 +39,7 @@ function ProspectCard({ g, p }: { g: GameState; p: Prospect }) {
           <small class="hint">{t('prospect.screened')}</small>
           <div class="tags">
             <span class={`tag ${sc.reliability === 'ragu' ? 'bad' : ''}`}>{t('prospect.reliability')}: {t(`prospect.reliability.${sc.reliability}`)}</span>
+            <span class={`tag ${hassleLevel(pr) === 'repot' ? 'bad' : hassleLevel(pr) === 'sedang' ? 'alt' : ''}`}>{t('prospect.hassle')}: {t(`prospect.hassle.${hassleLevel(pr)}`)}</span>
             {sc.traits.map((x) => <span class="tag">{t(`trait.${x}`)}</span>)}
             {sc.habits.map((h) => <span class="tag alt">{t(`habit.${h}`)}</span>)}
             {sc.traits.length === 0 && sc.habits.length === 0 && <span class="tag">{t('prospect.unknown')}</span>}

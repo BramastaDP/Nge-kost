@@ -10,12 +10,12 @@ import { initialRivals } from '../data/rivals';
 import { DEFAULT_DECOR } from '../data/decor';
 import { containsProfanity } from '../online/profanity';
 import { addJournal } from '../systems/journal';
-import { createMonthlyMission } from '../systems/progress';
+import { createMonthlyMission, createWeeklyMission } from '../systems/progress';
 import { refreshCandidates } from '../systems/staff';
 import { generateProfile, moveInTenant, roomFits } from '../systems/tenants';
 import { makeCtx } from './game';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export { linkNeighbors };
 
 export interface NewGameOptions {
@@ -115,7 +115,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
     career: { tier: 0, reached: {} },
     progress: { xp: 0 },
     stats: {},
-    missions: { claimed: [], monthly: null },
+    missions: { claimed: [], monthly: null, weekly: null },
+    projects: [],
     supplies: { token: 100, galon: 100, gas: 100, warned: { token: false, galon: false, gas: false } },
     world: { unlockedNorth: false },
     warung: { level: 0, lastProfit: 0 },
@@ -170,6 +171,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   });
 
   state.missions.monthly = createMonthlyMission(state);
+  state.missions.weekly = createWeeklyMission(state);
 
   return state;
 }

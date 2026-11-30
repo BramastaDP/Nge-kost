@@ -343,6 +343,17 @@ export interface LegacyState {
   record: LegacyRecord | null;
 }
 
+/** Proyek pembangunan yang dikerjakan tukang: kamar atau lantai baru jadi setelah `untilDay`. */
+export interface ConstructionProject {
+  id: string;
+  kind: 'room' | 'floor';
+  /** Lantai kamar (kind room) atau nomor lantai baru (kind floor). */
+  floor: number;
+  bathroom: 'luar' | 'dalam';
+  startDay: number;
+  untilDay: number;
+}
+
 export type StaffRole = 'kebersihan' | 'tukang' | 'satpam' | 'pengelola';
 
 export interface Staff {
@@ -480,7 +491,9 @@ export interface GameState {
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;
-  missions: { claimed: string[]; monthly: MonthlyMission | null };
+  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null };
+  /** Proyek pembangunan yang sedang berjalan (maks. sebanyak kapasitas tukang). */
+  projects: ConstructionProject[];
   supplies: SuppliesState;
   world: WorldState;
   warung: WarungState;

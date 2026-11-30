@@ -185,3 +185,13 @@ export const v13to14: Migration = (raw) => {
   for (const b of (state.branches ?? []) as Obj[]) { b.manager ??= false; b.level ??= 0; }
   return state;
 };
+
+/** v14 → v15: proyek pembangunan oleh tukang dan misi mingguan. */
+export const v14to15: Migration = (raw) => {
+  const state = structuredClone(raw) as Obj;
+  state.projects ??= [];
+  const missions = (state.missions ?? { claimed: [], monthly: null }) as Obj;
+  missions.weekly ??= null;
+  state.missions = missions;
+  return state;
+};

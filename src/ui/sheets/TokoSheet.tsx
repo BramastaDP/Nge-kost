@@ -5,7 +5,7 @@ import { COMMON } from '../../data/common';
 import { gateOpen, GATES, levelOf } from '../../data/progress';
 import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
-import { addFloorCost, addRoomCost, FLOOR3_LEVEL, floorsSummary, MAX_FLOORS } from '../../systems/expansion';
+import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
@@ -98,8 +98,12 @@ function ExpandTab() {
   const floors = floorsSummary(g);
   const stdCost = addRoomCost(g, 'luar');
   const dlxCost = addRoomCost(g, 'dalam');
-  const floorCost = addFloorCost(g);
-  const canFloor3 = lv >= FLOOR3_LEVEL && floors.length < MAX_FLOORS;
+  const nextFloor = nextFloorNumber(g);
+  const floorCost = addFloorCost(g, nextFloor);
+  const allFloors = nextFloor > MAX_FLOORS;
+  const canFloor = !allFloors && lv >= floorLevel(nextFloor);
+  const cap = builderCapacity(g);
+  const busy = g.projects.length >= cap;
   return (
     <section class="stack">
       {!unlocked && (
@@ -108,6 +112,16 @@ function ExpandTab() {
           <small class="hint">{t('expand.locked_hint')}</small>
         </div>
       )}
+      <div class="card">
+        <div class="row between">
+          <b>🔧 {t('expand.builders', { busy: g.projects.length, cap })}</b>
+          <span class={`tag ${busy ? 'alt' : ''}`}>{busy ? t('mission.open') : t('mission.ready')}</span>
+        </div>
+        {g.projects.map((p) => (
+          <small class="hint">• {p.kind === 'floor' ? t('expand.project_floor', { floor: p.floor }) : t('expand.project_room', { floor: p.floor })} — {t('expand.project_left', { left: Math.max(0, p.untilDay - g.clock.elapsedDays) })}</small>
+        ))}
+        <small class="hint">{t('expand.builders_hint')}</small>
+      </div>
       <ul class="plain">
         {floors.map((fl) => {
           const full = fl.count >= fl.max;
@@ -122,14 +136,14 @@ function ExpandTab() {
                 <div class="row wrap">
                   <button
                     class="primary"
-                    disabled={!unlocked || g.finance.cash < stdCost}
+                    disabled={!unlocked || busy || g.finance.cash < stdCost}
                     onClick={() => store.dispatch({ type: 'add_room', floor: fl.floor, bathroom: 'luar' })}
                   >
                     {t('expand.add_std', { cost: stdCost })}
                   </button>
                   <button
                     class="primary"
-                    disabled={!unlocked || g.finance.cash < dlxCost}
+                    disabled={!unlocked || busy || g.finance.cash < dlxCost}
                     onClick={() => store.dispatch({ type: 'add_room', floor: fl.floor, bathroom: 'dalam' })}
                   >
                     {t('expand.add_dlx', { cost: dlxCost })}
@@ -140,23 +154,23 @@ function ExpandTab() {
           );
         })}
       </ul>
-      <div class={`card ${floors.length >= MAX_FLOORS ? 'active' : ''}`}>
+      <div class={`card ${allFloors ? 'active' : ''}`}>
         <div class="row between">
-          <b>{t('expand.floor3_title')}</b>
-          {floors.length >= MAX_FLOORS ? (
-            <span class="tag gold">{t('expand.floor3_done')}</span>
+          <b>{allFloors ? t('expand.floor_done', { floor: MAX_FLOORS }) : t('expand.new_floor_title', { floor: nextFloor })}</b>
+          {allFloors ? (
+            <span class="tag gold">{t('expand.floor_done', { floor: MAX_FLOORS })}</span>
           ) : (
-            <span class="tag alt">{t('level.locked', { n: FLOOR3_LEVEL })}</span>
+            <span class="tag alt">{t('level.locked', { n: floorLevel(nextFloor) })}</span>
           )}
         </div>
-        <small class="hint">{t('expand.floor3_desc')}</small>
-        {floors.length < MAX_FLOORS && (
+        {!allFloors && <small class="hint">{t('expand.floor_desc', { floor: nextFloor, days: FLOOR_BUILD_DAYS })}</small>}
+        {!allFloors && (
           <button
             class="primary"
-            disabled={!canFloor3 || g.finance.cash < floorCost}
+            disabled={!canFloor || busy || g.finance.cash < floorCost}
             onClick={() => store.dispatch({ type: 'add_floor' })}
           >
-            {t('expand.add_floor3', { cost: floorCost })}
+            {t('expand.add_floor', { floor: nextFloor, cost: floorCost })}
           </button>
         )}
       </div>

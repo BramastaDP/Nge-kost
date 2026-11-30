@@ -1,6 +1,6 @@
 import { SAVE_VERSION } from '../engine/newGame';
 import type { GameState } from '../engine/types';
-import { v1to2, v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14 } from './migrations';
+import { v1to2, v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15 } from './migrations';
 
 export interface SaveFile {
   version: number;
@@ -26,7 +26,7 @@ export interface StorageLike {
 /** Migrasi: kunci = versi asal, hasilnya versi+1. Tambahkan di sini saat format berubah. */
 export type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 export const MIGRATIONS: Record<number, Migration> = {
-  1: v1to2, 2: v2to3, 3: v3to4, 4: v4to5, 5: v5to6, 6: v6to7, 7: v7to8, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 12: v12to13, 13: v13to14,
+  1: v1to2, 2: v2to3, 3: v3to4, 4: v4to5, 5: v5to6, 6: v6to7, 7: v7to8, 8: v8to9, 9: v9to10, 10: v10to11, 11: v11to12, 12: v12to13, 13: v13to14, 14: v14to15,
 };
 
 export const SLOTS = ['auto', '1', '2', '3', '4', '5'] as const;

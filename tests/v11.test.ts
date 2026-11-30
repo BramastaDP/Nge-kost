@@ -8,7 +8,7 @@ import { GATES } from '../src/data/progress';
 import { SUPPLY_KINDS } from '../src/data/supplies';
 import { addDays } from '../src/engine/calendar';
 import { migrate } from '../src/save';
-import { addFloorCost, addRoomCost, districtUnlockCost, FLOOR3_LEVEL, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, NORTH_MIN_REP } from '../src/systems/expansion';
+import { addFloorCost, addRoomCost, builderCapacity, districtUnlockCost, FLOOR3_LEVEL, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, nextFloorNumber, NORTH_MIN_REP, ROOM_BUILD_DAYS } from '../src/systems/expansion';
 import { claimableMissions, monthlyMissionStatus } from '../src/systems/progress';
 import { isThrSeason, MAX_STAFF_SKILL, staffThrAmount, trainCooldownLeft, trainStaffCost } from '../src/systems/staff';
 import { dailyBurn, lowSupplyCount, refillAllCost, refillCost, supplySatisfaction } from '../src/systems/supplies';
@@ -20,8 +20,10 @@ import { game } from './helpers';
 const lvl = (g: ReturnType<typeof game>, level: number) => { g.progress.xp = LEVEL_XP[level - 1]!; return g; };
 const rich = (g: ReturnType<typeof game>) => { g.finance.cash = 1_000_000_000; return g; };
 
-describe('v1.1: Tambah kamar & lantai kost', () => {
-  it('gerbang level 4 dan maksimal 5 kamar per lantai; tetangga terhubung ulang & jejak peta menyesuaikan', () => {
+const build = (g: ReturnType<typeof game>, days: number): void => { for (let i = 0; i < days; i++) advanceDay(g); };
+
+describe('v1.1: Tambah kamar & lantai kost (proyek tukang)', () => {
+  it('gerbang level 4 dan maksimal 5 kamar per lantai; kamar jadi setelah proyek selesai; tetangga terhubung ulang', () => {
     const g = rich(game());
     expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' })).toMatchObject({ ok: false, error: 'err.need_level' });
 
@@ -29,38 +31,75 @@ describe('v1.1: Tambah kamar & lantai kost', () => {
     const beforeCash = g.finance.cash;
     const stdCost = addRoomCost(g, 'luar');
     expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' }).ok).toBe(true);
-    expect(g.finance.cash).toBe(beforeCash - stdCost);
+    expect(g.finance.cash).toBe(beforeCash - stdCost); // biaya dibayar di muka
+    expect(g.properties[0]!.rooms.filter((r) => r.floor === 1)).toHaveLength(3); // belum jadi
+    expect(g.projects).toHaveLength(1);
+    // tukang hanya satu: proyek kedua ditolak sampai yang pertama selesai
+    expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'dalam' })).toMatchObject({ ok: false, error: 'err.builders_busy' });
+    build(g, ROOM_BUILD_DAYS);
+    expect(g.projects).toHaveLength(0);
     expect(g.properties[0]!.rooms.filter((r) => r.floor === 1)).toHaveLength(4);
 
-    // Tambah kamar ke-5 di lantai 1 (KM dalam), lalu tolak kamar ke-6
+    // Tambah kamar ke-5 di lantai 1 (KM dalam), lalu tolak kamar ke-6 (juga yang sedang dikerjakan dihitung)
     expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'dalam' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' })).toMatchObject({ ok: false, error: 'err.floor_full' });
+    build(g, ROOM_BUILD_DAYS);
     const floor1 = g.properties[0]!.rooms.filter((r) => r.floor === 1);
     expect(floor1).toHaveLength(MAX_ROOMS_PER_FLOOR);
     expect(floor1[4]!.neighbors).toContain(floor1[3]!.id);
     expect(floor1[3]!.neighbors).toContain(floor1[4]!.id);
-    expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' })).toMatchObject({ ok: false, error: 'err.floor_full' });
     expect(kostFootprint(g)).toMatchObject({ floors: 2, cols: 5, w: 5 });
   });
 
-  it('tambah Lantai 3 terkunci sampai Lv6, menambah 3 kamar awal, dan menolak Lantai 4', () => {
+  it('karyawan tukang menambah satu proyek yang bisa berjalan bersamaan', () => {
+    const g = rich(lvl(game(), GATES.ekspansi));
+    expect(builderCapacity(g)).toBe(1);
+    g.staff.push({ id: 'st_t', name: 'Pak Tukang', role: 'tukang', skill: 1, wage: 550_000 } as never);
+    expect(builderCapacity(g)).toBe(2);
+    expect(applyCommand(g, { type: 'add_room', floor: 1, bathroom: 'luar' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'add_room', floor: 2, bathroom: 'luar' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'add_room', floor: 2, bathroom: 'luar' })).toMatchObject({ ok: false, error: 'err.builders_busy' });
+  });
+
+  it('lantai 3-5 terkunci level 6/9/12, makin mahal, memakai 5 hari, menambah 3 kamar awal, dan menolak lantai 6', () => {
     const g = rich(lvl(game(), GATES.ekspansi));
     expect(applyCommand(g, { type: 'add_floor' })).toMatchObject({ ok: false, error: 'err.need_level' });
+    expect(addFloorCost(g, 4)).toBeGreaterThan(addFloorCost(g, 3));
+    expect(addFloorCost(g, 5)).toBeGreaterThan(addFloorCost(g, 4));
 
     lvl(g, FLOOR3_LEVEL);
     const beforeCash = g.finance.cash;
-    const cost = addFloorCost(g);
+    const cost = addFloorCost(g, 3);
     expect(applyCommand(g, { type: 'add_floor' }).ok).toBe(true);
     expect(g.finance.cash).toBe(beforeCash - cost);
+    expect(kostFootprint(g).floors).toBe(2); // belum jadi
+    build(g, FLOOR_BUILD_DAYS);
     const fl3 = g.properties[0]!.rooms.filter((r) => r.floor === 3);
     expect(fl3).toHaveLength(3);
-    expect(kostFootprint(g).floors).toBe(MAX_FLOORS);
+    expect(kostFootprint(g).floors).toBe(3);
 
     // Kamar lantai 3 terhubung vertikal dengan kamar lantai 2
     const fl2 = g.properties[0]!.rooms.filter((r) => r.floor === 2);
     expect(fl3[0]!.neighbors).toContain(fl2[0]!.id);
     expect(fl2[0]!.neighbors).toContain(fl3[0]!.id);
 
+    expect(applyCommand(g, { type: 'add_floor' })).toMatchObject({ ok: false, error: 'err.need_level' }); // lantai 4 butuh Lv 9
+    lvl(g, floorLevel(4));
+    expect(applyCommand(g, { type: 'add_floor' }).ok).toBe(true);
+    build(g, FLOOR_BUILD_DAYS);
+    lvl(g, floorLevel(5));
+    expect(applyCommand(g, { type: 'add_floor' }).ok).toBe(true);
+    build(g, FLOOR_BUILD_DAYS);
+    expect(kostFootprint(g).floors).toBe(MAX_FLOORS);
     expect(applyCommand(g, { type: 'add_floor' })).toMatchObject({ ok: false, error: 'err.max_floors' });
+  });
+
+  it('proyek yang sedang berjalan ikut dihitung: lantai kedua tak bisa dipesan dobel', () => {
+    const g = rich(lvl(game(), floorLevel(4)));
+    g.staff.push({ id: 'st_t', name: 'Pak Tukang', role: 'tukang', skill: 1, wage: 550_000 } as never);
+    expect(applyCommand(g, { type: 'add_floor' }).ok).toBe(true);
+    expect(nextFloorNumber(g)).toBe(4);
+    expect(g.projects[0]!.floor).toBe(3);
   });
 });
 

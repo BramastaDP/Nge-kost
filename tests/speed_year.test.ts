@@ -65,3 +65,38 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     expect(Date.now() - t0).toBeLessThan(5000);
   });
 });
+
+describe('kemajuan saat pemain pergi', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    (globalThis as any).window = {
+      setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout,
+      setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval,
+      addEventListener() {}, matchMedia: () => ({ matches: false }),
+    };
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('offlineDays: 24 menit nyata = 1 hari, belum sehari = 0, dibatasi 14 hari', async () => {
+    const { offlineDays, OFFLINE_CAP_DAYS, TICK_MS } = await import('../src/ui/store');
+    expect(offlineDays(0)).toBe(0);
+    expect(offlineDays(-5)).toBe(0);
+    expect(offlineDays(Number.NaN)).toBe(0);
+    expect(offlineDays(TICK_MS[1] - 1)).toBe(0);
+    expect(offlineDays(TICK_MS[1])).toBe(1);
+    expect(offlineDays(3.5 * TICK_MS[1])).toBe(3);
+    expect(offlineDays(1000 * TICK_MS[1])).toBe(OFFLINE_CAP_DAYS);
+  });
+
+  it('catchUp memajukan hari dengan mesin yang sama (hasil identik dengan bermain biasa) dan memberi satu toast', async () => {
+    const { GameStore, TICK_MS } = await import('../src/ui/store');
+    const a = new GameStore(); a.newGame(OPTS);
+    const b = new GameStore(); b.newGame(OPTS);
+    expect(a.catchUp(5 * TICK_MS[1] + 123)).toBe(5);
+    for (let i = 0; i < 5; i++) advanceDay(b.state!);
+    expect(a.state!.clock.elapsedDays).toBe(5);
+    expect(a.state!.finance.cash).toBe(b.state!.finance.cash);
+    expect(a.toasts.length).toBe(1);
+    expect(a.catchUp(1000)).toBe(0);
+  });
+});

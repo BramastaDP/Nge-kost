@@ -638,3 +638,12 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Saat 8×/24×** (`quality.fast`): pejalan/kendaraan digerakkan tiap 3 frame (20 fps), perjalanan penghuni (`trips.sync`) ditahan sehingga peta tak dibangun ulang, jam peta berubah tiap 30 menit (8×) / 60 menit (24×).
 - **Tanggal berganti pukul 00.00** (`phaseToHour = phase × 24`); permainan baru/dimuat mulai 07.00 (`DAY_START_PHASE`).
 - **Laut di luar pulau**: persegi air di belakang tanah dan viewBox diperluas `SEA = 900`, sehingga peta tak tampak melayang di langit saat zoom keluar.
+
+## 44. Pelajaran dari game referensi (Papi Kos): offline, tukang, lantai, misi mingguan, kerepotan calon
+
+- **Kemajuan saat pemain pergi** (`store.catchUp`, `offlineDays`): tab disembunyikan atau game ditutup lalu dibuka lagi → tiap 24 menit nyata = 1 hari permainan, maksimal 14 hari, memakai `advanceDay` yang sama (replay tetap sah). Dasarnya `hiddenAt` (tab) dan `nge-kost:lastSeen` (seed + hari + waktu; hanya berlaku bila simpanan yang dimuat persis yang terakhir dilihat). Hasil diringkas satu toast; kabar basi ditangani aturan kedaluwarsa.
+- **Proyek tukang** (`systems/expansion.ts`, `state.projects`, save v15): kamar baru (2 hari) dan lantai baru (5 hari) dibayar di muka lalu jadi setelah selesai. Kapasitas 1 proyek, 2 bila ada karyawan tukang (`builderCapacity`); `err.builders_busy` bila penuh. Penyelesaian di `constructionSystem` (kabar + jurnal).
+- **Lantai sampai 5**: lantai 3/4/5 butuh Lv 6/9/12, biaya ×1/×1,35/×1,7. UI Toko → Ekspansi menampilkan antrean tukang. Tampilan 4–5 lantai di peta belum diperiksa visual di perangkat.
+- **Misi mingguan** (`createWeeklyMission`): berganti tiap 7 hari; target relatif terhadap keadaan saat dibuat sehingga tak pernah langsung selesai.
+- **Kartu calon**: menampilkan anggaran sewa; setelah disaring, tingkat kerepotan (`hassleLevel`: ringan/sedang/repot).
+- Tidak diadopsi: mata uang premium (Diamond) dan bantuan instan berbayar. Mode tamu tanpa akun belum dikerjakan karena bertabrakan dengan aturan "wajib masuk" yang ada.

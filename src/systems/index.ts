@@ -3,6 +3,7 @@ import { branchesSystem } from './branches';
 import { economySystem } from './economy';
 import { eventsSystem } from './events';
 import { facilitiesSystem } from './facilities';
+import { constructionSystem } from './expansion';
 import { financeSystem } from './finance';
 import { householdSystem } from './household';
 import { investSystem } from './invest';
@@ -29,6 +30,7 @@ import type { System } from './types';
 export const SYSTEMS: System[] = [
   roomsSystem,
   facilitiesSystem,
+  constructionSystem,
   householdSystem,
   tenantsSystem,
   rulesSystem,

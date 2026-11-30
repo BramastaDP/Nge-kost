@@ -105,3 +105,11 @@ export const prospectsSystem: System = {
     });
   },
 };
+
+export type HassleLevel = 'ringan' | 'sedang' | 'repot';
+
+/** Perkiraan kerepotan menghadapi calon: dari kepatuhan, kesabaran, dan jumlah sifat/kebiasaan yang kerap bikin masalah. */
+export function hassleLevel(p: { compliance: number; patience: number; traits: readonly string[]; habits: readonly string[]; sociability: number }): HassleLevel {
+  const score = (100 - p.compliance) * 0.4 + (100 - p.patience) * 0.3 + p.habits.length * 4 + p.traits.length * 3 + Math.max(0, p.sociability - 70) * 0.2;
+  return score >= 48 ? 'repot' : score >= 30 ? 'sedang' : 'ringan';
+}

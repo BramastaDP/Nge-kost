@@ -1,12 +1,20 @@
 import { book, fail, linkNeighbors, OK, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
-import type { GameState, Room } from '../engine/types';
+import type { ConstructionProject, GameState, Room } from '../engine/types';
+import type { System } from './types';
+import { hasStaff } from './staff';
 import { inflationFactor } from '../data/economy';
 import { gateOpen, levelOf } from '../data/progress';
 import { addJournal } from './journal';
 
 export const MAX_ROOMS_PER_FLOOR = 5;
-export const MAX_FLOORS = 3;
+export const MAX_FLOORS = 5;
 export const FLOOR3_LEVEL = 6;
+/** Level minimum untuk membangun lantai ke-n. */
+export const FLOOR_LEVELS: Record<number, number> = { 3: FLOOR3_LEVEL, 4: 9, 5: 12 };
+export const floorLevel = (floor: number): number => FLOOR_LEVELS[floor] ?? 99;
+/** Lama pengerjaan (hari permainan). Biaya dibayar di muka; kamar/lantai jadi setelah tukang selesai. */
+export const ROOM_BUILD_DAYS = 2;
+export const FLOOR_BUILD_DAYS = 5;
 
 export const NORTH_MIN_REP = 65;
 export const NORTH_BASE_COST = 25_000_000;
@@ -21,8 +29,20 @@ export function addRoomCost(state: GameState, bathroom: 'luar' | 'dalam'): numbe
   return round100k(base * inflationFactor(state.clock.elapsedDays));
 }
 
-export function addFloorCost(state: GameState): number {
-  return round100k(28_000_000 * inflationFactor(state.clock.elapsedDays));
+/** Biaya membangun lantai ke-n (makin tinggi makin mahal). */
+export function addFloorCost(state: GameState, floor = 3): number {
+  const mult = floor >= 5 ? 1.7 : floor === 4 ? 1.35 : 1;
+  return round100k(28_000_000 * mult * inflationFactor(state.clock.elapsedDays));
+}
+
+/** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */
+export const builderCapacity = (state: GameState): number => 1 + (hasStaff(state, 'tukang') ? 1 : 0);
+
+/** Nomor lantai berikutnya yang bisa dibangun (memperhitungkan proyek lantai yang sedang berjalan). */
+export function nextFloorNumber(state: GameState): number {
+  const rooms = state.properties[0]?.rooms ?? [];
+  const top = rooms.length ? Math.max(...rooms.map((r) => r.floor)) : 1;
+  return top + state.projects.filter((p) => p.kind === 'floor').length + 1;
 }
 
 export function districtUnlockCost(state: GameState): number {
@@ -71,50 +91,73 @@ function makeRoom(num: number, floor: number, type: Room['type'], bathroom: 'lua
   };
 }
 
-/** Bangun 1 kamar tambahan di lantai yang sudah ada (maks 5 kamar per lantai). */
+/** Mulai proyek 1 kamar tambahan di lantai yang sudah ada (maks 5 kamar per lantai); jadi setelah `ROOM_BUILD_DAYS` hari. */
 export function addRoom(state: GameState, floor: number, bathroom: 'luar' | 'dalam'): CommandResult {
   if (!gateOpen(state.progress.xp, 'ekspansi')) return fail('err.need_level');
   const prop = state.properties[0];
   if (!prop || prop.rooms.length === 0) return fail('err.no_room');
   const onFloor = prop.rooms.filter((r) => r.floor === floor);
   if (onFloor.length === 0) return fail('err.bad_floor');
-  if (onFloor.length >= MAX_ROOMS_PER_FLOOR) return fail('err.floor_full');
+  const pending = state.projects.filter((p) => p.kind === 'room' && p.floor === floor).length;
+  if (onFloor.length + pending >= MAX_ROOMS_PER_FLOOR) return fail('err.floor_full');
+  if (state.projects.length >= builderCapacity(state)) return fail('err.builders_busy');
   const cost = addRoomCost(state, bathroom);
   if (state.finance.cash < cost) return fail('err.no_cash');
 
   book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `room_f${floor}_${bathroom}` });
-  const num = nextRoomNumber(prop.rooms);
-  const type = prop.rooms[0]?.type ?? 'campur';
-  const room = makeRoom(num, floor, type, bathroom);
-  prop.rooms.push(room);
-  linkNeighbors(prop.rooms);
-  addJournal(state, { kind: 'bangunan', textKey: 'journal.add_room', params: { room: room.name, floor } });
+  startProject(state, { kind: 'room', floor, bathroom }, ROOM_BUILD_DAYS);
   return OK;
 }
 
-/** Tambah Lantai 3 beserta 3 kamar awal. */
+/** Mulai proyek lantai berikutnya (lantai 3-5) beserta 3 kamar awal; jadi setelah `FLOOR_BUILD_DAYS` hari. */
 export function addFloor(state: GameState): CommandResult {
-  if (levelOf(state.progress.xp) < FLOOR3_LEVEL) return fail('err.need_level');
   const prop = state.properties[0];
   if (!prop || prop.rooms.length === 0) return fail('err.no_room');
-  const maxFloor = Math.max(...prop.rooms.map((r) => r.floor));
-  if (maxFloor >= MAX_FLOORS) return fail('err.max_floors');
-  const cost = addFloorCost(state);
+  const newFloor = nextFloorNumber(state);
+  if (newFloor > MAX_FLOORS) return fail('err.max_floors');
+  if (levelOf(state.progress.xp) < floorLevel(newFloor)) return fail('err.need_level');
+  if (state.projects.length >= builderCapacity(state)) return fail('err.builders_busy');
+  const cost = addFloorCost(state, newFloor);
   if (state.finance.cash < cost) return fail('err.no_cash');
 
-  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `floor_${maxFloor + 1}` });
-  const newFloor = maxFloor + 1;
-  const type = prop.rooms[0]?.type ?? 'campur';
-  let num = nextRoomNumber(prop.rooms);
-  prop.rooms.push(
-    makeRoom(num++, newFloor, type, 'luar'),
-    makeRoom(num++, newFloor, type, 'luar'),
-    makeRoom(num++, newFloor, type, 'dalam'),
-  );
-  linkNeighbors(prop.rooms);
-  addJournal(state, { kind: 'bangunan', textKey: 'journal.add_floor', params: { floor: newFloor } });
+  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `floor_${newFloor}` });
+  startProject(state, { kind: 'floor', floor: newFloor, bathroom: 'luar' }, FLOOR_BUILD_DAYS);
   return OK;
 }
+
+function startProject(state: GameState, p: Pick<ConstructionProject, 'kind' | 'floor' | 'bathroom'>, days: number): void {
+  const startDay = state.clock.elapsedDays;
+  state.projects.push({ id: `prj_${startDay}_${state.projects.length}_${p.kind}${p.floor}`, ...p, startDay, untilDay: startDay + days });
+}
+
+/** Selesaikan proyek yang waktunya tiba: kamar/lantai muncul, tetangga dihubungkan ulang, penghuni diberi kabar. */
+function finishProjects(state: GameState, ctx: Ctx): void {
+  const prop = state.properties[0];
+  if (!prop || state.projects.length === 0) return;
+  const done = state.projects.filter((p) => p.untilDay <= state.clock.elapsedDays);
+  if (done.length === 0) return;
+  state.projects = state.projects.filter((p) => p.untilDay > state.clock.elapsedDays);
+  for (const p of done) {
+    const type = prop.rooms[0]?.type ?? 'campur';
+    let num = nextRoomNumber(prop.rooms);
+    if (p.kind === 'room') {
+      const room = makeRoom(num, p.floor, type, p.bathroom);
+      prop.rooms.push(room);
+      addJournal(state, { kind: 'bangunan', textKey: 'journal.add_room', params: { room: room.name, floor: p.floor } });
+      pushMessage(state, ctx, { from: 'Tukang', kind: 'info', textKey: 'msg.build_room_done', params: { room: room.name } });
+    } else {
+      prop.rooms.push(makeRoom(num++, p.floor, type, 'luar'), makeRoom(num++, p.floor, type, 'luar'), makeRoom(num++, p.floor, type, 'dalam'));
+      addJournal(state, { kind: 'bangunan', textKey: 'journal.add_floor', params: { floor: p.floor } });
+      pushMessage(state, ctx, { from: 'Tukang', kind: 'info', textKey: 'msg.build_floor_done', params: { floor: p.floor } });
+    }
+    linkNeighbors(prop.rooms);
+  }
+}
+
+export const constructionSystem: System = {
+  id: 'construction',
+  onDay(state, ctx) { finishProjects(state, ctx); },
+};
 
 /** Buka akses ke kawasan utara peta untuk memperluas pasar kost. */
 export function unlockDistrict(state: GameState, ctx: Ctx): CommandResult {

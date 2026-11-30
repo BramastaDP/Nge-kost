@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
-import { claimableMissions, missionStatuses, monthlyMissionStatus } from '../../systems/progress';
+import { claimableMissions, missionStatuses, monthlyMissionStatus, weeklyMissionStatus } from '../../systems/progress';
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { StoriesPanel } from '../panels/StoriesPanel';
 import { Tabs } from '../Tabs';
@@ -17,6 +17,7 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
   const next = (Object.keys(GATES) as Feature[]).filter((f) => GATES[f] > lv.level).sort((a, b) => GATES[a] - GATES[b])[0];
   const claimable = claimableMissions(g);
   const monthly = monthlyMissionStatus(g);
+  const weekly = weeklyMissionStatus(g);
 
   return (
     <Tabs
@@ -39,6 +40,25 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
             {next && <small class="hint">{t(`gate.${next}`)}: {t('level.locked', { n: GATES[next] })}</small>}
             <small class="hint">{t('level.intro')}</small>
           </div>
+          {weekly && (
+            <div class={`card ${weekly.done && !weekly.claimed ? 'active' : ''}`}>
+              <div class="row between">
+                <b>🗓️ {t('mission.weekly_title')}</b>
+                <span class={`tag ${weekly.claimed ? 'alt' : weekly.done ? 'gold' : ''}`}>
+                  {weekly.claimed ? t('mission.claimed') : weekly.done ? t('mission.ready') : t('mission.open')}
+                </span>
+              </div>
+              <small class="hint">{t(`monthly.${weekly.mission.kind}`, { goal: weekly.goal })}</small>
+              <div class="bar wide">
+                <span>{t('mission.progress', { v: weekly.value, g: weekly.goal })}</span>
+                <i><b style={{ width: `${Math.round((weekly.value / Math.max(1, weekly.goal)) * 100)}%` }} /></i>
+              </div>
+              <small>{t('mission.reward', { cash: weekly.mission.cash, xp: weekly.mission.xp })}</small>
+              {weekly.done && !weekly.claimed && (
+                <button class="primary" onClick={() => store.dispatch({ type: 'claim_weekly_mission' })}>{t('mission.claim')}</button>
+              )}
+            </div>
+          )}
           {monthly && (
             <div class={`card ${monthly.done && !monthly.claimed ? 'active' : ''}`}>
               <div class="row between">

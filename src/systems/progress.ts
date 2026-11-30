@@ -87,7 +87,8 @@ export function missionStatuses(state: GameState): MissionStatus[] {
 
 export const claimableMissions = (state: GameState): number => {
   const ms = monthlyMissionStatus(state);
-  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0);
+  const ws = weeklyMissionStatus(state);
+  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0) + (ws && ws.done && !ws.claimed ? 1 : 0);
 };
 
 // ---- Misi bulanan bergilir ----
@@ -126,6 +127,30 @@ export function createMonthlyMission(state: GameState): MonthlyMission {
   }
 }
 
+const WEEKLY_KINDS: MonthlyMissionKind[] = ['avg_sat', 'clean_rooms', 'care_actions', 'occupancy'];
+
+/**
+ * Misi mingguan: berganti tiap 7 hari permainan (deterministik, tanpa ctx.rng). Targetnya relatif terhadap keadaan saat
+ * dibuat (naik sedikit dari sekarang), sehingga tak pernah langsung selesai begitu muncul.
+ */
+export function createWeeklyMission(state: GameState): MonthlyMission {
+  const week = Math.floor(state.clock.elapsedDays / 7);
+  const period = `w${week}`;
+  const rooms = allRooms(state);
+  const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
+  const sat = Math.round(avgSat(state));
+  const clean = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
+  const occ = rooms.length ? Math.round((occupied(state) / rooms.length) * 100) : 0;
+  const kinds = WEEKLY_KINDS.filter((k) => (k === 'avg_sat' ? sat < 92 : k === 'clean_rooms' ? clean < 94 : k === 'occupancy' ? occ <= 85 : true));
+  const kind = kinds[hashMission(`${state.meta.seed}|${period}`) % kinds.length]!;
+  switch (kind) {
+    case 'avg_sat': return { period, kind, goal: clamp(sat + 5, 65, 96), baseline: 0, cash: 250_000, xp: 10, claimed: false };
+    case 'clean_rooms': return { period, kind, goal: clamp(clean + 6, 70, 98), baseline: 0, cash: 220_000, xp: 10, claimed: false };
+    case 'occupancy': return { period, kind, goal: clamp(occ + 12, 60, 100), baseline: 0, cash: 300_000, xp: 12, claimed: false };
+    default: return { period, kind: 'care_actions', goal: 2, baseline: careActionTotal(state), cash: 260_000, xp: 12, claimed: false };
+  }
+}
+
 export interface MonthlyMissionStatus {
   mission: MonthlyMission;
   value: number;
@@ -135,7 +160,14 @@ export interface MonthlyMissionStatus {
 }
 
 export function monthlyMissionStatus(state: GameState): MonthlyMissionStatus | null {
-  const m = state.missions.monthly;
+  return statusOfMission(state, state.missions.monthly);
+}
+
+export function weeklyMissionStatus(state: GameState): MonthlyMissionStatus | null {
+  return statusOfMission(state, state.missions.weekly);
+}
+
+function statusOfMission(state: GameState, m: MonthlyMission | null): MonthlyMissionStatus | null {
   if (!m) return null;
   let raw = 0;
   switch (m.kind) {
@@ -171,7 +203,14 @@ export function monthlyMissionStatus(state: GameState): MonthlyMissionStatus | n
 }
 
 export function claimMonthlyMission(state: GameState, ctx: Ctx): CommandResult {
-  const st = monthlyMissionStatus(state);
+  return claimPeriodMission(state, ctx, monthlyMissionStatus(state));
+}
+
+export function claimWeeklyMission(state: GameState, ctx: Ctx): CommandResult {
+  return claimPeriodMission(state, ctx, weeklyMissionStatus(state));
+}
+
+function claimPeriodMission(state: GameState, ctx: Ctx, st: MonthlyMissionStatus | null): CommandResult {
   if (!st) return fail('err.bad_mission');
   if (st.claimed) return fail('err.already_claimed');
   if (!st.done) return fail('err.mission_open');
@@ -205,6 +244,10 @@ export const progressSystem: System = {
   id: 'progress',
 
   onDay(state, ctx) {
+    // Misi mingguan baru tiap 7 hari (atau bila belum ada, mis. simpanan lama).
+    if (!state.missions.weekly || (state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`)) {
+      state.missions.weekly = createWeeklyMission(state);
+    }
     // Beri tahu sekali saat misi tercapai.
     for (const m of missionStatuses(state)) {
       const key = `notified_${m.def.id}`;
