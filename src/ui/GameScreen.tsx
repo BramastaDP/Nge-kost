@@ -4,6 +4,7 @@ import type { GameState } from '../engine/types';
 import { t } from '../i18n';
 import { seasonsOn } from '../data/calendar';
 import { flagActive } from '../engine/events/conditions';
+import { Gate, mapHour } from './Gate';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
 import { Scene } from './scene/Scene';
@@ -117,12 +118,15 @@ export function GameScreen() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === '1') store.setSpeed(1);
       else if (e.key === '2') store.setSpeed(2);
+      else if (e.key === '3') store.setSpeed(8);
+      else if (e.key === '4') store.setSpeed(24);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const hour = phaseToHour(s.phase());
+  const hourMap = mapHour(hour, s.speed);
   const unread = g.inbox.filter((m) => !m.read).length;
   const openTotal = g.invoices
     .filter((i) => i.status === 'open' && (i.due.y * 10000 + i.due.m * 100 + i.due.d) <= (g.clock.date.y * 10000 + g.clock.date.m * 100 + g.clock.date.d))
@@ -135,7 +139,7 @@ export function GameScreen() {
   // `useStore`, jadi daftar tidak melompat atau tersegarkan 8× per detik selagi waktu berjalan.
   const { title, body } = useMemo(() => buildSheet(sheet, g, setSheet), [sheet, g]);
 
-  const sky = skyAt(hour);
+  const sky = skyAt(hourMap);
   const raining = seasonsOn(g.clock.date).has('hujan') || flagActive(g, 'banjir');
   const night = sky.dark / 0.5;
   useEffect(() => {
@@ -147,9 +151,10 @@ export function GameScreen() {
     <div class={`phone ${body ? 'has-sheet' : ''}`} style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }}>
       <div class="view-stage" key={view}>
         {view === 'dunia' ? (
+          <Gate deps={[s.ver, hourMap, !!body, sheet]}>
           <WorldMap
             g={g}
-            hour={hour}
+            hour={hourMap}
             hasSheet={!!body}
             focus={sheet}
             onMarker={(id) => setSheet(id)}
@@ -160,8 +165,11 @@ export function GameScreen() {
             onParking={() => setSheet('parking')}
             onWho={(who) => setSheet(who.role === 'juragan' ? 'juragan' : who.role === 'calon' ? 'calon' : `tenant:${who.id}`)}
           />
+          </Gate>
         ) : (
-          <Scene g={g} hour={hour} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />
+          <Gate deps={[s.ver, hourMap, roomId, !!body]}>
+            <Scene g={g} hour={hourMap} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />
+          </Gate>
         )}
       </div>
       {s.toasts.length > 0 && (

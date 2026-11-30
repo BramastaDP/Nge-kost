@@ -97,7 +97,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
       </header>
 
       <div class="speedbar" role="group" aria-label={t('top.speed')}>
-        {sp(1, '1×')}{sp(2, '2×')}
+        {sp(1, '1×')}{sp(2, '2×')}{sp(8, '8×')}{sp(24, '24×')}
       </div>
       <div class="chips">
         <button class={`chip ${tip.urgent ? 'urgent' : ''}`} onClick={() => open('tips')}>

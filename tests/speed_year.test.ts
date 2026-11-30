@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapHour } from '../src/ui/Gate';
+import { verifyReplay, MAX_REPLAY_DAYS } from '../src/online/validator';
+import { createNewGame } from '../src/engine/newGame';
+import { advanceDay } from '../src/engine/game';
+import { netWorth } from '../src/systems/invest';
+import { allRooms } from '../src/engine/helpers';
+
+const OPTS = { seed: 'year-run', playerName: 'X', playerGender: 'ibu' as const, kostName: 'K', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'bebas' as const };
+
+describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    (globalThis as any).window = {
+      setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout,
+      setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval,
+      addEventListener() {}, matchMedia: () => ({ matches: false }),
+    };
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('setahun penuh berjalan stabil pada tiap kecepatan dan hasilnya sama (mesin tak bergantung kecepatan)', async () => {
+    const { GameStore, SPEEDS, TICK_MS } = await import('../src/ui/store');
+    const results: string[] = [];
+    for (const sp of SPEEDS) {
+      const s = new GameStore();
+      s.newGame(OPTS);
+      s.setSpeed(sp);
+      vi.advanceTimersByTime(365 * TICK_MS[sp] + 5);
+      const g = s.state!;
+      expect(g.clock.elapsedDays, `${sp}×`).toBe(365);
+      expect(Number.isFinite(g.finance.cash)).toBe(true);
+      results.push(`${Math.round(netWorth(g))}|${allRooms(g).filter((r) => r.tenantId).length}`);
+    }
+    expect(new Set(results).size).toBe(1);
+  });
+
+  it('jam peta dibulatkan: langkah lebih besar pada kecepatan tinggi, tak pernah lebih besar dari jam asli', () => {
+    for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
+      const m = mapHour(h, sp);
+      expect(m).toBeLessThanOrEqual(h);
+      expect(h - m).toBeLessThan((sp >= 24 ? 30 : sp >= 8 ? 15 : 10) / 60 + 1e-9);
+    }
+    // 1×: jam peta berubah sekali tiap 10 menit permainan (10 detik nyata), bukan tiap detik
+    const seen = new Set<number>();
+    for (let sec = 0; sec < 60; sec++) seen.add(mapHour(8 + sec / 60, 1));
+    expect(seen.size).toBeLessThanOrEqual(7);
+    // 24×: paling banyak ±2 perubahan gambar per detik nyata (24 menit permainan per detik)
+    const fast = new Set<number>();
+    for (let t = 0; t < 24 * 60; t++) fast.add(mapHour(8 + t / 60 / 24, 24));
+    expect(fast.size / 24).toBeLessThanOrEqual(2);
+  });
+
+  it('replay satu tahun diverifikasi cepat dan batas hari replay cukup untuk dua tahun', () => {
+    expect(MAX_REPLAY_DAYS).toBeGreaterThanOrEqual(730);
+    const g = createNewGame(OPTS);
+    for (let i = 0; i < 365; i++) advanceDay(g);
+    const t0 = Date.now();
+    const r = verifyReplay({
+      category: 'net_worth', scopeKey: g.meta.cityId, kostName: 'K', cityId: g.meta.cityId, seed: g.meta.seed,
+      score: Math.round(netWorth(g)), elapsedDays: 365, roomsCount: allRooms(g).length, level: 1, reputation: 50,
+      replay: { options: OPTS, targetDays: 365, actions: [] },
+    } as never);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(Date.now() - t0).toBeLessThan(5000);
+  });
+});

@@ -1285,3 +1285,5 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 /* Diet: animasi hiasan kecil statis di semua mode; hanya pejalan/kendaraan yang bergerak (kaki-tangan hanya saat didekati). */
 .world .ripple, .world .twinkle, .world .crane-jib, .world .kbounce, .world .sway, .world .sway-soft { animation: none; }
 .world:not([data-near='1']) .leg, .world:not([data-near='1']) .arm, .world:not([data-near='1']) .step { animation: none; }
+/* Peralihan siang-malam halus: jam peta berubah per langkah, lapisan warna meluncur di antaranya. */
+.world .grade, .world .night, .world .rain-tint, .world .fog { transition: opacity 2.5s linear, background-color 2.5s linear; }

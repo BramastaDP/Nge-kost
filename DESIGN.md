@@ -623,3 +623,11 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Kualitas grafis** (HP → Pengaturan): Otomatis (default, pemantau frame `watchQuality`), Tinggi, Hemat; tersimpan di `localStorage` (`nge-kost:quality`). Hanya mode Otomatis yang berpindah sendiri.
 - Hiasan dipangkas di semua mode: bayangan awan, burung, genangan hujan, riak banjir dihapus; riak/kedip/derek/ayunan statis; kaki-tangan pejalan hanya beranimasi saat zoom ≥ 1,15 (`data-near`); bayangan matahari berubah per 15 menit permainan; noda kost baru tampak saat keausan > 0,12; pejalan trotoar ±30% lebih sedikit.
 - **Dihapus**: mode Tantangan + skenario, kategori papan peringkat `challenge`/`weekly`, `online/weekly.ts`, placeholder `soon:`, kunci i18n tak terpakai. Save lama: kolom `challenge` dibuang dan mode `tantangan` dimainkan sebagai `bebas` (di `migrate`). Slot simpan 1–5 dipertahankan agar save pemain tak hilang.
+
+## 42. Kecepatan 8×/24× dan gambar peta yang tidak ikut detak jam
+
+- **Kecepatan**: 1× (hari = 24 menit nyata), 2×, 8× (3 menit), 24× (1 menit). Tombol di HUD dan tombol keyboard 1–4. Mesin per-hari tidak bergantung kecepatan: setahun penuh pada tiap kecepatan menghasilkan keadaan yang sama (`tests/speed_year.test.ts`), sehingga replay dan papan peringkat tetap sah.
+- **Frekuensi kejadian sengaja tidak diubah**: peluang kejadian/calon per hari menentukan hasil deterministik dan keseimbangan; mengubahnya per kecepatan akan merusak replay. Pemain yang ingin lebih ramai memakai kecepatan lebih tinggi.
+- **Gambar peta dipisah dari detak jam** (`Gate.tsx`): jam di HUD berubah tiap detik, tetapi peta/ruang dalam hanya digambar ulang bila `store.ver` (keadaan berubah), jam peta, atau panel berganti. `mapHour` membulatkan jam ke 10 menit (1×/2×), 15 menit (8×), 30 menit (24×) sehingga ≤ 2 pembaruan visual per detik nyata di semua kecepatan. Lapisan warna langit/malam bertransisi 2,5 dtk agar tak melompat.
+- Diukur di Chrome headless (10 dtk, 1×): 0 node ditambah/dibuang pada peta; mutasi hanya `transform`/`opacity` dari animasi pejalan/kendaraan dan ±2,5 pembaruan `style`/dtk.
+- Batas replay tetap 730 hari; verifikasi replay setahun < 5 dtk.
