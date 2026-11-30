@@ -189,7 +189,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
   // Kost yang dibiarkan kotor dan rusak tampak kusam: noda air, bercak jamur, dan retakan makin banyak.
   const wear = Math.max(0, Math.min(1, (88 - roomScore(g)) / 70));
   const wearMarks: JSX.Element[] = [];
-  if (wear > 0.02) {
+  if (wear > 0.12) {
     const yF = fp.y + fp.d;
     wearMarks.push(<polygon key="grime-l" points={f.left} fill="#3b3326" opacity={wear * 0.3} />);
     wearMarks.push(<polygon key="grime-r" points={f.right} fill="#3b3326" opacity={wear * 0.24} />);

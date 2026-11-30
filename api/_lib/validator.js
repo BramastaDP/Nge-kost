@@ -4089,7 +4089,6 @@ const dictionaries = { id: {
 	"start.seed_random": "Acak",
 	"start.go": "Buka Kost!",
 	"start.no_saves": "Belum ada save tersimpan.",
-	"start.challenge_soon": "Skenario tantangan menyusul di milestone berikutnya; sementara jalan seperti mode bebas.",
 	"player.ibu": "Ibu Kost",
 	"player.bapak": "Bapak Kost",
 	"roomtype.putra": "Putra",
@@ -4097,7 +4096,6 @@ const dictionaries = { id: {
 	"roomtype.campur": "Campur",
 	"mode.cerita": "Cerita",
 	"mode.bebas": "Bebas",
-	"mode.tantangan": "Tantangan",
 	"difficulty.mudah": "Mudah",
 	"difficulty.normal": "Normal",
 	"difficulty.sulit": "Sulit",
@@ -4296,9 +4294,6 @@ const dictionaries = { id: {
 	"scene.warung": "WARUNG",
 	"ui.close": "Tutup",
 	"hud.reputation": "Reputasi {n}/100",
-	"top.paused": "Berhenti",
-	"top.waiting": "Menunggu",
-	"hud.waiting": "Ada kabar baru — ketuk untuk melihat",
 	"hud.income": "{v}/bln",
 	"hud.bills": "{v}/bln",
 	"hp.title": "HP Juragan",
@@ -4306,6 +4301,11 @@ const dictionaries = { id: {
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
 	"hp.settings": "Pengaturan",
+	"hp.gfx": "Kualitas grafis",
+	"hp.gfx_auto": "Otomatis",
+	"hp.gfx_high": "Tinggi",
+	"hp.gfx_low": "Hemat",
+	"hp.gfx_note": "Otomatis menurunkan hiasan bila HP terasa berat. Pilih Hemat bila geser peta masih tersendat.",
 	"hp.sound": "Suara",
 	"hp.ambience": "Suasana kota",
 	"hp.on": "Nyala",
@@ -4350,7 +4350,6 @@ const dictionaries = { id: {
 	"juragan.tenants": "Penghuni",
 	"juragan.alumni": "Mantan anak kost",
 	"juragan.cash": "Kas",
-	"juragan.soon": "Keahlian dan gaya mengelola kost menyusul di milestone berikutnya.",
 	"world.aria": "Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar",
 	"world.kost_main": "BLOK A • {name}",
 	"world.parking": "LAHAN PARKIR • KOSONG",
@@ -5135,24 +5134,6 @@ const dictionaries = { id: {
 	"msg.retired": "Estafet kost resmi diwariskan dengan gelar {grade|t} (skor {score}).",
 	"err.cant_retire": "Belum memenuhi syarat pensiun (365 hari atau Level 6).",
 	"err.already_retired": "Warisan generasi ini sudah dicatat.",
-	"challenge.pick": "Pilih skenario tantangan",
-	"challenge.kost_sepi": "Kost Warisan Sepi",
-	"challenge.utang_menumpuk": "Terlilit Utang",
-	"challenge.raja_kawasan": "Juara Kawasan",
-	"challengedesc.kost_sepi": "Mulai dengan 1 penghuni, kamar kusam (kondisi 40), reputasi 35, dan kas Rp5 juta.",
-	"challengedesc.utang_menumpuk": "Mulai dengan pinjaman koperasi Rp12 juta berjalan dan kas tipis Rp3 juta.",
-	"challengedesc.raja_kawasan": "Tiga kost saingan mengawali jauh lebih kuat (+10 kualitas) di kawasan.",
-	"challengegoal.kost_sepi": "Target ({days} hari): penuhi semua kamar & reputasi ≥ 70.",
-	"challengegoal.utang_menumpuk": "Target ({days} hari): lunasi semua pinjaman & kas ≥ Rp15 juta.",
-	"challengegoal.raja_kawasan": "Target ({days} hari): peringkat #1 di kawasan & kekayaan bersih ≥ Rp80 juta.",
-	"challenge.status.active": "Berjalan",
-	"challenge.status.won": "Berhasil",
-	"challenge.status.lost": "Gagal",
-	"challenge.days_left": "Sisa waktu: {days} hari",
-	"msg.challenge_won": "Tantangan berhasil: {name|t}! (+{xp} XP)",
-	"msg.challenge_lost": "Batas waktu tantangan {name|t} berakhir.",
-	"journal.challenge_won": "Menyelesaikan tantangan: {name|t}.",
-	"journal.challenge_lost": "Gagal menuntaskan tantangan {name|t} sebelum tenggat.",
 	"hud.mute": "Matikan suara",
 	"hud.unmute": "Nyalakan suara",
 	"guide.title": "Panduan awal juragan",
@@ -5338,7 +5319,6 @@ const dictionaries = { id: {
 	"cat.biaya_investasi": "Biaya investasi",
 	"cat.biaya_pinjaman": "Biaya pinjaman",
 	"cat.bunga": "Bunga pinjaman",
-	"cat.challenge": "Tantangan",
 	"cat.denda_pinjaman": "Denda pinjaman",
 	"cat.deposit_kembali": "Deposit dikembalikan",
 	"cat.deposit": "Deposit penghuni",
@@ -5364,7 +5344,6 @@ const dictionaries = { id: {
 	"cat.stok": "Stok operasional",
 	"cat.thr": "THR karyawan",
 	"cat.warung": "Warung",
-	"cat.weekly": "Mingguan",
 	"cat.wifi": "WiFi",
 	"fin.tab_summary": "Ringkasan",
 	"sum.title": "Ringkasan 7 hari terakhir",
@@ -5466,11 +5445,8 @@ const dictionaries = { id: {
 	"cloud.quick_sync": "Sinkron ke Cloud",
 	"lb.cat.net_worth": "Terkaya",
 	"lb.cat.legacy_score": "Warisan",
-	"lb.cat.challenge": "Tantangan",
-	"lb.cat.weekly": "Mingguan",
 	"lb.filter_city": "Saring kota",
 	"lb.all_cities": "Semua kota",
-	"lb.filter_challenge": "Pilih skenario tantangan",
 	"lb.submit_btn": "Kirim Skor Kost Ini",
 	"lb.login_to_submit": "Masuk di tab Akun untuk kirim skor",
 	"lb.submitted": "Skor berhasil tercatat di peringkat!",
@@ -5479,8 +5455,6 @@ const dictionaries = { id: {
 	"lb.empty": "Belum ada entri peringkat di kategori ini.",
 	"lb.days": "{n} hari",
 	"lb.pts": "{n} poin",
-	"weekly.info": "Pekan {week} ({city})",
-	"weekly.play_btn": "Tantangan Mingguan",
 	"err.auth_invalid": "Email tidak valid atau kata sandi kurang dari 6 karakter.",
 	"err.auth_username": "Nama juragan harus 2–24 karakter.",
 	"err.auth_exists": "Email atau nama juragan sudah terdaftar.",
@@ -32991,8 +32965,8 @@ function buildWalkers() {
 		if (used.has(r)) return;
 		const h = tileHash(r.fixed + (r.axis === "x" ? 100 : 0), r.a, 5);
 		const len = r.b - r.a + 1;
-		if (h % 100 < 58) out.push(walkerOf(`w${i}`, r, 11));
-		if (len >= 9 && (h >> 4) % 3 === 0) out.push(walkerOf(`w${i}b`, r, 23));
+		if (h % 100 < 40) out.push(walkerOf(`w${i}`, r, 11));
+		if (len >= 11 && (h >> 4) % 4 === 0) out.push(walkerOf(`w${i}b`, r, 23));
 	});
 	return out;
 }
@@ -34264,140 +34238,6 @@ const achievementsSystem = {
 		checkAchievements(state, ctx);
 	}
 };
-const CHALLENGE_BY_ID = Object.fromEntries([
-	{
-		id: "kost_sepi",
-		deadlineDay: 180,
-		won(state) {
-			const rooms = allRooms(state);
-			return rooms.length > 0 && rooms.every((r) => !!r.tenantId) && state.reputation >= 70;
-		},
-		progress(state) {
-			const rooms = allRooms(state);
-			const occ = rooms.filter((r) => r.tenantId).length;
-			const pctOcc = rooms.length ? occ / rooms.length : 0;
-			const pctRep = Math.min(1, state.reputation / 70);
-			return {
-				pct: Math.round((pctOcc + pctRep) / 2 * 100),
-				value: `${occ}/${rooms.length} · Rep ${Math.round(state.reputation)}/70`
-			};
-		}
-	},
-	{
-		id: "utang_menumpuk",
-		deadlineDay: 365,
-		won: (state) => state.loans.length === 0 && state.finance.cash >= 15e6,
-		progress(state) {
-			const debt = state.loans.reduce((a, l) => a + l.remaining, 0);
-			const pctDebt = debt === 0 ? 1 : Math.max(0, 1 - debt / 12e6);
-			const pctCash = Math.min(1, Math.max(0, state.finance.cash) / 15e6);
-			return {
-				pct: Math.round((pctDebt + pctCash) / 2 * 100),
-				value: `${state.loans.length} utang · Kas ${Math.round(state.finance.cash / 1e6)}jt/15jt`
-			};
-		}
-	},
-	{
-		id: "raja_kawasan",
-		deadlineDay: 540,
-		won: (state) => ranking(state)[0]?.player === true && netWorth(state) >= 8e7,
-		progress(state) {
-			const rank = ranking(state).findIndex((r) => r.player) + 1;
-			const nw = netWorth(state);
-			const pctRank = rank === 1 ? 1 : .4;
-			const pctNw = Math.min(1, Math.max(0, nw) / 8e7);
-			return {
-				pct: Math.round((pctRank + pctNw) / 2 * 100),
-				value: `#${rank} · ${Math.round(nw / 1e6)}jt/80jt`
-			};
-		}
-	}
-].map((c) => [c.id, c]));
-// src/systems/challenges.ts
-function applyChallengeSetup(state, id) {
-	state.challenge = {
-		id,
-		deadlineDay: CHALLENGE_BY_ID[id].deadlineDay,
-		status: "active",
-		finishedDate: null
-	};
-	if (id === "kost_sepi") {
-		const tenantIds = Object.keys(state.tenants);
-		for (const tid of tenantIds.slice(1)) {
-			const t = state.tenants[tid];
-			if (t?.roomId) {
-				const room = allRooms(state).find((r) => r.id === t.roomId);
-				if (room) room.tenantId = null;
-			}
-			delete state.tenants[tid];
-		}
-		state.invoices = state.invoices.filter((i) => !!state.tenants[i.tenantId]);
-		for (const r of allRooms(state)) {
-			r.condition = 40;
-			r.cleanliness = 45;
-		}
-		state.reputation = 35;
-		state.finance.cash = 5e6;
-	} else if (id === "utang_menumpuk") {
-		state.finance.cash = 3e6;
-		const principal = 12e6;
-		const rate = .018;
-		const months = 12;
-		state.loans.push({
-			id: nextId(state, "loan"),
-			kind: "koperasi",
-			principal,
-			remaining: principal,
-			rate,
-			termMonths: months,
-			monthsLeft: months,
-			installment: annuity(principal, rate, months),
-			startDay: 0,
-			missed: 0
-		});
-	} else if (id === "raja_kawasan") for (const r of state.rivals) r.quality = clamp(r.quality + 10, 0, 98);
-}
-const challengesSystem = {
-	id: "challenges",
-	onDay(state, ctx) {
-		const ch = state.challenge;
-		if (!ch || ch.status !== "active") return;
-		const def = CHALLENGE_BY_ID[ch.id];
-		if (def.won(state)) {
-			ch.status = "won";
-			ch.finishedDate = { ...state.clock.date };
-			addJournal(state, {
-				kind: "prestasi",
-				textKey: "journal.challenge_won",
-				params: { name: `challenge.${def.id}` }
-			});
-			pushMessage(state, ctx, {
-				from: "Kabar Kost",
-				kind: "info",
-				textKey: "msg.challenge_won",
-				params: {
-					name: `challenge.${def.id}`,
-					xp: 200
-				}
-			});
-			addXp(state, ctx, 200);
-		} else if (state.clock.elapsedDays >= ch.deadlineDay) {
-			ch.status = "lost";
-			ch.finishedDate = { ...state.clock.date };
-			addJournal(state, {
-				kind: "prestasi",
-				textKey: "journal.challenge_lost",
-				params: { name: `challenge.${def.id}` }
-			});
-			pushMessage(state, ctx, {
-				from: "Kabar Kost",
-				kind: "info",
-				textKey: "msg.challenge_lost",
-				params: { name: `challenge.${def.id}` }
-			});
-		}
-	}
-};
 // src/data/career.ts
 /** Jenjang karier juragan: tujuan jangka panjang dari kost kecil sampai legenda kota. */
 const CAREER_TIERS = [
@@ -34560,7 +34400,6 @@ const SYSTEMS = [
 	progressSystem,
 	storiesSystem,
 	achievementsSystem,
-	challengesSystem,
 	careerSystem,
 	{
 		id: "digest",
@@ -34998,7 +34837,6 @@ function createNewGame(opts) {
 			retired: false,
 			record: null
 		},
-		challenge: null,
 		events: emptyEvents(),
 		counters: { nextId: 1 }
 	};
@@ -35042,7 +34880,6 @@ function createNewGame(opts) {
 			gen: state.legacy.generation
 		}
 	});
-	if (opts.mode === "tantangan") applyChallengeSetup(state, opts.challengeId ?? "kost_sepi");
 	state.missions.monthly = createMonthlyMission(state);
 	return state;
 }
@@ -35106,40 +34943,6 @@ function validateSanity(req) {
 				ok: true,
 				verified: false
 			};
-		case "challenge": {
-			const ch = req.challengeId ? CHALLENGE_BY_ID[req.challengeId] : void 0;
-			if (!ch || req.challengeStatus !== "won") return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_requirement"
-			};
-			if (req.elapsedDays < 1 || req.elapsedDays > ch.deadlineDay || req.score !== req.elapsedDays) return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_sanity"
-			};
-			return {
-				ok: true,
-				verified: false
-			};
-		}
-		case "weekly": {
-			if (!req.seed.startsWith("PEKAN-") || req.elapsedDays < 30 || req.elapsedDays > 365) return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_requirement"
-			};
-			const maxPlausible = 45e6 + req.elapsedDays * req.roomsCount * 4e5;
-			if (req.score < -5e7 || req.score > maxPlausible) return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_sanity"
-			};
-			return {
-				ok: true,
-				verified: false
-			};
-		}
 	}
 }
 /**
@@ -35170,17 +34973,9 @@ function verifyReplay(req) {
 		for (const a of byDay.get(d) ?? []) applyCommand(state, a.cmd);
 	}
 	let computedScore = 0;
-	if (req.category === "net_worth" || req.category === "weekly") computedScore = Math.round(netWorth(state));
+	if (req.category === "net_worth") computedScore = Math.round(netWorth(state));
 	else if (req.category === "legacy_score") computedScore = legacySummary(state).score;
-	else if (req.category === "challenge") {
-		if (state.challenge?.status !== "won") return {
-			ok: false,
-			verified: false,
-			reason: "err.replay_mismatch"
-		};
-		computedScore = state.clock.elapsedDays;
-	}
-	const tol = req.category === "net_worth" || req.category === "weekly" ? 5e3 : 0;
+	const tol = req.category === "net_worth" ? 5e3 : 0;
 	if (Math.abs(computedScore - req.score) > tol) return {
 		ok: false,
 		verified: false,
@@ -35199,7 +34994,7 @@ function validateSubmission(req) {
 	if (req.replay) return verifyReplay(req);
 	return sanity;
 }
-function buildSubmissionFromState(state, category, replay, weeklyScopeKey) {
+function buildSubmissionFromState(state, category, replay) {
 	const prop = state.properties[0];
 	const roomsCount = allRooms(state).length;
 	const level = levelOf(state.progress.xp);
@@ -35209,12 +35004,6 @@ function buildSubmissionFromState(state, category, replay, weeklyScopeKey) {
 	if (category === "legacy_score") {
 		scopeKey = "all";
 		score = legacySummary(state).score;
-	} else if (category === "challenge") {
-		scopeKey = state.challenge?.id ?? "none";
-		score = state.clock.elapsedDays;
-	} else if (category === "weekly") {
-		scopeKey = weeklyScopeKey ?? state.meta.seed;
-		score = Math.round(netWorth(state));
 	}
 	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 730 && replay.actions.length <= 2e3;
 	return {
@@ -35228,8 +35017,6 @@ function buildSubmissionFromState(state, category, replay, weeklyScopeKey) {
 		roomsCount,
 		level,
 		reputation,
-		challengeId: state.challenge?.id,
-		challengeStatus: state.challenge?.status,
 		...canAttachReplay ? { replay } : {}
 	};
 }

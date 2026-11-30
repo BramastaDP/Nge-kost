@@ -138,10 +138,9 @@ export const v8to9: Migration = (raw) => {
   return state;
 };
 
-/** v9 → v10 (M9): skenario mode tantangan. */
+/** v9 → v10 (M9): dahulu menambah skenario tantangan (fitur sudah dihapus; kolomnya dibuang di `migrate`). */
 export const v9to10: Migration = (raw) => {
   const state = structuredClone(raw) as Obj;
-  state.challenge ??= null;
   return state;
 };
 

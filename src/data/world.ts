@@ -418,8 +418,8 @@ function buildWalkers(): Walker[] {
     if (used.has(r)) return;
     const h = tileHash(r.fixed + (r.axis === 'x' ? 100 : 0), r.a, 5);
     const len = r.b - r.a + 1;
-    if (h % 100 < 58) out.push(walkerOf(`w${i}`, r, 11));
-    if (len >= 9 && (h >> 4) % 3 === 0) out.push(walkerOf(`w${i}b`, r, 23));
+    if (h % 100 < 40) out.push(walkerOf(`w${i}`, r, 11));
+    if (len >= 11 && (h >> 4) % 4 === 0) out.push(walkerOf(`w${i}b`, r, 23));
   });
   return out;
 }

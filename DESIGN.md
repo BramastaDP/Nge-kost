@@ -617,3 +617,9 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Cabang lebih dalam** (`systems/branches.ts`): manajer cabang (Rp2,5 jt/bln, tanpa manajer atau pengelola cabang hanya 60%), renovasi 3 tingkat (+8% pendapatan per tingkat; biaya 25/40/60% modal), dan kabar bulanan (perbaikan mendadak, bulan ramai, keluhan bila tak ada pengurus). Perintah `upgrade_branch` dan `branch_manager`.
 - **Cloud Save aman antar perangkat** (`online/device.ts`): tiap simpanan membawa id perangkat (`savedBy`, di dalam JSON, tanpa mengubah skema); mengunggah ke slot yang sudah diubah perangkat lain sejak terakhir dibaca ditolak (`err.cloud_conflict`) dan memunculkan modal: pakai Cloud, timpa dengan perangkat ini, atau tunda (Cloud berhenti menyimpan sampai dipilih). Memulai kost baru tetap menimpa dengan konfirmasi. Multi-slot Cloud sudah tersedia di panel Online dan kini ikut terlindungi.
 - Save versi 14 (`digest`, `career`, `Branch.manager/level`).
+
+## 41. Diet: grafis lebih ringan dan kode mati dibuang
+
+- **Kualitas grafis** (HP → Pengaturan): Otomatis (default, pemantau frame `watchQuality`), Tinggi, Hemat; tersimpan di `localStorage` (`nge-kost:quality`). Hanya mode Otomatis yang berpindah sendiri.
+- Hiasan dipangkas di semua mode: bayangan awan, burung, genangan hujan, riak banjir dihapus; riak/kedip/derek/ayunan statis; kaki-tangan pejalan hanya beranimasi saat zoom ≥ 1,15 (`data-near`); bayangan matahari berubah per 15 menit permainan; noda kost baru tampak saat keausan > 0,12; pejalan trotoar ±30% lebih sedikit.
+- **Dihapus**: mode Tantangan + skenario, kategori papan peringkat `challenge`/`weekly`, `online/weekly.ts`, placeholder `soon:`, kunci i18n tak terpakai. Save lama: kolom `challenge` dibuang dan mode `tantangan` dimainkan sebagai `bebas` (di `migrate`). Slot simpan 1–5 dipertahankan agar save pemain tak hilang.

@@ -3,7 +3,7 @@ import type { EventsState } from './events/types';
 import type { RngState } from './rng';
 
 export type Difficulty = 'mudah' | 'normal' | 'sulit';
-export type GameMode = 'cerita' | 'bebas' | 'tantangan';
+export type GameMode = 'cerita' | 'bebas';
 export type CityId = 'bandung' | 'yogyakarta' | 'jakarta' | 'surabaya';
 export type RoomType = 'putra' | 'putri' | 'campur';
 export type Gender = 'L' | 'P';
@@ -343,15 +343,6 @@ export interface LegacyState {
   record: LegacyRecord | null;
 }
 
-export type ChallengeId = 'kost_sepi' | 'utang_menumpuk' | 'raja_kawasan';
-
-export interface ChallengeState {
-  id: ChallengeId;
-  deadlineDay: number;
-  status: 'active' | 'won' | 'lost';
-  finishedDate: GameDate | null;
-}
-
 export type StaffRole = 'kebersihan' | 'tukang' | 'satpam' | 'pengelola';
 
 export interface Staff {
@@ -498,7 +489,6 @@ export interface GameState {
   achievements: AchievementsState;
   stories: StoriesState;
   legacy: LegacyState;
-  challenge: ChallengeState | null;
   events: EventsState;
   counters: { nextId: number };
 }

@@ -54,6 +54,12 @@ export function migrate(
       return p;
     }) } };
   }
+  // Mode Tantangan sudah dihapus: save lama dengan mode itu dimainkan sebagai mode bebas, kolom skenarionya dibuang.
+  {
+    const { challenge: _drop, ...rest } = state as Record<string, unknown>;
+    const meta = rest.meta as { mode?: string } | undefined;
+    state = meta?.mode === 'tantangan' ? { ...rest, meta: { ...meta, mode: 'bebas' } } : rest;
+  }
   return { ...(file as unknown as SaveFile), version: target, state: { ...state, version: target } as unknown as GameState };
 }
 

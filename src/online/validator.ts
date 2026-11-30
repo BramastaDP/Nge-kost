@@ -3,7 +3,6 @@ import { advanceDay } from '../engine/game';
 import { allRooms } from '../engine/helpers';
 import { createNewGame } from '../engine/newGame';
 import type { GameState } from '../engine/types';
-import { CHALLENGE_BY_ID } from '../data/challenges';
 import { levelOf, MAX_LEVEL } from '../data/progress';
 import { netWorth } from '../systems/invest';
 import { legacySummary } from '../systems/legacy';
@@ -56,26 +55,6 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
       }
       return { ok: true, verified: false };
     }
-    case 'challenge': {
-      const ch = req.challengeId ? CHALLENGE_BY_ID[req.challengeId] : undefined;
-      if (!ch || req.challengeStatus !== 'won') {
-        return { ok: false, verified: false, reason: 'err.cheat_requirement' };
-      }
-      if (req.elapsedDays < 1 || req.elapsedDays > ch.deadlineDay || req.score !== req.elapsedDays) {
-        return { ok: false, verified: false, reason: 'err.cheat_sanity' };
-      }
-      return { ok: true, verified: false };
-    }
-    case 'weekly': {
-      if (!req.seed.startsWith('PEKAN-') || req.elapsedDays < 30 || req.elapsedDays > 365) {
-        return { ok: false, verified: false, reason: 'err.cheat_requirement' };
-      }
-      const maxPlausible = 45_000_000 + req.elapsedDays * req.roomsCount * 400_000;
-      if (req.score < -50_000_000 || req.score > maxPlausible) {
-        return { ok: false, verified: false, reason: 'err.cheat_sanity' };
-      }
-      return { ok: true, verified: false };
-    }
   }
 }
 
@@ -108,18 +87,13 @@ export function verifyReplay(req: SubmitScoreRequest): ValidationResult {
   }
 
   let computedScore = 0;
-  if (req.category === 'net_worth' || req.category === 'weekly') {
+  if (req.category === 'net_worth') {
     computedScore = Math.round(netWorth(state));
   } else if (req.category === 'legacy_score') {
     computedScore = legacySummary(state).score;
-  } else if (req.category === 'challenge') {
-    if (state.challenge?.status !== 'won') {
-      return { ok: false, verified: false, reason: 'err.replay_mismatch' };
-    }
-    computedScore = state.clock.elapsedDays;
   }
 
-  const tol = req.category === 'net_worth' || req.category === 'weekly' ? 5_000 : 0;
+  const tol = req.category === 'net_worth' ? 5_000 : 0;
   if (Math.abs(computedScore - req.score) > tol) {
     return {
       ok: false,
@@ -142,7 +116,6 @@ export function buildSubmissionFromState(
   state: GameState,
   category: LeaderboardCategory,
   replay?: ReplayLog,
-  weeklyScopeKey?: string,
 ): SubmitScoreRequest {
   const prop = state.properties[0]!;
   const roomsCount = allRooms(state).length;
@@ -154,12 +127,6 @@ export function buildSubmissionFromState(
   if (category === 'legacy_score') {
     scopeKey = 'all';
     score = legacySummary(state).score;
-  } else if (category === 'challenge') {
-    scopeKey = state.challenge?.id ?? 'none';
-    score = state.clock.elapsedDays;
-  } else if (category === 'weekly') {
-    scopeKey = weeklyScopeKey ?? state.meta.seed;
-    score = Math.round(netWorth(state));
   }
 
   const canAttachReplay =
@@ -180,8 +147,6 @@ export function buildSubmissionFromState(
     roomsCount,
     level,
     reputation,
-    challengeId: state.challenge?.id,
-    challengeStatus: state.challenge?.status,
     ...(canAttachReplay ? { replay } : {}),
   };
 }

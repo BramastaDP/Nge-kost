@@ -11,7 +11,7 @@ interface ApiRes {
   json(body: unknown): void;
 }
 
-const CATEGORIES = new Set<LeaderboardCategory>(['net_worth', 'legacy_score', 'challenge', 'weekly']);
+const CATEGORIES = new Set<LeaderboardCategory>(['net_worth', 'legacy_score']);
 
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   if (req.method && req.method !== 'GET') {
@@ -31,7 +31,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     ? (rawCat as LeaderboardCategory)
     : 'net_worth';
   const scope = String(req.query?.scope ?? 'all');
-  const order = category === 'challenge' ? 'score.asc' : 'score.desc';
+  const order = 'score.desc';
   const scopeQuery = scope && scope !== 'all' ? `&scope_key=eq.${encodeURIComponent(scope)}` : '';
 
   try {

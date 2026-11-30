@@ -1275,3 +1275,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .tut-dots b.on { background: #2a9d8f; }
 @keyframes tutPulse { 50% { box-shadow: 0 0 0 8px #f4c95d33, 0 0 30px #f4c95dcc; } }
 @media (prefers-reduced-motion: reduce) { .tut-ring { animation: none; } }
+
+.hp-gfx { display: flex; align-items: center; gap: 6px; padding: 8px 4px; color: #eaf1f6; font-weight: 700; }
+.hp-gfx span { flex: 1; }
+.hp-gfx button { padding: 7px 11px; border-radius: 99px; border: 1.5px solid #3d4f61; background: #1a2733; color: #eaf1f6; font: inherit; font-size: .8rem; cursor: pointer; }
+.hp-gfx button.on { border-color: #2a9d8f; background: #2a9d8f; color: #fff; }
+.hp-gfx-note { display: block; color: #9fb3c4; font-size: .74rem; padding: 0 4px 8px; }
+
+/* Diet: animasi hiasan kecil statis di semua mode; hanya pejalan/kendaraan yang bergerak (kaki-tangan hanya saat didekati). */
+.world .ripple, .world .twinkle, .world .crane-jib, .world .kbounce, .world .sway, .world .sway-soft { animation: none; }
+.world:not([data-near='1']) .leg, .world:not([data-near='1']) .arm, .world:not([data-near='1']) .step { animation: none; }

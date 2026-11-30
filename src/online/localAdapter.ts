@@ -4,7 +4,6 @@ import { parseSave, type StorageLike } from '../save';
 import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
 import { validateSubmission } from './validator';
-import { weeklyChallengeInfo } from './weekly';
 import type {
   CloudSaveMeta,
   LeaderboardCategory,
@@ -49,7 +48,6 @@ function simpleHash(text: string): string {
 }
 
 function initialLeaderboard(): LeaderboardEntry[] {
-  const wk = weeklyChallengeInfo();
   const now = new Date().toISOString();
   return [
     { id: 'seed_1', userId: 'npc_1', username: 'Bu_Hesti_Dago', category: 'net_worth', scopeKey: 'bandung', kostName: 'Griya Melati Indah', cityId: 'bandung', score: 168_500_000, elapsedDays: 420, level: 9, reputation: 86, verified: true, updatedAt: now },
@@ -58,8 +56,6 @@ function initialLeaderboard(): LeaderboardEntry[] {
     { id: 'seed_4', userId: 'npc_4', username: 'Cak_Hendra_Sby', category: 'net_worth', scopeKey: 'surabaya', kostName: 'Kost Rungkut Jaya', cityId: 'surabaya', score: 149_000_000, elapsedDays: 455, level: 9, reputation: 80, verified: true, updatedAt: now },
     { id: 'seed_5', userId: 'npc_1', username: 'Bu_Hesti_Dago', category: 'legacy_score', scopeKey: 'all', kostName: 'Griya Melati Indah', cityId: 'bandung', score: 785, elapsedDays: 540, level: 10, reputation: 88, verified: true, updatedAt: now },
     { id: 'seed_6', userId: 'npc_2', username: 'Pak_Budi_Jaksel', category: 'legacy_score', scopeKey: 'all', kostName: 'Setiabudi Residence', cityId: 'jakarta', score: 840, elapsedDays: 680, level: 12, reputation: 89, verified: true, updatedAt: now },
-    { id: 'seed_7', userId: 'npc_3', username: 'Mbak_Ratna_Jogja', category: 'challenge', scopeKey: 'kost_sepi', kostName: 'Kost Bangkit', cityId: 'yogyakarta', score: 94, elapsedDays: 94, level: 5, reputation: 76, verified: true, updatedAt: now },
-    { id: 'seed_8', userId: 'npc_4', username: 'Cak_Hendra_Sby', category: 'weekly', scopeKey: wk.weekKey, kostName: 'Kost Pekan Nusantara', cityId: wk.cityId, score: 62_400_000, elapsedDays: 180, level: 6, reputation: 79, verified: true, updatedAt: now },
   ];
 }
 
@@ -265,7 +261,7 @@ export class LocalOnlineAdapter implements OnlineAdapter {
       if (scopeKey === 'all' || !scopeKey) return true;
       return e.scopeKey === scopeKey;
     });
-    rows.sort((a, b) => (category === 'challenge' ? a.score - b.score : b.score - a.score));
+    rows.sort((a, b) => b.score - a.score);
     return { ok: true, data: rows.slice(0, 50) };
   }
 
@@ -296,7 +292,7 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     );
     if (idx >= 0) {
       const prev = db.leaderboard[idx]!;
-      const better = req.category === 'challenge' ? entry.score <= prev.score : entry.score >= prev.score;
+      const better = entry.score >= prev.score;
       db.leaderboard[idx] = better ? entry : prev;
       this.save(db);
       return { ok: true, data: db.leaderboard[idx] };

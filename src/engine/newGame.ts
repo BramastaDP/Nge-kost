@@ -2,14 +2,13 @@ import { addMonths, type GameDate } from './calendar';
 import { emptyEvents } from './events/types';
 import { clamp, linkNeighbors, pushMessage } from './helpers';
 import { createRngState, Rng } from './rng';
-import type { ChallengeId, CityId, Difficulty, GameMode, GameState, LegacyPerkId, PlayerGender, Room, RoomType } from './types';
+import type { CityId, Difficulty, GameMode, GameState, LegacyPerkId, PlayerGender, Room, RoomType } from './types';
 import { CITY_BY_ID, DEFAULT_CITY } from '../data/cities';
 import { DIFFICULTY, ECONOMY } from '../data/economy';
 import { DEFAULT_RULES } from '../data/rules';
 import { initialRivals } from '../data/rivals';
 import { DEFAULT_DECOR } from '../data/decor';
 import { containsProfanity } from '../online/profanity';
-import { applyChallengeSetup } from '../systems/challenges';
 import { addJournal } from '../systems/journal';
 import { createMonthlyMission } from '../systems/progress';
 import { refreshCandidates } from '../systems/staff';
@@ -31,7 +30,6 @@ export interface NewGameOptions {
   startDate?: GameDate;
   generation?: number;
   legacyPerks?: LegacyPerkId[];
-  challengeId?: ChallengeId;
 }
 
 function buildRooms(type: RoomType, rentMult = 1): Room[] {
@@ -131,7 +129,6 @@ export function createNewGame(opts: NewGameOptions): GameState {
       retired: false,
       record: null,
     },
-    challenge: null,
     events: emptyEvents(),
     counters: { nextId: 1 },
   };
@@ -171,10 +168,6 @@ export function createNewGame(opts: NewGameOptions): GameState {
     textKey: 'journal.opened',
     params: { kost: kostName, gen: state.legacy.generation },
   });
-
-  if (opts.mode === 'tantangan') {
-    applyChallengeSetup(state, opts.challengeId ?? 'kost_sepi');
-  }
 
   state.missions.monthly = createMonthlyMission(state);
 

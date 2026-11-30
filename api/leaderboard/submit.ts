@@ -111,7 +111,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         return;
       }
       const prevScore = Number(prev.score);
-      const isBetter = body.category === 'challenge' ? finalScore <= prevScore : finalScore >= prevScore;
+      const isBetter = finalScore >= prevScore;
       if (!isBetter) {
         const kept: LeaderboardEntry = {
           id: String(prev.id),

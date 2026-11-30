@@ -8,7 +8,7 @@ import { skyAt } from '../scene/palette';
 import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
 import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
-import { quality, watchQuality } from './quality';
+import { quality, watchQuality, loadQualitySetting, applyQualitySetting, QUALITY_EVENT } from './quality';
 import { compareDate } from '../../engine/calendar';
 import { FloodWater, StreetBunting, WetRoads, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
@@ -18,7 +18,7 @@ import { hasCommon } from '../../systems/facilities';
 import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
-import { Birds, Clouds, CloudShadows } from './life';
+import { Clouds } from './life';
 import { setWorldClock, tickWalkers, walkerGesture, walkerHandlers } from './walkers';
 import { TripManager, juraganWalker, kostDoor } from './trips';
 import { isWeekend } from '../../engine/helpers';
@@ -98,6 +98,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     savedCam = n;
     camRef.current = n;
     const css = cssFor(n);
+    if (box.current) box.current.dataset.near = n.zoom >= 1.15 ? '1' : '0'; // gerak kaki/tangan hanya saat didekati
     if (svgRef.current) svgRef.current.style.transform = css;
     if (glowRef.current) glowRef.current.style.transform = css;
     markMoving();
@@ -215,8 +216,14 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    const stopWatch = watchQuality((low) => { if (box.current) box.current.dataset.quality = low ? 'low' : 'normal'; });
-    return () => { cancelAnimationFrame(raf); stopWatch(); };
+    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 1.15 ? '1' : '0'; } };
+    let ls: Storage | null = null;
+    try { ls = window.localStorage; } catch { ls = null; }
+    applyQualitySetting(loadQualitySetting(ls));
+    paint();
+    window.addEventListener(QUALITY_EVENT, paint);
+    const stopWatch = watchQuality(paint);
+    return () => { cancelAnimationFrame(raf); stopWatch(); window.removeEventListener(QUALITY_EVENT, paint); };
   }, []);
 
   // Lahan milik pemain ikut menentukan gambar; kunci ini memicu gambar ulang saat beli, bangun, atau jual.
@@ -230,7 +237,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
   const weather = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') });
-  const sun = sunAt(hour);
+  const sun = sunAt(Math.round(hour * 4) / 4); // bayangan berubah tiap 15 menit permainan, bukan tiap detik
   const grade = gradeAt(hour);
   const dark = night > 0.04 && !weather.blackout;
   const markerCounts = {
@@ -296,7 +303,6 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
           {ground}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}
-          <CloudShadows />
           <HeroRing fp={fp} />
           <ParkingLot g={g} />
           {vehicles}
@@ -308,7 +314,6 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
           {weather.festive.includes('agustusan') && <StreetBunting />}
         </g>
       </svg>
-      <Birds night={night} rain={weather.rain} />
       <div class="grade" style={{ background: `rgba(${grade.color},${grade.alpha.toFixed(3)})` }} />
       <div class="rain-tint" style={{ opacity: weather.rain * 0.34 }} />
       {weather.fog > 0.02 && <div class="fog" style={{ opacity: weather.fog }} />}

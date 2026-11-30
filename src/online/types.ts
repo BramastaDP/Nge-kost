@@ -1,8 +1,8 @@
 import type { Command } from '../engine/commands';
 import type { NewGameOptions } from '../engine/newGame';
-import type { ChallengeId, CityId, GameState } from '../engine/types';
+import type { CityId, GameState } from '../engine/types';
 
-export type LeaderboardCategory = 'net_worth' | 'legacy_score' | 'challenge' | 'weekly';
+export type LeaderboardCategory = 'net_worth' | 'legacy_score';
 
 export interface OnlineUser {
   id: string;
@@ -73,8 +73,6 @@ export interface SubmitScoreRequest {
   roomsCount: number;
   level: number;
   reputation: number;
-  challengeId?: ChallengeId;
-  challengeStatus?: 'active' | 'won' | 'lost';
   replay?: ReplayLog;
 }
 

@@ -2,7 +2,6 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
-import { challengeProgress } from '../../systems/challenges';
 import { claimableMissions, missionStatuses, monthlyMissionStatus } from '../../systems/progress';
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { StoriesPanel } from '../panels/StoriesPanel';
@@ -17,7 +16,6 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
   const rows = missionStatuses(g).sort((a, b) => Number(a.claimed) - Number(b.claimed) || Number(b.done) - Number(a.done));
   const next = (Object.keys(GATES) as Feature[]).filter((f) => GATES[f] > lv.level).sort((a, b) => GATES[a] - GATES[b])[0];
   const claimable = claimableMissions(g);
-  const ch = challengeProgress(g);
   const monthly = monthlyMissionStatus(g);
 
   return (
@@ -32,22 +30,6 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
     >
       {tab === 'medali' ? <AchievementsPanel /> : tab === 'cerita' ? <StoriesPanel /> : (
         <section>
-          {ch && (
-            <div class={`card ${ch.status === 'won' ? 'active' : ''}`}>
-              <div class="row between">
-                <b>🏁 {t(`challenge.${ch.def.id}`)}</b>
-                <span class={`tag ${ch.status === 'won' ? 'gold' : ch.status === 'lost' ? 'bad' : 'alt'}`}>
-                  {t(`challenge.status.${ch.status}`)}
-                </span>
-              </div>
-              <small class="hint">{t(`challengedesc.${ch.def.id}`)}</small>
-              <div class="bar wide">
-                <span>{ch.value}</span>
-                <i><b style={{ width: `${ch.pct}%` }} /></i>
-              </div>
-              <small class="hint">{t('challenge.days_left', { days: ch.daysLeft })}</small>
-            </div>
-          )}
           <div class="card">
             <h3>{t('level.title', { n: lv.level })}</h3>
             <div class="bar wide" title={`${g.progress.xp} XP`}>

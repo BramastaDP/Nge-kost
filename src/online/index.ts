@@ -4,7 +4,6 @@ import { SupabaseOnlineAdapter } from './supabaseAdapter';
 import type { OnlineAdapter } from './types';
 
 export * from './types';
-export * from './weekly';
 export * from './validator';
 export { LocalOnlineAdapter } from './localAdapter';
 export { SupabaseOnlineAdapter } from './supabaseAdapter';

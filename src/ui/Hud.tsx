@@ -7,7 +7,6 @@ import { computeMonthlyBills } from '../systems/finance';
 import { formatClock } from './scene/palette';
 import { currentTip } from './tips';
 import { levelProgress } from '../data/progress';
-import { challengeProgress } from '../systems/challenges';
 import { HudIcon, type HudIconName } from './icons';
 import { store, type Speed } from './store';
 import { PhoneMenu } from './PhoneMenu';
@@ -64,19 +63,17 @@ interface Props {
   open: (s: string | null) => void;
 }
 
-const SOON = new Set<string>();
 
 export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
   const prop = g.properties[0]!;
   const cashShown = useCountUp(g.finance.cash);
-  const go = (id: string) => open(sheet === id ? null : SOON.has(id) ? `soon:${id}` : id);
+  const go = (id: string) => open(sheet === id ? null : id);
   const sp = (s: Speed, label: string) => (
     <button class={speed === s ? 'on' : ''} aria-pressed={speed === s} onClick={() => store.setSpeed(s)}>{label}</button>
   );
   const tip = currentTip(g);
   const stars = Math.floor(g.reputation / 20);
   const lv = levelProgress(g.progress.xp);
-  const ch = challengeProgress(g);
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['keuangan'],
   ];
@@ -107,11 +104,6 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           <HudIcon name="tips" size={14} /> {t('tips.pill')}
         </button>
         <span class="chip stars" title={t('hud.stars', { n: stars })}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
-        {ch && (
-          <button class={`chip ${ch.status === 'active' ? 'urgent' : ''}`} onClick={() => open('misi')}>
-            <HudIcon name="challenge" size={14} /> {ch.pct}%
-          </button>
-        )}
         {store.sessionExpired && (
           <button class="chip urgent" title={t('toast.session_expired')} onClick={() => open('online')}>
             <HudIcon name="alert" size={14} /> {t('hud.relogin')}

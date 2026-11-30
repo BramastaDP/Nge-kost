@@ -280,8 +280,7 @@ export function OnlineSheet({
   };
 
   const formatScore = (c: LeaderboardCategory, v: number): string => {
-    if (c === 'net_worth' || c === 'weekly') return formatRupiah(v);
-    if (c === 'challenge') return t('lb.days', { n: v });
+    if (c === 'net_worth') return formatRupiah(v);
     return t('lb.pts', { n: v });
   };
 

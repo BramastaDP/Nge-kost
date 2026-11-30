@@ -3,10 +3,8 @@ import { applyCommand } from '../src/engine/commands';
 import { worldOk } from '../src/engine/events/conditions';
 import { advanceDay } from '../src/engine/game';
 import { allRooms, livingTenants } from '../src/engine/helpers';
-import { createNewGame, SAVE_VERSION } from '../src/engine/newGame';
-import { CHALLENGES } from '../src/data/challenges';
+import { SAVE_VERSION } from '../src/engine/newGame';
 import { ALL_EVENTS } from '../src/data/events';
-import { hasKey } from '../src/i18n';
 import '../src/i18n/format';
 import { migrate, SaveManager, type StorageLike } from '../src/save';
 import { SoundEngine } from '../src/ui/audio';
@@ -71,62 +69,6 @@ describe('M9: Balancing simulasi (D11)', () => {
   });
 });
 
-describe('M9: Mode Tantangan', () => {
-  it('semua 3 skenario punya kunci i18n lengkap', () => {
-    expect(CHALLENGES.length).toBe(3);
-    for (const c of CHALLENGES) {
-      expect(hasKey(`challenge.${c.id}`), c.id).toBe(true);
-      expect(hasKey(`challengedesc.${c.id}`), c.id).toBe(true);
-      expect(hasKey(`challengegoal.${c.id}`), c.id).toBe(true);
-    }
-  });
-
-  it('setup awal skenario diterapkan dengan benar dan status menang/kalah bekerja', () => {
-    const g1 = createNewGame({
-      seed: 'ch-sepi',
-      playerName: 'Bu Sri',
-      playerGender: 'ibu',
-      kostName: 'Kost Sepi',
-      kostType: 'putri',
-      difficulty: 'normal',
-      mode: 'tantangan',
-      challengeId: 'kost_sepi',
-    });
-    expect(g1.challenge?.id).toBe('kost_sepi');
-    expect(g1.challenge?.status).toBe('active');
-    expect(livingTenants(g1).length).toBeLessThanOrEqual(1);
-    expect(g1.reputation).toBe(35);
-    expect(g1.finance.cash).toBe(5_000_000);
-
-    // Penuhi syarat menang kost_sepi
-    for (const r of allRooms(g1)) if (!r.tenantId) r.tenantId = 'ten_win';
-    g1.reputation = 75;
-    const xpBefore = g1.progress.xp;
-    advanceDay(g1);
-    expect(g1.challenge?.status).toBe('won');
-    expect(g1.progress.xp).toBeGreaterThanOrEqual(xpBefore + 200);
-    expect(g1.journal.entries.some((e) => e.textKey === 'journal.challenge_won')).toBe(true);
-
-    // Uji kalah saat tenggat lewat
-    const g2 = createNewGame({
-      seed: 'ch-utang',
-      playerName: 'Pak Budi',
-      playerGender: 'bapak',
-      kostName: 'Kost Utang',
-      kostType: 'campur',
-      difficulty: 'normal',
-      mode: 'tantangan',
-      challengeId: 'utang_menumpuk',
-    });
-    expect(g2.loans.length).toBe(1);
-    expect(g2.finance.cash).toBe(3_000_000);
-    g2.clock.elapsedDays = g2.challenge!.deadlineDay;
-    advanceDay(g2);
-    expect(g2.challenge?.status).toBe('lost');
-    expect(g2.journal.entries.some((e) => e.textKey === 'journal.challenge_lost')).toBe(true);
-  });
-});
-
 describe('M9: Audio & Save v9 → v10', () => {
   it('SoundEngine aman di lingkungan Node dan menyimpan status bisu', () => {
     const st = memStorage();
@@ -137,13 +79,15 @@ describe('M9: Audio & Save v9 → v10', () => {
     expect(new SoundEngine(st).isMuted()).toBe(true);
   });
 
-  it('migrasi v9 ke v10 menambah challenge null dan menjaga determinisme', () => {
+  it('migrasi v9 ke v10 membuang kolom tantangan lama dan menjaga determinisme', () => {
     const g = game({ seed: 'v10-det' });
     const old = JSON.parse(JSON.stringify(g)) as Record<string, unknown>;
-    delete old.challenge;
+    old.challenge = { id: 'kost_sepi', deadlineDay: 90, status: 'active', finishedDate: null };
+    (old.meta as { mode: string }).mode = 'tantangan';
     const out = migrate({ version: 9, state: old }).state;
     expect(out.version).toBe(SAVE_VERSION);
-    expect(out.challenge).toBeNull();
+    expect('challenge' in out).toBe(false);
+    expect(out.meta.mode).toBe('bebas');
 
     const sm = new SaveManager(memStorage());
     for (let i = 0; i < 30; i++) advanceDay(g);

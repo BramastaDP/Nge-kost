@@ -7,6 +7,7 @@ import { HudIcon } from './icons';
 import { formatClock } from './scene/palette';
 import { phoneApps, phoneBadge } from './phoneApps';
 import { store } from './store';
+import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
 
 interface Props {
   g: GameState;
@@ -18,6 +19,12 @@ interface Props {
 export function PhoneMenu({ g, hour, open }: Props) {
   const [shown, setShown] = useState(false);
   const [page, setPage] = useState<'home' | 'pengaturan'>('home');
+  const [gfx, setGfx] = useState<QualitySetting>(quality.setting);
+  const pickGfx = (v: QualitySetting): void => {
+    let ls: Storage | null = null;
+    try { ls = window.localStorage; } catch { ls = null; }
+    applyQualitySetting(v, ls); setGfx(v);
+  };
   const apps = phoneApps(g, isDailyRewardClaimable());
   const badge = phoneBadge(apps);
 
@@ -72,6 +79,13 @@ export function PhoneMenu({ g, hour, open }: Props) {
                 <button class={`hp-toggle ${ambOn && !muted ? 'on' : ''}`} role="switch" aria-checked={ambOn && !muted} onClick={() => store.toggleAmbience()}>
                   <HudIcon name={ambOn ? 'ambience' : 'ambience_off'} size={20} /> <span>{t('hp.ambience')}</span><b>{ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
                 </button>
+                <div class="hp-gfx" role="radiogroup" aria-label={t('hp.gfx')}>
+                  <span>{t('hp.gfx')}</span>
+                  {(['auto', 'high', 'low'] as const).map((v) => (
+                    <button role="radio" aria-checked={gfx === v} class={gfx === v ? 'on' : ''} onClick={() => pickGfx(v)}>{t(`hp.gfx_${v}`)}</button>
+                  ))}
+                </div>
+                <small class="hp-gfx-note">{t('hp.gfx_note')}</small>
                 <button class="hp-back" onClick={() => setPage('home')}>← {t('hp.back')}</button>
               </div>
             )}

@@ -25,7 +25,6 @@ export type HudIconName =
   | 'coin'
   | 'home'
   | 'bill'
-  | 'challenge'
   | 'sound'
   | 'mute'
   | 'ambience'
@@ -222,13 +221,6 @@ function glyph(name: HudIconName): JSX.Element {
         <>
           <path d="M5 3h10v14l-2-1.4L11 17l-2-1.4L7 17l-2-1.4Z" fill="#fffaf0" stroke={C_SENG} stroke-width={1.2} />
           <path d="M7.2 7h5.6M7.2 10h5.6M7.2 13h3.6" stroke={C_SENJA} stroke-width={1.3} stroke-linecap="round" />
-        </>
-      );
-    case 'challenge':
-      return (
-        <>
-          <rect x={4.2} y={3} width={2} height={14} rx={1} fill={C_WOOD} />
-          <path d="M6.2 3.8h9.5l-2.2 3.3 2.2 3.3H6.2Z" fill={C_SENJA} />
         </>
       );
     case 'sound':

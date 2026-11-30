@@ -581,7 +581,7 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
         return { ok: true, data: body.entries };
       }
       // Fallback langsung ke Supabase PostgREST bila API Vercel tak tersedia (mis. preview statis)
-      const ord = category === 'challenge' ? 'score.asc' : 'score.desc';
+      const ord = 'score.desc';
       const scopeFilter = scopeKey && scopeKey !== 'all' ? `&scope_key=eq.${encodeURIComponent(scopeKey)}` : '';
       const sb = await fetch(
         `${this.cfg.url}/rest/v1/leaderboard_entries?category=eq.${encodeURIComponent(category)}${scopeFilter}&order=${ord}&limit=50`,

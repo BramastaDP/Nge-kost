@@ -11,7 +11,6 @@ import {
   validateSanity,
   validateSubmission,
   verifyReplay,
-  weeklyChallengeInfo,
   type ReplayAction,
 } from '../src/online';
 import type { StorageLike } from '../src/save';
@@ -39,15 +38,6 @@ describe('v1.3: Infrastruktur Vercel + Supabase', () => {
     expect(sql).toContain('cloud_saves');
     const vj = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')) as { outputDirectory: string };
     expect(vj.outputDirectory).toBe('dist');
-  });
-
-  it('seed mingguan global konsisten pada tanggal yang sama', () => {
-    const d1 = new Date('2026-11-29T10:00:00Z');
-    const d2 = new Date('2026-11-29T22:00:00Z');
-    const a = weeklyChallengeInfo(d1);
-    const b = weeklyChallengeInfo(d2);
-    expect(a).toEqual(b);
-    expect(a.seed.startsWith('PEKAN-')).toBe(true);
   });
 });
 
@@ -80,22 +70,6 @@ describe('v1.3: Validasi Anti-Cheat & Replay Deterministik', () => {
       reputation: 60,
     });
     expect(hackedMoney).toMatchObject({ ok: false, reason: 'err.cheat_sanity' });
-
-    const unwonChallenge = validateSanity({
-      category: 'challenge',
-      scopeKey: 'kost_sepi',
-      kostName: 'Kost Sepi',
-      cityId: 'bandung',
-      seed: 'CH-1',
-      score: 20,
-      elapsedDays: 20,
-      roomsCount: 6,
-      level: 2,
-      reputation: 50,
-      challengeId: 'kost_sepi',
-      challengeStatus: 'active',
-    });
-    expect(unwonChallenge).toMatchObject({ ok: false, reason: 'err.cheat_requirement' });
   });
 
   it('verifyReplay memverifikasi simulasi asli (verified=true) dan menolak skor palsu', () => {

@@ -463,10 +463,7 @@ export class GameStore {
         this.saves.save('auto', s, 'auto');
         if (Date.now() - this.lastCloudPushAt > 45_000 && !this.sessionExpired) void this.syncCloud('auto');
       }
-      if (out.some((m) => m.textKey === 'msg.challenge_won')) {
-        this.audio.play('win');
-        triggerHaptic('success');
-      } else if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) {
+      if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) {
         this.audio.play('level');
         triggerHaptic('success');
       }

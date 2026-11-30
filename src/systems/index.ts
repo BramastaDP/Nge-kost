@@ -15,7 +15,6 @@ import { rulesSystem } from './rules';
 import { progressSystem } from './progress';
 import { storiesSystem } from './stories';
 import { achievementsSystem } from './achievements';
-import { challengesSystem } from './challenges';
 import { careerSystem } from './career';
 import { digestSystem } from './summary';
 import { staffSystem } from './staff';
@@ -51,7 +50,6 @@ export const SYSTEMS: System[] = [
   progressSystem,
   storiesSystem,
   achievementsSystem,
-  challengesSystem,
   careerSystem,
   digestSystem,
 ];
