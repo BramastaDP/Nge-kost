@@ -206,7 +206,10 @@ body { background: #0e1620; }
 .world svg { display: block; }
 /* kanvas dunia digeser dengan transform CSS dari sudut kiri-atas; lapisan GPU hanya saat digeser agar tetap tajam saat diam */
 .world svg.world-svg, .world svg.world-glow { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
-.world.moving svg.world-svg, .world.moving svg.world-glow { will-change: transform; }
+/* Lapisan peta dipromosikan ke GPU terus-menerus: memasang/mencabut will-change tiap geseran memicu pembuatan ulang lapisan dan petak kosong. */
+.world svg.world-svg { will-change: transform; }
+.world .world-glow { transition: opacity .18s; }
+.world.moving .world-glow { opacity: 0; }
 .world.moving .map-labels { opacity: 0; }
 .map-labels { transition: opacity .15s; }
 .world .tap { cursor: pointer; transition: filter .15s; }

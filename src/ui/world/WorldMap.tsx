@@ -8,7 +8,7 @@ import { skyAt } from '../scene/palette';
 import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
 import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
-import { quality, watchQuality, loadQualitySetting, applyQualitySetting, QUALITY_EVENT } from './quality';
+import { quality, watchQuality, watchBattery, loadQualitySetting, applyQualitySetting, QUALITY_EVENT } from './quality';
 import { compareDate } from '../../engine/calendar';
 import { FloodWater, StreetBunting, WetRoads, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
@@ -29,7 +29,7 @@ import { isWeekend } from '../../engine/helpers';
  * Ukuran kanvas dunia (piksel isometrik). SVG digambar sekali pada ukuran ini dan digeser/diperbesar lewat transform CSS
  * (lapisan komposit GPU), bukan dengan mengubah transform di dalam SVG yang memaksa seluruh isinya digambar ulang tiap frame.
  */
-const SEA = 900; // tepi laut di luar pulau, agar peta tak tampak melayang di langit
+const SEA = 440; // tepi laut di luar pulau (lapisan lebih kecil = lebih ringan di HP; sisanya diisi gradien latar)
 const WX0 = -WORLD_H * 32 - 60 - SEA;
 const WY0 = -360;
 const WW = (WORLD_W + WORLD_H) * 32 + 120 + SEA * 2;
@@ -40,6 +40,8 @@ const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, mi
 let savedCam: Camera | null = null;
 
 interface Props {
+  /** Peta tetap terpasang tetapi tersembunyi (tampilan dalam kost): animasi dihentikan. */
+  paused?: boolean;
   g: GameState;
   hour: number;
   /** Panel samping terbuka (layar lebar): label menghindari area panel. */
@@ -57,7 +59,7 @@ interface Props {
   onWho?: (who: NonNullable<Walker['who']>) => void;
 }
 
-export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onWho }: Props) {
+export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onWho }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 800 });
   const fp = kostFootprint(g);
@@ -79,9 +81,9 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const svgRef = useRef<SVGSVGElement>(null);
-  const glowRef = useRef<SVGSVGElement>(null);
   const commitTimer = useRef<number | null>(null);
   const settleTimer = useRef<number | null>(null);
+  const rasterZoom = useRef(0);
 
   /** Transform CSS yang memetakan koordinat dunia ke layar untuk kamera `c`. */
   const cssFor = (c: Camera): string => {
@@ -96,6 +98,13 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       settleTimer.current = null;
       box.current?.classList.remove('moving');
       setCam(camRef.current); // sinkronkan label dan tingkat detail setelah berhenti
+      // Setelah zoom berubah banyak, minta peramban merasterisasi ulang lapisan peta pada skala baru (tajam lagi); geseran biasa tidak.
+      const z = camRef.current.zoom;
+      if (rasterZoom.current === 0) rasterZoom.current = z;
+      else if (z > rasterZoom.current * 1.35 || z < rasterZoom.current * 0.6) {
+        const el = svgRef.current;
+        if (el) { el.style.willChange = 'auto'; requestAnimationFrame(() => { el.style.willChange = ''; rasterZoom.current = z; }); }
+      }
     }, 220);
   };
   const update = (c: Camera): void => {
@@ -106,7 +115,6 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     const css = cssFor(n);
     if (box.current) box.current.dataset.near = n.zoom >= 1.15 ? '1' : '0'; // gerak kaki/tangan hanya saat didekati
     if (svgRef.current) svgRef.current.style.transform = css;
-    if (glowRef.current) glowRef.current.style.transform = css;
     markMoving();
     if (commitTimer.current === null) {
       commitTimer.current = window.setTimeout(() => { commitTimer.current = null; setCam(camRef.current); }, 160);
@@ -201,11 +209,14 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const [tripVer, setTripVer] = useState(0);
   const live = useRef({ g, hour });
   live.current = { g, hour };
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const env = useRef({ flood: false, rain: 0 });
   walkerHandlers.onWho = (who) => onWho?.(who);
   useEffect(() => {
     let raf = 0, last = 0, n = 0;
     const loop = (now: number): void => {
+      if (pausedRef.current) { raf = requestAnimationFrame(loop); return; } // peta disembunyikan (tampilan dalam kost): jangan menggerakkan apa pun
       // mode hemat: tiap dua frame (30 fps); waktu 8×/24×: tiap tiga frame (20 fps) agar HP tak kewalahan menggambar ulang
       const every = quality.fast ? 3 : quality.low ? 2 : 1;
       if (++n % every === 0) { tickWalkers(now); tickTraffic(now); }
@@ -233,7 +244,8 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     paint();
     window.addEventListener(QUALITY_EVENT, paint);
     const stopWatch = watchQuality(paint);
-    return () => { cancelAnimationFrame(raf); stopWatch(); window.removeEventListener(QUALITY_EVENT, paint); };
+    const stopBattery = watchBattery(paint);
+    return () => { cancelAnimationFrame(raf); stopWatch(); stopBattery(); window.removeEventListener(QUALITY_EVENT, paint); };
   }, []);
 
   // Lahan milik pemain ikut menentukan gambar; kunci ini memicu gambar ulang saat beli, bangun, atau jual.
@@ -260,6 +272,8 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
   const worldCss = cssFor(camRef.current);
+  // Lapisan cahaya seukuran layar (bukan seukuran peta): hanya menggambar lampu yang tampak dan diperbarui saat kamera berhenti.
+  const glowView = { x: cam.x - size.w / 2 / cam.zoom, y: cam.y - size.h / 2 / cam.zoom, w: size.w / cam.zoom, h: size.h / cam.zoom };
   const labels = worldLabels(g, unlockedNorth);
   const wide = size.w >= 900 && size.h >= 540;
   const drawer = wide && hasSheet ? Math.min(460, size.w * 0.42) + 16 : 0;
@@ -285,7 +299,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       class={`world ${weather.blackout ? 'blackout' : ''}`}
       ref={box}
       style={{
-        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 100%)`,
+        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 38%, #7fb0a6 46%, #5c8f87 100%)`,
         '--night': night.toFixed(2),
         '--shx': sun.dx.toFixed(1),
         '--shy': sun.dy.toFixed(1),
@@ -333,12 +347,12 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       {weather.storm && <div class="lightning" />}
       <MapLabels labels={labels} cam={cam} size={size} inset={inset} onAction={(a) => onMarker?.(a as never)} />
       {dark && (
-        <svg ref={glowRef} class="glow-layer world-glow" width={WW} height={WH} viewBox={`${WX0} ${WY0} ${WW} ${WH}`} style={{ transform: worldCss }} aria-hidden="true">
+        <svg class="glow-layer world-glow" width={size.w} height={size.h} viewBox={`${glowView.x} ${glowView.y} ${glowView.w} ${glowView.h}`} aria-hidden="true">
           <defs>
             <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0.85" /><stop offset="1" stop-color="#ffe9a0" stop-opacity="0" /></radialGradient>
           </defs>
           <g opacity={Math.min(1, night * 1.2)}>
-            <LampGlows opacity={1} />
+            <LampGlows opacity={1} view={glowView} />
             <KostGlow g={g} hour={hour} />
           </g>
         </svg>

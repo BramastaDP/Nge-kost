@@ -612,11 +612,12 @@ function Lamp({ x, y }: { x: number; y: number }) {
 }
 
 /** Cahaya lampu: digambar di atas lapisan gelap malam. */
-export function LampGlows({ opacity }: { opacity: number }) {
+export function LampGlows({ opacity, view }: { opacity: number; view?: { x: number; y: number; w: number; h: number } }) {
   return (
     <g opacity={opacity} pointer-events="none">
       {lampPositions().map(([x, y]) => {
         const p = project(x, y);
+        if (view && (p.sx + 5.8 < view.x - 40 || p.sx + 5.8 > view.x + view.w + 40 || p.sy - 26 < view.y - 40 || p.sy - 26 > view.y + view.h + 40)) return null;
         return <circle key={`g${x}_${y}`} cx={p.sx + 5.8} cy={p.sy - 26.2} r={36} fill="url(#lampGlow)" />;
       })}
     </g>

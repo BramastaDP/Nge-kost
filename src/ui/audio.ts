@@ -108,12 +108,9 @@ export class SoundEngine {
   private desiredMood: AmbienceMood = 'off';
   private activeMood: AmbienceMood = 'off';
   private ctx: AudioContext | null = null;
-  private ambGain: GainNode | null = null;
   private ambOut: GainNode | null = null;
   private sfxVol: number;
   private ambVol: number;
-  private rainSrc: AudioBufferSourceNode | null = null;
-  private padOscs: OscillatorNode[] = [];
 
   constructor(private readonly storage: StorageLike, private readonly prefix = 'nge-kost') {
     this.muted = this.storage.getItem(`${this.prefix}:muted`) === '1';
@@ -172,9 +169,20 @@ export class SoundEngine {
     return this.desiredMood;
   }
 
+  private shownMood: AmbienceMood = 'off';
+  private moodTimer: number | null = null;
+
+  /**
+   * Suasana yang diminta (siang/malam/hujan). Karena jam permainan melaju cepat, pergantian siang↔malam ditahan 20 detik
+   * supaya musik tak terus-menerus mulai dari awal; mulai dari mati, mati, atau hujan langsung berlaku.
+   */
   setAmbienceMood(mood: AmbienceMood): void {
     this.desiredMood = mood;
-    this.syncAmbience();
+    if (this.moodTimer !== null && typeof window !== 'undefined') { window.clearTimeout(this.moodTimer); this.moodTimer = null; }
+    const immediate = this.shownMood === 'off' || mood === 'off' || mood === 'rain' || this.shownMood === 'rain' || typeof window === 'undefined';
+    if (immediate) { this.shownMood = mood; this.syncAmbience(); return; }
+    if (mood === this.shownMood) return;
+    this.moodTimer = window.setTimeout(() => { this.moodTimer = null; this.shownMood = this.desiredMood; this.syncAmbience(); }, 20_000);
   }
 
   private context(): AudioContext | null {
@@ -191,91 +199,138 @@ export class SoundEngine {
     }
   }
 
+  private sceneTimer: number | null = null;
+  private sceneNodes: AudioNode[] = [];
+  private sceneSrc: AudioScheduledSourceNode[] = [];
+  private noiseBuf: AudioBuffer | null = null;
+
   private stopAmbienceNodes(): void {
-    try {
-      this.rainSrc?.stop();
-    } catch { /* ignore */ }
-    this.rainSrc?.disconnect();
-    this.rainSrc = null;
-    for (const o of this.padOscs) {
-      try {
-        o.stop();
-      } catch { /* ignore */ }
-      o.disconnect();
-    }
-    this.padOscs = [];
-    this.ambGain?.disconnect();
-    this.ambGain = null;
-    this.ambOut?.disconnect();
+    if (this.sceneTimer !== null && typeof window !== 'undefined') window.clearInterval(this.sceneTimer);
+    this.sceneTimer = null;
+    for (const n of this.sceneSrc) { try { n.stop(); } catch { /* sudah berhenti */ } }
+    for (const n of this.sceneNodes) { try { n.disconnect(); } catch { /* sudah lepas */ } }
+    this.sceneSrc = [];
+    this.sceneNodes = [];
     this.ambOut = null;
     this.activeMood = 'off';
   }
 
+  /** Derau cokelat (energi di nada rendah) 2 detik, dipakai berulang untuk deru kota dan hujan. */
+  private noise(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuf) return this.noiseBuf;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let s = 1337, last = 0;
+    for (let i = 0; i < len; i++) {
+      s = (s * 16807) % 2147483647;
+      const white = s / 1073741823.5 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      d[i] = last * 3.2;
+    }
+    this.noiseBuf = buf;
+    return buf;
+  }
+
+  /**
+   * Suasana hidup: musik lo-fi pelan (piano listrik arpeggio + melodi pentatonik jarang) di atas lapisan lingkungan —
+   * deru kota dan kicau burung (siang), jangkrik (malam), atau hujan. Dijadwalkan sedikit ke depan agar tak putus.
+   */
   private syncAmbience(): void {
-    const target: AmbienceMood = this.muted || !this.ambienceOn ? 'off' : this.desiredMood;
+    const target: AmbienceMood = this.muted || !this.ambienceOn ? 'off' : this.shownMood;
     if (target === this.activeMood) return;
     this.stopAmbienceNodes();
     if (target === 'off') return;
     const ctx = this.context();
-    if (!ctx) {
-      this.activeMood = target;
-      return;
-    }
+    if (!ctx) { this.activeMood = target; return; }
     try {
       if (ctx.state === 'suspended') void ctx.resume();
-      const now = ctx.currentTime;
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.0001, now);
       const out = ctx.createGain();
-      out.gain.setValueAtTime(this.ambVol, now);
-      master.connect(out);
+      out.gain.setValueAtTime(this.ambVol, ctx.currentTime);
       out.connect(ctx.destination);
-      this.ambGain = master;
       this.ambOut = out;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(0.8, ctx.currentTime + 1.2);
+      master.connect(out);
+      this.sceneNodes.push(out, master);
 
-      if (target === 'rain') {
-        const len = Math.max(1, Math.floor(ctx.sampleRate * 2));
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const data = buf.getChannelData(0);
-        // Derau deterministik ringan untuk efek suara rintik hujan lembut.
-        let s = 1337;
-        for (let i = 0; i < len; i++) {
-          s = (s * 16807) % 2147483647;
-          data[i] = (s / 1073741823.5) - 1;
+      // Gema lembut (tundaan berumpan balik) untuk musik.
+      const musicBus = ctx.createGain(); musicBus.gain.value = target === 'rain' ? 0.55 : 0.8;
+      const delay = ctx.createDelay(1); delay.delayTime.value = 0.31;
+      const fb = ctx.createGain(); fb.gain.value = 0.3;
+      const wet = ctx.createGain(); wet.gain.value = 0.35;
+      const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 2200;
+      musicBus.connect(master); musicBus.connect(delay); delay.connect(damp); damp.connect(fb); fb.connect(delay); damp.connect(wet); wet.connect(master);
+      this.sceneNodes.push(musicBus, delay, fb, wet, damp);
+
+      // Lapisan lingkungan.
+      const bed = ctx.createGain(); bed.connect(master); this.sceneNodes.push(bed);
+      const loopNoise = (type: BiquadFilterType, freq: number, q: number, gain: number): void => {
+        const src = ctx.createBufferSource(); src.buffer = this.noise(ctx); src.loop = true;
+        const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+        const g = ctx.createGain(); g.gain.value = gain;
+        src.connect(f); f.connect(g); g.connect(bed); src.start();
+        this.sceneSrc.push(src); this.sceneNodes.push(f, g);
+      };
+      if (target === 'rain') { loopNoise('bandpass', 2600, 0.5, 0.2); loopNoise('lowpass', 380, 0.7, 0.18); }
+      else if (target === 'day') { loopNoise('lowpass', 420, 0.7, 0.11); }
+      else { loopNoise('lowpass', 300, 0.7, 0.08); }
+
+      // Pola nada: Cmaj7 – Am7 – Fmaj7 – G6 (malam: Am7 – Fmaj7 – Cmaj7 – Em7, lebih pelan).
+      const NOTE = (n: number): number => 440 * Math.pow(2, (n - 69) / 12);
+      const prog = target === 'night'
+        ? [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 59, 64], [52, 55, 59, 62]]
+        : [[48, 55, 59, 64], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 64]];
+      const pent = target === 'night' ? [69, 72, 74, 76, 79] : [72, 74, 76, 79, 81];
+      const beat = target === 'night' ? 0.95 : target === 'rain' ? 0.9 : 0.78;
+      const mood = target;
+      let next = ctx.currentTime + 0.4, bar = 0, step = 0, seed = 7;
+      const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const note = (when: number, midi: number, vel: number, dur: number): void => {
+        const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator();
+        const g = ctx.createGain(); const lp = ctx.createBiquadFilter();
+        o1.type = 'triangle'; o2.type = 'sine';
+        o1.frequency.value = NOTE(midi); o2.frequency.value = NOTE(midi) * 2;
+        lp.type = 'lowpass'; lp.frequency.value = 1900;
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.linearRampToValueAtTime(vel, when + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, when + dur);
+        o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(musicBus);
+        o1.start(when); o2.start(when); o1.stop(when + dur + 0.05); o2.stop(when + dur + 0.05);
+      };
+      const chirp = (when: number): void => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.type = 'sine';
+        const f0 = 2600 + rnd() * 1500;
+        o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f0 * 1.35, when + 0.07); o.frequency.exponentialRampToValueAtTime(f0 * 0.9, when + 0.16);
+        g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(0.035, when + 0.02); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.2);
+        o.connect(g); g.connect(bed); o.start(when); o.stop(when + 0.25);
+      };
+      const cricket = (when: number): void => {
+        for (let k = 0; k < 4; k++) {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = 4300;
+          const t0 = when + k * 0.085;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.012, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.07);
+          o.connect(g); g.connect(bed); o.start(t0); o.stop(t0 + 0.08);
         }
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1050, now);
-        filter.Q.setValueAtTime(0.7, now);
-        src.connect(filter);
-        filter.connect(master);
-        master.gain.linearRampToValueAtTime(0.025, now + 0.4);
-        src.start(now);
-        this.rainSrc = src;
-      } else {
-        const freqs = target === 'day' ? [261.63, 329.63, 392.0] : [220.0, 261.63, 329.63];
-        const level = target === 'day' ? 0.008 : 0.007;
-        for (const f of freqs) {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, now);
-          osc.connect(master);
-          osc.start(now);
-          this.padOscs.push(osc);
+      };
+      const schedule = (): void => {
+        while (next < ctx.currentTime + 1.6) {
+          const chord = prog[bar % prog.length]!;
+          const pat = [0, 1, 2, 1, 3, 2, 1, 2][step % 8]!; // arpeggio mengalir
+          note(next, chord[pat]! + (pat === 3 ? 12 : 0), 0.085, beat * 1.9);
+          if (step % 8 === 0) note(next, chord[0]! - 12, 0.1, beat * 6); // dasar akor
+          if (step % 2 === 0 && rnd() < 0.55) note(next + beat * 0.5, pent[Math.floor(rnd() * pent.length)]!, 0.06, beat * 2.4); // melodi jarang
+          if (mood === 'day' && step % 8 === 4 && rnd() < 0.35) chirp(next + rnd() * beat);
+          if (mood === 'night' && step % 4 === 0) cricket(next + rnd() * beat * 0.5);
+          next += beat; step++;
+          if (step % 8 === 0) bar++;
         }
-        const lfo = ctx.createOscillator();
-        const lfoGain = ctx.createGain();
-        lfo.frequency.setValueAtTime(0.18, now);
-        lfoGain.gain.setValueAtTime(level * 0.25, now);
-        lfo.connect(lfoGain);
-        lfoGain.connect(master.gain);
-        master.gain.linearRampToValueAtTime(level, now + 0.5);
-        lfo.start(now);
-        this.padOscs.push(lfo);
-      }
+      };
+      schedule();
+      this.sceneTimer = window.setInterval(schedule, 400);
       this.activeMood = target;
     } catch {
       this.stopAmbienceNodes();
@@ -295,7 +350,7 @@ export class SoundEngine {
         const gain = ctx.createGain();
         osc.type = s.type ?? 'sine';
         osc.frequency.setValueAtTime(s.freq, start);
-        gain.gain.setValueAtTime(0.06 * this.sfxVol, start);
+        gain.gain.setValueAtTime(0.13 * this.sfxVol, start);
         gain.gain.exponentialRampToValueAtTime(0.001, start + s.dur);
         osc.connect(gain);
         gain.connect(ctx.destination);

@@ -39,7 +39,7 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
       const m = mapHour(h, sp);
       expect(m).toBeLessThanOrEqual(h);
-      expect(h - m).toBeLessThan((sp >= 24 ? 360 : sp >= 8 ? 120 : sp >= 2 ? 60 : 30) / 60 + 1e-9);
+      expect(h - m).toBeLessThan((sp >= 24 ? 360 : sp >= 8 ? 120 : 60) / 60 + 1e-9);
     }
     // Paling banyak 2 perubahan gambar per detik nyata di semua kecepatan (1 menit permainan = 1/24 detik pada 1×).
     const perSec = (sp: number): number => 1000 / (60_000 / 1440) * sp; // menit permainan per detik nyata

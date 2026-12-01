@@ -163,10 +163,11 @@ export function GameScreen() {
 
   return (
     <div class={`phone ${body ? 'has-sheet' : ''}`} style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }}>
-      <div class="view-stage" key={view}>
-        {view === 'dunia' ? (
-          <Gate deps={[s.ver, hourMap, !!body, sheet]}>
+      {/* Peta tetap terpasang saat melihat dalam kost: berpindah tampilan tak perlu membangun ulang ratusan elemen (itu yang membuat layar kosong sesaat). */}
+      <div class="view-stage" style={{ display: view === 'dunia' ? '' : 'none' }}>
+        <Gate deps={[s.ver, hourMap, !!body, sheet]}>
           <WorldMap
+            paused={view !== 'dunia'}
             g={g}
             hour={hourMap}
             hasSheet={!!body}
@@ -179,13 +180,15 @@ export function GameScreen() {
             onParking={() => setSheet('parking')}
             onWho={(who) => setSheet(who.role === 'juragan' ? 'juragan' : who.role === 'calon' ? 'calon' : who.role === 'staff' ? 'karyawan' : `tenant:${who.id}`)}
           />
-          </Gate>
-        ) : (
+        </Gate>
+      </div>
+      {view === 'dalam' && (
+        <div class="view-stage" key="dalam">
           <Gate deps={[s.ver, hourMap, roomId, !!body]}>
             <Scene g={g} hour={hourMap} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />
           </Gate>
-        )}
-      </div>
+        </div>
+      )}
       {s.toasts.length > 0 && (
         <div class="float-toasts" aria-live="polite">
           {s.toasts.map((toast) => (
@@ -195,7 +198,7 @@ export function GameScreen() {
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
       <AnnouncementBar inGame />
-      {!guide && !body && <StarterPill g={g} open={setSheet} />}
+      {!guide && !body && view === 'dunia' && <StarterPill g={g} open={setSheet} />}
       {guide && <Tutorial onClose={() => setGuide(false)} />}
       {showEnding && (
         <EndingModal

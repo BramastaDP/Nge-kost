@@ -8,7 +8,8 @@ export const QUALITY_EVENT = 'nge-quality';
 
 /** `setting` = pilihan pemain (Otomatis/Tinggi/Hemat); `low` = keadaan efektif yang dipakai peta. */
 /** `fast` = waktu berjalan 8×/24×: pejalan dan kendaraan hanya digerakkan tiap 3 frame dan perjalanan penghuni ditahan. */
-export const quality: { low: boolean; setting: QualitySetting; fast: boolean } = { low: false, setting: 'auto', fast: false };
+/** `frameLow` = frame lambat terdeteksi; `battery` = baterai ≤ 25% dan tidak diisi daya: keduanya menyalakan mode hemat di pengaturan Otomatis. */
+export const quality: { low: boolean; setting: QualitySetting; fast: boolean; frameLow: boolean; battery: boolean } = { low: false, setting: 'auto', fast: false, frameLow: false, battery: false };
 
 export function loadQualitySetting(storage: { getItem(k: string): string | null } | null): QualitySetting {
   try {
@@ -22,6 +23,7 @@ export function applyQualitySetting(v: QualitySetting, storage?: { setItem(k: st
   quality.setting = v;
   if (v === 'low') quality.low = true;
   else if (v === 'high') quality.low = false;
+  else quality.low = quality.frameLow || quality.battery;
   try { storage?.setItem(QUALITY_KEY, v); } catch { /* penyimpanan tak tersedia: pilihan berlaku untuk sesi ini saja */ }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(QUALITY_EVENT));
 }
@@ -53,7 +55,8 @@ export function watchQuality(onChange: (low: boolean) => void): () => void {
     if (last) { frame++; if (frame > 20) buf.push(now - last); } // abaikan frame awal (pemuatan)
     last = now;
     if (buf.length >= 90) {
-      const next = quality.setting === 'auto' ? nextQuality(quality.low, buf) : quality.low; // hanya Otomatis yang memantau
+      let next = quality.low;
+      if (quality.setting === 'auto') { quality.frameLow = nextQuality(quality.frameLow, buf); next = quality.frameLow || quality.battery; } // hanya Otomatis yang memantau
       buf = [];
       if (next !== quality.low) { quality.low = next; onChange(next); }
     }
@@ -61,4 +64,25 @@ export function watchQuality(onChange: (low: boolean) => void): () => void {
   };
   raf = requestAnimationFrame(loop);
   return () => cancelAnimationFrame(raf);
+}
+
+/** Pantau baterai (Chrome Android): daya ≤ 25% dan tak diisi → mode hemat otomatis. Aman bila API tak tersedia. */
+export function watchBattery(onChange: (low: boolean) => void): () => void {
+  if (typeof navigator === 'undefined') return () => {};
+  const nav = navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener(t: string, f: () => void): void; removeEventListener(t: string, f: () => void): void }> };
+  if (!nav.getBattery) return () => {};
+  let stop = (): void => {};
+  void nav.getBattery().then((bat) => {
+    const upd = (): void => {
+      const low = !bat.charging && bat.level <= 0.25;
+      if (low === quality.battery) return;
+      quality.battery = low;
+      if (quality.setting === 'auto') { quality.low = quality.frameLow || quality.battery; onChange(quality.low); }
+    };
+    upd();
+    bat.addEventListener('levelchange', upd);
+    bat.addEventListener('chargingchange', upd);
+    stop = () => { bat.removeEventListener('levelchange', upd); bat.removeEventListener('chargingchange', upd); };
+  }).catch(() => {});
+  return () => stop();
 }
