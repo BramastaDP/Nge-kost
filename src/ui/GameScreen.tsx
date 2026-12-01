@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { seasonsOn } from '../data/calendar';
 import { flagActive } from '../engine/events/conditions';
 import { Gate, mapHour } from './Gate';
+import { SeasonSheet } from './sheets/SeasonSheet';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
 import { Scene } from './scene/Scene';
@@ -70,13 +71,15 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
   else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
   else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
-  else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} />; }
+  else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} open={setSheet} />; }
   // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
   else if (sheet === 'stok' || sheet === 'warung') {
     title = t('side.usaha');
     body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
   }
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
+  else if (sheet === 'musim') { title = t('season.title'); body = <SeasonSheet />; }
+  else if (sheet === 'ekspansi') { title = t('side.toko'); body = <TokoSheet initialTab="ekspansi" />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
   else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
   else if (sheet === 'juragan' || sheet === 'karier' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {

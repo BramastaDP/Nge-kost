@@ -647,3 +647,13 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Misi mingguan** (`createWeeklyMission`): berganti tiap 7 hari; target relatif terhadap keadaan saat dibuat sehingga tak pernah langsung selesai.
 - **Kartu calon**: menampilkan anggaran sewa; setelah disaring, tingkat kerepotan (`hassleLevel`: ringan/sedang/repot).
 - Tidak diadopsi: mata uang premium (Diamond) dan bantuan instan berbayar. Mode tamu tanpa akun belum dikerjakan karena bertabrakan dengan aturan "wajib masuk" yang ada.
+
+## 45. Tujuh pelajaran dari rekaman Papi Kos
+
+1. **Penanda aksi di bangunan** (`labels.tsx: buildLabel`): "BANGUN LANTAI n · Rp… · 5 hari" (emas, bisa diketuk → Toko → Bangun), "TERKUNCI · LANTAI n · Terbuka di Level x", atau "TUKANG BEKERJA · sisa N hari". Label berpenanda `action` memakai `pointer-events:auto`; animasi label tak boleh memakai `transform` (posisi label lewat transform inline). Label kost dipindah ke sudut depan bangunan agar tetap tampak saat kamera dekat.
+2. **Kamera awal HP dekat ke bangunan kost** (lebar ±82% layar, zoom 1–1,9). Panduan membuka dengan "Tujuan pertama: isi kamar" (Calon penghuni).
+3. **Paket perabot dasar** (`basicBundle`, Toko → Kamar) dan **alat harga sewa** di Kamar (`RentTools`): pembanding harga pasaran, penggeser, tombol Pasaran 100% / Diskon −10% / −20% beserta pengaruh mood (`priceMood`, dipakai juga oleh kepuasan penghuni).
+4. **Kartu calon**: anggaran, sisa hari, dropdown kamar (`accept_prospect.roomId`, `roomsForProspect`), ringkasan "kamar kosong / menunggu / ±calon per hari" (`expectedProspectsPerDay`, memakai `arrivalChance` yang sama dengan simulasi), **Tutup pendaftaran** (`registrationClosed`, opsional di state, tanpa migrasi), Tolak semua.
+5. **Misi**: tombol "Kerjakan →" ke layar terkait (`MISSION_GO`); kartu Level menampilkan fitur yang dibuka level berikutnya dan sumber XP utama.
+6. **Musim**: chip di HUD (nama musim + pengali minat calon, `seasonEffects`) membuka layar Musim dan kabar kawasan; 12 musim punya nama dan deskripsi.
+7. **Suara dan cadangan**: penggeser volume musik latar dan efek suara + tombol tes (tersimpan); **kode simpan lintas perangkat** (`save/code.ts`, `NK1:` + gzip base64url) di Menu.

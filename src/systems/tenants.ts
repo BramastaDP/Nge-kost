@@ -15,6 +15,7 @@ import { delayMult, incomeMult } from './economy';
 import { addJournal } from './journal';
 import { onTenantLeft } from './social';
 import { staffSkill } from './staff';
+import { reputationPremium } from './wellbeing';
 import type { System } from './types';
 
 function pickTraits(rng: Rng, allowNocturnal: boolean): TraitId[] {
@@ -84,6 +85,14 @@ export function generateProfile(
     kwhBase: Math.round(rng.float(2.3, 4.3) * 10) / 10,
   };
 }
+
+/** Anggaran sewa efektif calon penghuni saat ini (sudah disesuaikan inflasi dan reputasi kost). */
+export function prospectBudget(state: GameState, profile: Pick<TenantProfile, 'budget'>): number {
+  return profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
+}
+
+/** Tawaran sewa calon untuk sebuah kamar: harga kamar bila terjangkau, selain itu sebesar anggarannya. */
+export const prospectOffer = (rent: number, budget: number): number => (rent <= budget ? rent : Math.round(budget / 10_000) * 10_000);
 
 export function roomFits(room: Room, gender: 'L' | 'P'): boolean {
   return room.type === 'campur' || (room.type === 'putra' ? gender === 'L' : gender === 'P');
@@ -252,10 +261,21 @@ function leaveIso(t: Tenant): string {
 
 // ---- Perintah pemain ----
 
-export function acceptProspect(state: GameState, ctx: Ctx, prospectId: string): CommandResult {
+export function acceptProspect(state: GameState, ctx: Ctx, prospectId: string, roomId?: string): CommandResult {
   const idx = state.prospects.findIndex((p) => p.id === prospectId);
   const p = state.prospects[idx];
   if (!p) return fail('err.prospect_gone');
+  // Pemilik boleh menempatkan calon di kamar kosong lain yang cocok (jenis kamar dan anggaran).
+  if (roomId && roomId !== p.roomId) {
+    const alt = findRoom(state, roomId);
+    if (!alt || alt.tenantId || alt.renovation) return fail('err.room_taken');
+    if (!roomFits(alt, p.profile.gender)) return fail('err.room_type');
+    if (state.prospects.some((o) => o.id !== p.id && o.roomId === roomId)) return fail('err.room_reserved');
+    const budget = prospectBudget(state, p.profile);
+    if (alt.rent > budget * 1.2) return fail('err.over_budget');
+    p.roomId = alt.id;
+    p.offer = prospectOffer(alt.rent, budget);
+  }
   const room = findRoom(state, p.roomId);
   if (!room || room.tenantId) {
     state.prospects.splice(idx, 1);

@@ -386,6 +386,11 @@ export class GameStore {
     this.emit();
   }
 
+  setVolume(kind: 'sfx' | 'amb', v: number): void {
+    if (kind === 'sfx') this.audio.setSfxVolume(v); else this.audio.setAmbienceVolume(v);
+    this.emit();
+  }
+
   pushToast(text: string, tone: Toast['tone'] = 'info'): void {
     const id = this.nextToastId++;
     this.toasts = [...this.toasts.slice(-3), { id, text, tone }];

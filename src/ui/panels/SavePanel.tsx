@@ -4,6 +4,7 @@ import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { parseIso } from '../../engine/calendar';
 import type { CloudSaveMeta } from '../../online';
 import { SLOTS } from '../../save';
+import { decodeSaveCode, encodeSaveCode } from '../../save/code';
 import { useStore } from '../store';
 
 export function SavePanel() {
@@ -12,6 +13,7 @@ export function SavePanel() {
   const [note, setNote] = useState('');
   const [cloudSaves, setCloudSaves] = useState<CloudSaveMeta[]>([]);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
   const user = s.online.currentUser();
 
   const refreshCloud = async () => {
@@ -126,6 +128,44 @@ export function SavePanel() {
           </button>
         )}
         <button class="danger" onClick={() => { if (confirm(t('save.quit_confirm'))) s.quit(); }}>{t('save.quit')}</button>
+      </div>
+      <div class="card stack" style="gap:6px;">
+        <b>{t('code.title')}</b>
+        <small class="hint">{t('code.hint')}</small>
+        <textarea
+          rows={3}
+          value={code}
+          placeholder="NK1:..."
+          onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)}
+          style="width:100%;font-family:monospace;font-size:0.72rem;"
+        />
+        <div class="row wrap">
+          <button
+            type="button"
+            onClick={async () => {
+              const c = await encodeSaveCode(g);
+              setCode(c);
+              try { await navigator.clipboard.writeText(c); setNote(`✅ ${t('code.copied')}`); } catch { setNote(t('code.made')); }
+            }}
+          >
+            📋 {t('code.make')}
+          </button>
+          <button
+            type="button"
+            disabled={code.trim().length < 8}
+            onClick={async () => {
+              try {
+                const st = await decodeSaveCode(code);
+                if (!confirm(t('code.confirm', { kost: st.properties[0]?.name ?? '-', days: st.clock.elapsedDays }))) return;
+                s.loadState(st);
+              } catch (e) {
+                setNote(`⚠️ ${e instanceof Error ? e.message : t('err.network')}`);
+              }
+            }}
+          >
+            ⬇️ {t('code.load')}
+          </button>
+        </div>
       </div>
       {note && <p class="hint">{note}</p>}
     </section>

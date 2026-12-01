@@ -43,6 +43,9 @@ export function marketRentFor(state: GameState, sizeM2: number, inside: boolean,
   );
 }
 
+/** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
+export const priceMood = (ratio: number, hemat = false): number => clamp((1 - ratio) * 30 * (hemat ? 1.5 : 1), -18, 10);
+
 /** Rincian faktor kepuasan dan targetnya (0-100). */
 export function satisfactionFactors(state: GameState, t: Tenant): { target: number; factors: Factor[] } {
   const room = t.roomId ? findRoom(state, t.roomId) : undefined;
@@ -54,7 +57,7 @@ export function satisfactionFactors(state: GameState, t: Tenant): { target: numb
     const fac = room.facilities.reduce((a, x) => a + (FACILITY_VALUE[x] ?? 0), 0);
     f.push({ key: 'sat.facilities', value: clamp((fac - 7) * 0.8, -4, 8) + (room.bathroom === 'dalam' ? 4 : 0) });
     const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === 'dalam', room.facilities);
-    f.push({ key: 'sat.price', value: clamp((1 - ratio) * 30 * (t.traits.includes('hemat') ? 1.5 : 1), -18, 10) });
+    f.push({ key: 'sat.price', value: priceMood(ratio, t.traits.includes('hemat')) });
   }
   f.push({ key: 'sat.noise', value: -(t.noiseHeard * 0.25) });
   f.push({ key: 'sat.stress', value: t.stress > 30 ? -(t.stress - 30) * 0.12 : 0 });

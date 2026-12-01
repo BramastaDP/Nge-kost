@@ -26,7 +26,8 @@ import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, scr
 import type { BuildingKind, CityId, LoanKind, RuleId, SupplyKind } from './types';
 
 export type Command =
-  | { type: 'accept_prospect'; id: string }
+  | { type: 'accept_prospect'; id: string; roomId?: string }
+  | { type: 'set_registration'; closed: boolean }
   | { type: 'reject_prospect'; id: string }
   | { type: 'screen_prospect'; id: string }
   | { type: 'start_campaign'; channel: string }
@@ -111,7 +112,8 @@ export function applyCommand(state: GameState, cmd: Command): CommandResult {
 
 function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
   switch (cmd.type) {
-    case 'accept_prospect': return acceptProspect(state, ctx, cmd.id);
+    case 'accept_prospect': return acceptProspect(state, ctx, cmd.id, cmd.roomId);
+    case 'set_registration': state.registrationClosed = cmd.closed; return OK;
     case 'reject_prospect': return rejectProspect(state, cmd.id);
     case 'screen_prospect': return screenProspect(state, ctx, cmd.id);
     case 'start_campaign': return startCampaign(state, cmd.channel);

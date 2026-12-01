@@ -1,3 +1,4 @@
+import { seasonEffects } from '../data/calendar';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
@@ -74,6 +75,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const tip = currentTip(g);
   const stars = Math.floor(g.reputation / 20);
   const lv = levelProgress(g.progress.xp);
+  const season = seasonEffects(g.clock.date)[0];
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['keuangan'],
   ];
@@ -104,6 +106,11 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           <HudIcon name="tips" size={14} /> {t('tips.pill')}
         </button>
         <span class="chip stars" title={t('hud.stars', { n: stars })}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
+        {season && (
+          <button class="chip" onClick={() => open('musim')} title={t(`seasondesc.${season.id}`)}>
+            🌦 {t(`season.${season.id}`)}{season.prospect !== 1 ? ` ×${String(season.prospect).replace('.', ',')}` : ''}
+          </button>
+        )}
         {store.sessionExpired && (
           <button class="chip urgent" title={t('toast.session_expired')} onClick={() => open('online')}>
             <HudIcon name="alert" size={14} /> {t('hud.relogin')}

@@ -99,6 +99,9 @@ const TONES: Record<SoundId, ToneStep[]> = {
   ],
 };
 
+const clamp01 = (v: number): number => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1);
+const readVolume = (raw: string | null): number => (raw === null ? 1 : clamp01(Number(raw)));
+
 export class SoundEngine {
   private muted: boolean;
   private ambienceOn: boolean;
@@ -106,12 +109,33 @@ export class SoundEngine {
   private activeMood: AmbienceMood = 'off';
   private ctx: AudioContext | null = null;
   private ambGain: GainNode | null = null;
+  private ambOut: GainNode | null = null;
+  private sfxVol: number;
+  private ambVol: number;
   private rainSrc: AudioBufferSourceNode | null = null;
   private padOscs: OscillatorNode[] = [];
 
   constructor(private readonly storage: StorageLike, private readonly prefix = 'nge-kost') {
     this.muted = this.storage.getItem(`${this.prefix}:muted`) === '1';
     this.ambienceOn = this.storage.getItem(`${this.prefix}:ambience`) === '1';
+    this.sfxVol = readVolume(this.storage.getItem(`${this.prefix}:sfxvol`));
+    this.ambVol = readVolume(this.storage.getItem(`${this.prefix}:ambvol`));
+  }
+
+  getSfxVolume(): number { return this.sfxVol; }
+  getAmbienceVolume(): number { return this.ambVol; }
+
+  /** Volume efek suara 0..1 (tersimpan). */
+  setSfxVolume(v: number): void {
+    this.sfxVol = clamp01(v);
+    this.storage.setItem(`${this.prefix}:sfxvol`, String(this.sfxVol));
+  }
+
+  /** Volume suasana/musik latar 0..1 (tersimpan; langsung berlaku bila sedang diputar). */
+  setAmbienceVolume(v: number): void {
+    this.ambVol = clamp01(v);
+    this.storage.setItem(`${this.prefix}:ambvol`, String(this.ambVol));
+    if (this.ambOut && this.ctx) this.ambOut.gain.setValueAtTime(this.ambVol, this.ctx.currentTime);
   }
 
   isMuted(): boolean {
@@ -182,6 +206,8 @@ export class SoundEngine {
     this.padOscs = [];
     this.ambGain?.disconnect();
     this.ambGain = null;
+    this.ambOut?.disconnect();
+    this.ambOut = null;
     this.activeMood = 'off';
   }
 
@@ -200,8 +226,12 @@ export class SoundEngine {
       const now = ctx.currentTime;
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.connect(ctx.destination);
+      const out = ctx.createGain();
+      out.gain.setValueAtTime(this.ambVol, now);
+      master.connect(out);
+      out.connect(ctx.destination);
       this.ambGain = master;
+      this.ambOut = out;
 
       if (target === 'rain') {
         const len = Math.max(1, Math.floor(ctx.sampleRate * 2));
@@ -265,7 +295,7 @@ export class SoundEngine {
         const gain = ctx.createGain();
         osc.type = s.type ?? 'sine';
         osc.frequency.setValueAtTime(s.freq, start);
-        gain.gain.setValueAtTime(0.06, start);
+        gain.gain.setValueAtTime(0.06 * this.sfxVol, start);
         gain.gain.exponentialRampToValueAtTime(0.001, start + s.dur);
         osc.connect(gain);
         gain.connect(ctx.destination);

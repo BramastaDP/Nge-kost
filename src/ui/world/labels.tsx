@@ -3,9 +3,11 @@ import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
 import { BUILDINGS, LANDMARKS, type WorldBuilding } from '../../data/world';
 import type { Camera } from './camera';
-import { kostFootprint } from './KostBuilding';
+import { FLOOR_PX, kostFootprint } from './KostBuilding';
+import { addFloorCost, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
+import { gateOpen, levelOf } from '../../data/progress';
 
-export type LabelTone = 'dark' | 'green' | 'blue' | 'red' | 'lock' | 'kost';
+export type LabelTone = 'dark' | 'green' | 'blue' | 'red' | 'lock' | 'kost' | 'action';
 
 export interface MapLabel {
   id: string;
@@ -17,6 +19,8 @@ export interface MapLabel {
   tone: LabelTone;
   /** Makin tinggi makin dipertahankan saat layar sesak. */
   priority: number;
+  /** Bila ada, label bisa diketuk dan membuka layar ini (mis. `ekspansi`). */
+  action?: string;
 }
 
 const LANDMARK_PRIORITY: Record<string, number> = { baru: 55, cbd: 34, taman: 32, lapangan: 30, cross: 36, sudirman: 36, gang: 34, kanal: 30, blokc: 28 };
@@ -25,8 +29,10 @@ const LANDMARK_PRIORITY: Record<string, number> = { baru: 55, cbd: 34, taman: 32
 export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
   const fp = kostFootprint(g);
   const out: MapLabel[] = [
-    { id: 'kost', x: fp.x + fp.w / 2, y: fp.y + fp.d + 1.05, z: 0, text: t('world.kost_main', { name: g.properties[0]!.name }), tone: 'kost', priority: 100 },
+    { id: 'kost', x: fp.x + fp.w + 0.25, y: fp.y + fp.d + 0.25, z: 0, text: t('world.kost_main', { name: g.properties[0]!.name }), tone: 'kost', priority: 100 },
   ];
+  const build = buildLabel(g, fp);
+  if (build) out.push(build);
   for (const l of LANDMARKS) {
     out.push({
       id: l.id, x: l.x, y: l.y, z: l.z,
@@ -48,6 +54,23 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: promo ? priority + 10 : priority });
   }
   return out;
+}
+
+/** Penanda di atas bangunan kost: bangun lantai berikutnya, terkunci menurut level, atau tukang sedang bekerja. */
+export function buildLabel(g: GameState, fp: { x: number; y: number; w: number; d: number; floors: number }): MapLabel | null {
+  // Di sudut atap terdekat ke penonton (bukan pusat atap) supaya tetap di layar saat kamera mendekat.
+  const base = { id: 'build', x: fp.x + fp.w, y: fp.y + fp.d, z: fp.floors * FLOOR_PX + 22 };
+  const lv = levelOf(g.progress.xp);
+  const working = g.projects[0];
+  if (working) {
+    const left = Math.max(0, working.untilDay - g.clock.elapsedDays);
+    const what = working.kind === 'floor' ? t('expand.project_floor', { floor: working.floor }) : t('expand.project_room', { floor: working.floor });
+    return { ...base, text: t('world.builders_busy'), sub: `${what} · ${t('expand.project_left', { left })}`, tone: 'action', priority: 95, action: 'ekspansi' };
+  }
+  const next = nextFloorNumber(g);
+  if (next > MAX_FLOORS || !gateOpen(g.progress.xp, 'ekspansi')) return null;
+  if (lv < floorLevel(next)) return { ...base, text: t('world.floor_locked', { floor: next }), sub: t('level.locked', { n: floorLevel(next) }), tone: 'lock', priority: 90 };
+  return { ...base, text: t('world.floor_build', { floor: next }), sub: t('world.floor_build_sub', { cost: addFloorCost(g, next), days: FLOOR_BUILD_DAYS }), tone: 'action', priority: 95, action: 'ekspansi' };
 }
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -83,11 +106,16 @@ export function placeLabels(labels: MapLabel[], cam: Camera, size: { w: number; 
 }
 
 /** Label di lapisan layar: ukuran tetap berapa pun zoom-nya. */
-export function MapLabels({ labels, cam, size, inset }: { labels: MapLabel[]; cam: Camera; size: { w: number; h: number }; inset: Insets }) {
+export function MapLabels({ labels, cam, size, inset, onAction }: { labels: MapLabel[]; cam: Camera; size: { w: number; h: number }; inset: Insets; onAction?: (action: string) => void }) {
   return (
     <div class="map-labels" aria-hidden="true">
       {placeLabels(labels, cam, size, inset).map(({ label: l, x, y }) => (
-        <div key={l.id} class={`map-label tone-${l.tone}`} style={{ transform: `translate(${Math.round(x)}px,${Math.round(y)}px)` }}>
+        <div
+          key={l.id}
+          class={`map-label tone-${l.tone}`}
+          style={{ transform: `translate(${Math.round(x)}px,${Math.round(y)}px)` }}
+          {...(l.action && onAction ? { role: 'button', tabIndex: 0, onClick: () => onAction(l.action!), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter') onAction(l.action!); } } : {})}
+        >
           <span>{l.text}</span>
           {l.sub && <small>{l.sub}</small>}
         </div>

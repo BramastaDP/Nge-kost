@@ -99,13 +99,17 @@ export const isInSeason = (date: GameDate, id: SeasonId): boolean => seasonsOn(d
 
 /** Pengali kedatangan calon penghuni menurut musim: tahun ajaran baru rebutan, Lebaran sepi. */
 export function seasonProspectMult(date: GameDate): number {
-  const s = seasonsOn(date);
-  let m = 1;
-  if (s.has('tahun_ajaran')) m *= 2;
-  if (s.has('lebaran')) m *= 0.3;
-  if (s.has('ramadan')) m *= 0.8;
-  if (s.has('akhir_tahun')) m *= 0.7;
-  return m;
+  return seasonEffects(date).reduce((m, e) => m * e.prospect, 1);
+}
+
+/** Pengaruh tiap musim ke kedatangan calon (1 = tak berpengaruh). */
+const SEASON_PROSPECT: Partial<Record<SeasonId, number>> = { tahun_ajaran: 2, lebaran: 0.3, ramadan: 0.8, akhir_tahun: 0.7 };
+
+/** Musim yang sedang berlangsung beserta pengaruhnya; yang berpengaruh besar ke calon diurutkan lebih dulu. */
+export function seasonEffects(date: GameDate): { id: SeasonId; prospect: number }[] {
+  return [...seasonsOn(date)]
+    .map((id) => ({ id, prospect: SEASON_PROSPECT[id] ?? 1 }))
+    .sort((a, b) => Math.abs(Math.log(b.prospect)) - Math.abs(Math.log(a.prospect)));
 }
 
 export { compareDate };

@@ -1287,3 +1287,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world:not([data-near='1']) .leg, .world:not([data-near='1']) .arm, .world:not([data-near='1']) .step { animation: none; }
 /* Peralihan siang-malam halus: jam peta berubah per langkah, lapisan warna meluncur di antaranya. */
 .world .grade, .world .night, .world .rain-tint, .world .fog { transition: opacity 2.5s linear, background-color 2.5s linear; }
+
+.map-label.tone-action { background: #f4c95d; color: #3a2a00; border-color: #fff6d6; pointer-events: auto; cursor: pointer; animation: labelGlow 2.4s ease-in-out infinite; }
+@keyframes labelGlow { 50% { box-shadow: 0 0 0 5px #f4c95d66, 0 2px 6px #0005; } } /* tanpa transform: posisi label diatur lewat transform inline */
+.map-label.tone-action small { color: #5a4300; opacity: 1; }
+.world[data-quality='low'] .map-label.tone-action { animation: none; }
+.rent-tools { display: grid; gap: 6px; padding: 4px 0 6px; } .rent-tools input[type=range] { width: 100%; accent-color: var(--tosca); }
+
+.hp-vol { display: flex; align-items: center; gap: 10px; padding: 6px 4px; color: #eaf1f6; font-weight: 700; }
+.hp-vol span { flex: 0 0 96px; } .hp-vol input { flex: 1; accent-color: #2a9d8f; }
+.hp-test { width: 100%; padding: 8px; border-radius: 12px; border: 1.5px solid #3d4f61; background: #1a2733; color: #eaf1f6; font: inherit; font-weight: 700; cursor: pointer; }

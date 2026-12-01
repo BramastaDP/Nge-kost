@@ -6,7 +6,7 @@ import { gateOpen, GATES, levelOf } from '../../data/progress';
 import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
 import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
-import { commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
+import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
 
@@ -18,6 +18,8 @@ function RoomsTab({ initialRoom }: { initialRoom?: string }) {
   const room = findRoom(g, roomId) ?? rooms[0];
   if (!room) return null;
   const left = room.renovation ? Math.max(0, room.renovation.untilDay - g.clock.elapsedDays) : 0;
+  const bundle = basicBundle(g, room);
+  const installBundle = (): void => { for (const u of bundle.ups) store.dispatch({ type: 'buy_upgrade', roomId: room.id, upgrade: u.id }); };
   return (
     <section>
       <label class="stack-label">
@@ -36,6 +38,15 @@ function RoomsTab({ initialRoom }: { initialRoom?: string }) {
         {room.renovation && <small class="neg">🚧 {t('toko.renovating', { what: `upgrade.${room.renovation.id}`, n: left })}</small>}
         {room.tenantId && <small class="hint">{t('toko.occupied_warn')}</small>}
       </div>
+      {bundle.ups.length >= 2 && (
+        <div class="card active">
+          <b>✨ {t('toko.bundle_title', { n: bundle.ups.length })}</b>
+          <small class="hint">{bundle.ups.map((u) => t(`upgrade.${u.id}`)).join(' · ')}</small>
+          <button class="primary" disabled={g.finance.cash < bundle.total} onClick={installBundle}>
+            {t('toko.bundle_btn', { cost: bundle.total })}
+          </button>
+        </div>
+      )}
       <ul class="plain">
         {ROOM_UPGRADES.map((u) => {
           const blocked = upgradeBlocker(room, u);
@@ -115,7 +126,7 @@ function ExpandTab() {
       <div class="card">
         <div class="row between">
           <b>🔧 {t('expand.builders', { busy: g.projects.length, cap })}</b>
-          <span class={`tag ${busy ? 'alt' : ''}`}>{busy ? t('mission.open') : t('mission.ready')}</span>
+          <span class={`tag ${busy ? 'alt' : ''}`}>{busy ? t('expand.builders_working') : t('expand.builders_free')}</span>
         </div>
         {g.projects.map((p) => (
           <small class="hint">• {p.kind === 'floor' ? t('expand.project_floor', { floor: p.floor }) : t('expand.project_room', { floor: p.floor })} — {t('expand.project_left', { left: Math.max(0, p.untilDay - g.clock.elapsedDays) })}</small>

@@ -802,13 +802,21 @@ function seasonWeightMult(ids) {
 }
 /** Pengali kedatangan calon penghuni menurut musim: tahun ajaran baru rebutan, Lebaran sepi. */
 function seasonProspectMult(date) {
-	const s = seasonsOn(date);
-	let m = 1;
-	if (s.has("tahun_ajaran")) m *= 2;
-	if (s.has("lebaran")) m *= .3;
-	if (s.has("ramadan")) m *= .8;
-	if (s.has("akhir_tahun")) m *= .7;
-	return m;
+	return seasonEffects(date).reduce((m, e) => m * e.prospect, 1);
+}
+/** Pengaruh tiap musim ke kedatangan calon (1 = tak berpengaruh). */
+const SEASON_PROSPECT = {
+	tahun_ajaran: 2,
+	lebaran: .3,
+	ramadan: .8,
+	akhir_tahun: .7
+};
+/** Musim yang sedang berlangsung beserta pengaruhnya; yang berpengaruh besar ke calon diurutkan lebih dulu. */
+function seasonEffects(date) {
+	return [...seasonsOn(date)].map((id) => ({
+		id,
+		prospect: SEASON_PROSPECT[id] ?? 1
+	})).sort((a, b) => Math.abs(Math.log(b.prospect)) - Math.abs(Math.log(a.prospect)));
 }
 // src/data/economy.ts
 /** Konstanta ekonomi (Rupiah). Semua nilai dasar, dikali inflasi saat dipakai. */
@@ -3721,6 +3729,8 @@ const reputationPremium = (state) => .9 + .2 * (state.reputation / 100);
 function marketRentFor(state, sizeM2, inside, facilities = []) {
 	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities));
 }
+/** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
+const priceMood = (ratio, hemat = false) => clamp((1 - ratio) * 30 * (hemat ? 1.5 : 1), -18, 10);
 /** Rincian faktor kepuasan dan targetnya (0-100). */
 function satisfactionFactors(state, t) {
 	const room = t.roomId ? findRoom(state, t.roomId) : void 0;
@@ -3743,7 +3753,7 @@ function satisfactionFactors(state, t) {
 		const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === "dalam", room.facilities);
 		f.push({
 			key: "sat.price",
-			value: clamp((1 - ratio) * 30 * (t.traits.includes("hemat") ? 1.5 : 1), -18, 10)
+			value: priceMood(ratio, t.traits.includes("hemat"))
 		});
 	}
 	f.push({
@@ -4367,6 +4377,9 @@ const dictionaries = { id: {
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
 	"hp.settings": "Pengaturan",
+	"hp.vol_amb": "Musik latar",
+	"hp.vol_sfx": "Efek suara",
+	"hp.vol_test": "Tes efek suara",
 	"hp.gfx": "Kualitas grafis",
 	"hp.gfx_auto": "Otomatis",
 	"hp.gfx_high": "Tinggi",
@@ -4403,7 +4416,7 @@ const dictionaries = { id: {
 	"nav.penghuni": "Penghuni",
 	"nav.fasilitas": "Fasilitas",
 	"nav.keuangan": "Keuangan",
-	"prospect.none": "Belum ada calon penghuni. Pasang harga yang wajar dan tunggu; waktu otomatis berhenti kalau ada yang datang.",
+	"prospect.none": "Belum ada calon penghuni. Pasang harga yang wajar, pasang iklan, atau percepat waktu sambil menunggu.",
 	"prospect.list_price": "Harga pasang",
 	"prospect.offer": "Tawaran",
 	"prospect.until": "Berlaku sampai",
@@ -4417,6 +4430,10 @@ const dictionaries = { id: {
 	"juragan.alumni": "Mantan anak kost",
 	"juragan.cash": "Kas",
 	"world.aria": "Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar",
+	"world.builders_busy": "TUKANG BEKERJA",
+	"world.floor_locked": "TERKUNCI · LANTAI {floor}",
+	"world.floor_build": "BANGUN LANTAI {floor}",
+	"world.floor_build_sub": "{cost|rp} · {days} hari",
 	"world.kost_main": "BLOK A • {name}",
 	"world.parking": "LAHAN PARKIR • KOSONG",
 	"world.parking_hint": "Ketuk untuk membangun",
@@ -4486,6 +4503,9 @@ const dictionaries = { id: {
 	"err.no_game": "Belum ada permainan berjalan.",
 	"err.prospect_gone": "Calon penghuni itu sudah pergi.",
 	"err.room_taken": "Kamarnya sudah terisi.",
+	"err.room_type": "Jenis kamar ini tidak cocok untuk calon tersebut.",
+	"err.room_reserved": "Kamar itu sudah dipesan calon lain.",
+	"err.over_budget": "Harga kamar itu melebihi anggaran calon.",
 	"err.no_tenant": "Penghuni tidak ditemukan.",
 	"err.invoice_gone": "Tagihan sudah selesai.",
 	"err.invoice_partial": "Tagihan sudah dicicil, tidak bisa dikasih keringanan.",
@@ -4618,6 +4638,17 @@ const dictionaries = { id: {
 	"prospect.traits": "Sifat",
 	"prospect.habits": "Kebiasaan",
 	"prospect.unknown": "Belum diketahui",
+	"prospect.days_left": "sisa {n} hari",
+	"prospect.pick_room": "Tempatkan di kamar",
+	"prospect.accept_room": "Terima di {room}",
+	"prospect.sum_vacant": "kamar kosong",
+	"prospect.sum_waiting": "menunggu jawaban",
+	"prospect.sum_rate": "calon datang per hari",
+	"prospect.close_reg": "Tutup pendaftaran",
+	"prospect.open_reg": "Buka pendaftaran",
+	"prospect.reject_all": "Tolak semua",
+	"prospect.reg_open_hint": "Tutup pendaftaran bila kamar sudah penuh atau kamu tak mau menerima pelamar baru.",
+	"prospect.reg_closed_hint": "Pendaftaran ditutup: tidak ada calon baru datang sampai kamu membukanya lagi.",
 	"prospect.budget": "Anggaran sewa",
 	"prospect.hassle": "Kerepotan",
 	"prospect.hassle.ringan": "Ringan",
@@ -5242,7 +5273,7 @@ const dictionaries = { id: {
 	"expand.floor_title": "Lantai {floor}",
 	"expand.floor_count": "{cur} / {max} kamar",
 	"expand.floor_full": "Lantai ini sudah penuh (5 kamar).",
-	"expand.room_hint": "Tambah kamar kosong langsung siap huni.",
+	"expand.room_hint": "Tambah kamar kosong; tukang mengerjakannya 2 hari, lalu kamar siap huni.",
 	"expand.add_std": "+ Kamar Standar ({cost|rp})",
 	"expand.add_dlx": "+ Kamar KM Dalam ({cost|rp})",
 	"expand.new_floor_title": "Tambah Lantai {floor}",
@@ -5250,6 +5281,8 @@ const dictionaries = { id: {
 	"expand.floor_desc": "Bangun lantai {floor} beserta 3 kamar awal (2 standar + 1 KM dalam). Pengerjaan {days} hari.",
 	"expand.add_floor": "Bangun Lantai {floor} ({cost|rp})",
 	"expand.builders": "Tukang: {busy} dari {cap} proyek berjalan",
+	"expand.builders_free": "Tersedia",
+	"expand.builders_working": "Sibuk",
 	"expand.builders_hint": "Mempekerjakan karyawan tukang menambah satu proyek yang bisa berjalan bersamaan.",
 	"expand.project_room": "Kamar baru di lantai {floor}",
 	"expand.project_floor": "Lantai {floor}",
@@ -5294,6 +5327,16 @@ const dictionaries = { id: {
 	"tip.low_supply": "{n} kebutuhan pokok (token/galon/gas) hampir habis. Segera isi di menu Stok.",
 	"mission.monthly_title": "Misi bulanan",
 	"mission.weekly_title": "Misi mingguan",
+	"mission.go": "Kerjakan",
+	"level.next_unlock": "Level {n} membuka: {feature}.",
+	"level.sources_title": "Sumber XP utama",
+	"xp.accept_prospect": "Terima penghuni baru",
+	"xp.buy_upgrade": "Pasang perabot/fasilitas kamar",
+	"xp.build_common": "Bangun fasilitas bersama",
+	"xp.add_room": "Bangun kamar baru",
+	"xp.add_floor": "Bangun lantai baru",
+	"xp.open_branch": "Buka kost cabang",
+	"xp.misc": "Juga dari misi, kejadian, dan tutup buku bulanan yang untung.",
 	"monthly.profit": "Catat laba bulan ini minimal {goal|rp}.",
 	"monthly.avg_sat": "Jaga rata-rata kepuasan penghuni minimal {goal}.",
 	"monthly.clean_rooms": "Pertahankan rata-rata kebersihan kamar minimal {goal}.",
@@ -5450,6 +5493,47 @@ const dictionaries = { id: {
 	"sum.adv.supply": "Stok listrik, air, atau gas hampir habis. Isi ulang di Usaha agar reputasi tidak turun.",
 	"sum.adv.big_expense": "Lebih dari separuh pengeluaran minggu ini dari {cat|t}. Cari cara menghematnya.",
 	"sum.adv.good": "Semua terlihat sehat. Pertimbangkan menabung untuk ekspansi atau membuka cabang.",
+	"toko.bundle_title": "Lengkapi {n} perabot dasar sekaligus",
+	"toko.bundle_btn": "Pasang semua ({cost|rp})",
+	"rent.market": "Harga pasaran wajar {price|rp}",
+	"rent.ratio": "harga kamu {pct}% dari pasaran",
+	"rent.mood": "pengaruh ke mood {n}",
+	"rent.preset_market": "Pasaran 100%",
+	"rent.preset_disc": "Diskon −{pct}% ({mood} mood)",
+	"season.title": "Musim dan kabar kawasan",
+	"season.prospect": "Minat calon ×{mult}",
+	"season.none": "Tidak ada musim khusus saat ini.",
+	"season.hujan": "Musim hujan",
+	"seasondesc.hujan": "Hujan sering turun: kamar lebih lembap, atap bisa bocor, dan jalan berisiko banjir.",
+	"season.kemarau": "Musim kemarau",
+	"seasondesc.kemarau": "Cuaca panas dan kering: kipas dan AC lebih sering dipakai, tagihan listrik cenderung naik.",
+	"season.ramadan": "Ramadan",
+	"seasondesc.ramadan": "Penghuni menjalankan puasa; minat calon sedikit turun, dan THR karyawan bisa dibagikan.",
+	"season.lebaran": "Lebaran",
+	"seasondesc.lebaran": "Banyak penghuni mudik dan calon sepi; THR karyawan jatuh tempo.",
+	"season.idul_adha": "Idul Adha",
+	"seasondesc.idul_adha": "Hari raya kurban: suasana kost lebih guyub, ada kejadian khas hari raya.",
+	"season.tahun_ajaran": "Tahun ajaran baru",
+	"seasondesc.tahun_ajaran": "Mahasiswa dan pekerja baru berburu kamar: calon penghuni datang berlipat.",
+	"season.ujian": "Musim ujian",
+	"seasondesc.ujian": "Penghuni belajar sampai larut: kebutuhan tenang dan listrik meningkat.",
+	"season.natal": "Natal",
+	"seasondesc.natal": "Suasana akhir tahun; ada kejadian dan acara khas Natal.",
+	"season.imlek": "Imlek",
+	"seasondesc.imlek": "Tahun baru Imlek: ada kejadian dan pernak-pernik khas.",
+	"season.nyepi": "Nyepi",
+	"seasondesc.nyepi": "Hari raya Nyepi: kawasan lebih sunyi.",
+	"season.agustusan": "Agustusan",
+	"seasondesc.agustusan": "Perayaan Kemerdekaan: lomba dan pernak-pernik merah putih di kawasan.",
+	"season.akhir_tahun": "Akhir tahun",
+	"seasondesc.akhir_tahun": "Banyak yang pulang kampung; calon penghuni menurun.",
+	"code.title": "Kode simpan lintas perangkat",
+	"code.hint": "Salin kode untuk cadangan atau pindah perangkat, lalu tempel di perangkat lain dan muat. Kode memuat seluruh progres, jadi simpan baik-baik.",
+	"code.make": "Buat & salin kode",
+	"code.load": "Muat dari kode",
+	"code.copied": "Kode tersalin ke papan klip.",
+	"code.made": "Kode dibuat; salin dari kotak di atas.",
+	"code.confirm": "Muat kost {kost} (hari ke-{days}) dari kode? Permainan yang sedang berjalan akan diganti.",
 	"toast.offline": "Selama kamu pergi, {days} hari berlalu. Kas berubah {delta|rp}.",
 	"toast.weekly_ready": "Ringkasan mingguan siap di Keuangan → Ringkasan.",
 	"career.pemula": "Juragan Pemula",
@@ -5481,9 +5565,9 @@ const dictionaries = { id: {
 	"tut.hud.title": "Kas, tanggal, dan jam",
 	"tut.hud.body": "Ini kas, tanggal, dan jam kost kamu. Waktu berjalan seperti jam asli: 1 detik nyata = 1 menit di permainan, jadi satu hari = 24 menit.",
 	"tut.speed.title": "Kecepatan waktu",
-	"tut.speed.body": "Pilih 1× atau 2×. Waktu terus berjalan walau panel atau pesan sedang dibuka, jadi pilih kecepatan yang nyaman.",
-	"tut.calon.title": "Calon penghuni",
-	"tut.calon.body": "Calon penghuni datang tiap beberapa hari dan menunggu di depan kost. Terima yang cocok supaya kamar terisi dan uang sewa mengalir.",
+	"tut.speed.body": "Pilih 1×, 2×, 8×, atau 24×. Waktu terus berjalan walau panel atau pesan sedang dibuka. Pakai 8× atau 24× untuk menunggu tagihan, calon, atau proyek tukang.",
+	"tut.calon.title": "Tujuan pertama: isi kamar",
+	"tut.calon.body": "Tujuan pertamamu: terima penyewa pertama. Ketuk Calon penghuni; calon datang tiap beberapa hari dan menunggu di depan kost. Terima yang cocok supaya kamar terisi dan uang sewa mengalir.",
 	"tut.pesan.title": "Pesan",
 	"tut.pesan.body": "Pesan memuat kejadian yang perlu kamu jawab: keluhan, permintaan, dan kabar baik. Jawab sebelum waktunya habis; pilihanmu memengaruhi kepuasan dan reputasi.",
 	"tut.tagih.title": "Tagih sewa",
@@ -31148,6 +31232,12 @@ function generateProfile(rng, state, occMult = {}) {
 		kwhBase: Math.round(rng.float(2.3, 4.3) * 10) / 10
 	};
 }
+/** Anggaran sewa efektif calon penghuni saat ini (sudah disesuaikan inflasi dan reputasi kost). */
+function prospectBudget(state, profile) {
+	return profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
+}
+/** Tawaran sewa calon untuk sebuah kamar: harga kamar bila terjangkau, selain itu sebesar anggarannya. */
+const prospectOffer = (rent, budget) => rent <= budget ? rent : Math.round(budget / 1e4) * 1e4;
 function roomFits(room, gender) {
 	return room.type === "campur" || (room.type === "putra" ? gender === "L" : gender === "P");
 }
@@ -31350,10 +31440,20 @@ function leaveIso(t) {
 	const d = t.leaveOn;
 	return d ? `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}` : "";
 }
-function acceptProspect(state, ctx, prospectId) {
+function acceptProspect(state, ctx, prospectId, roomId) {
 	const idx = state.prospects.findIndex((p) => p.id === prospectId);
 	const p = state.prospects[idx];
 	if (!p) return fail("err.prospect_gone");
+	if (roomId && roomId !== p.roomId) {
+		const alt = findRoom(state, roomId);
+		if (!alt || alt.tenantId || alt.renovation) return fail("err.room_taken");
+		if (!roomFits(alt, p.profile.gender)) return fail("err.room_type");
+		if (state.prospects.some((o) => o.id !== p.id && o.roomId === roomId)) return fail("err.room_reserved");
+		const budget = prospectBudget(state, p.profile);
+		if (alt.rent > budget * 1.2) return fail("err.over_budget");
+		p.roomId = alt.id;
+		p.offer = prospectOffer(alt.rent, budget);
+	}
 	const room = findRoom(state, p.roomId);
 	if (!room || room.tenantId) {
 		state.prospects.splice(idx, 1);
@@ -33563,21 +33663,31 @@ const roomStandard = (state) => clamp(25 + state.clock.elapsedDays / 365 * 6, 25
 const roomMeetsStandard = (state, r) => (r.cleanliness + r.condition) / 2 >= roomStandard(state);
 /** Pengali kedatangan calon dari reputasi: 50 = ×1,0; di bawah itu turun tajam, di atas naik. */
 const reputationDemand = (state) => clamp(.25 + 1.5 * (state.reputation / 100), .3, 1.6);
+/** Kamar kosong yang bisa ditawarkan ke calon baru (layak, tak direnovasi, belum dipesan calon lain). */
+function vacantForProspects(state) {
+	const reserved = new Set(state.prospects.map((p) => p.roomId));
+	return allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
+}
+/** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga wajar, reputasi baik. */
+function arrivalChance(state, vacant) {
+	const market = marketAverageRent(state);
+	const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
+	const priceFactor = Math.pow(clamp(market / avgRent, .35, 1.6), 2);
+	const city = cityOf(state);
+	return (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(state.clock.date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
+}
 const prospectsSystem = {
 	id: "prospects",
 	onDay(state, ctx) {
 		const date = state.clock.date;
 		const free = new Set(allRooms(state).filter((r) => !r.tenantId && !r.renovation).map((r) => r.id));
 		state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0 && free.has(p.roomId));
+		if (state.registrationClosed) return;
 		if (state.prospects.length >= 3) return;
-		const reserved = new Set(state.prospects.map((p) => p.roomId));
-		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
+		const vacant = vacantForProspects(state);
 		if (vacant.length === 0) return;
-		const market = marketAverageRent(state);
-		const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
-		const priceFactor = Math.pow(clamp(market / avgRent, .35, 1.6), 2);
+		const p = arrivalChance(state, vacant);
 		const city = cityOf(state);
-		const p = (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
 		if (!ctx.rng.chance(p)) return;
 		const occMult = { ...occupationMults(state) };
 		for (const [k, v] of Object.entries(city.occMult)) {
@@ -33590,11 +33700,11 @@ const prospectsSystem = {
 		}
 		const profile = generateProfile(ctx.rng, state, occMult);
 		if (profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2)) && ctx.rng.chance(.6)) return;
-		const budget = profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
+		const budget = prospectBudget(state, profile);
 		const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.2);
 		if (candidates.length === 0) return;
 		const room = ctx.rng.pick(candidates);
-		const offer = room.rent <= budget ? room.rent : Math.round(budget / 1e4) * 1e4;
+		const offer = prospectOffer(room.rent, budget);
 		const id = nextId(state, "pro");
 		const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : void 0;
 		state.prospects.push({
@@ -34758,7 +34868,10 @@ function applyCommand(state, cmd) {
 }
 function run(state, ctx, cmd) {
 	switch (cmd.type) {
-		case "accept_prospect": return acceptProspect(state, ctx, cmd.id);
+		case "accept_prospect": return acceptProspect(state, ctx, cmd.id, cmd.roomId);
+		case "set_registration":
+			state.registrationClosed = cmd.closed;
+			return OK;
 		case "reject_prospect": return rejectProspect(state, cmd.id);
 		case "screen_prospect": return screenProspect(state, ctx, cmd.id);
 		case "start_campaign": return startCampaign(state, cmd.channel);

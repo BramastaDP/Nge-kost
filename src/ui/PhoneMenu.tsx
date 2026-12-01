@@ -79,6 +79,15 @@ export function PhoneMenu({ g, hour, open }: Props) {
                 <button class={`hp-toggle ${ambOn && !muted ? 'on' : ''}`} role="switch" aria-checked={ambOn && !muted} onClick={() => store.toggleAmbience()}>
                   <HudIcon name={ambOn ? 'ambience' : 'ambience_off'} size={20} /> <span>{t('hp.ambience')}</span><b>{ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
                 </button>
+                <label class="hp-vol">
+                  <span>{t('hp.vol_amb')}</span>
+                  <input type="range" min={0} max={100} value={Math.round(store.audio.getAmbienceVolume() * 100)} onInput={(e) => store.setVolume('amb', Number((e.target as HTMLInputElement).value) / 100)} />
+                </label>
+                <label class="hp-vol">
+                  <span>{t('hp.vol_sfx')}</span>
+                  <input type="range" min={0} max={100} value={Math.round(store.audio.getSfxVolume() * 100)} onInput={(e) => store.setVolume('sfx', Number((e.target as HTMLInputElement).value) / 100)} />
+                </label>
+                <button class="hp-test" onClick={() => store.audio.play('level')}>{t('hp.vol_test')}</button>
                 <div class="hp-gfx" role="radiogroup" aria-label={t('hp.gfx')}>
                   <span>{t('hp.gfx')}</span>
                   {(['auto', 'high', 'low'] as const).map((v) => (

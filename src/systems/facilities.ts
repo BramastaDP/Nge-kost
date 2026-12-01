@@ -5,7 +5,7 @@ import {
 import type { GameState, Room, Tenant } from '../engine/types';
 import { COMMON, COMMON_BY_ID } from '../data/common';
 import { inflationFactor } from '../data/economy';
-import { UPGRADE_BY_ID, type RoomUpgrade } from '../data/upgrades';
+import { ROOM_UPGRADES, UPGRADE_BY_ID, type RoomUpgrade } from '../data/upgrades';
 import { decorEffects } from './decor';
 import type { System } from './types';
 
@@ -128,3 +128,9 @@ export const facilitiesSystem: System = {
     }
   },
 };
+
+/** Paket perabot dasar: semua peningkatan fasilitas murah (tanpa pengerjaan) yang belum dimiliki kamar ini. */
+export function basicBundle(state: GameState, room: Room): { ups: RoomUpgrade[]; total: number } {
+  const ups = ROOM_UPGRADES.filter((u) => u.kind === 'facility' && u.days === 0 && upgradeBlocker(room, u) === null);
+  return { ups, total: ups.reduce((a, u) => a + upgradeCost(state, u), 0) };
+}

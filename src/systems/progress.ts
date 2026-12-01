@@ -67,6 +67,14 @@ export const MISSIONS: MissionDef[] = [
   { id: 'kekayaan_100jt', cash: 5_000_000, xp: 150, goal: () => 100_000_000, value: (s) => Math.max(0, netWorth(s)) },
 ];
 
+/** Layar yang membantu menyelesaikan tiap misi (tombol pintas di daftar misi); null = tak ada layar khusus. */
+export const MISSION_GO: Record<string, string | null> = {
+  isi_kamar: 'calon', pasang_iklan: 'iklan', tanya_calon: 'calon', acara_pertama: 'acara', fasilitas_pertama: 'toko',
+  hias_pertama: 'hias', rekrut_karyawan: 'karyawan', tiga_untung: 'ringkasan', rep_60: 'reputasi', puas_80: 'penghuni',
+  bangun_warung: 'warung', kas_30jt: 'ringkasan', setahun: null, lahan_pertama: null, peringkat_1: 'peringkat',
+  rep_80: 'reputasi', kekayaan_100jt: 'investasi',
+};
+
 export const MISSION_BY_ID = Object.fromEntries(MISSIONS.map((m) => [m.id, m])) as Record<string, MissionDef>;
 
 export interface MissionStatus {

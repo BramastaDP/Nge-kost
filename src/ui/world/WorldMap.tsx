@@ -66,7 +66,10 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     const p = at && at.length === 2 && at.every(Number.isFinite) ? project(at[0]!, at[1]!, 20) : project(fp.x + fp.w / 2, fp.y + fp.d / 2, 40);
     const dev = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('zoom')) : 0;
     // Layar lebar menampilkan peta lebih besar: perbesar sedikit supaya kost tidak tampak kecil.
-    const wide = window.innerWidth >= 900 ? Math.min(1.35, Math.max(1, window.innerHeight / 760)) : 1;
+    // Layar HP: mulai dekat ke bangunan kost (lebarnya ±82% layar) agar bangunan jadi pusat perhatian, bukan satu kawasan kecil.
+    const wide = window.innerWidth >= 900
+      ? Math.min(1.35, Math.max(1, window.innerHeight / 760))
+      : Math.max(1, Math.min(1.9, (window.innerWidth * 0.82) / ((fp.w + fp.d) * 32)));
     return { x: p.sx, y: p.sy, zoom: dev > 0 ? dev : wide };
   }, [fp.x, fp.y, fp.w, fp.d]);
   const [cam, setCam] = useState<Camera>(() => savedCam ?? home);
@@ -324,7 +327,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
       {weather.fog > 0.02 && <div class="fog" style={{ opacity: weather.fog }} />}
       <div class="night" style={{ opacity: sky.dark * 0.7 }} />
       {weather.storm && <div class="lightning" />}
-      <MapLabels labels={labels} cam={cam} size={size} inset={inset} />
+      <MapLabels labels={labels} cam={cam} size={size} inset={inset} onAction={(a) => onMarker?.(a as never)} />
       {dark && (
         <svg ref={glowRef} class="glow-layer world-glow" width={WW} height={WH} viewBox={`${WX0} ${WY0} ${WW} ${WH}`} style={{ transform: worldCss }} aria-hidden="true">
           <defs>

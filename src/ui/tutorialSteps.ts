@@ -9,9 +9,9 @@ export interface TutorialStep {
 
 /** Panduan singkat untuk pemain baru: tiap langkah menyorot satu bagian layar. */
 export const TUTORIAL_STEPS: TutorialStep[] = [
+  { id: 'calon', target: '.bottom-nav button:nth-child(3)', title: 'tut.calon.title', body: 'tut.calon.body' },
   { id: 'hud', target: '.hud-top', title: 'tut.hud.title', body: 'tut.hud.body' },
   { id: 'speed', target: '.speedbar', title: 'tut.speed.title', body: 'tut.speed.body' },
-  { id: 'calon', target: '.bottom-nav button:nth-child(3)', title: 'tut.calon.title', body: 'tut.calon.body' },
   { id: 'pesan', target: '.side.right .fab:nth-child(1)', title: 'tut.pesan.title', body: 'tut.pesan.body' },
   { id: 'tagih', target: '.side.right .fab.coin', title: 'tut.tagih.title', body: 'tut.tagih.body' },
   { id: 'hp', target: '.hp-btn', title: 'tut.hp.title', body: 'tut.hp.body' },

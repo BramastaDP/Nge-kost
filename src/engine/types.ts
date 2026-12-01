@@ -471,6 +471,8 @@ export interface GameState {
   reputation: number; // 0-100
   rules: RuleSet;
   campaigns: Campaign[];
+  /** Pendaftaran ditutup: tak ada calon baru datang (mis. kamar sudah penuh). Kosong/false = dibuka. */
+  registrationClosed?: boolean;
   reviews: Review[];
   relations: Record<string, Relation>;
   community: Community;

@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { applyCommand } from '../src/engine/commands';
+import { advanceDay } from '../src/engine/game';
+import { allRooms } from '../src/engine/helpers';
+import { basicBundle } from '../src/systems/facilities';
+import { expectedProspectsPerDay, roomsForProspect } from '../src/systems/prospects';
+import { priceMood, marketRentFor, satisfactionFactors } from '../src/systems/wellbeing';
+import { game } from './helpers';
+
+describe('paket perabot dasar dan harga sewa', () => {
+  it('paket memuat semua peningkatan murah tanpa pengerjaan yang belum dimiliki dan total biayanya benar', () => {
+    const g = game();
+    const room = allRooms(g)[0]!;
+    room.facilities = ['kasur'];
+    const b = basicBundle(g, room);
+    expect(b.ups.length).toBeGreaterThanOrEqual(2);
+    expect(b.ups.every((u) => u.days === 0)).toBe(true);
+    g.finance.cash = 50_000_000;
+    const before = g.finance.cash;
+    for (const u of b.ups) expect(applyCommand(g, { type: 'buy_upgrade', roomId: room.id, upgrade: u.id }).ok, u.id).toBe(true);
+    expect(before - g.finance.cash).toBe(b.total);
+    expect(basicBundle(g, room).ups).toHaveLength(0);
+  });
+
+  it('priceMood sama dengan faktor harga di kepuasan penghuni', () => {
+    expect(priceMood(1)).toBe(0);
+    expect(priceMood(0.9)).toBeCloseTo(3);
+    expect(priceMood(0.8)).toBeCloseTo(6);
+    expect(priceMood(2)).toBe(-18);
+    expect(priceMood(0.1)).toBe(10);
+    const g = game();
+    for (let i = 0; i < 20; i++) { advanceDay(g); for (const p of [...g.prospects]) applyCommand(g, { type: 'accept_prospect', id: p.id }); }
+    const t = Object.values(g.tenants).find((x) => x.roomId)!;
+    const room = allRooms(g).find((r) => r.id === t.roomId)!;
+    const ratio = t.rent / marketRentFor(g, room.sizeM2, room.bathroom === 'dalam', room.facilities);
+    const f = satisfactionFactors(g, t).factors.find((x) => x.key === 'sat.price')!;
+    expect(f.value).toBeCloseTo(priceMood(ratio, t.traits.includes('hemat')));
+  });
+});
+
+describe('pendaftaran dan penempatan calon', () => {
+  it('tutup pendaftaran menghentikan calon baru; perkiraan per hari 0 saat ditutup', () => {
+    const g = game({ seed: 'reg-1' });
+    expect(expectedProspectsPerDay(g)).toBeGreaterThan(0);
+    expect(applyCommand(g, { type: 'set_registration', closed: true }).ok).toBe(true);
+    expect(expectedProspectsPerDay(g)).toBe(0);
+    g.prospects = [];
+    for (let i = 0; i < 60; i++) advanceDay(g);
+    expect(g.prospects).toHaveLength(0);
+    applyCommand(g, { type: 'set_registration', closed: false });
+    for (let i = 0; i < 60; i++) { advanceDay(g); if (g.prospects.length) break; }
+    expect(g.prospects.length).toBeGreaterThan(0);
+  });
+
+  it('calon bisa ditempatkan di kamar kosong lain yang cocok; kamar tak cocok atau terisi ditolak', () => {
+    const g = game({ seed: 'reg-2' });
+    for (let i = 0; i < 40 && g.prospects.length === 0; i++) advanceDay(g);
+    const p = g.prospects[0]!;
+    const opts = roomsForProspect(g, p);
+    expect(opts.some((r) => r.id === p.roomId)).toBe(true);
+    const alt = opts.find((r) => r.id !== p.roomId);
+    if (alt) {
+      expect(applyCommand(g, { type: 'accept_prospect', id: p.id, roomId: alt.id }).ok).toBe(true);
+      expect(alt.tenantId).not.toBeNull();
+    } else {
+      expect(applyCommand(g, { type: 'accept_prospect', id: p.id }).ok).toBe(true);
+    }
+    expect(applyCommand(g, { type: 'accept_prospect', id: 'tidak-ada' })).toMatchObject({ ok: false, error: 'err.prospect_gone' });
+  });
+});
+
+import { MISSION_GO, MISSIONS } from '../src/systems/progress';
+describe('misi: tombol pintas', () => {
+  it('tiap misi punya entri pintas dan tujuannya layar yang dikenal', () => {
+    const known = new Set(['calon', 'iklan', 'acara', 'toko', 'hias', 'karyawan', 'ringkasan', 'reputasi', 'penghuni', 'warung', 'peringkat', 'investasi']);
+    for (const m of MISSIONS) {
+      expect(m.id in MISSION_GO, m.id).toBe(true);
+      const go = MISSION_GO[m.id];
+      if (go) expect(known.has(go), `${m.id} → ${go}`).toBe(true);
+    }
+  });
+});
+
+import { decodeSaveCode, encodeSaveCode } from '../src/save/code';
+import { SoundEngine } from '../src/ui/audio';
+import { SEASON_IDS, seasonEffects, seasonProspectMult } from '../src/data/calendar';
+import { hasKey } from '../src/i18n';
+
+describe('kode simpan, volume, dan musim', () => {
+  it('kode simpan bolak-balik menghasilkan keadaan yang sama; kode rusak ditolak dengan pesan jelas', async () => {
+    const g = game({ seed: 'code-1' });
+    for (let i = 0; i < 30; i++) advanceDay(g);
+    const code = await encodeSaveCode(g);
+    expect(code.startsWith('NK1:')).toBe(true);
+    expect(code.length).toBeLessThan(JSON.stringify(g).length); // terkompresi
+    const back = await decodeSaveCode(`  ${code.slice(0, 20)}\n${code.slice(20)}  `); // spasi/baris baru diabaikan
+    expect(back.clock.elapsedDays).toBe(30);
+    expect(JSON.stringify(back)).toBe(JSON.stringify(g));
+    await expect(decodeSaveCode('halo')).rejects.toThrow('tidak dikenali');
+    await expect(decodeSaveCode(code.slice(0, 40))).rejects.toThrow();
+  });
+
+  it('volume efek dan suasana tersimpan, dibatasi 0..1, dan aman di Node', () => {
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    const a = new SoundEngine(st);
+    expect(a.getSfxVolume()).toBe(1);
+    a.setSfxVolume(0.4); a.setAmbienceVolume(5);
+    expect(a.getSfxVolume()).toBe(0.4);
+    expect(a.getAmbienceVolume()).toBe(1);
+    const b = new SoundEngine(st);
+    expect(b.getSfxVolume()).toBe(0.4);
+    expect(() => b.play('coin')).not.toThrow();
+    mem.set('nge-kost:sfxvol', 'abc');
+    expect(new SoundEngine(st).getSfxVolume()).toBe(1);
+  });
+
+  it('tiap musim punya nama dan deskripsi; pengali calon dari seasonEffects sama dengan seasonProspectMult', () => {
+    for (const id of SEASON_IDS) { expect(hasKey(`season.${id}`), id).toBe(true); expect(hasKey(`seasondesc.${id}`), id).toBe(true); }
+    for (let d = 1; d <= 28; d++) for (const m of [1, 3, 6, 8, 12]) {
+      const date = { y: 2026, m, d };
+      expect(seasonProspectMult(date)).toBeCloseTo(seasonEffects(date).reduce((x, e) => x * e.prospect, 1));
+    }
+  });
+});

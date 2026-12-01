@@ -1,14 +1,16 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
-import { GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
-import { claimableMissions, missionStatuses, monthlyMissionStatus, weeklyMissionStatus } from '../../systems/progress';
+import { COMMAND_XP, GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
+import { claimableMissions, MISSION_GO, missionStatuses, monthlyMissionStatus, weeklyMissionStatus } from '../../systems/progress';
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { StoriesPanel } from '../panels/StoriesPanel';
 import { Tabs } from '../Tabs';
 import { store, useStore } from '../store';
 
-export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | 'medali' | 'cerita' }) {
+const XP_SOURCES = ['accept_prospect', 'buy_upgrade', 'build_common', 'add_room', 'add_floor', 'open_branch'] as const;
+
+export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'misi' | 'medali' | 'cerita'; open?: (sheet: string) => void }) {
   const s = useStore();
   const g = s.state!;
   const [tab, setTab] = useState<string>(initialTab);
@@ -37,7 +39,14 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
               <span>{lv.level >= MAX_LEVEL ? t('level.max') : t('level.xp', { into: lv.into, need: lv.need })}</span>
               <i><b style={{ width: `${Math.round(lv.pct * 100)}%` }} /></i>
             </div>
-            {next && <small class="hint">{t(`gate.${next}`)}: {t('level.locked', { n: GATES[next] })}</small>}
+            {next && <small class="hint">{t('level.next_unlock', { n: GATES[next], feature: t(`gate.${next}`) })}</small>}
+            <details class="xp-sources">
+              <summary>{t('level.sources_title')}</summary>
+              <ul class="plain">
+                {XP_SOURCES.map((k) => <li><small>{t(`xp.${k}`)}: <b>+{COMMAND_XP[k]} XP</b></small></li>)}
+                <li><small>{t('xp.misc')}</small></li>
+              </ul>
+            </details>
             <small class="hint">{t('level.intro')}</small>
           </div>
           {weekly && (
@@ -97,6 +106,7 @@ export function MissionsSheet({ initialTab = 'misi' }: { initialTab?: 'misi' | '
                 </div>
                 <small>{t('mission.reward', { cash: m.def.cash, xp: m.def.xp })}</small>
                 {m.done && !m.claimed && <button class="primary" onClick={() => store.dispatch({ type: 'claim_mission', id: m.def.id })}>{t('mission.claim')}</button>}
+                {!m.done && !m.claimed && MISSION_GO[m.def.id] && open && <button onClick={() => open(MISSION_GO[m.def.id]!)}>{t('mission.go')} →</button>}
               </li>
             ))}
           </ul>
