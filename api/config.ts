@@ -1,4 +1,4 @@
-import { Rest, readEnv } from './_lib/adminCore';
+import { Rest, readEnv } from './_lib/adminCore.js';
 
 interface ApiReq { method?: string }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void; setHeader?(k: string, v: string): void }

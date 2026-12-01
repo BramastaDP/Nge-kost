@@ -1,4 +1,4 @@
-import { Rest, cleanText, dailySeries, isAdminRequest, readEnv, summarizeSaves, wibDay, type SaveRow } from '../_lib/adminCore';
+import { Rest, cleanText, dailySeries, isAdminRequest, readEnv, summarizeSaves, wibDay, type SaveRow } from '../_lib/adminCore.js';
 
 interface ApiReq {
   method?: string;
