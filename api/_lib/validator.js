@@ -91,6 +91,7 @@ function livingTenants(state) {
 function book(state, e) {
 	const amount = Math.round(e.amount);
 	if (amount === 0) return;
+	if (e.capex && e.kind === "expense") state.finance.capex = (state.finance.capex ?? 0) + amount;
 	state.finance.ledger.push({
 		date: { ...state.clock.date },
 		period: e.period ?? periodOf(state.clock.date),
@@ -744,6 +745,16 @@ const near = (date, target, before, after) => {
 };
 /** Musim dan peristiwa kalender pada suatu tanggal. */
 function seasonsOn(date) {
+	const key = date.y * 1e4 + date.m * 100 + date.d;
+	const hit = seasonCache.get(key);
+	if (hit) return new Set(hit);
+	const s = computeSeasons(date);
+	if (seasonCache.size > 800) seasonCache.clear();
+	seasonCache.set(key, s);
+	return new Set(s);
+}
+const seasonCache = /* @__PURE__ */ new Map();
+function computeSeasons(date) {
 	const s = /* @__PURE__ */ new Set();
 	const { y, m, d } = date;
 	if (m >= 11 || m <= 3) s.add("hujan");
@@ -2321,7 +2332,8 @@ function buyUpgrade(state, roomId, upgradeId) {
 		kind: "expense",
 		category: "renovasi",
 		amount: cost,
-		note: `${room.name}: ${up.id}`
+		note: `${room.name}: ${up.id}`,
+		capex: true
 	});
 	if (up.days <= 0) applyUpgrade(room, up);
 	else {
@@ -2344,7 +2356,8 @@ function buildCommon(state, id) {
 		kind: "expense",
 		category: "renovasi",
 		amount: cost,
-		note: id
+		note: id,
+		capex: true
 	});
 	prop.common.push(id);
 	return OK;
@@ -3382,7 +3395,8 @@ function addRoom(state, floor, bathroom) {
 		kind: "expense",
 		category: "ekspansi",
 		amount: cost,
-		note: `room_f${floor}_${bathroom}`
+		note: `room_f${floor}_${bathroom}`,
+		capex: true
 	});
 	startProject(state, {
 		kind: "room",
@@ -3405,7 +3419,8 @@ function addFloor(state) {
 		kind: "expense",
 		category: "ekspansi",
 		amount: cost,
-		note: `floor_${newFloor}`
+		note: `floor_${newFloor}`,
+		capex: true
 	});
 	startProject(state, {
 		kind: "floor",
@@ -3612,7 +3627,8 @@ function upgrade(state) {
 		kind: "expense",
 		category: "renovasi",
 		amount: cost,
-		note: `warung_${state.warung.level + 1}`
+		note: `warung_${state.warung.level + 1}`,
+		capex: true
 	});
 	state.warung.level += 1;
 	return OK;
@@ -5527,6 +5543,23 @@ const dictionaries = { id: {
 	"seasondesc.agustusan": "Perayaan Kemerdekaan: lomba dan pernak-pernik merah putih di kawasan.",
 	"season.akhir_tahun": "Akhir tahun",
 	"seasondesc.akhir_tahun": "Banyak yang pulang kampung; calon penghuni menurun.",
+	"report.title": "Lapor masalah",
+	"report.hint": "Ada yang aneh atau macet? Salin info ini dan kirim ke pengelola game bersama penjelasan singkat apa yang terjadi.",
+	"report.copy": "Salin info masalah",
+	"report.copied": "Info masalah tersalin.",
+	"report.privacy": "Kebijakan privasi",
+	"report.terms": "Ketentuan",
+	"ending.title": "Kamu Juragan Legenda!",
+	"ending.body": "Dari kost kecil, {kost} tumbuh jadi legenda kawasan. Ini perjalananmu sejauh ini.",
+	"ending.time": "Waktu bermain",
+	"ending.time_val": "{years} tahun ({days} hari)",
+	"ending.networth": "Kekayaan bersih",
+	"ending.rooms": "Jumlah kamar",
+	"ending.branches": "Kost cabang",
+	"ending.reputation": "Reputasi",
+	"ending.tenants": "Penghuni yang pernah tinggal",
+	"ending.continue": "Lanjut main",
+	"ending.legacy": "Wariskan kost (mulai generasi baru)",
 	"code.title": "Kode simpan lintas perangkat",
 	"code.hint": "Salin kode untuk cadangan atau pindah perangkat, lalu tempel di perangkat lain dan muat. Kode memuat seluruh progres, jadi simpan baik-baik.",
 	"code.make": "Buat & salin kode",
@@ -33236,7 +33269,10 @@ function holdingValue(state, h) {
 	const lot = lotById(h.lotId);
 	return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building) : 0);
 }
-const totalAssets = (state) => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state);
+/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung) yang dihitung sebagai aset: sisanya dianggap susut. */
+const CAPEX_BOOK_RATIO = .75;
+const capexValue = (state) => Math.round((state.finance.capex ?? 0) * CAPEX_BOOK_RATIO);
+const totalAssets = (state) => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state) + capexValue(state);
 /** Kekayaan bersih: kas + aset − utang. */
 function netWorth(state) {
 	return state.finance.cash + totalAssets(state) - state.loans.reduce((a, l) => a + l.remaining, 0);
@@ -33676,6 +33712,15 @@ function arrivalChance(state, vacant) {
 	const city = cityOf(state);
 	return (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(state.clock.date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
 }
+/**
+* Pemain baru tak boleh menunggu lama untuk calon pertamanya: sebelum menerima penghuni pertama dan selama 6 hari
+* pertama, peluang datang minimal 60% per hari (hari ke-3 dan seterusnya dijamin datang bila antrean kosong).
+*/
+function onboardingChance(state) {
+	const day = state.clock.elapsedDays;
+	if (day > 6 || (state.stats.moveIns ?? 0) >= 1 || state.prospects.length > 0) return 0;
+	return day >= 3 ? 1 : .6;
+}
 const prospectsSystem = {
 	id: "prospects",
 	onDay(state, ctx) {
@@ -33686,7 +33731,7 @@ const prospectsSystem = {
 		if (state.prospects.length >= 3) return;
 		const vacant = vacantForProspects(state);
 		if (vacant.length === 0) return;
-		const p = arrivalChance(state, vacant);
+		const p = Math.max(arrivalChance(state, vacant), onboardingChance(state));
 		const city = cityOf(state);
 		if (!ctx.rng.chance(p)) return;
 		const occMult = { ...occupationMults(state) };
