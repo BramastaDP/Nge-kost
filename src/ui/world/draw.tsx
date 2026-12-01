@@ -927,10 +927,11 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
   for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
   for (const l of LOTS) items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
-  for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });
-  for (const p of propList()) items.push({ key: p.x + p.y + 0.1, el: <PropView key={`pr${p.x}_${p.y}`} p={p} /> });
+  const far = zoom <= 0.6; // zoom jauh: benda kecil tak terlihat, jadi tak digambar
+  if (!far) for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });
+  if (!far) for (const p of propList()) items.push({ key: p.x + p.y + 0.1, el: <PropView key={`pr${p.x}_${p.y}`} p={p} /> });
   for (const sg of SIGNALS) items.push({ key: sg.x + sg.y + 0.6, el: <TrafficLight key={`sg${sg.x}_${sg.y}`} {...sg} /> });
-  PARKED.forEach((m, i) => items.push({ key: m.x + m.y + 0.05, el: <ParkedMotor key={`pm${i}`} {...m} /> }));
+  if (!far) PARKED.forEach((m, i) => items.push({ key: m.x + m.y + 0.05, el: <ParkedMotor key={`pm${i}`} {...m} /> }));
   STALLS.forEach((st, i) => items.push({ key: st.x + st.y + 0.05, el: <Stall key={`st${i}`} {...st} /> }));
   items.push({ key: GUARD_POST.x + GUARD_POST.y + 1.1, el: <GuardPostView key="guardpost" guarded={!!site.guarded} /> });
   if (site.building) items.push({ key: STAFF_SPOTS.bahan[0] + STAFF_SPOTS.bahan[1] + 0.02, el: <ConstructionPile key="pile" /> });

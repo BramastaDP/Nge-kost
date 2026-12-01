@@ -722,3 +722,11 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Hemat otomatis**: `watchBattery` menyalakan mode hemat bila baterai ≤ 25% dan tak diisi (hanya pengaturan Otomatis); `quality.frameLow` dan `quality.battery` terpisah.
 - **Suara baru** (`audio.ts`): musik lo-fi (piano listrik arpeggio Cmaj7–Am7–Fmaj7–G6, malam lebih pelan, melodi pentatonik jarang, gema lembut) + lapisan lingkungan (deru kota + kicau siang, jangkrik malam, hujan). Level rata-rata −45 → −28 dB (puncak −14 dB), diukur dengan merekam keluaran WebAudio di Chrome; efek suara 2× lebih keras. Pergantian siang↔malam ditahan 20 dtk supaya musik tak terus mengulang dari awal.
 - Jam peta 1× kini berubah per 60 menit permainan (≈ 2,5 dtk nyata).
+
+## 55. Peningkatan fitur yang ada
+
+- **Cahaya peta berjalan sendiri** (`visualHour`, `VISUAL_DAY_MS` = 6 menit nyata per hari cahaya, tak bergantung kecepatan): HUD tetap menampilkan jam permainan; peta, pejalan, lalu lintas, dan suasana suara mengikuti jam cahaya (konsisten di dalam peta). Langkah gambar 30 menit cahaya ≈ 7,5 dtk nyata.
+- **Tingkat detail peta** tiga tingkat (dekat 1 / sedang 0,8 / jauh 0,5): zoom jauh tidak menggambar semak, motor terparkir, dan tiang lampu.
+- **Efek karyawan berangka** (`staffEffects`) di panel Karyawan (karyawan terpasang dan calon): kebersihan +1,3×kecakapan/kamar/hari; tukang −40%×kecakapan biaya perbaikan, +0,12×kecakapan kondisi/hari, +1 proyek; satpam +2×kecakapan kepuasan dan penunggak lebih jarang kabur; pengelola +1,8×kecakapan kepuasan dan keterlambatan −40%×kecakapan. Diuji terhadap simulasi (selisih dua game identik).
+- **Penanda "KAMAR BUTUH PERAWATAN (n)"** di sisi kost (kamar dengan kondisi < 50 atau kebersihan < 40), bisa diketuk ke daftar kamar; keterangan berubah bila ada karyawan kebersihan/tukang.
+- **Kontras tinggi** (HP → Pengaturan, `[data-contrast=high]`), tersimpan lokal.

@@ -1,10 +1,10 @@
 import type { JSX } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { t } from '../i18n';
 import { seasonsOn } from '../data/calendar';
 import { flagActive } from '../engine/events/conditions';
-import { Gate, mapHour } from './Gate';
+import { Gate, lightStep, visualHour } from './Gate';
 import { EndingModal, endingKey } from './modals/EndingModal';
 import { reachedLegend } from '../systems/career';
 import { SeasonSheet } from './sheets/SeasonSheet';
@@ -140,7 +140,10 @@ export function GameScreen() {
   const markEnding = (): void => { try { window.localStorage.setItem(endingKey(g), '1'); } catch { /* tak tersedia */ } setEndingSeen(true); };
   const hour = phaseToHour(s.phase());
   quality.fast = s.speed >= 2; // 2×, 8×, 24×: hari berganti ≤ 30 detik, beban gambar dikurangi
-  const hourMap = mapHour(hour, s.speed);
+  // Cahaya peta memakai jam sendiri yang lebih lambat (lihat `visualHour`); HUD tetap menampilkan jam permainan.
+  const visualStart = useRef<{ hour: number; ms: number } | null>(null);
+  if (!visualStart.current) visualStart.current = { hour, ms: performance.now() };
+  const hourMap = lightStep(visualHour(visualStart.current.hour, visualStart.current.ms, performance.now()));
   const unread = g.inbox.filter((m) => !m.read).length;
   const openTotal = g.invoices
     .filter((i) => i.status === 'open' && (i.due.y * 10000 + i.due.m * 100 + i.due.d) <= (g.clock.date.y * 10000 + g.clock.date.m * 100 + g.clock.date.d))

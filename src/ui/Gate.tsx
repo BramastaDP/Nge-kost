@@ -14,8 +14,17 @@ export class Gate extends Component<Props> {
   render() { return this.props.children; }
 }
 
-/** Jam untuk gambar peta: dibulatkan ke langkah tertentu (menit permainan) agar langit dan bayangan tak berubah tiap detik. */
-export function mapHour(hour: number, speed: number): number {
-  const stepMin = speed >= 24 ? 360 : speed >= 8 ? 120 : 60;
-  return Math.floor((hour * 60) / stepMin) * stepMin / 60;
+/** Lama satu hari cahaya di peta (milidetik nyata): siang-malam di peta berjalan sendiri, lebih lambat dari jam permainan. */
+export const VISUAL_DAY_MS = 6 * 60_000;
+
+/**
+ * Jam cahaya peta (0–24): mulai sama dengan jam permainan saat dibuat, lalu melaju satu hari tiap `VISUAL_DAY_MS` apa pun
+ * kecepatan permainan. Pada 1× satu hari permainan cuma semenit, jadi memakai jam permainan membuat siang-malam berkedip.
+ */
+export function visualHour(startHour: number, startMs: number, nowMs: number): number {
+  const h = (startHour + ((nowMs - startMs) / VISUAL_DAY_MS) * 24) % 24;
+  return h < 0 ? h + 24 : h;
 }
+
+/** Dibulatkan 30 menit cahaya: peta hanya digambar ulang tiap ±7,5 detik nyata. */
+export const lightStep = (hour: number): number => Math.floor(hour * 2) / 2;

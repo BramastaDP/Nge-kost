@@ -1335,3 +1335,11 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .ann-warn { border-color: var(--senja); background: #fff0e8; } .ann-maintenance { border-color: #7f8c99; background: #eef2f5; }
 .ann-text { flex: 1; } .ann-x { background: transparent; border: 0; color: #777; cursor: pointer; padding: 0 4px; }
 .ann-stack.in-game { top: 176px; left: 64px; right: 64px; }
+.effects { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 1px; font-size: .8rem; color: var(--tosca-d); font-weight: 700; }
+
+/* Kontras tinggi: teks lebih gelap dan batas lebih tegas untuk keterbacaan di bawah sinar matahari atau penglihatan lemah. */
+:root[data-contrast='high'] { --ink: #000; --muted: #2b2b2b; --line: #5a5a5a; --card: #fff; --bg: #fffdf5; }
+:root[data-contrast='high'] .chip, :root[data-contrast='high'] .fab, :root[data-contrast='high'] .bottom-nav button, :root[data-contrast='high'] .speedbar { border-color: #000; color: #000; }
+:root[data-contrast='high'] .card, :root[data-contrast='high'] .bubble { border: 2px solid #333; }
+:root[data-contrast='high'] .hint, :root[data-contrast='high'] small { color: #1f1f1f; }
+:root[data-contrast='high'] .map-label { border-width: 2px; font-weight: 900; }

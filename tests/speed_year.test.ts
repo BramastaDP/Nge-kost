@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mapHour } from '../src/ui/Gate';
+import { VISUAL_DAY_MS, lightStep, visualHour } from '../src/ui/Gate';
 import { verifyReplay, MAX_REPLAY_DAYS } from '../src/online/validator';
 import { createNewGame } from '../src/engine/newGame';
 import { advanceDay } from '../src/engine/game';
@@ -35,20 +35,20 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     expect(new Set(results).size).toBe(1);
   });
 
-  it('jam peta dibulatkan: langkah lebih besar pada kecepatan tinggi, tak pernah lebih besar dari jam asli', () => {
-    for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
-      const m = mapHour(h, sp);
-      expect(m).toBeLessThanOrEqual(h);
-      expect(h - m).toBeLessThan((sp >= 24 ? 360 : sp >= 8 ? 120 : 60) / 60 + 1e-9);
-    }
-    // Paling banyak 2 perubahan gambar per detik nyata di semua kecepatan (1 menit permainan = 1/24 detik pada 1×).
-    const perSec = (sp: number): number => 1000 / (60_000 / 1440) * sp; // menit permainan per detik nyata
-    for (const sp of [1, 2, 8, 24]) {
-      const seen = new Set<number>();
-      const minutes = Math.round(perSec(sp) * 20); // 20 detik nyata
-      for (let m = 0; m < minutes; m++) seen.add(mapHour(8 + m / 60, sp));
-      expect(seen.size / 20, `${sp}×`).toBeLessThanOrEqual(2);
-    }
+  it('cahaya peta memakai jam sendiri: satu hari tiap 6 menit nyata, tak bergantung kecepatan, dan berubah paling sering tiap ±7,5 detik', () => {
+    expect(visualHour(8, 0, 0)).toBe(8);
+    expect(visualHour(8, 0, VISUAL_DAY_MS / 2)).toBeCloseTo(20);
+    expect(visualHour(20, 0, VISUAL_DAY_MS / 2)).toBeCloseTo(8); // melewati tengah malam
+    expect(visualHour(8, 1000, 1000)).toBe(8);
+    expect(lightStep(8.49)).toBe(8);
+    expect(lightStep(8.5)).toBe(8.5);
+    const seen = new Set<number>();
+    for (let sec = 0; sec < 60; sec++) seen.add(lightStep(visualHour(6, 0, sec * 1000)));
+    expect(seen.size).toBeLessThanOrEqual(9); // ≤ 1 perubahan gambar per 7,5 detik
+    // setara 1 hari cahaya = 6 menit: 48 langkah per hari
+    const day = new Set<number>();
+    for (let s = 0; s < 360; s++) day.add(lightStep(visualHour(0, 0, s * 1000)));
+    expect(day.size).toBe(48);
   });
 
   it('replay satu tahun diverifikasi cepat dan batas hari replay cukup untuk dua tahun', () => {

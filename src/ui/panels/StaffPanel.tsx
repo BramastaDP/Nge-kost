@@ -1,7 +1,7 @@
 import { t } from '../../i18n';
 import { ROLES } from '../../data/staff';
 import {
-  isThrSeason, MAX_STAFF_SKILL, monthlyPayroll, roleIcon, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
+  isThrSeason, MAX_STAFF_SKILL, monthlyPayroll, roleIcon, staffEffects, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
 } from '../../systems/staff';
 import { store, useStore } from '../store';
 
@@ -51,6 +51,7 @@ export function StaffPanel() {
                     <span class="tag">{t(`role.${x.role}`)}</span>
                   </div>
                   <small class="hint">{t(`roledesc.${x.role}`)}</small>
+                  <ul class="effects">{staffEffects(x.role, x.skill).map((e) => <li>✓ {t(e.key, e.params)}</li>)}</ul>
                   <div class="kv">
                     <span>{t('staff.wage', { wage: x.wage })}</span>
                     <span>{t('staff.skill', { n: x.skill.toFixed(2) })}</span>
@@ -87,6 +88,7 @@ export function StaffPanel() {
               <span class="tag">{t(`role.${c.role}`)}</span>
             </div>
             <small class="hint">{t(`roledesc.${c.role}`)}</small>
+            <ul class="effects">{staffEffects(c.role, c.skill).map((e) => <li>✓ {t(e.key, e.params)}</li>)}</ul>
             <div class="kv">
               <span>{t('staff.wage', { wage: c.wage })}</span>
               <span>{t('staff.skill', { n: c.skill.toFixed(2) })}</span>

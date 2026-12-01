@@ -197,3 +197,32 @@ export function payThr(state: GameState): CommandResult {
 }
 
 export const roleIcon = (role: StaffRole): string => ROLE_BY_ID[role].icon;
+
+export interface StaffEffect { key: string; params: Record<string, string | number> }
+
+/**
+ * Efek nyata seorang karyawan pada simulasi, dalam angka (rumusnya sama dengan yang dipakai simulasi):
+ * kebersihan +1,3×kecakapan poin/kamar/hari; tukang +0,12×kecakapan kondisi/hari, biaya perbaikan −40%×kecakapan, +1 proyek
+ * bangun; satpam +2×kecakapan kepuasan dan 50%×kecakapan lebih jarang penghuni penunggak kabur; pengelola +1,8×kecakapan
+ * kepuasan dan keterlambatan bayar −40%×kecakapan.
+ */
+export function staffEffects(role: StaffRole, skill: number): StaffEffect[] {
+  const f1 = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
+  const pct = (n: number): number => Math.round(n * 100);
+  switch (role) {
+    case 'kebersihan': return [{ key: 'staffeffect.clean', params: { n: f1(1.3 * skill) } }];
+    case 'tukang': return [
+      { key: 'staffeffect.repair_cost', params: { pct: pct(0.4 * skill) } },
+      { key: 'staffeffect.condition', params: { n: f1(0.12 * skill) } },
+      { key: 'staffeffect.builder', params: {} },
+    ];
+    case 'satpam': return [
+      { key: 'staffeffect.sat', params: { n: f1(2 * skill) } },
+      { key: 'staffeffect.runaway', params: { pct: pct(0.5 * skill) } },
+    ];
+    case 'pengelola': return [
+      { key: 'staffeffect.sat', params: { n: f1(1.8 * skill) } },
+      { key: 'staffeffect.late', params: { pct: pct(0.4 * skill) } },
+    ];
+  }
+}

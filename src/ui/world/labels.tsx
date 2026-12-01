@@ -6,6 +6,7 @@ import type { Camera } from './camera';
 import { FLOOR_PX, kostFootprint } from './KostBuilding';
 import { addFloorCost, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { gateOpen, levelOf } from '../../data/progress';
+import { allRooms } from '../../engine/helpers';
 
 export type LabelTone = 'dark' | 'green' | 'blue' | 'red' | 'lock' | 'kost' | 'action';
 
@@ -33,6 +34,8 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
   ];
   const build = buildLabel(g, fp);
   if (build) out.push(build);
+  const care = careLabel(g, fp);
+  if (care) out.push(care);
   if (!g.staff.some((s) => s.role === 'satpam')) {
     out.push({ id: 'post', x: GUARD_POST.x + 0.5, y: GUARD_POST.y + 0.5, z: 22, text: t('world.guard_empty'), sub: t('world.guard_hint'), tone: 'lock', priority: 45, action: 'karyawan' });
   }
@@ -57,6 +60,16 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: promo ? priority + 10 : priority });
   }
   return out;
+}
+
+/** Jumlah kamar yang kotor atau rusak parah (butuh dibersihkan/diperbaiki). */
+export const roomsNeedingCare = (g: GameState): number => allRooms(g).filter((r) => r.condition < 50 || r.cleanliness < 40).length;
+
+/** Penanda di sisi kost bila ada kamar yang butuh perawatan: ketuk untuk membuka daftar kamar. */
+export function careLabel(g: GameState, fp: { x: number; y: number; w: number; d: number; floors: number }): MapLabel | null {
+  const n = roomsNeedingCare(g);
+  if (n === 0) return null;
+  return { id: 'care', x: fp.x, y: fp.y + fp.d, z: 6, text: t('world.care', { n }), sub: g.staff.some((s) => s.role === 'kebersihan' || s.role === 'tukang') ? t('world.care_staff') : t('world.care_hint'), tone: 'action', priority: 92, action: 'fasilitas' };
 }
 
 /** Penanda di atas bangunan kost: bangun lantai berikutnya, terkunci menurut level, atau tukang sedang bekerja. */

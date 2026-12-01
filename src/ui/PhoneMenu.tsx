@@ -8,7 +8,7 @@ import { formatClock } from './scene/palette';
 import { phoneApps, phoneBadge } from './phoneApps';
 import { store } from './store';
 import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
-import { applyTextSize, loadTextSize, type TextSize } from './textSize';
+import { applyContrast, applyTextSize, loadContrast, loadTextSize, type TextSize } from './textSize';
 
 interface Props {
   g: GameState;
@@ -31,6 +31,12 @@ export function PhoneMenu({ g, hour, open }: Props) {
     let ls: Storage | null = null;
     try { ls = window.localStorage; } catch { ls = null; }
     applyTextSize(v, ls); setTsize(v);
+  };
+  const [hc, setHc] = useState<boolean>(() => { try { return loadContrast(window.localStorage); } catch { return false; } });
+  const toggleContrast = (): void => {
+    let ls: Storage | null = null;
+    try { ls = window.localStorage; } catch { ls = null; }
+    applyContrast(!hc, ls); setHc(!hc);
   };
   const apps = phoneApps(g, isDailyRewardClaimable());
   const badge = phoneBadge(apps);
@@ -107,6 +113,9 @@ export function PhoneMenu({ g, hour, open }: Props) {
                     <button role="radio" aria-checked={tsize === v} class={tsize === v ? 'on' : ''} onClick={() => pickText(v)}>{t(`hp.text_${v}`)}</button>
                   ))}
                 </div>
+                <button class={`hp-toggle ${hc ? 'on' : ''}`} role="switch" aria-checked={hc} onClick={toggleContrast}>
+                  <span>{t('hp.contrast')}</span><b>{hc ? t('hp.on') : t('hp.off')}</b>
+                </button>
                 <small class="hp-gfx-note">{t('hp.gfx_note')}</small>
                 <button class="hp-back" onClick={() => setPage('home')}>← {t('hp.back')}</button>
               </div>

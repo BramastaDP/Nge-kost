@@ -316,3 +316,37 @@ describe('karyawan terlihat bekerja di peta', () => {
     for (const [x, y] of STAFF_SPOTS.sapu) expect(BUILDINGS.some((b) => inRect(b, x, y)), 'sapu').toBe(false);
   });
 });
+
+import { staffEffects } from '../src/systems/staff';
+describe('efek karyawan berangka', () => {
+  it('angka efek sama dengan rumus simulasi: kebersihan naik 1,3×kecakapan per hari dan biaya perbaikan turun 40%×kecakapan', () => {
+    const g = game({ seed: 'eff-1' });
+    const base = game({ seed: 'eff-1' }); // salinan tanpa karyawan: selisihnya = efek karyawan
+    for (const x of [g, base]) allRooms(x)[0]!.cleanliness = 50;
+    g.staff.push({ id: 's1', name: 'Sri', role: 'kebersihan', skill: 1.2, wage: 1, hiredDay: 0, loyalty: 80 } as never);
+    advanceDay(g); advanceDay(base);
+    const diff = allRooms(g)[0]!.cleanliness - allRooms(base)[0]!.cleanliness;
+    expect(diff).toBeCloseTo(1.3 * 1.2, 1);
+    expect(staffEffects('kebersihan', 1.2)[0]!.params['n']).toBe('1,6');
+    expect(staffEffects('tukang', 1)[0]!.params['pct']).toBe(40);
+    expect(staffEffects('pengelola', 1)[1]!.params['pct']).toBe(40);
+    for (const role of ['kebersihan', 'tukang', 'satpam', 'pengelola'] as const) for (const e of staffEffects(role, 1)) expect(hasKey(e.key), e.key).toBe(true);
+  });
+});
+
+import { careLabel, roomsNeedingCare } from '../src/ui/world/labels';
+import { kostFootprint } from '../src/ui/world/KostBuilding';
+describe('penanda kamar butuh perawatan', () => {
+  it('muncul hanya bila ada kamar kotor/rusak parah, menghitung jumlahnya, dan bisa diketuk', () => {
+    const g = game({ seed: 'care-1' });
+    for (const r of allRooms(g)) { r.condition = 90; r.cleanliness = 90; }
+    expect(roomsNeedingCare(g)).toBe(0);
+    expect(careLabel(g, kostFootprint(g))).toBeNull();
+    allRooms(g)[0]!.condition = 30;
+    allRooms(g)[1]!.cleanliness = 20;
+    expect(roomsNeedingCare(g)).toBe(2);
+    const l = careLabel(g, kostFootprint(g))!;
+    expect(l.action).toBe('fasilitas');
+    expect(l.text).toContain('2');
+  });
+});
