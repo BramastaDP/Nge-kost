@@ -8,6 +8,7 @@ import { Gate, mapHour } from './Gate';
 import { EndingModal, endingKey } from './modals/EndingModal';
 import { reachedLegend } from '../systems/career';
 import { SeasonSheet } from './sheets/SeasonSheet';
+import { StarterPill } from './StarterPill';
 import { CollectSheet } from './sheets/CollectSheet';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
@@ -192,6 +193,7 @@ export function GameScreen() {
         </div>
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
+      {!guide && !body && <StarterPill g={g} open={setSheet} />}
       {guide && <Tutorial onClose={() => setGuide(false)} />}
       {showEnding && (
         <EndingModal

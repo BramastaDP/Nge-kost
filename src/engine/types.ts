@@ -354,6 +354,18 @@ export interface ConstructionProject {
   untilDay: number;
 }
 
+/** Misi musiman: berlaku selama satu musim (mis. tahun ajaran baru); kemajuan dihitung dari penghitung tindakan sejak mulai. */
+export interface SeasonalMission {
+  key: string;
+  season: string;
+  stat: string;
+  goal: number;
+  baseline: number;
+  cash: number;
+  xp: number;
+  claimed: boolean;
+}
+
 export type StaffRole = 'kebersihan' | 'tukang' | 'satpam' | 'pengelola';
 
 export interface Staff {
@@ -495,7 +507,7 @@ export interface GameState {
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;
-  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null };
+  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null };
   /** Proyek pembangunan yang sedang berjalan (maks. sebanyak kapasitas tukang). */
   projects: ConstructionProject[];
   supplies: SuppliesState;

@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { COMMAND_XP, GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
-import { claimableMissions, MISSION_GO, missionStatuses, monthlyMissionStatus, weeklyMissionStatus } from '../../systems/progress';
+import { claimableMissions, MISSION_GO, missionStatuses, monthlyMissionStatus, seasonalMissionStatus, weeklyMissionStatus } from '../../systems/progress';
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { StoriesPanel } from '../panels/StoriesPanel';
 import { Tabs } from '../Tabs';
@@ -20,6 +20,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
   const claimable = claimableMissions(g);
   const monthly = monthlyMissionStatus(g);
   const weekly = weeklyMissionStatus(g);
+  const seasonal = seasonalMissionStatus(g);
 
   return (
     <Tabs
@@ -49,6 +50,25 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
             </details>
             <small class="hint">{t('level.intro')}</small>
           </div>
+          {seasonal && (
+            <div class={`card ${seasonal.done && !seasonal.claimed ? 'active' : ''}`}>
+              <div class="row between">
+                <b>🎉 {t('mission.seasonal_title', { season: t(`season.${seasonal.mission.season}`) })}</b>
+                <span class={`tag ${seasonal.claimed ? 'alt' : seasonal.done ? 'gold' : ''}`}>
+                  {seasonal.claimed ? t('mission.claimed') : seasonal.done ? t('mission.ready') : t('mission.open')}
+                </span>
+              </div>
+              <small class="hint">{t(`seasonal.${seasonal.mission.stat}`, { goal: seasonal.goal })}</small>
+              <div class="bar wide">
+                <span>{t('mission.progress', { v: seasonal.value, g: seasonal.goal })}</span>
+                <i><b style={{ width: `${Math.round((seasonal.value / Math.max(1, seasonal.goal)) * 100)}%` }} /></i>
+              </div>
+              <small>{t('mission.reward', { cash: seasonal.mission.cash, xp: seasonal.mission.xp })}</small>
+              {seasonal.done && !seasonal.claimed && (
+                <button class="primary" onClick={() => store.dispatch({ type: 'claim_seasonal_mission' })}>{t('mission.claim')}</button>
+              )}
+            </div>
+          )}
           {weekly && (
             <div class={`card ${weekly.done && !weekly.claimed ? 'active' : ''}`}>
               <div class="row between">

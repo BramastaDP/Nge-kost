@@ -692,3 +692,11 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - Masukan: pemain terlalu lama menunggu uang sewa bisa diambil. **Keterlambatan bayar dipersingkat** (`payDelayDays`): referensi baik 0 atau 1–3 hari, sedang 1–6, buruk 3–10 hari (dulu sampai 21).
 - **Ikhtisar penagihan** (`collectionsOverview`, `daysToNextIncome`): jatuh tempo sekarang, sudah berjanji bayar, dan jadwal uang sewa berikutnya per penghuni.
 - Tombol Tagih: bila ada yang jatuh tempo, satu ketukan menagih semua (seperti dulu); bila tidak ada, membuka layar **Penagihan** dan menampilkan hitung mundur ("3 hr", "hari ini") menggantikan tulisan "Tagih".
+
+## 51. Peningkatan tahap berikut
+
+- **HUD ringkas** di layar ≤ 440 px: chip status (Saran, bintang, musim, Cloud) muat satu baris.
+- **Langkah awal** (`StarterPill`, `starterGoals`): penanda kecil di atas navigasi bawah untuk 4 tujuan pertama (terima penyewa, pasang perabot, pasang iklan, ambil hadiah misi); terdeteksi otomatis dari statistik, hilang setelah selesai, dibuang pemain, atau hari ke-90.
+- **Misi musiman** (`SEASON_MISSIONS`, `state.missions.seasonal`, opsional tanpa migrasi): satu misi per musim bermisi (tahun ajaran → terima 2 penghuni, Ramadan/Agustusan → acara, dst.), kemajuan dihitung dari penghitung tindakan sejak musim mulai; perintah `claim_seasonal_mission`.
+- **Ukuran teks** (HP → Pengaturan): Normal / Besar (112%) / Sangat besar (125%) lewat skala huruf dasar halaman, tersimpan lokal.
+- **Tinjauan API**: pengiriman skor wajib token Supabase dan diverifikasi ulang di server (replay); pembatas laju hanya di memori per instance (tidak tahan antar-instance) dan aturan akses tabel Supabase (RLS) tidak dapat diperiksa dari repo ini.

@@ -1301,3 +1301,18 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .ending-stats { display: grid; gap: 4px; margin: 10px 0; } .ending-stats li { display: flex; justify-content: space-between; padding: 4px 8px; background: #0001; border-radius: 8px; }
 .inbox-day { margin: 12px 0 4px; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: #6b7a86; } .inbox-day.action { color: #b4561a; }
 .bubble.finished { opacity: .62; }
+
+/* HUD ringkas di layar sempit: chip status muat satu baris agar peta tak tertutup. */
+@media (max-width: 440px) {
+  .chips { flex-wrap: nowrap; gap: 4px; max-width: calc(100% - 12px); }
+  .chip { padding: 0 8px; min-height: 28px; font-size: .72rem; gap: 3px; white-space: nowrap; }
+  .chip.stars { letter-spacing: 0; padding: 0 6px; }
+  .util button { min-width: 30px; min-height: 28px; padding: 0 6px; }
+  .speedbar button { min-width: 30px; padding: 0 6px; }
+}
+
+.starter-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; align-items: stretch; background: #fffaf0f2; border: 2px solid var(--lampu); border-radius: 16px; box-shadow: 0 3px 10px #0004; max-width: calc(100% - 96px); }
+.starter-go { display: grid; text-align: left; padding: 5px 12px; background: transparent; border: 0; color: #2b2b2b; cursor: pointer; font: inherit; }
+.starter-go small { color: #8a6b00; font-weight: 800; font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; }
+.starter-go b { font-size: .82rem; }
+.starter-x { background: transparent; border: 0; border-left: 1px solid #e6d7b8; padding: 0 10px; color: #8a8a8a; cursor: pointer; border-radius: 0 14px 14px 0; }

@@ -1,6 +1,7 @@
 import { periodOf } from '../engine/calendar';
+import { seasonsOn, type SeasonId } from '../data/calendar';
 import { allRooms, livingTenants, pushMessage, OK, fail, type CommandResult, type Ctx } from '../engine/helpers';
-import type { GameState, MonthlyMission, MonthlyMissionKind } from '../engine/types';
+import type { GameState, MonthlyMission, MonthlyMissionKind, SeasonalMission } from '../engine/types';
 import { GATES, levelOf, type Feature } from '../data/progress';
 import { ranking } from './economy';
 import { netWorth } from './invest';
@@ -96,7 +97,8 @@ export function missionStatuses(state: GameState): MissionStatus[] {
 export const claimableMissions = (state: GameState): number => {
   const ms = monthlyMissionStatus(state);
   const ws = weeklyMissionStatus(state);
-  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0) + (ws && ws.done && !ws.claimed ? 1 : 0);
+  const ss = seasonalMissionStatus(state);
+  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0) + (ws && ws.done && !ws.claimed ? 1 : 0) + (ss && ss.done && !ss.claimed ? 1 : 0);
 };
 
 // ---- Misi bulanan bergilir ----
@@ -252,6 +254,11 @@ export const progressSystem: System = {
   id: 'progress',
 
   onDay(state, ctx) {
+    // Misi musiman: dibuat saat musim bermisi dimulai; yang musimnya sudah lewat dibuang bila sudah diklaim atau tak relevan.
+    const want = wantedSeasonal(state);
+    const cur = state.missions.seasonal;
+    if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
+    else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
     // Misi mingguan baru tiap 7 hari (atau bila belum ada, mis. simpanan lama).
     if (!state.missions.weekly || (state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`)) {
       state.missions.weekly = createWeeklyMission(state);
@@ -275,3 +282,70 @@ export const progressSystem: System = {
     state.missions.monthly = createMonthlyMission(state);
   },
 };
+
+// ---- Langkah awal (tutorial aktif) ----
+
+export interface StarterGoal { id: 'penghuni' | 'perabot' | 'iklan' | 'misi'; done: boolean; go: string }
+
+/** Empat langkah awal yang terdeteksi otomatis dari tindakan pemain; dipakai penanda "Langkah awal" di layar. */
+export function starterGoals(state: GameState): StarterGoal[] {
+  return [
+    { id: 'penghuni', done: (state.stats.moveIns ?? 0) >= 1, go: 'calon' },
+    { id: 'perabot', done: (state.stats.upgrades ?? 0) >= 1, go: 'toko' },
+    { id: 'iklan', done: (state.stats.campaigns ?? 0) >= 1, go: 'iklan' },
+    { id: 'misi', done: state.missions.claimed.length >= 1, go: 'misi' },
+  ];
+}
+
+/** Langkah awal berikutnya yang belum selesai, atau null bila semua selesai atau permainan sudah lama berjalan. */
+export function nextStarterGoal(state: GameState): { goal: StarterGoal; index: number; total: number } | null {
+  if (state.clock.elapsedDays > 90) return null;
+  const goals = starterGoals(state);
+  const index = goals.findIndex((g) => !g.done);
+  return index < 0 ? null : { goal: goals[index]!, index, total: goals.length };
+}
+
+// ---- Misi musiman ----
+
+/** Misi tiap musim: urutan = prioritas bila beberapa musim berlangsung bersamaan. */
+export const SEASON_MISSIONS: { season: SeasonId; stat: string; goal: number; cash: number; xp: number; renew: 'year' | 'month' }[] = [
+  { season: 'tahun_ajaran', stat: 'moveIns', goal: 2, cash: 700_000, xp: 25, renew: 'year' },
+  { season: 'ramadan', stat: 'gatherings', goal: 1, cash: 500_000, xp: 20, renew: 'year' },
+  { season: 'agustusan', stat: 'gatherings', goal: 1, cash: 400_000, xp: 20, renew: 'year' },
+  { season: 'lebaran', stat: 'suppliesRefilled', goal: 1, cash: 300_000, xp: 15, renew: 'year' },
+  { season: 'natal', stat: 'roomManaged', goal: 2, cash: 300_000, xp: 15, renew: 'year' },
+  { season: 'imlek', stat: 'roomManaged', goal: 2, cash: 300_000, xp: 15, renew: 'year' },
+  { season: 'akhir_tahun', stat: 'roomManaged', goal: 2, cash: 300_000, xp: 15, renew: 'year' },
+  { season: 'hujan', stat: 'roomManaged', goal: 4, cash: 350_000, xp: 15, renew: 'month' },
+];
+
+/** Misi musiman yang seharusnya aktif hari ini (null bila tak ada musim bermisi). */
+export function wantedSeasonal(state: GameState): SeasonalMission | null {
+  const now = seasonsOn(state.clock.date);
+  const def = SEASON_MISSIONS.find((m) => now.has(m.season));
+  if (!def) return null;
+  const d = state.clock.date;
+  const key = def.renew === 'month' ? `${def.season}:${d.y}-${d.m}` : `${def.season}:${d.y}`;
+  return { key, season: def.season, stat: def.stat, goal: def.goal, baseline: state.stats[def.stat] ?? 0, cash: def.cash, xp: def.xp, claimed: false };
+}
+
+export interface SeasonalStatus { mission: SeasonalMission; value: number; goal: number; done: boolean; claimed: boolean }
+
+export function seasonalMissionStatus(state: GameState): SeasonalStatus | null {
+  const m = state.missions.seasonal;
+  if (!m) return null;
+  const value = Math.min(m.goal, Math.max(0, (state.stats[m.stat] ?? 0) - m.baseline));
+  return { mission: m, value, goal: m.goal, done: value >= m.goal, claimed: m.claimed };
+}
+
+export function claimSeasonalMission(state: GameState, ctx: Ctx): CommandResult {
+  const st = seasonalMissionStatus(state);
+  if (!st) return fail('err.bad_mission');
+  if (st.claimed) return fail('err.already_claimed');
+  if (!st.done) return fail('err.mission_open');
+  st.mission.claimed = true;
+  state.finance.cash += st.mission.cash;
+  state.finance.ledger.push({ date: { ...state.clock.date }, period: periodOf(state.clock.date), kind: 'income', category: 'misi', amount: st.mission.cash });
+  addXp(state, ctx, st.mission.xp);
+  return OK;
+}

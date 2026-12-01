@@ -4393,6 +4393,16 @@ const dictionaries = { id: {
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
 	"hp.settings": "Pengaturan",
+	"starter.title": "Langkah awal {n}/{total}",
+	"starter.penghuni": "Terima penyewa pertamamu →",
+	"starter.perabot": "Pasang satu perabot di kamar →",
+	"starter.iklan": "Pasang iklan agar calon berdatangan →",
+	"starter.misi": "Ambil hadiah misi pertama →",
+	"starter.hide": "Sembunyikan langkah awal",
+	"hp.text": "Ukuran teks",
+	"hp.text_normal": "Normal",
+	"hp.text_besar": "Besar",
+	"hp.text_sangat_besar": "Sangat besar",
 	"hp.vol_amb": "Musik latar",
 	"hp.vol_sfx": "Efek suara",
 	"hp.vol_test": "Tes efek suara",
@@ -5357,6 +5367,11 @@ const dictionaries = { id: {
 	"msg.supply_low": "{item|t} hampir habis! Segera isi ulang di menu Stok agar penghuni tetap betah.",
 	"tip.low_supply": "{n} kebutuhan pokok (token/galon/gas) hampir habis. Segera isi di menu Stok.",
 	"mission.monthly_title": "Misi bulanan",
+	"mission.seasonal_title": "Misi musim: {season}",
+	"seasonal.moveIns": "Terima {goal} penghuni baru selama musim ini.",
+	"seasonal.gatherings": "Adakan {goal} acara bersama penghuni selama musim ini.",
+	"seasonal.suppliesRefilled": "Isi ulang stok kebutuhan {goal} kali selama musim ini.",
+	"seasonal.roomManaged": "Bersihkan atau perbaiki kamar {goal} kali selama musim ini.",
 	"mission.weekly_title": "Misi mingguan",
 	"mission.go": "Kerjakan",
 	"level.next_unlock": "Level {n} membuka: {feature}.",
@@ -34262,6 +34277,10 @@ function claimMission(state, ctx, id) {
 const progressSystem = {
 	id: "progress",
 	onDay(state, ctx) {
+		const want = wantedSeasonal(state);
+		const cur = state.missions.seasonal;
+		if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
+		else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
 		if (!state.missions.weekly || state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`) state.missions.weekly = createWeeklyMission(state);
 		for (const m of missionStatuses(state)) {
 			const key = `notified_${m.def.id}`;
@@ -34284,6 +34303,119 @@ const progressSystem = {
 		state.missions.monthly = createMonthlyMission(state);
 	}
 };
+/** Misi tiap musim: urutan = prioritas bila beberapa musim berlangsung bersamaan. */
+const SEASON_MISSIONS = [
+	{
+		season: "tahun_ajaran",
+		stat: "moveIns",
+		goal: 2,
+		cash: 7e5,
+		xp: 25,
+		renew: "year"
+	},
+	{
+		season: "ramadan",
+		stat: "gatherings",
+		goal: 1,
+		cash: 5e5,
+		xp: 20,
+		renew: "year"
+	},
+	{
+		season: "agustusan",
+		stat: "gatherings",
+		goal: 1,
+		cash: 4e5,
+		xp: 20,
+		renew: "year"
+	},
+	{
+		season: "lebaran",
+		stat: "suppliesRefilled",
+		goal: 1,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "natal",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "imlek",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "akhir_tahun",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "hujan",
+		stat: "roomManaged",
+		goal: 4,
+		cash: 35e4,
+		xp: 15,
+		renew: "month"
+	}
+];
+/** Misi musiman yang seharusnya aktif hari ini (null bila tak ada musim bermisi). */
+function wantedSeasonal(state) {
+	const now = seasonsOn(state.clock.date);
+	const def = SEASON_MISSIONS.find((m) => now.has(m.season));
+	if (!def) return null;
+	const d = state.clock.date;
+	return {
+		key: def.renew === "month" ? `${def.season}:${d.y}-${d.m}` : `${def.season}:${d.y}`,
+		season: def.season,
+		stat: def.stat,
+		goal: def.goal,
+		baseline: state.stats[def.stat] ?? 0,
+		cash: def.cash,
+		xp: def.xp,
+		claimed: false
+	};
+}
+function seasonalMissionStatus(state) {
+	const m = state.missions.seasonal;
+	if (!m) return null;
+	const value = Math.min(m.goal, Math.max(0, (state.stats[m.stat] ?? 0) - m.baseline));
+	return {
+		mission: m,
+		value,
+		goal: m.goal,
+		done: value >= m.goal,
+		claimed: m.claimed
+	};
+}
+function claimSeasonalMission(state, ctx) {
+	const st = seasonalMissionStatus(state);
+	if (!st) return fail("err.bad_mission");
+	if (st.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	st.mission.claimed = true;
+	state.finance.cash += st.mission.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: periodOf(state.clock.date),
+		kind: "income",
+		category: "misi",
+		amount: st.mission.cash
+	});
+	addXp(state, ctx, st.mission.xp);
+	return OK;
+}
 // src/data/stories.ts
 const STORY_ARCS = [
 	{
@@ -35017,6 +35149,7 @@ function run(state, ctx, cmd) {
 		case "refill_supply": return refillSupply(state, cmd.kind);
 		case "claim_monthly_mission": return claimMonthlyMission(state, ctx);
 		case "claim_weekly_mission": return claimWeeklyMission(state, ctx);
+		case "claim_seasonal_mission": return claimSeasonalMission(state, ctx);
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "pay_thr": return payThr(state);
 	}

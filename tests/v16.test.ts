@@ -243,3 +243,44 @@ describe('penagihan lebih cepat dan transparan', () => {
     expect(maxDelay).toBeLessThanOrEqual(10);
   });
 });
+
+import { nextStarterGoal, starterGoals } from '../src/systems/progress';
+describe('langkah awal', () => {
+  it('berurutan, terdeteksi otomatis dari tindakan, dan hilang setelah selesai atau permainan lama', () => {
+    const g = game({ seed: 'starter-1' });
+    expect(nextStarterGoal(g)?.goal.id).toBe('penghuni'); // game() sudah punya penghuni? lihat bawah
+    g.stats.moveIns = 1;
+    expect(nextStarterGoal(g)?.goal.id).toBe('perabot');
+    g.stats.upgrades = 1; g.stats.campaigns = 1;
+    expect(nextStarterGoal(g)?.goal.id).toBe('misi');
+    g.missions.claimed.push('isi_kamar');
+    expect(starterGoals(g).every((x) => x.done)).toBe(true);
+    expect(nextStarterGoal(g)).toBeNull();
+    const old = game({ seed: 'starter-2' });
+    old.clock.elapsedDays = 200;
+    expect(nextStarterGoal(old)).toBeNull();
+  });
+});
+
+import { SEASON_MISSIONS, seasonalMissionStatus } from '../src/systems/progress';
+describe('misi musiman', () => {
+  it('muncul saat musim bermisi, kemajuan dihitung sejak mulai, bisa diklaim sekali, dan ada teks untuk semuanya', () => {
+    for (const m of SEASON_MISSIONS) { expect(hasKey(`season.${m.season}`)).toBe(true); expect(hasKey(`seasonal.${m.stat}`), m.stat).toBe(true); }
+    const g = game({ seed: 'season-1' });
+    // 1 Agustus 2026: tahun ajaran baru dan Agustusan sedang/akan berlangsung
+    g.clock.date = { y: 2026, m: 8, d: 12 };
+    advanceDay(g);
+    const st = seasonalMissionStatus(g)!;
+    expect(st).not.toBeNull();
+    expect(st.mission.season).toBe('tahun_ajaran'); // prioritas lebih tinggi daripada Agustusan
+    expect(st.done).toBe(false);
+    g.stats.moveIns = (g.stats.moveIns ?? 0) + 2;
+    expect(seasonalMissionStatus(g)!.done).toBe(true);
+    const cash = g.finance.cash;
+    expect(applyCommand(g, { type: 'claim_seasonal_mission' }).ok).toBe(true);
+    expect(g.finance.cash).toBe(cash + st.mission.cash);
+    expect(applyCommand(g, { type: 'claim_seasonal_mission' })).toMatchObject({ ok: false, error: 'err.already_claimed' });
+    advanceDay(g);
+    expect(seasonalMissionStatus(g)!.mission.key).toBe(st.mission.key); // tidak dibuat ulang di musim yang sama
+  });
+});

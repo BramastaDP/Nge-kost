@@ -15,7 +15,7 @@ import { addJournal } from '../systems/journal';
 import { retireKost } from '../systems/legacy';
 import { repayLoan, takeLoan } from '../systems/loans';
 import { buyDecor, setFacade, setSign, renameKost } from '../systems/decor';
-import { addXp, bump, claimMission, claimMonthlyMission, claimWeeklyMission } from '../systems/progress';
+import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
 import { buildWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
 import { sweepInbox, type Ctx } from './helpers';
@@ -78,6 +78,7 @@ export type Command =
   | { type: 'refill_supply'; kind: SupplyKind | 'all' }
   | { type: 'claim_monthly_mission' }
   | { type: 'claim_weekly_mission' }
+  | { type: 'claim_seasonal_mission' }
   | { type: 'train_staff'; staffId: string }
   | { type: 'pay_thr' };
 
@@ -178,6 +179,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'refill_supply': return refillSupply(state, cmd.kind);
     case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
+    case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'pay_thr': return payThr(state);
   }

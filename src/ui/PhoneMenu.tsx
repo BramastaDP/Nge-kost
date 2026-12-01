@@ -8,6 +8,7 @@ import { formatClock } from './scene/palette';
 import { phoneApps, phoneBadge } from './phoneApps';
 import { store } from './store';
 import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
+import { applyTextSize, loadTextSize, type TextSize } from './textSize';
 
 interface Props {
   g: GameState;
@@ -24,6 +25,12 @@ export function PhoneMenu({ g, hour, open }: Props) {
     let ls: Storage | null = null;
     try { ls = window.localStorage; } catch { ls = null; }
     applyQualitySetting(v, ls); setGfx(v);
+  };
+  const [tsize, setTsize] = useState<TextSize>(() => { try { return loadTextSize(window.localStorage); } catch { return 'normal'; } });
+  const pickText = (v: TextSize): void => {
+    let ls: Storage | null = null;
+    try { ls = window.localStorage; } catch { ls = null; }
+    applyTextSize(v, ls); setTsize(v);
   };
   const apps = phoneApps(g, isDailyRewardClaimable());
   const badge = phoneBadge(apps);
@@ -92,6 +99,12 @@ export function PhoneMenu({ g, hour, open }: Props) {
                   <span>{t('hp.gfx')}</span>
                   {(['auto', 'high', 'low'] as const).map((v) => (
                     <button role="radio" aria-checked={gfx === v} class={gfx === v ? 'on' : ''} onClick={() => pickGfx(v)}>{t(`hp.gfx_${v}`)}</button>
+                  ))}
+                </div>
+                <div class="hp-gfx" role="radiogroup" aria-label={t('hp.text')}>
+                  <span>{t('hp.text')}</span>
+                  {(['normal', 'besar', 'sangat_besar'] as const).map((v) => (
+                    <button role="radio" aria-checked={tsize === v} class={tsize === v ? 'on' : ''} onClick={() => pickText(v)}>{t(`hp.text_${v}`)}</button>
                   ))}
                 </div>
                 <small class="hp-gfx-note">{t('hp.gfx_note')}</small>

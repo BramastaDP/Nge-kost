@@ -416,7 +416,7 @@ export class GameStore {
       if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') {
         this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
       }
-      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission') {
+      if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission' || cmd.type === 'claim_seasonal_mission') {
         this.audio.play('coin');
         triggerHaptic('coin');
       } else if (cmd.type === 'negotiate_rent') {
@@ -441,7 +441,7 @@ export class GameStore {
         triggerHaptic('tap');
       }
 
-      if ((cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission') && delta > 0) {
+      if ((cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission' || cmd.type === 'claim_seasonal_mission') && delta > 0) {
         this.pushToast(`+${formatRupiah(delta)}`, 'pos');
       } else if (cmd.type === 'clean_room') {
         this.pushToast(t('toast.cleaned'), 'info');
