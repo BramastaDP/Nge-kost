@@ -1,3 +1,4 @@
+import { AnnouncementBar } from './AnnouncementBar';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
@@ -427,6 +428,7 @@ export function StartScreen() {
           </div>
         </div>
       </main>
+      <AnnouncementBar />
       <footer class="start-legal"><a href="./privasi.html" target="_blank" rel="noopener">{t('report.privacy')}</a> · <a href="./ketentuan.html" target="_blank" rel="noopener">{t('report.terms')}</a></footer>
       {showOnline && (
         <OnlineSheet onClose={() => setShowOnline(false)} />

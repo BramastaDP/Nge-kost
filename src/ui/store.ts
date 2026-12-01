@@ -1,3 +1,4 @@
+import { fetchAnnouncements, sendPresence, type Announcement } from '../online/telemetry';
 import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
 import { advanceDay } from '../engine/game';
@@ -99,6 +100,8 @@ export class GameStore {
   cloudSyncState: 'idle' | 'syncing' | 'synced' | 'error' = 'idle';
   lastCloudSyncAt: string | null = null;
   isOnline: boolean = typeof navigator === 'undefined' ? true : navigator.onLine;
+  /** Pengumuman dari admin (di-cache server ±30 dtk); tampil sebagai bilah di atas layar. */
+  announcements: Announcement[] = [];
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
   private lastAutoLbSubmitAt = 0;
@@ -115,7 +118,25 @@ export class GameStore {
   cloudConflictDismissed = false;
   private conflictSlot = 'auto';
 
+  /** Mulai denyut kehadiran (tiap menit saat tab terlihat dan pemain masuk) dan ambil pengumuman (tiap 5 menit). */
+  private startTelemetry(): void {
+    const beat = (): void => {
+      if (document.visibilityState === 'hidden') return;
+      const u = this.online.currentUser();
+      if (u && !u.isGuest && u.accessToken) void sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
+    };
+    const pull = async (): Promise<void> => {
+      const list = await fetchAnnouncements();
+      if (JSON.stringify(list) !== JSON.stringify(this.announcements)) { this.announcements = list; this.emit(); }
+    };
+    void pull();
+    beat();
+    window.setInterval(beat, 60_000);
+    window.setInterval(() => void pull(), 300_000);
+  }
+
   constructor() {
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && !(window as { __NK_NO_TELEMETRY?: boolean }).__NK_NO_TELEMETRY && import.meta.env?.PROD) this.startTelemetry();
     if (typeof window !== 'undefined') {
       window.addEventListener('online:session-changed', () => {
         const u = this.online.currentUser();

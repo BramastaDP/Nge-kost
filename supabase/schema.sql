@@ -89,3 +89,57 @@ alter table public.player_meta enable row level security;
 drop policy if exists "player_meta_owner_all" on public.player_meta;
 create policy "player_meta_owner_all" on public.player_meta
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ============================================================
+-- Dashboard admin: kehadiran pemain, aktivitas harian, pengumuman, laporan, blokir
+-- Semua tabel di bawah HANYA diakses lewat Vercel Serverless API (service_role); RLS aktif tanpa kebijakan = tertutup untuk klien.
+-- ============================================================
+
+create table if not exists public.presence (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  last_seen timestamptz not null default now(),
+  game_day integer not null default 0,
+  client_version text not null default '',
+  platform text not null default ''
+);
+create index if not exists idx_presence_last_seen on public.presence (last_seen desc);
+
+create table if not exists public.activity_days (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  day date not null,
+  pings integer not null default 1,
+  primary key (user_id, day)
+);
+create index if not exists idx_activity_day on public.activity_days (day);
+
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null default 'info' check (kind in ('info', 'warn', 'maintenance')),
+  message text not null check (char_length(message) between 1 and 400),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz
+);
+
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  username text not null default '',
+  message text not null default '' check (char_length(message) <= 2000),
+  diagnostics text not null default '' check (char_length(diagnostics) <= 6000),
+  status text not null default 'open' check (status in ('open', 'resolved')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_reports_status on public.reports (status, created_at desc);
+
+create table if not exists public.bans (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  reason text not null default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.presence enable row level security;
+alter table public.activity_days enable row level security;
+alter table public.announcements enable row level security;
+alter table public.reports enable row level security;
+alter table public.bans enable row level security;

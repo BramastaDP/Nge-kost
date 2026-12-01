@@ -707,3 +707,10 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Pejalan karyawan** (`staffWalkers`, `STAFF_SPOTS`, `STAFF_HOURS`): tukang kebersihan menyapu trotoar depan kost pukul 06–10 dan 14–17 (sapu berayun); satpam berjaga di dekat pos sepanjang hari (topi, lencana, pentungan); pengelola mendata dengan papan jalan pukul 08–18; tukang berhelm memalu pukul 07–17 bila kost mempekerjakan tukang atau ada proyek bangun. Tumpukan bahan dan rambu proyek muncul selama proyek berjalan (`ConstructionPile`). Mengetuk karyawan membuka tab Karyawan.
 - Halaman depan kost sempit (rumah ronda, warteg, pohon, mobil terparkir), jadi titik kerja dipilih dari petak yang kosong dan diuji tak menimpa bangunan, lahan, atau pohon. Alat berayun hanya animasi saat peta didekati dan bukan mode hemat.
 - Parameter pengembangan: `?staff=kebersihan,satpam,pengelola,tukang` dan `?proyek=1`.
+
+## 53. Dashboard admin
+
+- **Halaman** `public/admin/index.html` (JS tanpa pustaka, teks selalu lewat `textContent`): Ringkasan, Pemain, Peringkat, Pengumuman, Laporan, Sistem. Panduan pemasangan di `docs/ADMIN.md`.
+- **API** `api/admin/[action].ts` (satu fungsi, banyak aksi; token `ADMIN_TOKEN` waktu-tetap, pembatas 10 gagal/10 menit/IP), `api/_lib/adminCore.ts` (REST Supabase + fungsi murni teruji), `api/presence/ping.ts` (denyut kehadiran), `api/config.ts` (pengumuman publik, cache 30 dtk), `api/report.ts` (laporan masalah).
+- **Data baru** (`supabase/schema.sql`): `presence`, `activity_days`, `announcements`, `reports`, `bans`; semua RLS tertutup, hanya via service_role. Bila tabel belum dibuat, game dan dashboard tetap jalan (dashboard menampilkan petunjuk).
+- **Klien** (`online/telemetry.ts`): denyut tiap 60 dtk (hanya produksi, masuk, tab terlihat), pengumuman tiap 5 menit (`AnnouncementBar`), tombol "Kirim ke pengelola" di Menu. `submit.ts` menolak akun yang ada di `bans`. Service worker tak lagi meng-cache `/api/` dan `/admin`.

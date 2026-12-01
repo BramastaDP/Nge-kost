@@ -6,6 +6,7 @@ import type { CloudSaveMeta } from '../../online';
 import { SLOTS } from '../../save';
 import { decodeSaveCode, encodeSaveCode } from '../../save/code';
 import { diagnostics } from '../errorLog';
+import { sendReport } from '../../online/telemetry';
 import { quality } from '../world/quality';
 import { useStore } from '../store';
 
@@ -16,6 +17,7 @@ export function SavePanel() {
   const [cloudSaves, setCloudSaves] = useState<CloudSaveMeta[]>([]);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
+  const [reportMsg, setReportMsg] = useState('');
   const user = s.online.currentUser();
 
   const refreshCloud = async () => {
@@ -172,7 +174,31 @@ export function SavePanel() {
       <div class="card stack" style="gap:6px;">
         <b>{t('report.title')}</b>
         <small class="hint">{t('report.hint')}</small>
+        <textarea
+          rows={2}
+          value={reportMsg}
+          placeholder={t('report.msg_ph')}
+          onInput={(e) => setReportMsg((e.target as HTMLTextAreaElement).value)}
+          style="width:100%;font-size:0.82rem;"
+        />
         <div class="row wrap">
+          <button
+            type="button"
+            class="primary"
+            disabled={busy}
+            onClick={async () => {
+              let ls: Storage | null = null;
+              try { ls = window.localStorage; } catch { ls = null; }
+              const text = diagnostics(ls, g, { 'Kecepatan': `${s.speed}×`, 'Kualitas grafis': `${quality.setting}${quality.low ? ' (hemat aktif)' : ''}` });
+              setBusy(true);
+              const ok = await sendReport(user && !user.isGuest ? user.accessToken ?? null : null, reportMsg, text);
+              setBusy(false);
+              setNote(ok ? `✅ ${t('report.sent')}` : t('report.send_fail'));
+              if (ok) setReportMsg('');
+            }}
+          >
+            📨 {t('report.send')}
+          </button>
           <button
             type="button"
             onClick={async () => {

@@ -1326,3 +1326,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 @keyframes hammerSwing { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(32deg); } }
 .world:not([data-near='1']) .tool-swing, .world[data-quality='low'] .tool-swing { animation: none; }
 .map-label[role='button'] { pointer-events: auto; cursor: pointer; }
+
+.ann-stack { position: absolute; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 30; display: grid; gap: 4px; pointer-events: none; }
+.ann { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; font-size: .78rem; font-weight: 700; color: #2b2b2b; background: #fffaf0f2; border: 2px solid var(--lampu); box-shadow: 0 3px 10px #0004; }
+.ann-warn { border-color: var(--senja); background: #fff0e8; } .ann-maintenance { border-color: #7f8c99; background: #eef2f5; }
+.ann-text { flex: 1; } .ann-x { background: transparent; border: 0; color: #777; cursor: pointer; padding: 0 4px; }
+.ann-stack.in-game { top: 176px; left: 64px; right: 64px; }

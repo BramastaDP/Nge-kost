@@ -1,4 +1,4 @@
-const CACHE = 'nge-kost-v12';
+const CACHE = 'nge-kost-v13';
 const PRECACHE = [
   './',
   './index.html',
@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Panggilan API dan halaman admin tak boleh disajikan dari cache (data harus selalu segar dan tak tersimpan di cache).
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

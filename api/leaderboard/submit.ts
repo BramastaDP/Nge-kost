@@ -89,6 +89,13 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       return;
     }
 
+    // Akun yang diblokir admin tidak boleh mengirim skor (tabel bans belum ada = tak ada yang diblokir).
+    const banRes = await fetch(`${url}/rest/v1/bans?user_id=eq.${encodeURIComponent(authUser.id)}&select=user_id`, { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } });
+    if (banRes.ok && ((await banRes.json()) as unknown[]).length > 0) {
+      res.status(403).json({ error: 'err.banned' });
+      return;
+    }
+
     // 2. Ambil nama juragan dari tabel profiles
     const profRes = await fetch(
       `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(authUser.id)}&select=username`,

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Admin — Nge Kost</title>
+<style>
+:root { --bg:#f4f1e8; --card:#fff; --ink:#23303a; --muted:#6b7a86; --line:#e3ddcc; --tosca:#1f7a70; --tosca2:#2a9d8f; --warn:#e76f51; --ok:#2a9d8f; --gold:#f4c95d; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141c20; --card:#1d282d; --ink:#e8e4d8; --muted:#97a4ab; --line:#2f3f46; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif; }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; background:var(--tosca); color:#fff; position:sticky; top:0; z-index:5; }
+header b { font-size:1.05rem; } header button { background:#ffffff26; color:#fff; border:0; padding:6px 12px; border-radius:8px; cursor:pointer; }
+nav { display:flex; gap:4px; overflow-x:auto; padding:8px 12px 0; }
+nav button { background:transparent; border:0; padding:9px 14px; border-radius:10px 10px 0 0; color:var(--muted); font-weight:700; cursor:pointer; white-space:nowrap; }
+nav button.on { background:var(--card); color:var(--tosca); }
+main { padding:14px 12px 40px; max-width:1100px; margin:0 auto; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+.grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+.kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+.kpi small { color:var(--muted); display:block; } .kpi b { font-size:1.7rem; line-height:1.2; } .kpi.live b { color:var(--ok); }
+h2 { margin:.2rem 0 .6rem; font-size:1.05rem; } h3 { margin:.2rem 0 .4rem; font-size:.95rem; }
+table { width:100%; border-collapse:collapse; font-size:.88rem; } th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:700; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+tr.click { cursor:pointer; } tr.click:hover { background:#2a9d8f14; }
+button.btn, .btn { background:var(--tosca2); color:#fff; border:0; padding:7px 13px; border-radius:9px; font-weight:700; cursor:pointer; font:inherit; font-weight:700; }
+button.btn.alt { background:transparent; color:var(--tosca2); border:1.5px solid var(--tosca2); } button.btn.bad { background:var(--warn); } button.btn:disabled { opacity:.5; cursor:default; }
+input, select, textarea { font:inherit; padding:8px 10px; border-radius:9px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); width:100%; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:0 0 auto; } .row > .grow { flex:1 1 180px; }
+.tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:.74rem; font-weight:700; background:#2a9d8f22; color:var(--tosca2); } .tag.warn { background:#e76f5122; color:var(--warn); } .tag.gray { background:#7f8c9922; color:var(--muted); } .tag.gold { background:#f4c95d44; color:#8a6b00; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#9aa5ab; margin-right:6px; } .dot.on { background:var(--ok); box-shadow:0 0 0 3px #2a9d8f33; }
+.muted { color:var(--muted); } .err { color:var(--warn); font-weight:700; }
+pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:8px; font-size:.78rem; max-height:220px; overflow:auto; }
+#login { max-width:380px; margin:12vh auto; } #login .card { padding:22px; }
+.modal-bg { position:fixed; inset:0; background:#0008; display:grid; place-items:center; z-index:20; padding:12px; } .modal { background:var(--card); border-radius:16px; padding:18px; width:min(640px,100%); max-height:90vh; overflow:auto; }
+.bars { display:flex; align-items:flex-end; gap:3px; height:90px; } .bars div { flex:1; background:var(--tosca2); border-radius:3px 3px 0 0; min-height:2px; position:relative; } .bars div:hover::after { content:attr(data-t); position:absolute; bottom:100%; left:50%; transform:translateX(-50%); background:#000c; color:#fff; padding:2px 6px; border-radius:5px; font-size:.7rem; white-space:nowrap; }
+.axis { display:flex; justify-content:space-between; font-size:.7rem; color:var(--muted); margin-top:2px; }
+.hbar { display:grid; grid-template-columns:110px 1fr 40px; gap:8px; align-items:center; font-size:.85rem; margin:4px 0; } .hbar i { display:block; height:10px; border-radius:5px; background:var(--tosca2); }
+@media (max-width:620px) { th:nth-child(n+5),td:nth-child(n+5) { display:none; } }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <div class="card">
+    <h2>🔐 Admin Nge Kost</h2>
+    <p class="muted">Masukkan token admin (nilai <code>ADMIN_TOKEN</code> di Vercel).</p>
+    <form id="loginForm"><input id="tokenIn" type="password" autocomplete="current-password" placeholder="Token admin" required />
+    <p id="loginErr" class="err"></p><button class="btn" style="width:100%">Masuk</button></form>
+  </div>
+</div>
+<div id="app" hidden>
+  <header><b>🏠 Nge Kost — Admin</b><span class="row"><span id="stamp" class="muted" style="color:#ffffffbb"></span><button id="refresh">↻ Segarkan</button><button id="logout">Keluar</button></span></header>
+  <nav id="nav"></nav>
+  <main id="view"></main>
+</div>
+<div id="modalRoot"></div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const TABS = [['ringkasan','Ringkasan'],['pemain','Pemain'],['peringkat','Peringkat'],['pengumuman','Pengumuman'],['laporan','Laporan'],['sistem','Sistem']];
+let token = sessionStorage.getItem('nk-admin') || '';
+let tab = location.hash.slice(1) || 'ringkasan';
+let timer = null;
+
+// Pembuat elemen aman: teks selalu lewat textContent (data pemain tak pernah jadi HTML).
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+// replaceChildren yang membuang null/false (agar tak tertulis "null").
+function setKids(el, ...kids) { el.replaceChildren(...kids.flat().filter((c) => c != null && c !== false)); }
+const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const num = (n) => (Number(n) || 0).toLocaleString('id-ID');
+function ago(iso) {
+  if (!iso) return '—';
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  if (s < 90) return 'baru saja'; if (s < 3600) return Math.round(s / 60) + ' mnt lalu'; if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
+  return Math.round(s / 86400) + ' hari lalu';
+}
+const online = (iso) => iso && Date.now() - Date.parse(iso) < 120000;
+
+async function api(action, { method = 'GET', query = {}, body } = {}) {
+  const qs = new URLSearchParams(query).toString();
+  const r = await fetch(`/api/admin/${action}${qs ? '?' + qs : ''}`, { method: body ? 'POST' : method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { logout(); throw new Error('Token salah'); }
+  const j = await r.json().catch(() => ({ ok: false, error: 'Respons tidak valid (' + r.status + ')' }));
+  if (!r.ok && !j.error) j.error = 'Galat ' + r.status;
+  return j;
+}
+
+function logout() { sessionStorage.removeItem('nk-admin'); token = ''; clearInterval(timer); $('#app').hidden = true; $('#login').hidden = false; }
+$('#logout').onclick = logout;
+$('#refresh').onclick = () => render();
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault(); token = $('#tokenIn').value.trim(); $('#loginErr').textContent = '';
+  try { const j = await api('ping'); if (j.ok) { sessionStorage.setItem('nk-admin', token); start(); } else $('#loginErr').textContent = j.error || 'Gagal masuk'; }
+  catch (err) { $('#loginErr').textContent = err.message; }
+};
+
+function start() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#nav').replaceChildren(...TABS.map(([id, label]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { tab = id; location.hash = id; start(); } }, label)));
+  render(); clearInterval(timer); timer = setInterval(() => { if (tab === 'ringkasan' && !document.hidden) render(true); }, 30000);
+}
+
+function modal(title, content, actions) {
+  const close = () => $('#modalRoot').replaceChildren();
+  $('#modalRoot').replaceChildren(h('div', { class: 'modal-bg', onclick: (e) => { if (e.target.classList.contains('modal-bg')) close(); } }, h('div', { class: 'modal' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: title }), h('button', { class: 'btn alt', onclick: close }, 'Tutup')), content, actions ? h('div', { class: 'row', style: 'margin-top:10px' }, actions) : null)));
+  return close;
+}
+
+async function render(silent) {
+  const view = $('#view');
+  if (!silent) view.replaceChildren(h('p', { class: 'muted' }, 'Memuat…'));
+  try {
+    const fn = { ringkasan, pemain, peringkat, pengumuman, laporan, sistem }[tab] || ringkasan;
+    view.replaceChildren(await fn());
+    $('#stamp').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID');
+  } catch (err) { view.replaceChildren(h('p', { class: 'err' }, err.message)); }
+}
+
+function bars(series, label) {
+  const max = Math.max(1, ...series.map((s) => s.n));
+  return h('div', {}, h('div', { class: 'bars' }, series.map((s) => h('div', { style: `height:${Math.max(2, (s.n / max) * 100)}%`, 'data-t': `${s.day}: ${s.n}` }))), h('div', { class: 'axis' }, h('span', { text: series[0]?.day.slice(5) }), h('span', { text: label }), h('span', { text: series.at(-1)?.day.slice(5) })));
+}
+function hbars(obj, total) {
+  const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return h('p', { class: 'muted' }, 'Belum ada data.');
+  const max = Math.max(1, ...entries.map((e) => e[1]));
+  return h('div', {}, entries.map(([k, v]) => h('div', { class: 'hbar' }, h('span', { text: k }), h('i', { style: `width:${(v / max) * 100}%` }), h('span', { text: num(v) }))));
+}
+
+async function ringkasan() {
+  const s = await api('stats');
+  if (!s.ok) return h('div', { class: 'card' }, h('p', { class: 'err', text: s.error || 'Gagal memuat' }));
+  const kpi = (label, val, cls) => h('div', { class: 'kpi ' + (cls || '') }, h('small', { text: label }), h('b', { text: val }));
+  return h('div', {},
+    h('div', { class: 'grid' },
+      kpi('Online sekarang', num(s.online.now), 'live'), kpi('Aktif 15 menit', num(s.online.last15m)),
+      kpi('Aktif hari ini (DAU)', num(s.active.dau)), kpi('Aktif 7 hari (WAU)', num(s.active.wau)), kpi('Aktif 30 hari (MAU)', num(s.active.mau)),
+      kpi('Total pemain', num(s.users.total)), kpi('Baru 7 hari', num(s.users.new7)), kpi('Baru 30 hari', num(s.users.new30)),
+      kpi('Cloud save', num(s.saves.total)), kpi('Entri peringkat', num(s.leaderboard.entries)), kpi('Laporan terbuka', num(s.moderation.reportsOpen), s.moderation.reportsOpen ? '' : ''), kpi('Diblokir', num(s.moderation.banned))),
+    h('div', { class: 'grid', style: 'margin-top:12px' },
+      h('div', { class: 'card' }, h('h3', { text: 'Pemain aktif per hari (14 hari)' }), bars(s.series.activity, 'aktif')),
+      h('div', { class: 'card' }, h('h3', { text: 'Pendaftaran baru per hari (14 hari)' }), bars(s.series.signups, 'baru'))),
+    h('div', { class: 'grid' },
+      h('div', { class: 'card' }, h('h3', { text: 'Lama bermain (simpanan otomatis)' }), h('p', { class: 'muted', text: `Rata-rata ${s.saves.avgDays} hari · median ${s.saves.medianDays} hari · kekayaan rata-rata ${rp(s.saves.avgNetWorth)}` }), hbars(s.saves.byAge)),
+      h('div', { class: 'card' }, h('h3', { text: 'Kota' }), hbars(s.saves.byCity)),
+      h('div', { class: 'card' }, h('h3', { text: 'Versi game (7 hari)' }), hbars(s.versions))),
+    h('div', { class: 'card' }, h('h3', { text: 'Peringkat teratas (kekayaan)' }),
+      h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Pemain', 'Kost', 'Skor', 'Hari', 'Terverifikasi'].map((x) => h('th', { text: x })))),
+        h('tbody', {}, (s.leaderboard.top || []).map((e, i) => h('tr', {}, h('td', { text: i + 1 }), h('td', { text: e.username }), h('td', { text: e.kost_name }), h('td', { text: rp(e.score) }), h('td', { text: e.elapsed_days }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'ya' : 'belum' }))))))));
+}
+
+async function pemain() {
+  const wrap = h('div', {});
+  const input = h('input', { placeholder: 'Cari nama pemain…', class: 'grow' });
+  const box = h('div', { class: 'card' });
+  let page = 0;
+  async function load() {
+    box.replaceChildren(h('p', { class: 'muted' }, 'Memuat…'));
+    const r = await api('players', { query: { q: input.value, page } });
+    if (!r.ok) { box.replaceChildren(h('p', { class: 'err', text: r.error || 'Gagal' })); return; }
+    setKids(box,
+      h('table', {}, h('thead', {}, h('tr', {}, ['Pemain', 'Status', 'Kost / hari', 'Kekayaan', 'Terdaftar', 'Versi'].map((x) => h('th', { text: x })))),
+        h('tbody', {}, r.players.map((p) => h('tr', { class: 'click', onclick: () => detail(p.id) },
+          h('td', {}, h('b', { text: p.username }), p.banned ? h('span', { class: 'tag warn', text: ' diblokir' }) : null),
+          h('td', {}, h('span', { class: 'dot ' + (online(p.lastSeen) ? 'on' : '') }), ago(p.lastSeen)),
+          h('td', { text: p.save ? `${p.save.kost_name} · ${p.save.elapsed_days} hr` : '—' }),
+          h('td', { text: p.save ? rp(p.save.net_worth) : '—' }),
+          h('td', { text: ago(p.created_at) }), h('td', { text: p.version || '—' }))))),
+      r.players.length === 0 ? h('p', { class: 'muted' }, 'Tidak ada pemain.') : null,
+      h('div', { class: 'row' }, h('button', { class: 'btn alt', disabled: page === 0, onclick: () => { page--; load(); } }, '← Sebelumnya'), h('button', { class: 'btn alt', disabled: r.players.length < 30, onclick: () => { page++; load(); } }, 'Berikutnya →')));
+  }
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { page = 0; load(); } });
+  wrap.append(h('div', { class: 'card' }, h('div', { class: 'row' }, input, h('button', { class: 'btn', onclick: () => { page = 0; load(); } }, 'Cari'))), box);
+  load();
+  return wrap;
+}
+
+async function detail(id) {
+  const d = await api('player', { query: { id } });
+  if (!d.ok) { modal('Pemain', h('p', { class: 'err', text: d.error || 'Gagal' })); return; }
+  const p = d.profile || {};
+  const kv = (k, v) => h('tr', {}, h('th', { text: k }), h('td', { text: v ?? '—' }));
+  const act = async (action, body, confirmMsg) => { if (confirmMsg && !confirm(confirmMsg)) return; const r = await api(action, { body }); alert(r.ok ? 'Berhasil.' : 'Gagal: ' + (r.error || '')); detail(id); render(true); };
+  const content = h('div', {},
+    h('table', {}, kv('Nama', p.username), kv('Email', d.auth.email), kv('Masuk lewat', d.auth.provider), kv('Terdaftar', d.auth.createdAt && new Date(d.auth.createdAt).toLocaleString('id-ID')), kv('Login terakhir', d.auth.lastSignIn && new Date(d.auth.lastSignIn).toLocaleString('id-ID')), kv('Terlihat', d.presence ? ago(d.presence.last_seen) + ' · hari ke-' + d.presence.game_day + ' · v' + d.presence.client_version + ' · ' + d.presence.platform : '—'), kv('Status', d.ban ? 'DIBLOKIR: ' + (d.ban.reason || '-') : 'normal')),
+    h('h3', { text: 'Simpanan Cloud' }), d.saves.length ? h('table', {}, d.saves.map((s) => h('tr', {}, h('td', { text: 'slot ' + s.slot }), h('td', { text: s.kost_name }), h('td', { text: s.elapsed_days + ' hari' }), h('td', { text: rp(s.net_worth) }), h('td', { text: 'v' + s.save_version + ' · ' + ago(s.updated_at) })))) : h('p', { class: 'muted', text: 'Tidak ada.' }),
+    h('h3', { text: 'Entri peringkat' }), d.entries.length ? h('table', {}, d.entries.map((e) => h('tr', {}, h('td', { text: e.category }), h('td', { text: num(e.score) }), h('td', { text: e.elapsed_days + ' hari' }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'terverifikasi' : 'belum' })), h('td', {}, h('button', { class: 'btn alt', onclick: () => act('delete_entry', { id: e.id }, 'Hapus entri peringkat ini?') }, 'Hapus'))))) : h('p', { class: 'muted', text: 'Tidak ada.' }));
+  const actions = [
+    h('button', { class: 'btn alt', onclick: () => act('delete_saves', { userId: id }, 'Hapus SEMUA simpanan Cloud pemain ini? Tidak bisa dibatalkan.') }, 'Hapus simpanan'),
+    h('button', { class: 'btn alt', onclick: () => act('delete_entry', { userId: id }, 'Hapus semua entri peringkat pemain ini?') }, 'Hapus entri peringkat'),
+    d.ban ? h('button', { class: 'btn', onclick: () => act('unban', { userId: id }, 'Buka blokir pemain ini?') }, 'Buka blokir')
+          : h('button', { class: 'btn bad', onclick: () => { const reason = prompt('Alasan blokir (opsional):'); if (reason !== null) act('ban', { userId: id, reason }); } }, 'Blokir'),
+    h('button', { class: 'btn bad', onclick: () => { const c = prompt('Ketik nama pengguna "' + p.username + '" untuk MENGHAPUS AKUN permanen:'); if (c !== null) act('delete_user', { userId: id, confirm: c }); } }, 'Hapus akun'),
+  ];
+  modal('Pemain: ' + (p.username || id), content, actions);
+}
+
+async function peringkat() {
+  const wrap = h('div', {});
+  async function load(cat) {
+    const r = await api('leaderboard', { query: { category: cat } });
+    wrap.replaceChildren(
+      h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn ' + (cat === 'net_worth' ? '' : 'alt'), onclick: () => load('net_worth') }, 'Kekayaan'), h('button', { class: 'btn ' + (cat === 'legacy_score' ? '' : 'alt'), onclick: () => load('legacy_score') }, 'Warisan'))),
+      h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Pemain', 'Kost', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
+        h('tbody', {}, (r.entries || []).map((e, i) => h('tr', {}, h('td', { text: i + 1 }), h('td', {}, h('a', { href: '#pemain', onclick: (ev) => { ev.preventDefault(); detail(e.user_id); } }, e.username)), h('td', { text: e.kost_name }), h('td', { text: cat === 'net_worth' ? rp(e.score) : num(e.score) }), h('td', { text: e.elapsed_days }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'ya' : 'belum' })),
+          h('td', {}, h('button', { class: 'btn alt', onclick: async () => { if (confirm('Hapus entri ini?')) { await api('delete_entry', { body: { id: e.id } }); load(cat); } } }, 'Hapus'))))))));
+  }
+  await load('net_worth');
+  return wrap;
+}
+
+async function pengumuman() {
+  const r = await api('announcements');
+  const wrap = h('div', {});
+  const kind = h('select', {}, h('option', { value: 'info' }, 'Info'), h('option', { value: 'warn' }, 'Peringatan'), h('option', { value: 'maintenance' }, 'Pemeliharaan (tak bisa ditutup pemain)'));
+  const msg = h('textarea', { rows: 2, maxlength: 400, placeholder: 'Isi pengumuman (maks. 400 karakter)…' });
+  const exp = h('input', { type: 'datetime-local' });
+  const form = h('div', { class: 'card' }, h('h3', { text: 'Buat pengumuman' }), kind, h('div', { style: 'height:8px' }), msg, h('div', { class: 'row', style: 'margin-top:8px' }, h('label', { class: 'muted', text: 'Berakhir (opsional):' }), exp, h('button', { class: 'btn', onclick: async () => { const j = await api('announce_save', { body: { kind: kind.value, message: msg.value, expiresAt: exp.value || null, active: true } }); if (j.ok) { tab = 'pengumuman'; render(); } else alert(j.error || 'Gagal'); } }, 'Terbitkan')), h('p', { class: 'muted', text: 'Tampil di game sekitar 30 detik – 5 menit setelah diterbitkan.' }));
+  wrap.append(form);
+  if (r.missing) wrap.append(h('div', { class: 'card' }, h('p', { class: 'err', text: 'Tabel announcements belum ada. Jalankan SQL di supabase/schema.sql (bagian "Dashboard admin") di Supabase SQL Editor.' })));
+  wrap.append(h('div', { class: 'card' }, h('h3', { text: 'Daftar pengumuman' }), (r.items || []).length === 0 ? h('p', { class: 'muted', text: 'Belum ada.' }) : h('table', {}, (r.items || []).map((a) => h('tr', {}, h('td', {}, h('span', { class: 'tag ' + (a.kind === 'warn' ? 'warn' : a.kind === 'maintenance' ? 'gray' : ''), text: a.kind })), h('td', { text: a.message }), h('td', { text: ago(a.created_at) }), h('td', {}, h('span', { class: 'tag ' + (a.active ? '' : 'gray'), text: a.active ? 'aktif' : 'mati' })),
+    h('td', {}, h('div', { class: 'row' }, h('button', { class: 'btn alt', onclick: async () => { await api('announce_save', { body: { id: a.id, kind: a.kind, message: a.message, active: !a.active } }); render(); } }, a.active ? 'Matikan' : 'Aktifkan'), h('button', { class: 'btn alt', onclick: async () => { if (confirm('Hapus pengumuman?')) { await api('announce_delete', { body: { id: a.id } }); render(); } } }, 'Hapus'))))))));
+  return wrap;
+}
+
+async function laporan() {
+  const wrap = h('div', {});
+  async function load(status) {
+    const r = await api('reports', { query: { status } });
+    setKids(wrap,
+      h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn ' + (status === 'open' ? '' : 'alt'), onclick: () => load('open') }, 'Terbuka'), h('button', { class: 'btn ' + (status === 'resolved' ? '' : 'alt'), onclick: () => load('resolved') }, 'Selesai'))),
+      r.missing ? h('div', { class: 'card' }, h('p', { class: 'err', text: 'Tabel reports belum ada. Jalankan SQL di supabase/schema.sql.' })) : null,
+      ...(r.items || []).map((x) => h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', { text: (x.username || 'Tamu') + ' · ' + ago(x.created_at) }), h('button', { class: 'btn alt', onclick: async () => { await api('report_resolve', { body: { id: x.id, status: status === 'open' ? 'resolved' : 'open' } }); load(status); } }, status === 'open' ? 'Tandai selesai' : 'Buka lagi')), x.message ? h('p', { text: x.message }) : null, x.diagnostics ? h('pre', { text: x.diagnostics }) : null)),
+      (r.items || []).length === 0 && !r.missing ? h('p', { class: 'muted', text: 'Tidak ada laporan.' }) : null);
+  }
+  await load('open');
+  return wrap;
+}
+
+async function sistem() {
+  const r = await api('ping');
+  const t = r.tables || {};
+  return h('div', {},
+    h('div', { class: 'card' }, h('h3', { text: 'Koneksi' }), h('p', {}, 'Supabase: ', h('span', { class: 'tag ' + (r.supabase ? '' : 'warn'), text: r.supabase ? 'terhubung' : 'belum dikonfigurasi' }))),
+    h('div', { class: 'card' }, h('h3', { text: 'Tabel database' }), h('table', {}, Object.entries(t).map(([k, v]) => h('tr', {}, h('td', { text: k }), h('td', {}, v === -1 ? h('span', { class: 'tag warn', text: 'belum ada' }) : h('span', { class: 'tag', text: num(v) + ' baris' }))))),
+      (r.missing || []).length ? h('p', { class: 'err', text: 'Tabel belum ada: ' + r.missing.join(', ') + '. Jalankan supabase/schema.sql di Supabase SQL Editor.' }) : h('p', { class: 'muted', text: 'Semua tabel tersedia.' })),
+    h('div', { class: 'card' }, h('h3', { text: 'Catatan' }), h('ul', {}, h('li', { text: '“Online sekarang” = pemain yang mengirim denyut dalam 2 menit terakhir (game mengirim tiap 60 detik saat tab terlihat dan pemain masuk).' }), h('li', { text: 'Pemain di versi game lama (sebelum dashboard) baru terhitung setelah memuat ulang game.' }), h('li', { text: 'Blokir menonaktifkan masuk akun (Supabase) dan menghapus entri peringkat.' }))));
+}
+
+if (token) { api('ping').then((j) => (j.ok ? start() : logout())).catch(logout); } else { $('#login').hidden = false; }
+</script>
+</body>
+</html>
