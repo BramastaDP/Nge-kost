@@ -1,7 +1,7 @@
 import { t } from '../../i18n';
 import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import { BUILDINGS, LANDMARKS, type WorldBuilding } from '../../data/world';
+import { BUILDINGS, GUARD_POST, LANDMARKS, type WorldBuilding } from '../../data/world';
 import type { Camera } from './camera';
 import { FLOOR_PX, kostFootprint } from './KostBuilding';
 import { addFloorCost, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
@@ -33,6 +33,9 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
   ];
   const build = buildLabel(g, fp);
   if (build) out.push(build);
+  if (!g.staff.some((s) => s.role === 'satpam')) {
+    out.push({ id: 'post', x: GUARD_POST.x + 0.5, y: GUARD_POST.y + 0.5, z: 22, text: t('world.guard_empty'), sub: t('world.guard_hint'), tone: 'lock', priority: 45, action: 'karyawan' });
+  }
   for (const l of LANDMARKS) {
     out.push({
       id: l.id, x: l.x, y: l.y, z: l.z,

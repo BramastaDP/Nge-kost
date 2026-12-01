@@ -1,6 +1,6 @@
 import type { GameState, OccupationId, Tenant } from '../../engine/types';
 import { isWeekend } from '../../engine/helpers';
-import { BUILDINGS, JURAGAN_SPOT, buildGrid, walkerBlockedTiles, type Walker } from '../../data/world';
+import { BUILDINGS, JURAGAN_SPOT, STAFF_SPOTS, buildGrid, walkerBlockedTiles, type Walker } from '../../data/world';
 import { tenantVisual, hashStr } from '../scene/activity';
 import { doorTile, findPath, simplifyPath, walkable, type Tile } from './pathfind';
 
@@ -174,4 +174,36 @@ export function juraganWalker(g: Pick<GameState, 'player'>): Walker {
     id: 'juragan', from: JURAGAN_SPOT, to: JURAGAN_SPOT, dur: 100, delay: 0, shirt: '#2a9d8f', idle: true, face: 1,
     who: { id: 'juragan', name: `${g.player.name} (kamu)`, female: g.player.gender === 'ibu', hijab: false, mood: 'ok', role: 'juragan' },
   };
+}
+
+/** Jam kerja tiap peran di halaman kost (jam permainan). */
+export const STAFF_HOURS = {
+  kebersihan: [[6, 10], [14, 17]] as [number, number][],
+  satpam: [[0, 24]] as [number, number][],
+  pengelola: [[8, 18]] as [number, number][],
+  tukang: [[7, 17]] as [number, number][],
+};
+
+/**
+ * Karyawan yang benar-benar terlihat bekerja: tukang kebersihan menyapu halaman pagi dan sore, satpam berjaga di pos
+ * sepanjang hari, pengelola mendata di halaman, dan tukang memalu saat ada proyek (atau bila kost mempekerjakan tukang).
+ */
+export function staffWalkers(g: Pick<GameState, 'staff' | 'projects'>): Walker[] {
+  const out: Walker[] = [];
+  const who = (id: string, name: string): NonNullable<Walker['who']> => ({ id, name, female: hashStr(id) % 2 === 0, hijab: false, mood: 'ok', role: 'staff' });
+  for (const s of g.staff) {
+    const id = `staff_${s.role}`;
+    if (s.role === 'kebersihan') {
+      out.push({ id, from: STAFF_SPOTS.sapu[0], to: STAFF_SPOTS.sapu[1], dur: 7, delay: 0, shirt: '#e8794f', kind: 'cleaner', hours: STAFF_HOURS.kebersihan, who: who(s.id, s.name) });
+    } else if (s.role === 'satpam') {
+      out.push({ id, from: STAFF_SPOTS.satpam, to: STAFF_SPOTS.satpam, dur: 100, delay: 0, shirt: '#34495e', kind: 'guard', idle: true, face: -1, hours: STAFF_HOURS.satpam, who: who(s.id, s.name) });
+    } else if (s.role === 'pengelola') {
+      out.push({ id, from: STAFF_SPOTS.pengelola, to: STAFF_SPOTS.pengelola, dur: 100, delay: 0, shirt: '#3b6ea5', kind: 'manager', idle: true, face: -1, hours: STAFF_HOURS.pengelola, who: who(s.id, s.name) });
+    }
+  }
+  const tukang = g.staff.find((s) => s.role === 'tukang');
+  if (tukang || g.projects.length > 0) {
+    out.push({ id: 'staff_tukang', from: STAFF_SPOTS.tukang, to: STAFF_SPOTS.tukang, dur: 100, delay: 0, shirt: '#f2994a', kind: 'builder', idle: true, face: -1, hours: STAFF_HOURS.tukang, ...(tukang ? { who: who(tukang.id, tukang.name) } : {}) });
+  }
+  return out;
 }

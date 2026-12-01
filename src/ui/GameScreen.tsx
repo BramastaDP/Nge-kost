@@ -176,7 +176,7 @@ export function GameScreen() {
             onBuilding={(b) => setSheet(`obj:${b.id}`)}
             onLot={(id) => setSheet(`lot:${id}`)}
             onParking={() => setSheet('parking')}
-            onWho={(who) => setSheet(who.role === 'juragan' ? 'juragan' : who.role === 'calon' ? 'calon' : `tenant:${who.id}`)}
+            onWho={(who) => setSheet(who.role === 'juragan' ? 'juragan' : who.role === 'calon' ? 'calon' : who.role === 'staff' ? 'karyawan' : `tenant:${who.id}`)}
           />
           </Gate>
         ) : (

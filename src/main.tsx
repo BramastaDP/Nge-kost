@@ -47,6 +47,11 @@ if (import.meta.env.DEV) {
       if (q.get('promo')) for (const r of s.rivals) r.promoUntilDay = s.clock.elapsedDays + 30;
       if (q.get('ac')) for (let i = 0; i < 3; i++) advanceDay(s);
     }
+    // Hanya untuk memeriksa tampilan: ?staff=kebersihan,satpam,pengelola,tukang merekrut karyawan; ?proyek=1 memulai proyek kamar.
+    for (const role of (q.get('staff') ?? '').split(',').filter(Boolean)) {
+      s.staff.push({ id: `st_${role}`, name: `Karyawan ${role}`, role: role as never, skill: 1, wage: 500_000, hiredDay: 0, loyalty: 80 });
+    }
+    if (q.get('proyek')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_room', floor: 1, bathroom: 'luar' }); }
     const ev = q.get('event');
     if (ev && EVENT_BY_ID[ev]) {
       const ctx = makeCtx(s);

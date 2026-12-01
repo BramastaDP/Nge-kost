@@ -1316,3 +1316,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .starter-go small { color: #8a6b00; font-weight: 800; font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; }
 .starter-go b { font-size: .82rem; }
 .starter-x { background: transparent; border: 0; border-left: 1px solid #e6d7b8; padding: 0 10px; color: #8a8a8a; cursor: pointer; border-radius: 0 14px 14px 0; }
+
+/* Karyawan bekerja: alat berayun (hanya saat peta didekati dan bukan mode hemat). */
+.tool-swing { transform-box: fill-box; transform-origin: 0% 0%; animation: toolSwing 1.1s ease-in-out infinite; }
+.tool-swing.sweep { animation-name: sweepSwing; animation-duration: 1.3s; }
+.tool-swing.hammer { animation-name: hammerSwing; animation-duration: .7s; transform-origin: 20% 80%; }
+@keyframes toolSwing { 50% { transform: rotate(14deg); } }
+@keyframes sweepSwing { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+@keyframes hammerSwing { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(32deg); } }
+.world:not([data-near='1']) .tool-swing, .world[data-quality='low'] .tool-swing { animation: none; }
+.map-label[role='button'] { pointer-events: auto; cursor: pointer; }

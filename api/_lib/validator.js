@@ -4471,6 +4471,8 @@ const dictionaries = { id: {
 	"juragan.alumni": "Mantan anak kost",
 	"juragan.cash": "Kas",
 	"world.aria": "Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar",
+	"world.guard_empty": "POS SATPAM (KOSONG)",
+	"world.guard_hint": "Ketuk untuk merekrut satpam",
 	"world.builders_busy": "TUKANG BEKERJA",
 	"world.floor_locked": "TERKUNCI · LANTAI {floor}",
 	"world.floor_build": "BANGUN LANTAI {floor}",
@@ -32964,9 +32966,20 @@ function buildGrid() {
 	fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, "d");
 	return g;
 }
+/** Pos satpam di halaman depan kost (petak kosong di antara rumah ronda dan pohon): selalu berdiri, dihuni satpam bila direkrut. */
+const GUARD_POST = {
+	x: 14,
+	y: 12
+};
 /** Semua tapak yang tak boleh ditimpa benda kecil (bangunan, lahan, parkir, dan kost selebar maksimal 5 kamar). */
 function solidFootprints() {
 	return [
+		{
+			x: GUARD_POST.x,
+			y: GUARD_POST.y,
+			w: 1,
+			d: 1
+		},
 		...BUILDINGS.map((b) => ({
 			x: b.x,
 			y: b.y,

@@ -700,3 +700,10 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Misi musiman** (`SEASON_MISSIONS`, `state.missions.seasonal`, opsional tanpa migrasi): satu misi per musim bermisi (tahun ajaran → terima 2 penghuni, Ramadan/Agustusan → acara, dst.), kemajuan dihitung dari penghitung tindakan sejak musim mulai; perintah `claim_seasonal_mission`.
 - **Ukuran teks** (HP → Pengaturan): Normal / Besar (112%) / Sangat besar (125%) lewat skala huruf dasar halaman, tersimpan lokal.
 - **Tinjauan API**: pengiriman skor wajib token Supabase dan diverifikasi ulang di server (replay); pembatas laju hanya di memori per instance (tidak tahan antar-instance) dan aturan akses tabel Supabase (RLS) tidak dapat diperiksa dari repo ini.
+
+## 52. Karyawan terlihat bekerja di peta
+
+- **Pos satpam** (`GUARD_POST`, petak (14,12) di halaman depan kost, `GuardPostView`): selalu berdiri; jendela menyala bila ada satpam. Tanpa satpam muncul label "POS SATPAM (KOSONG) · Ketuk untuk merekrut satpam" yang membuka tab Karyawan (label berperan `button` kini selalu bisa diketuk).
+- **Pejalan karyawan** (`staffWalkers`, `STAFF_SPOTS`, `STAFF_HOURS`): tukang kebersihan menyapu trotoar depan kost pukul 06–10 dan 14–17 (sapu berayun); satpam berjaga di dekat pos sepanjang hari (topi, lencana, pentungan); pengelola mendata dengan papan jalan pukul 08–18; tukang berhelm memalu pukul 07–17 bila kost mempekerjakan tukang atau ada proyek bangun. Tumpukan bahan dan rambu proyek muncul selama proyek berjalan (`ConstructionPile`). Mengetuk karyawan membuka tab Karyawan.
+- Halaman depan kost sempit (rumah ronda, warteg, pohon, mobil terparkir), jadi titik kerja dipilih dari petak yang kosong dan diuji tak menimpa bangunan, lahan, atau pohon. Alat berayun hanya animasi saat peta didekati dan bukan mode hemat.
+- Parameter pengembangan: `?staff=kebersihan,satpam,pengelola,tukang` dan `?proyek=1`.

@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
-  BUILDINGS, LOTS, PARKED, PARKING, POLES, SIGNALS, STALLS, TREES, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
+  BUILDINGS, GUARD_POST, LOTS, PARKED, PARKING, STAFF_SPOTS, POLES, SIGNALS, STALLS, TREES, WIRES, WORLD_H, WORLD_W, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
   type Landmark, type Prop, type Walker, type WorldBuilding,
 } from '../../data/world';
 import { hashStr } from '../scene/activity';
@@ -881,10 +881,47 @@ function Stall({ x, y, color, hours, label }: { x: number; y: number; color: str
   );
 }
 
+/** Pos satpam kecil di pojok halaman kost: atap, jendela menghadap jalan, dan papan "SATPAM"; jendela menyala bila dijaga. */
+function GuardPostView({ guarded }: { guarded: boolean }) {
+  const { x, y } = GUARD_POST;
+  const f = boxFaces(x + 0.1, y + 0.1, 0.8, 0.8, 15);
+  const roof = boxFaces(x - 0.02, y - 0.02, 1.04, 1.04, 2.2, 15);
+  const win = (u0: number, u1: number, onLeft: boolean): string =>
+    onLeft ? points([[x + 0.1 + u0 * 0.8, y + 0.9, 5], [x + 0.1 + u1 * 0.8, y + 0.9, 5], [x + 0.1 + u1 * 0.8, y + 0.9, 11], [x + 0.1 + u0 * 0.8, y + 0.9, 11]])
+      : points([[x + 0.9, y + 0.1 + u0 * 0.8, 5], [x + 0.9, y + 0.1 + u1 * 0.8, 5], [x + 0.9, y + 0.1 + u1 * 0.8, 11], [x + 0.9, y + 0.1 + u0 * 0.8, 11]]);
+  const c = project(x + 0.5, y + 0.9, 18);
+  return (
+    <g pointer-events="none" class="guard-post">
+      <polygon points={boxFaces(x + 0.02, y + 0.02, 0.96, 0.96, 1.2).top} fill="#c9c3b3" />
+      <polygon points={f.left} fill="#dfe6ea" /><polygon points={f.right} fill="#bcc7ce" />
+      <polygon points={win(0.18, 0.82, true)} fill={guarded ? '#ffe8a3' : '#6f7d88'} stroke="#4a525c" stroke-width={0.5} />
+      <polygon points={win(0.2, 0.8, false)} fill={guarded ? '#ffe8a3' : '#6f7d88'} stroke="#4a525c" stroke-width={0.5} />
+      <polygon points={roof.left} fill="#2f5d8a" /><polygon points={roof.right} fill="#264a6e" /><polygon points={roof.top} fill="#3b74ad" />
+      <text x={c.sx} y={c.sy + 4} text-anchor="middle" font-size={3.6} font-weight={800} fill="#fff">SATPAM</text>
+    </g>
+  );
+}
+
+/** Tumpukan bahan bangunan dan rambu proyek di halaman kost selama tukang bekerja. */
+function ConstructionPile() {
+  const [bx, by] = STAFF_SPOTS.bahan;
+  const p = project(bx, by);
+  return (
+    <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none" class="construction-pile">
+      <ellipse cx={0} cy={1.2} rx={9} ry={2.8} fill="#00000026" />
+      <path d="M-8 0 L-3 -6 L3 -6 L8 0 Z" fill="#d8c28f" stroke="#a58c4c" stroke-width={0.4} />
+      {[0, 1, 2].map((i) => <rect key={i} x={-6 + i * 4.2} y={-4 - (i % 2) * 2.6} width={3.8} height={2} fill="#b5523b" stroke="#7a2f20" stroke-width={0.3} />)}
+      <rect x={6.6} y={-14} width={0.9} height={14} fill="#6b4a33" />
+      <polygon points="3,-15 11,-15 11,-9 3,-9" fill="#f4c20d" stroke="#6b4a33" stroke-width={0.4} />
+      <path d="M4.2 -10 L7 -14 L9.8 -10 Z" fill="none" stroke="#222" stroke-width={0.6} />
+    </g>
+  );
+}
+
 type Item = { key: number; el: JSX.Element };
 
 /** Benda berdiri terurut kedalaman, dipisah: di belakang kost dan di depan kost. */
-export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false, raining = false, dynamic: Walker[] = []): { behind: JSX.Element[]; front: JSX.Element[]; defs: JSX.Element[] } {
+export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false, raining = false, dynamic: Walker[] = [], site: { guarded?: boolean; building?: boolean } = {}): { behind: JSX.Element[]; front: JSX.Element[]; defs: JSX.Element[] } {
   const items: Item[] = [];
   for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
@@ -894,6 +931,8 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
   for (const sg of SIGNALS) items.push({ key: sg.x + sg.y + 0.6, el: <TrafficLight key={`sg${sg.x}_${sg.y}`} {...sg} /> });
   PARKED.forEach((m, i) => items.push({ key: m.x + m.y + 0.05, el: <ParkedMotor key={`pm${i}`} {...m} /> }));
   STALLS.forEach((st, i) => items.push({ key: st.x + st.y + 0.05, el: <Stall key={`st${i}`} {...st} /> }));
+  items.push({ key: GUARD_POST.x + GUARD_POST.y + 1.1, el: <GuardPostView key="guardpost" guarded={!!site.guarded} /> });
+  if (site.building) items.push({ key: STAFF_SPOTS.bahan[0] + STAFF_SPOTS.bahan[1] + 0.02, el: <ConstructionPile key="pile" /> });
   // Pejalan: tiap salinan disisipkan di antara bangunan/pohon/kost sesuai kedalamannya, jadi bisa tertutup bangunan.
   const occluders = [
     ...BUILDINGS.filter((b) => b.type !== 'bridge').map((b) => ({ x: b.x, y: b.y, w: b.w, d: b.d, key: depthKey(b) })),

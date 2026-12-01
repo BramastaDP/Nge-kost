@@ -276,6 +276,8 @@ export const id: Record<string, string> = {
 
   // Peta kawasan
   'world.aria': 'Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar',
+  'world.guard_empty': 'POS SATPAM (KOSONG)',
+  'world.guard_hint': 'Ketuk untuk merekrut satpam',
   'world.builders_busy': 'TUKANG BEKERJA',
   'world.floor_locked': 'TERKUNCI · LANTAI {floor}',
   'world.floor_build': 'BANGUN LANTAI {floor}',

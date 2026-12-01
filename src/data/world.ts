@@ -204,9 +204,24 @@ export interface Rect {
   d: number;
 }
 
+/** Pos satpam di halaman depan kost (petak kosong di antara rumah ronda dan pohon): selalu berdiri, dihuni satpam bila direkrut. */
+export const GUARD_POST = { x: 14, y: 12 } as const;
+
+/** Tempat kerja karyawan di sekitar kost (koordinat petak). Halaman depan sempit: dipilih petak yang kosong dari pohon, mobil, dan warung. */
+export const STAFF_SPOTS = {
+  satpam: [14.55, 11.5] as [number, number],
+  pengelola: [15.55, 11.5] as [number, number],
+  tukang: [12.5, 12.5] as [number, number],
+  /** Tukang kebersihan menyapu trotoar di depan kost, bolak-balik. */
+  sapu: [[13.3, 13.5], [15.6, 13.5]] as [[number, number], [number, number]],
+  /** Tumpukan bahan bangunan saat ada proyek. */
+  bahan: [11.5, 11.5] as [number, number],
+};
+
 /** Semua tapak yang tak boleh ditimpa benda kecil (bangunan, lahan, parkir, dan kost selebar maksimal 5 kamar). */
 export function solidFootprints(): Rect[] {
   return [
+    { x: GUARD_POST.x, y: GUARD_POST.y, w: 1, d: 1 },
     ...BUILDINGS.map((b) => ({ x: b.x, y: b.y, w: b.w, d: b.d })),
     ...LOTS.map((l) => ({ x: l.x, y: l.y, w: l.w, d: l.d })),
     { x: PARKING.x, y: PARKING.y, w: PARKING.w, d: PARKING.d },
@@ -326,7 +341,7 @@ export interface Walker {
   delay: number;
   shirt: string;
   /** Pejalan biasa, ondel-ondel (ikon Betawi), pedagang gerobak, siswa berseragam, ojol menunggu, atau pedagang asongan. */
-  kind?: 'ondel' | 'pedagang' | 'siswa' | 'ojol' | 'asongan';
+  kind?: 'ondel' | 'pedagang' | 'siswa' | 'ojol' | 'asongan' | 'cleaner' | 'guard' | 'builder' | 'manager';
   /** Berdiri diam di `from` (menunggu, berjualan); `face` menentukan arah hadap (1 = kanan, -1 = kiri). */
   idle?: boolean;
   face?: 1 | -1;
@@ -337,7 +352,7 @@ export interface Walker {
   /** Tampil hanya bila kepadatan keramaian ≥ nilai ini (0 = selalu ada; makin besar makin hanya di jam sibuk). */
   crowd?: number;
   /** Penghuni kost yang sedang bepergian: dipakai untuk tampilan, nama, dan ketukan membuka profilnya. */
-  who?: { id: string; name: string; female: boolean; hijab: boolean; mood: 'ok' | 'meh' | 'bad'; role?: 'penghuni' | 'calon' | 'juragan' };
+  who?: { id: string; name: string; female: boolean; hijab: boolean; mood: 'ok' | 'meh' | 'bad'; role?: 'penghuni' | 'calon' | 'juragan' | 'staff' };
 }
 
 /** Ruas trotoar lurus yang bebas rintangan: sumbu berjalan, garis tetap, dan petak awal..akhir (inklusif). */

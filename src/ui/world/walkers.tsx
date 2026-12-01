@@ -102,7 +102,7 @@ function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
         </g>
       )}
       {w.who?.role === 'juragan' && <path d="M-2.3 -10.8 H2.3 L2.8 -5.6 H-2.8 Z" fill="#fff6e0" opacity={0.92} />}
-      {w.who && w.who.role !== 'juragan' && (
+      {w.who && w.who.role !== 'juragan' && w.who.role !== 'staff' && (
         <circle cx={0} cy={-18.4} r={1.5} fill={w.who.mood === 'ok' ? '#3ddc84' : w.who.mood === 'meh' ? '#ffcf3d' : '#ff5d4d'} stroke="#fff" stroke-width={0.6} />
       )}
       {w.kind === 'ojol' && (
@@ -115,6 +115,40 @@ function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
             <rect x={-2.4} y={-6.8} width={4} height={1.6} rx={0.8} fill="#2b2f36" />
             <rect x={-6.4} y={-8.4} width={4.4} height={3.4} rx={0.6} fill="#1f8f4f" />
           </g>
+        </g>
+      )}
+      {w.kind === 'guard' && (
+        <g>
+          <path d="M-2.5 -14.2 q2.5 -3 5 0 l1.4 0.5 h-7.8 z" fill="#27384c" stroke="#0003" stroke-width={0.3} />
+          <rect x={-0.7} y={-14.6} width={1.4} height={0.9} fill="#f4c95d" />
+          <rect x={-1.6} y={-9.6} width={1.2} height={0.9} fill="#f4c95d" />
+          <line class="tool-swing" x1={3} y1={-7.2} x2={5.8} y2={-4} stroke="#1c1c1c" stroke-width={0.9} stroke-linecap="round" />
+        </g>
+      )}
+      {w.kind === 'cleaner' && (
+        <g>
+          <path d="M-2.4 -14.4 q2.4 -2.6 4.8 0 v0.9 h-4.8 z" fill="#f6efe0" stroke="#0002" stroke-width={0.3} />
+          <g class="tool-swing sweep">
+            <line x1={4.4} y1={-12} x2={6.6} y2={-1} stroke="#8a5a3c" stroke-width={0.9} stroke-linecap="round" />
+            <path d="M5.2 -2.4 L8.6 -2.4 L9.4 -0.4 L4.6 -0.4 Z" fill="#d9b24c" stroke="#8a6a1c" stroke-width={0.3} />
+          </g>
+        </g>
+      )}
+      {w.kind === 'builder' && (
+        <g>
+          <path d="M-2.7 -14.4 q2.7 -3.6 5.4 0 v1 h-5.4 z" fill="#f4c20d" stroke="#0003" stroke-width={0.3} />
+          <rect x={-2.3} y={-10.2} width={4.6} height={1.1} fill="#fff7d6" opacity={0.85} />
+          <g class="tool-swing hammer">
+            <line x1={3.6} y1={-8.4} x2={6.6} y2={-11.4} stroke="#6b4a33" stroke-width={0.9} stroke-linecap="round" />
+            <rect x={5.4} y={-13.2} width={3.2} height={1.8} rx={0.3} fill="#7a828c" transform="rotate(-40 7 -12.3)" />
+          </g>
+        </g>
+      )}
+      {w.kind === 'manager' && (
+        <g>
+          <rect x={2.8} y={-9.2} width={3.6} height={4.6} rx={0.4} fill="#f4efe4" stroke="#6b4a33" stroke-width={0.4} />
+          {[0, 1, 2].map((i) => <line key={i} x1={3.5} y1={-8 + i * 1.2} x2={5.7} y2={-8 + i * 1.2} stroke="#8a8a8a" stroke-width={0.35} />)}
+          <rect x={-2.3} y={-9.4} width={4.6} height={0.9} fill="#fff" opacity={0.8} />
         </g>
       )}
       {w.kind === 'asongan' && (

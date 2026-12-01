@@ -284,3 +284,35 @@ describe('misi musiman', () => {
     expect(seasonalMissionStatus(g)!.mission.key).toBe(st.mission.key); // tidak dibuat ulang di musim yang sama
   });
 });
+
+import { staffWalkers, STAFF_HOURS } from '../src/ui/world/trips';
+import { BUILDINGS, GUARD_POST, LOTS, STAFF_SPOTS, TREES, walkerBlockedTiles } from '../src/data/world';
+describe('karyawan terlihat bekerja di peta', () => {
+  it('tiap peran yang direkrut punya pejalan sesuai tugasnya; tukang juga muncul saat ada proyek', () => {
+    const g = game({ seed: 'staff-1' });
+    expect(staffWalkers(g)).toHaveLength(0);
+    for (const role of ['kebersihan', 'satpam', 'pengelola'] as const) g.staff.push({ id: `s_${role}`, name: role, role, skill: 1, wage: 1, hiredDay: 0, loyalty: 80 } as never);
+    const kinds = staffWalkers(g).map((w) => w.kind).sort();
+    expect(kinds).toEqual(['cleaner', 'guard', 'manager']);
+    expect(staffWalkers(g).every((w) => w.who?.role === 'staff')).toBe(true);
+    g.projects.push({ id: 'p', kind: 'room', floor: 1, bathroom: 'luar', startDay: 0, untilDay: 3 });
+    expect(staffWalkers(g).some((w) => w.kind === 'builder')).toBe(true);
+    expect(STAFF_HOURS.satpam).toEqual([[0, 24]]);
+    expect(staffWalkers(g).find((w) => w.kind === 'cleaner')!.from).not.toEqual(staffWalkers(g).find((w) => w.kind === 'cleaner')!.to);
+  });
+
+  it('pos satpam dan tempat kerja berada di petak yang kosong: tak menimpa bangunan, lahan, atau pohon', () => {
+    const inRect = (r: { x: number; y: number; w: number; d: number }, x: number, y: number): boolean => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
+    const tiles: [string, number, number][] = [
+      ['pos', GUARD_POST.x + 0.5, GUARD_POST.y + 0.5],
+      ['satpam', ...STAFF_SPOTS.satpam], ['pengelola', ...STAFF_SPOTS.pengelola], ['tukang', ...STAFF_SPOTS.tukang], ['bahan', ...STAFF_SPOTS.bahan],
+    ];
+    for (const [name, x, y] of tiles) {
+      expect(BUILDINGS.some((b) => inRect(b, x, y)), `${name} di dalam bangunan`).toBe(false);
+      expect(LOTS.some((l) => inRect(l, x, y)), `${name} di dalam lahan`).toBe(false);
+      expect(TREES.some(([tx, ty]) => Math.floor(x) === tx && Math.floor(y) === ty), `${name} di pohon`).toBe(false);
+    }
+    expect(walkerBlockedTiles().has(`${GUARD_POST.x},${GUARD_POST.y}`)).toBe(true);
+    for (const [x, y] of STAFF_SPOTS.sapu) expect(BUILDINGS.some((b) => inRect(b, x, y)), 'sapu').toBe(false);
+  });
+});

@@ -66,7 +66,7 @@ describe('rencana perjalanan', () => {
   });
 
   it('sekali jalan: belum mulai tersembunyi, bergerak, lalu hilang atau tetap berdiri di tujuan', () => {
-    const segsB = planTrip({ id: 'b', who, shirt: '#fff', from: [13, 11], to: [14, 12], startMs: 500, after: 'stay', grid, blocked })!;
+    const segsB = planTrip({ id: 'b', who, shirt: '#fff', from: [13, 11], to: [15, 11], startMs: 500, after: 'stay', grid, blocked })!;
     const seg = segsB[segsB.length - 1]!;
     expect(onceStatus(seg!, seg!.once!.startMs - 100)).toBeNull();
     const start = seg!.once!.startMs;

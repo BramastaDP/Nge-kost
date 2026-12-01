@@ -21,7 +21,7 @@ import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Clouds } from './life';
 import { setWorldClock, tickWalkers, walkerGesture, walkerHandlers } from './walkers';
-import { TripManager, juraganWalker, kostDoor } from './trips';
+import { TripManager, juraganWalker, kostDoor, staffWalkers } from './trips';
 import { isWeekend } from '../../engine/helpers';
 
 /** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
@@ -242,7 +242,8 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   const unlockedNorth = !!g.world?.unlockedNorth;
   const zoomBucket = cam.zoom >= 0.95 ? 1 : 0;
   const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
-  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth, rainingNow, [...trips.current.walkers(), juraganWalker(g)]), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name]);
+  const staffKey = `${g.staff.map((s) => `${s.role}:${s.id}`).join(',')}|${g.projects.length > 0 ? 1 : 0}`;
+  const layers = useMemo(() => standingItems(fp, zoomBucket ? 1 : 0.8, unlockedNorth, rainingNow, [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: g.staff.some((s) => s.role === 'satpam'), building: g.projects.length > 0 }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey]);
   const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} />, [unlockedNorth]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
