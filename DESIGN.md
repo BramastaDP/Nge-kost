@@ -730,3 +730,12 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Efek karyawan berangka** (`staffEffects`) di panel Karyawan (karyawan terpasang dan calon): kebersihan +1,3×kecakapan/kamar/hari; tukang −40%×kecakapan biaya perbaikan, +0,12×kecakapan kondisi/hari, +1 proyek; satpam +2×kecakapan kepuasan dan penunggak lebih jarang kabur; pengelola +1,8×kecakapan kepuasan dan keterlambatan −40%×kecakapan. Diuji terhadap simulasi (selisih dua game identik).
 - **Penanda "KAMAR BUTUH PERAWATAN (n)"** di sisi kost (kamar dengan kondisi < 50 atau kebersihan < 40), bisa diketuk ke daftar kamar; keterangan berubah bila ada karyawan kebersihan/tukang.
 - **Kontras tinggi** (HP → Pengaturan, `[data-contrast=high]`), tersimpan lokal.
+
+## 56. Bangunan kost dan dalamnya
+
+- **Yang sebenarnya sudah ada** (dikoreksi): fasilitas bersama sudah tampak di luar (`progressDeco.tsx`: CCTV, wifi, jemuran, dapur, mesin cuci, taman, parkir) dan kamar sudah menggambar AC/kipas/meja/lemari/water heater/LED/kamar mandi dalam serta kotor/retak.
+- **Tingkat bangunan** (`BUILDING_TIERS`, `upgrade_building`, `Property.tier` opsional): Sederhana → Nyaman (Lv 5, Rp18 jt) → Premium (Lv 9, Rp45 jt). Efek lewat `decorEffects` (daya tarik +1/+2,5; minat calon ×1,05/×1,12; kepuasan +0,8/+1,6), dihitung sebagai aset (`capex`). Tampilan luar (`TierExterior`: pot di pagar balkon; Premium: tiang sudut, lis emas, lentera) dan dalam (`SceneTierDeco`).
+- **Tema kamar** (`ROOM_THEMES`, `set_room_theme`, `Room.theme` opsional): wallpaper dan sprei; +0,8 kepuasan, +1,6 lagi bila sifat penghuni cocok (`themeSatisfaction`, dilipat ke faktor fasilitas). Dipilih di panel Kamar.
+- **Fasad bermotif**: garis biru, bata ekspos, papan kayu (`FacadePattern`) di samping 9 warna polos.
+- **Tampilan dalam**: fasilitas bersama tampak (`SceneCommons`: antena wifi, jemuran atap, CCTV, mesin cuci, dapur, taman), barang khas pekerjaan penghuni (`Belongings`: pakaian kerja di gantungan, helm/tas, berantakan bila jorok, sepatu rapi bila rapi), dan slot perabot kosong "+ AC"/"+ meja" yang bisa diketuk ke toko kamar itu.
+- Parameter pengembangan: `?tier=`, `?tema=`, `?fasad=`.

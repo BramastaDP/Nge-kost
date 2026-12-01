@@ -1499,6 +1499,8 @@ const COMMAND_XP = {
 	buy_decor: 4,
 	set_facade: 2,
 	set_sign: 2,
+	upgrade_building: 25,
+	set_room_theme: 2,
 	add_room: 14,
 	add_floor: 25,
 	unlock_district: 40,
@@ -2008,6 +2010,24 @@ const FACADE_BY_ID = Object.fromEntries([
 		id: "lavender",
 		wall: "#dcd3e8",
 		dark: "#5e4b78"
+	},
+	{
+		id: "garis_biru",
+		wall: "#e4eef7",
+		dark: "#2f5f8f",
+		pattern: "garis"
+	},
+	{
+		id: "bata_ekspos",
+		wall: "#c9805f",
+		dark: "#6e3b23",
+		pattern: "bata"
+	},
+	{
+		id: "kayu_hangat",
+		wall: "#d9b88f",
+		dark: "#6b4a2b",
+		pattern: "kayu"
 	}
 ].map((f) => [f.id, f]));
 const SIGN_BY_ID = Object.fromEntries([
@@ -2064,6 +2084,66 @@ const DEFAULT_DECOR = {
 	facade: "mint",
 	sign: "klasik"
 };
+const BUILDING_TIERS = [
+	{
+		id: "sederhana",
+		cost: 0,
+		level: 1,
+		appeal: 0,
+		prospect: 1,
+		sat: 0
+	},
+	{
+		id: "nyaman",
+		cost: 18e6,
+		level: 5,
+		appeal: 1,
+		prospect: 1.05,
+		sat: .8
+	},
+	{
+		id: "premium",
+		cost: 45e6,
+		level: 9,
+		appeal: 2.5,
+		prospect: 1.12,
+		sat: 1.6
+	}
+];
+const ROOM_THEME_BY_ID = Object.fromEntries([
+	{
+		id: "polos",
+		wall: "#fbf7ee",
+		accent: "#8ab6a9",
+		likes: ["rapi", "pendiam"]
+	},
+	{
+		id: "hangat",
+		wall: "#f8e4cd",
+		accent: "#e8794f",
+		likes: ["ramah", "boros"]
+	},
+	{
+		id: "laut",
+		wall: "#e3eff8",
+		accent: "#4d8eb8",
+		likes: ["pendiam", "hemat"]
+	},
+	{
+		id: "hijau",
+		wall: "#e5f1df",
+		accent: "#5aa469",
+		likes: ["religius", "rapi"]
+	},
+	{
+		id: "ungu",
+		wall: "#ece4f4",
+		accent: "#8e6bbf",
+		likes: ["nokturnal", "ramah"]
+	}
+].map((t) => [t.id, t]));
+const ROOM_THEME_COST = 18e4;
+const tierOf = (n) => BUILDING_TIERS[Math.max(0, Math.min(BUILDING_TIERS.length - 1, n ?? 0))];
 // src/online/profanity.ts
 const BLOCKED_WORDS = /* @__PURE__ */ new Set([
 	"anjing",
@@ -2206,6 +2286,10 @@ function decorEffects(state) {
 		out.prospectMult *= d.prospect ?? 1;
 		out.securityMult *= d.security ?? 1;
 	}
+	const tier = tierOf(state.properties[0]?.tier);
+	out.appeal += tier.appeal;
+	out.prospectMult *= tier.prospect;
+	out.sat += tier.sat;
 	if (state.decor.facade !== "mint") {
 		out.appeal += 1;
 		out.sat += .3;
@@ -2288,6 +2372,54 @@ function renameKost(state, name) {
 	});
 	prop.name = clean;
 	return OK;
+}
+/** Naikkan tingkat bangunan satu tingkat (Sederhana → Nyaman → Premium); dibayar dan butuh level tertentu. */
+function upgradeBuilding(state) {
+	const prop = state.properties[0];
+	if (!prop) return fail("err.no_room");
+	const next = (prop.tier ?? 0) + 1;
+	const def = BUILDING_TIERS[next];
+	if (!def) return fail("err.max_tier");
+	if (levelOf(state.progress.xp) < def.level) return fail("err.need_level");
+	const cost = Math.round(def.cost * inflationFactor(state.clock.elapsedDays) / 1e5) * 1e5;
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "renovasi",
+		amount: cost,
+		note: `tier_${def.id}`,
+		capex: true
+	});
+	prop.tier = next;
+	addJournal(state, {
+		kind: "bangunan",
+		textKey: "journal.upgrade_building",
+		params: { tier: `tier.${def.id}` }
+	});
+	return OK;
+}
+/** Pasang tema kamar. Murah, dan berpengaruh pada kepuasan penghuni yang cocok. */
+function setRoomTheme(state, roomId, theme) {
+	const room = state.properties[0]?.rooms.find((r) => r.id === roomId);
+	if (!room) return fail("err.no_room");
+	if (!ROOM_THEME_BY_ID[theme]) return fail("err.bad_decor");
+	if ((room.theme ?? "polos") === theme) return fail("err.already_has");
+	const cost = Math.round(ROOM_THEME_COST * inflationFactor(state.clock.elapsedDays) / 1e4) * 1e4;
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "hias",
+		amount: cost,
+		note: `tema_${roomId}_${theme}`
+	});
+	room.theme = theme;
+	return OK;
+}
+/** Bonus kepuasan dari tema kamar: +0,8 untuk kamar bertema; +1,6 tambahan bila sifat penghuni cocok. */
+function themeSatisfaction(room, traits) {
+	const th = room.theme ? ROOM_THEME_BY_ID[room.theme] : void 0;
+	if (!th || th.id === "polos") return 0;
+	return .8 + (th.likes.some((l) => traits.includes(l)) ? 1.6 : 0);
 }
 // src/systems/facilities.ts
 const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
@@ -3764,7 +3896,7 @@ function satisfactionFactors(state, t) {
 		const fac = room.facilities.reduce((a, x) => a + (FACILITY_VALUE[x] ?? 0), 0);
 		f.push({
 			key: "sat.facilities",
-			value: clamp((fac - 7) * .8, -4, 8) + (room.bathroom === "dalam" ? 4 : 0)
+			value: clamp((fac - 7) * .8, -4, 8) + (room.bathroom === "dalam" ? 4 : 0) + themeSatisfaction(room, t.traits)
 		});
 		const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === "dalam", room.facilities);
 		f.push({
@@ -5118,6 +5250,27 @@ const dictionaries = { id: {
 	"facade.monokrom": "Abu semen modern",
 	"facade.terracotta": "Terakota hangat",
 	"facade.lavender": "Lavender pastel",
+	"facade.garis_biru": "Garis biru modern",
+	"facade.bata_ekspos": "Bata ekspos",
+	"facade.kayu_hangat": "Papan kayu hangat",
+	"tier.sederhana": "Sederhana",
+	"tier.nyaman": "Nyaman",
+	"tier.premium": "Premium",
+	"tier.title": "Tingkat bangunan",
+	"tier.now": "Sekarang: {tier}",
+	"tier.desc": "Naik tingkat membuat tampilan kost lebih bagus dan menambah daya tarik, minat calon, dan kepuasan penghuni.",
+	"tier.upgrade": "Naikkan ke {tier} ({cost|rp})",
+	"tier.maxed": "Tingkat tertinggi tercapai",
+	"tier.need": "Butuh Level {n}",
+	"err.max_tier": "Bangunan sudah di tingkat tertinggi.",
+	"journal.upgrade_building": "Bangunan kost naik tingkat menjadi {tier|t}.",
+	"theme.title": "Tema kamar",
+	"theme.hint": "Wallpaper dan sprei. Penghuni yang sifatnya cocok lebih puas ({cost|rp} per kamar).",
+	"theme.polos": "Polos",
+	"theme.hangat": "Hangat",
+	"theme.laut": "Laut",
+	"theme.hijau": "Hijau",
+	"theme.ungu": "Ungu",
 	"sign.klasik": "Klasik",
 	"sign.modern": "Modern",
 	"sign.kayu": "Kayu ukir",
@@ -35134,6 +35287,8 @@ function run(state, ctx, cmd) {
 		case "upgrade_warung": return upgradeWarung(state);
 		case "buy_decor": return buyDecor(state, cmd.id);
 		case "set_facade": return setFacade(state, cmd.color);
+		case "upgrade_building": return upgradeBuilding(state);
+		case "set_room_theme": return setRoomTheme(state, cmd.roomId, cmd.theme);
 		case "set_sign": return setSign(state, cmd.style);
 		case "rename_kost": return renameKost(state, cmd.name);
 		case "take_loan": return takeLoan(state, cmd.kind, cmd.amount, cmd.months);

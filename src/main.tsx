@@ -52,6 +52,10 @@ if (import.meta.env.DEV) {
       s.staff.push({ id: `st_${role}`, name: `Karyawan ${role}`, role: role as never, skill: 1, wage: 500_000, hiredDay: 0, loyalty: 80 });
     }
     if (q.get('proyek')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_room', floor: 1, bathroom: 'luar' }); }
+    // Hanya untuk memeriksa tampilan: ?tier=0..2, ?tema=hangat (semua kamar), ?fasad=garis_biru.
+    if (q.get('tier')) s.properties[0]!.tier = Number(q.get('tier'));
+    if (q.get('tema')) for (const r of s.properties[0]!.rooms) r.theme = q.get('tema')!;
+    if (q.get('fasad')) s.decor.facade = q.get('fasad')!;
     const ev = q.get('event');
     if (ev && EVENT_BY_ID[ev]) {
       const ctx = makeCtx(s);

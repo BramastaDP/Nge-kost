@@ -53,6 +53,8 @@ export interface Room {
   waterLast: number; // bulan lalu
   /** Renovasi yang sedang berjalan; kamar tidak bisa disewakan sampai selesai. */
   renovation: { id: string; untilDay: number } | null;
+  /** Tema kamar (wallpaper/sprei) dari `ROOM_THEMES`; kosong = polos. */
+  theme?: string;
 }
 
 export interface Property {
@@ -64,6 +66,8 @@ export interface Property {
   rooms: Room[];
   /** Fasilitas bersama yang sudah dibangun (id dari `data/common.ts`). */
   common: string[];
+  /** Tingkat bangunan (0 sederhana, 1 nyaman, 2 premium); kosong = 0. */
+  tier?: number;
 }
 
 export interface Memory {

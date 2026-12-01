@@ -4,6 +4,8 @@ import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
 import type { GameState, Room } from '../../engine/types';
 import { marketRentFor, priceMood } from '../../systems/wellbeing';
+import { ROOM_THEMES, ROOM_THEME_COST } from '../../data/decor';
+import { inflationFactor } from '../../data/economy';
 import { store, useStore } from '../store';
 import { TenantDetail } from '../panels/TenantDetail';
 import { cleanBlocker, cleanCost, repairBlocker, repairCost } from '../../systems/rooms';
@@ -44,6 +46,7 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
           </span>
         </div>
         <RentTools g={g} room={r} />
+        <ThemePicker g={g} room={r} />
         <div class="row wrap">
           <button disabled={!!cleanBlock || g.finance.cash < cleanCost(g)} title={cleanBlock ? t(cleanBlock) : g.finance.cash < cleanCost(g) ? t('err.no_cash') : undefined} onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>
             {cleanBlock === 'err.already_clean' ? `✓ ${t('room.clean_done')}` : t('room.clean_btn', { cost: cleanCost(g) })}
@@ -107,6 +110,29 @@ function RentTools({ g, room }: { g: GameState; room: Room }) {
         <button onClick={() => preset(1)}>{t('rent.preset_market')}</button>
         <button onClick={() => preset(0.9)}>{t('rent.preset_disc', { pct: 10, mood: moodOf(0.9) })}</button>
         <button onClick={() => preset(0.8)}>{t('rent.preset_disc', { pct: 20, mood: moodOf(0.8) })}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Tema kamar: wallpaper dan sprei. Penghuni yang sifatnya cocok lebih puas. */
+function ThemePicker({ g, room }: { g: GameState; room: Room }) {
+  const cost = Math.round((ROOM_THEME_COST * inflationFactor(g.clock.elapsedDays)) / 10_000) * 10_000;
+  const cur = room.theme ?? 'polos';
+  return (
+    <div class="theme-picker">
+      <small class="hint">{t('theme.title')} · {t('theme.hint', { cost })}</small>
+      <div class="row wrap">
+        {ROOM_THEMES.map((th) => (
+          <button
+            class={`theme-chip ${cur === th.id ? 'on' : ''}`}
+            style={{ background: th.wall, borderColor: th.accent }}
+            disabled={cur === th.id || g.finance.cash < cost}
+            onClick={() => store.dispatch({ type: 'set_room_theme', roomId: room.id, theme: th.id })}
+          >
+            <i style={{ background: th.accent }} /> {t(`theme.${th.id}`)}
+          </button>
+        ))}
       </div>
     </div>
   );

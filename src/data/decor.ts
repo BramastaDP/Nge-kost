@@ -19,7 +19,7 @@ export const DECOR_ITEMS: DecorItem[] = [
 
 export const DECOR_BY_ID = Object.fromEntries(DECOR_ITEMS.map((d) => [d.id, d])) as Record<string, DecorItem>;
 
-export interface Facade { id: string; wall: string; dark: string }
+export interface Facade { id: string; wall: string; dark: string; /** Motif dinding: garis vertikal, bata ekspos, atau papan kayu. */ pattern?: 'garis' | 'bata' | 'kayu' }
 export const FACADES: Facade[] = [
   { id: 'mint', wall: '#b9e6da', dark: '#1f7a70' },
   { id: 'krem', wall: '#f0e2c0', dark: '#8a6a3a' },
@@ -30,6 +30,9 @@ export const FACADES: Facade[] = [
   { id: 'monokrom', wall: '#d6d9dc', dark: '#495057' },
   { id: 'terracotta', wall: '#d48c68', dark: '#6e3b23' },
   { id: 'lavender', wall: '#dcd3e8', dark: '#5e4b78' },
+  { id: 'garis_biru', wall: '#e4eef7', dark: '#2f5f8f', pattern: 'garis' },
+  { id: 'bata_ekspos', wall: '#c9805f', dark: '#6e3b23', pattern: 'bata' },
+  { id: 'kayu_hangat', wall: '#d9b88f', dark: '#6b4a2b', pattern: 'kayu' },
 ];
 export const FACADE_BY_ID = Object.fromEntries(FACADES.map((f) => [f.id, f])) as Record<string, Facade>;
 
@@ -48,3 +51,24 @@ export const FACADE_COST = 700_000;
 export const SIGN_COST = 300_000;
 export const RENAME_KOST_COST = 50_000;
 export const DEFAULT_DECOR = { owned: [] as string[], facade: 'mint', sign: 'klasik' };
+
+/** Tingkat bangunan: tampilan luar naik kelas dan membawa efek kecil pada daya tarik dan kepuasan. */
+export interface BuildingTier { id: 'sederhana' | 'nyaman' | 'premium'; cost: number; level: number; appeal: number; prospect: number; sat: number }
+export const BUILDING_TIERS: BuildingTier[] = [
+  { id: 'sederhana', cost: 0, level: 1, appeal: 0, prospect: 1, sat: 0 },
+  { id: 'nyaman', cost: 18_000_000, level: 5, appeal: 1, prospect: 1.05, sat: 0.8 },
+  { id: 'premium', cost: 45_000_000, level: 9, appeal: 2.5, prospect: 1.12, sat: 1.6 },
+];
+
+/** Tema kamar (wallpaper dan sprei): penghuni dengan sifat yang cocok lebih puas. */
+export interface RoomTheme { id: string; wall: string; accent: string; likes: string[] }
+export const ROOM_THEMES: RoomTheme[] = [
+  { id: 'polos', wall: '#fbf7ee', accent: '#8ab6a9', likes: ['rapi', 'pendiam'] },
+  { id: 'hangat', wall: '#f8e4cd', accent: '#e8794f', likes: ['ramah', 'boros'] },
+  { id: 'laut', wall: '#e3eff8', accent: '#4d8eb8', likes: ['pendiam', 'hemat'] },
+  { id: 'hijau', wall: '#e5f1df', accent: '#5aa469', likes: ['religius', 'rapi'] },
+  { id: 'ungu', wall: '#ece4f4', accent: '#8e6bbf', likes: ['nokturnal', 'ramah'] },
+];
+export const ROOM_THEME_BY_ID = Object.fromEntries(ROOM_THEMES.map((t) => [t.id, t])) as Record<string, RoomTheme>;
+export const ROOM_THEME_COST = 180_000;
+export const tierOf = (n: number | undefined): BuildingTier => BUILDING_TIERS[Math.max(0, Math.min(BUILDING_TIERS.length - 1, n ?? 0))]!;

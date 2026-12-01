@@ -14,7 +14,7 @@ import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
 import { addJournal } from '../systems/journal';
 import { retireKost } from '../systems/legacy';
 import { repayLoan, takeLoan } from '../systems/loans';
-import { buyDecor, setFacade, setSign, renameKost } from '../systems/decor';
+import { buyDecor, setFacade, setRoomTheme, setSign, renameKost, upgradeBuilding } from '../systems/decor';
 import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
 import { buildWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
@@ -42,6 +42,8 @@ export type Command =
   | { type: 'upgrade_warung' }
   | { type: 'buy_decor'; id: string }
   | { type: 'set_facade'; color: string }
+  | { type: 'upgrade_building' }
+  | { type: 'set_room_theme'; roomId: string; theme: string }
   | { type: 'set_sign'; style: string }
   | { type: 'rename_kost'; name: string }
   | { type: 'take_loan'; kind: LoanKind; amount: number; months: number }
@@ -130,6 +132,8 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'upgrade_warung': return upgradeWarung(state);
     case 'buy_decor': return buyDecor(state, cmd.id);
     case 'set_facade': return setFacade(state, cmd.color);
+    case 'upgrade_building': return upgradeBuilding(state);
+    case 'set_room_theme': return setRoomTheme(state, cmd.roomId, cmd.theme);
     case 'set_sign': return setSign(state, cmd.style);
     case 'rename_kost': return renameKost(state, cmd.name);
     case 'take_loan': return takeLoan(state, cmd.kind, cmd.amount, cmd.months);

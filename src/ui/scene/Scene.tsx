@@ -9,6 +9,7 @@ import { C, skyAt } from './palette';
 import { hashStr } from './activity';
 import { tintSky, weatherAt } from '../world/weather';
 import { ROOM_H, ROOM_W, RentPill, RoomView } from './Room';
+import { SceneCommons, SceneTierDeco } from './Commons';
 
 const SLAB = 10;
 const FLOOR_H = ROOM_H + SLAB;
@@ -19,6 +20,8 @@ interface Props {
   selectedRoom: string | null;
   hasSheet?: boolean;
   onRoom: (id: string) => void;
+  /** Ketuk slot perabot kosong di kamar: buka toko kamar itu. */
+  onShop?: (roomId: string) => void;
 }
 
 /** Skuter matic yang parkir di depan kost dengan jok, setang, spakbor, dan knalpot. */
@@ -75,7 +78,7 @@ function StreetLamp({ x, y, night }: { x: number; y: number; night: number }) {
   );
 }
 
-export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props) {
+export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 480, h: 800 });
 
@@ -301,6 +304,7 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
                   selected={selectedRoom === r.id}
                   facadeWall={facade.wall}
                   onClick={() => onRoom(r.id)}
+                  {...(onShop ? { onShop: () => onShop(r.id) } : {})}
                 />
               ))}
               {/* pelat beton antar lantai + bayangan bawah */}
@@ -393,6 +397,9 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom }: Props
             {night > 0.1 && <circle cx={0} cy={-14} r={22} fill="url(#lampGlow)" opacity={night} />}
           </g>
         ))}
+
+        <SceneTierDeco g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
+        <SceneCommons g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
 
         {/* motor parkir di depan kost */}
         {occupied.slice(0, 6).map((r, i) => (

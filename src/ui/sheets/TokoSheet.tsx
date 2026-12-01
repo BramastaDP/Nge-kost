@@ -7,6 +7,8 @@ import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
 import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
+import { BUILDING_TIERS, tierOf } from '../../data/decor';
+import { nextTierCost } from '../../systems/decor';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
 
@@ -123,6 +125,24 @@ function ExpandTab() {
           <small class="hint">{t('expand.locked_hint')}</small>
         </div>
       )}
+      <div class={`card ${(g.properties[0]?.tier ?? 0) >= BUILDING_TIERS.length - 1 ? 'active' : ''}`}>
+        <div class="row between">
+          <b>🏠 {t('tier.title')}</b>
+          <span class="tag gold">{t(`tier.${tierOf(g.properties[0]?.tier).id}`)}</span>
+        </div>
+        <small class="hint">{t('tier.desc')}</small>
+        {(() => {
+          const next = BUILDING_TIERS[(g.properties[0]?.tier ?? 0) + 1];
+          const cost = nextTierCost(g);
+          if (!next || cost === null) return <small class="hint">{t('tier.maxed')}</small>;
+          const ok = lv >= next.level;
+          return (
+            <button class="primary" disabled={!ok || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'upgrade_building' })}>
+              {ok ? t('tier.upgrade', { tier: t(`tier.${next.id}`), cost }) : `${t(`tier.${next.id}`)} · ${t('tier.need', { n: next.level })}`}
+            </button>
+          );
+        })()}
+      </div>
       <div class="card">
         <div class="row between">
           <b>🔧 {t('expand.builders', { busy: g.projects.length, cap })}</b>

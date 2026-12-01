@@ -3,6 +3,7 @@ import type { Room as RoomT, Tenant } from '../../engine/types';
 import { C } from './palette';
 import { Person } from './Person';
 import { hashStr, tenantVisual } from './activity';
+import { ROOM_THEME_BY_ID } from '../../data/decor';
 
 export const ROOM_W = 112;
 export const ROOM_H = 92;
@@ -23,6 +24,8 @@ interface Props {
   selected: boolean;
   facadeWall?: string;
   onClick: () => void;
+  /** Ketuk slot perabot kosong (AC/meja): buka toko kamar ini. */
+  onShop?: () => void;
 }
 
 /** Gelembung harga sewa. Digambar terpisah di atas pagar balkon supaya tidak terpotong. */
@@ -49,8 +52,9 @@ const TYPE_ACCENT = {
 } as const;
 
 export function RoomView({
-  room, tenant, x, y, hour, weekend, dayKey, overdue, night, blackout = false, selected, facadeWall = '#b9e6da', onClick,
+  room, tenant, x, y, hour, weekend, dayKey, overdue, night, blackout = false, selected, facadeWall = '#b9e6da', onClick, onShop,
 }: Props) {
+  const theme = room.theme ? ROOM_THEME_BY_ID[room.theme] : undefined;
   const vis = tenant ? tenantVisual(tenant, weekend, hour, dayKey) : null;
   const present = !!vis && vis.status !== 'out';
   const lightOn = present && night > 0.15 && !blackout;
@@ -59,7 +63,7 @@ export function RoomView({
   const h = tenant ? hashStr(tenant.id) : 0;
   const personX = 48 + (h % 14);
   const label = tenant ? `${room.name}: ${tenant.name}` : `${room.name}: ${t('room.vacant')}`;
-  const accent = TYPE_ACCENT[room.type];
+  const accent = theme && theme.id !== 'polos' ? theme.accent : TYPE_ACCENT[room.type];
   const winFill = !tenant ? '#cfe6f2' : present ? (lightOn ? '#ffe08a' : '#cfe9f5') : '#5f7f93';
 
   return (
@@ -78,7 +82,7 @@ export function RoomView({
       }}
     >
       {/* dinding interior bergradasi + panel bawah + plint kayu + lantai berubin */}
-      <rect width={ROOM_W} height={ROOM_H} fill="#fbf7ee" stroke="#cfc9b8" stroke-width={1.2} />
+      <rect width={ROOM_W} height={ROOM_H} fill={theme?.wall ?? '#fbf7ee'} stroke="#cfc9b8" stroke-width={1.2} />
       <rect width={ROOM_W} height={4} fill="#0000000b" />
       <rect width={3} height={FLOOR_Y} fill="#0000000a" />
       <rect x={ROOM_W - 3} width={3} height={FLOOR_Y} fill="#0000000a" />
@@ -229,6 +233,23 @@ export function RoomView({
         {tenant && <rect x={6} y={0} width={7} height={2.6} rx={1.3} fill="#f2f6f9" stroke="#cfd8df" stroke-width={0.4} />}
       </g>
 
+      {/* barang khas pekerjaan penghuni: pakaian kerja di gantungan, dan berantakan bila sifatnya jorok */}
+      {tenant && <Belongings tenant={tenant} />}
+
+      {/* slot perabot kosong: ketuk untuk membeli (hanya saat tak ada penghuni terlihat menutupinya) */}
+      {onShop && !room.renovation && !room.facilities.includes('ac') && !room.facilities.includes('kipas') && (
+        <g class="slot-hint" onClick={(e: MouseEvent) => { e.stopPropagation(); onShop(); }}>
+          <rect x={78} y={7} width={27} height={8} rx={2} fill="#ffffff55" stroke="#2a9d8f" stroke-width={0.9} stroke-dasharray="2.5 2" />
+          <text x={91.5} y={13.4} text-anchor="middle" font-size={7} font-weight={800} fill="#2a9d8f">+ AC</text>
+        </g>
+      )}
+      {onShop && !room.renovation && !room.facilities.includes('meja') && (
+        <g class="slot-hint" onClick={(e: MouseEvent) => { e.stopPropagation(); onShop(); }}>
+          <rect x={39} y={FLOOR_Y - 15} width={24} height={15} rx={2} fill="#ffffff44" stroke="#2a9d8f" stroke-width={0.9} stroke-dasharray="2.5 2" />
+          <text x={51} y={FLOOR_Y - 5} text-anchor="middle" font-size={7} font-weight={800} fill="#2a9d8f">+ meja</text>
+        </g>
+      )}
+
       {/* kotor / sarang laba-laba / retak */}
       {dirty && (
         <g>
@@ -326,6 +347,40 @@ export function RoomView({
       )}
       <text x={4.5} y={10.5} font-size={7.5} font-weight={800} fill="#00000066">{room.name.replace(/\D+/, '')}</text>
       {selected && <rect width={ROOM_W} height={ROOM_H} fill="none" stroke={C.lampu} stroke-width={3} />}
+    </g>
+  );
+}
+
+const WORK_GARMENT: Record<string, { color: string; trim: string }> = {
+  karyawan: { color: '#34495e', trim: '#fff' }, perawat: { color: '#f4a6c1', trim: '#fff' }, guru_honorer: { color: '#a9783f', trim: '#f4c95d' },
+  pekerja_pabrik: { color: '#e8794f', trim: '#f4c95d' }, ojol: { color: '#1f8f4f', trim: '#fff' }, mahasiswa: { color: '#5b7c99', trim: '#fff' }, freelancer: { color: '#8a95a0', trim: '#fff' },
+};
+
+/** Gantungan baju kerja (warna sesuai pekerjaan), tas/helm kecil, dan sedikit berantakan bila penghuni berwatak jorok. */
+function Belongings({ tenant }: { tenant: Tenant }) {
+  const w = WORK_GARMENT[tenant.occupation] ?? WORK_GARMENT.freelancer!;
+  const messy = tenant.traits.includes('jorok');
+  const neat = tenant.traits.includes('rapi');
+  return (
+    <g pointer-events="none">
+      <line x1={99} y1={24} x2={99} y2={27} stroke="#5a6570" stroke-width={0.8} />
+      <path d="M95 28 L99 26 L103 28" fill="none" stroke="#5a6570" stroke-width={0.8} />
+      <path d="M94.5 28 H103.5 L105 40 H93 Z" fill={w.color} stroke="#0003" stroke-width={0.4} />
+      <rect x={97.8} y={28} width={2.4} height={5} fill={w.trim} opacity={0.7} />
+      {tenant.occupation === 'ojol' && <ellipse cx={70} cy={FLOOR_Y - 3} rx={4.4} ry={3.6} fill="#1f8f4f" stroke="#0003" stroke-width={0.5} />}
+      {tenant.occupation === 'mahasiswa' && <rect x={66} y={FLOOR_Y - 9} width={7} height={9} rx={1.4} fill="#c0392b" stroke="#0003" stroke-width={0.5} />}
+      {messy && (
+        <g>
+          <ellipse cx={20} cy={FLOOR_Y - 1} rx={3} ry={1.1} fill="#7a828c" />
+          <rect x={44} y={FLOOR_Y - 3} width={7} height={3} rx={1} fill="#e76f51" opacity={0.9} />
+          <path d="M58 76 q4 -3 8 -1 q-2 3 -8 1" fill="#f4efe4" stroke="#0002" stroke-width={0.4} />
+        </g>
+      )}
+      {neat && !messy && (
+        <g>
+          <rect x={14} y={FLOOR_Y - 4} width={10} height={2} fill="#8a5a3c" /><ellipse cx={17} cy={FLOOR_Y - 5.2} rx={2.4} ry={1} fill="#4a5d6e" /><ellipse cx={21} cy={FLOOR_Y - 5.2} rx={2.4} ry={1} fill="#4a5d6e" />
+        </g>
+      )}
     </g>
   );
 }

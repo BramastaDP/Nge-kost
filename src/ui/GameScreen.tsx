@@ -188,7 +188,7 @@ export function GameScreen() {
       {view === 'dalam' && (
         <div class="view-stage" key="dalam">
           <Gate deps={[s.ver, hourMap, roomId, !!body]}>
-            <Scene g={g} hour={hourMap} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} />
+            <Scene g={g} hour={hourMap} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} onShop={(id) => setSheet(`toko:${id}`)} />
           </Gate>
         </div>
       )}

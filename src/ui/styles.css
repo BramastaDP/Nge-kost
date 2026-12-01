@@ -1343,3 +1343,5 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 :root[data-contrast='high'] .card, :root[data-contrast='high'] .bubble { border: 2px solid #333; }
 :root[data-contrast='high'] .hint, :root[data-contrast='high'] small { color: #1f1f1f; }
 :root[data-contrast='high'] .map-label { border-width: 2px; font-weight: 900; }
+.theme-picker { display: grid; gap: 4px; padding: 4px 0; } .theme-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; border: 2px solid; font: inherit; font-size: .78rem; font-weight: 700; color: #2b2b2b; cursor: pointer; } .theme-chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; } .theme-chip.on { box-shadow: 0 0 0 2px #2a9d8f; } .theme-chip:disabled { opacity: .6; cursor: default; }
+.wifi-wave { animation: twinkle 1.8s ease-in-out infinite; } .slot-hint { cursor: pointer; opacity: .8; } .slot-hint:hover { opacity: 1; }

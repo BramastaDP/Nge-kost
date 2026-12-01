@@ -175,3 +175,59 @@ export function HeroRing({ fp }: { fp: Fp }) {
     />
   );
 }
+
+/** Motif dinding fasad (garis vertikal, bata ekspos, papan kayu): garis tipis di muka depan dan samping. */
+export function FacadePattern({ fp, H, pattern, dark }: { fp: Fp; H: number; pattern?: 'garis' | 'bata' | 'kayu'; dark: string }) {
+  if (!pattern) return null;
+  const yF = fp.y + fp.d, xR = fp.x + fp.w;
+  const lines: JSX.Element[] = [];
+  const stroke = pattern === 'kayu' ? 1.1 : 0.7;
+  const op = pattern === 'garis' ? 0.28 : 0.22;
+  if (pattern === 'garis') {
+    for (let u = 0.25; u < fp.w; u += 0.5) lines.push(<polyline key={`f${u}`} points={points([[fp.x + u, yF, 3], [fp.x + u, yF, H - 5]])} />);
+    for (let u = 0.25; u < fp.d; u += 0.5) lines.push(<polyline key={`r${u}`} points={points([[xR, fp.y + u, 3], [xR, fp.y + u, H - 5]])} />);
+  } else {
+    const step = pattern === 'bata' ? 4 : 6;
+    for (let z = step; z < H - 4; z += step) {
+      lines.push(<polyline key={`fz${z}`} points={points([[fp.x, yF, z], [xR, yF, z]])} />);
+      lines.push(<polyline key={`rz${z}`} points={points([[xR, yF, z], [xR, fp.y, z]])} />);
+    }
+    if (pattern === 'bata') {
+      for (let z = step, row = 0; z < H - 4; z += step, row++) {
+        for (let u = (row % 2) * 0.25 + 0.25; u < fp.w; u += 0.5) lines.push(<polyline key={`bf${z}_${u}`} points={points([[fp.x + u, yF, z], [fp.x + u, yF, z - step]])} />);
+      }
+    }
+  }
+  return <g pointer-events="none" stroke={dark} stroke-width={stroke} opacity={op} fill="none">{lines}</g>;
+}
+
+/** Tampilan naik tingkat di luar: pot tanaman di pagar balkon (Nyaman), plus tiang sudut, lis emas, dan lentera pintu (Premium). */
+export function TierExterior({ g, fp, H }: { g: GameState; fp: Fp & { floors: number }; H: number }) {
+  const tier = g.properties[0]?.tier ?? 0;
+  if (tier <= 0) return null;
+  const yF = fp.y + fp.d;
+  const out: JSX.Element[] = [];
+  for (let fl = 2; fl <= fp.floors; fl++) {
+    for (let c = 0; c < fp.w; c++) {
+      const p = project(fp.x + c + 0.5, yF + 0.05, (fl - 1) * 34 + 3);
+      out.push(
+        <g key={`pl${fl}_${c}`} transform={`translate(${p.sx},${p.sy})`}>
+          <rect x={-4} y={-3} width={8} height={3} rx={0.6} fill="#b5654a" />
+          <ellipse cx={0} cy={-4.5} rx={4.2} ry={2.6} fill="#3f9a5b" />
+          {tier >= 2 && <circle cx={1.6} cy={-6} r={1} fill="#f2c2d6" />}
+        </g>,
+      );
+    }
+  }
+  if (tier >= 2) {
+    const pillar = (x: number): JSX.Element => {
+      const b = boxFaces(x, yF - 0.02, 0.12, 0.14, H - 2);
+      return <g key={`pi${x}`} pointer-events="none"><polygon points={b.left} fill="#f3f1ea" /><polygon points={b.right} fill="#d4cebd" /><polygon points={b.top} fill="#fff" /></g>;
+    };
+    out.push(pillar(fp.x - 0.04), pillar(fp.x + fp.w - 0.08));
+    out.push(<polyline key="gold" points={points([[fp.x, yF + 0.01, H - 5], [fp.x + fp.w, yF + 0.01, H - 5]])} stroke="#eab308" stroke-width={1.6} fill="none" />);
+    const door = project(fp.x + fp.w / 2, yF + 0.1, 12);
+    out.push(<g key="lantern" transform={`translate(${door.sx - 14},${door.sy})`}><circle r={2.2} fill="#ffe9a0" stroke="#8a6a1a" stroke-width={0.5} /><circle cx={28} r={2.2} fill="#ffe9a0" stroke="#8a6a1a" stroke-width={0.5} /></g>);
+  }
+  return <g pointer-events="none">{out}</g>;
+}

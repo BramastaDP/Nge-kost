@@ -10,7 +10,7 @@ import { commonSatisfaction } from './facilities';
 import { NORTH_RENT_MULT } from './expansion';
 import { habitConflicts } from './rules';
 import { staffSatisfaction } from './staff';
-import { decorSatisfaction } from './decor';
+import { decorSatisfaction, themeSatisfaction } from './decor';
 import { warungSatisfaction } from './warung';
 import { socialFactor } from './social';
 import { supplySatisfaction } from './supplies';
@@ -55,7 +55,7 @@ export function satisfactionFactors(state: GameState, t: Tenant): { target: numb
     f.push({ key: 'sat.clean', value: (room.cleanliness - 60) * 0.15 * cleanSens });
     f.push({ key: 'sat.condition', value: (room.condition - 60) * 0.12 });
     const fac = room.facilities.reduce((a, x) => a + (FACILITY_VALUE[x] ?? 0), 0);
-    f.push({ key: 'sat.facilities', value: clamp((fac - 7) * 0.8, -4, 8) + (room.bathroom === 'dalam' ? 4 : 0) });
+    f.push({ key: 'sat.facilities', value: clamp((fac - 7) * 0.8, -4, 8) + (room.bathroom === 'dalam' ? 4 : 0) + themeSatisfaction(room, t.traits) });
     const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === 'dalam', room.facilities);
     f.push({ key: 'sat.price', value: priceMood(ratio, t.traits.includes('hemat')) });
   }

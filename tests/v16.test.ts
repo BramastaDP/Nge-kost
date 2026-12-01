@@ -350,3 +350,50 @@ describe('penanda kamar butuh perawatan', () => {
     expect(l.text).toContain('2');
   });
 });
+
+import { decorEffects, themeSatisfaction } from '../src/systems/decor';
+import { BUILDING_TIERS, FACADES, ROOM_THEMES } from '../src/data/decor';
+import { LEVEL_XP } from '../src/data/progress';
+describe('tingkat bangunan, tema kamar, dan fasad bermotif', () => {
+  it('naik tingkat butuh level dan kas, menaikkan daya tarik/minat calon/kepuasan, dan berhenti di tingkat tertinggi', () => {
+    const g = game({ seed: 'tier-1' });
+    g.finance.cash = 200_000_000;
+    expect(applyCommand(g, { type: 'upgrade_building' })).toMatchObject({ ok: false, error: 'err.need_level' });
+    g.progress.xp = LEVEL_XP[BUILDING_TIERS[1]!.level - 1]!;
+    const before = decorEffects(g);
+    const cash = g.finance.cash;
+    expect(applyCommand(g, { type: 'upgrade_building' }).ok).toBe(true);
+    expect(g.properties[0]!.tier).toBe(1);
+    expect(cash - g.finance.cash).toBeGreaterThan(0);
+    const after = decorEffects(g);
+    expect(after.appeal).toBeGreaterThan(before.appeal);
+    expect(after.prospectMult).toBeGreaterThan(before.prospectMult);
+    expect(after.sat).toBeGreaterThan(before.sat);
+    expect(g.finance.capex).toBeGreaterThan(0); // dihitung sebagai aset
+    g.progress.xp = LEVEL_XP[BUILDING_TIERS[2]!.level - 1]!;
+    expect(applyCommand(g, { type: 'upgrade_building' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'upgrade_building' })).toMatchObject({ ok: false, error: 'err.max_tier' });
+  });
+
+  it('tema kamar: berbayar, tak bisa dipasang dua kali, dan bonus kepuasan lebih besar bila sifat cocok', () => {
+    const g = game({ seed: 'theme-1' });
+    g.finance.cash = 10_000_000;
+    const room = allRooms(g)[0]!;
+    const cash = g.finance.cash;
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'hangat' }).ok).toBe(true);
+    expect(cash - g.finance.cash).toBeGreaterThan(0);
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'hangat' })).toMatchObject({ ok: false });
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'tak-ada' })).toMatchObject({ ok: false, error: 'err.bad_decor' });
+    expect(themeSatisfaction(room, ['ramah'])).toBeCloseTo(2.4);
+    expect(themeSatisfaction(room, ['pemarah'])).toBeCloseTo(0.8);
+    expect(themeSatisfaction({}, ['ramah'])).toBe(0);
+    expect(themeSatisfaction({ theme: 'polos' }, ['rapi'])).toBe(0);
+    for (const th of ROOM_THEMES) expect(hasKey(`theme.${th.id}`), th.id).toBe(true);
+  });
+
+  it('fasad bermotif punya warna, motif yang dikenal, dan teks; tingkat punya teks', () => {
+    for (const f of FACADES.filter((x) => x.pattern)) expect(['garis', 'bata', 'kayu']).toContain(f.pattern);
+    expect(FACADES.filter((x) => x.pattern).length).toBe(3);
+    for (const tr of BUILDING_TIERS) expect(hasKey(`tier.${tr.id}`), tr.id).toBe(true);
+  });
+});

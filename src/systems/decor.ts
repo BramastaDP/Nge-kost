@@ -1,6 +1,8 @@
 import { book, clamp, fail, livingTenants, OK, type CommandResult } from '../engine/helpers';
 import type { GameState, Tenant } from '../engine/types';
-import { DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, SIGN_BY_ID, SIGN_COST, RENAME_KOST_COST } from '../data/decor';
+import { BUILDING_TIERS, DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, ROOM_THEME_BY_ID, ROOM_THEME_COST, SIGN_BY_ID, SIGN_COST, RENAME_KOST_COST, tierOf } from '../data/decor';
+import { levelOf } from '../data/progress';
+import { addJournal } from './journal';
 import { inflationFactor } from '../data/economy';
 import { gateOpen } from '../data/progress';
 import { containsProfanity } from '../online/profanity';
@@ -30,6 +32,8 @@ export function decorEffects(state: GameState): DecorEffects {
     out.prospectMult *= d.prospect ?? 1;
     out.securityMult *= d.security ?? 1;
   }
+  const tier = tierOf(state.properties[0]?.tier);
+  out.appeal += tier.appeal; out.prospectMult *= tier.prospect; out.sat += tier.sat;
   if (state.decor.facade !== 'mint') { out.appeal += 1; out.sat += 0.3; }
   if (state.decor.sign !== 'klasik') { out.appeal += 0.5; out.prospectMult *= 1.03; out.sat += 0.3; }
   return out;
@@ -93,4 +97,46 @@ export function renameKost(state: GameState, name: string): CommandResult {
   book(state, { kind: 'expense', category: 'hias', amount: cost, note: `ganti_nama_${clean}` });
   prop.name = clean;
   return OK;
+}
+
+/** Naikkan tingkat bangunan satu tingkat (Sederhana → Nyaman → Premium); dibayar dan butuh level tertentu. */
+export function upgradeBuilding(state: GameState): CommandResult {
+  const prop = state.properties[0];
+  if (!prop) return fail('err.no_room');
+  const next = (prop.tier ?? 0) + 1;
+  const def = BUILDING_TIERS[next];
+  if (!def) return fail('err.max_tier');
+  if (levelOf(state.progress.xp) < def.level) return fail('err.need_level');
+  const cost = Math.round((def.cost * inflationFactor(state.clock.elapsedDays)) / 100_000) * 100_000;
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `tier_${def.id}`, capex: true });
+  prop.tier = next;
+  addJournal(state, { kind: 'bangunan', textKey: 'journal.upgrade_building', params: { tier: `tier.${def.id}` } });
+  return OK;
+}
+
+/** Biaya naik ke tingkat berikutnya (null bila sudah tertinggi). */
+export function nextTierCost(state: GameState): number | null {
+  const def = BUILDING_TIERS[(state.properties[0]?.tier ?? 0) + 1];
+  return def ? Math.round((def.cost * inflationFactor(state.clock.elapsedDays)) / 100_000) * 100_000 : null;
+}
+
+/** Pasang tema kamar. Murah, dan berpengaruh pada kepuasan penghuni yang cocok. */
+export function setRoomTheme(state: GameState, roomId: string, theme: string): CommandResult {
+  const room = state.properties[0]?.rooms.find((r) => r.id === roomId);
+  if (!room) return fail('err.no_room');
+  if (!ROOM_THEME_BY_ID[theme]) return fail('err.bad_decor');
+  if ((room.theme ?? 'polos') === theme) return fail('err.already_has');
+  const cost = Math.round((ROOM_THEME_COST * inflationFactor(state.clock.elapsedDays)) / 10_000) * 10_000;
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'hias', amount: cost, note: `tema_${roomId}_${theme}` });
+  room.theme = theme;
+  return OK;
+}
+
+/** Bonus kepuasan dari tema kamar: +0,8 untuk kamar bertema; +1,6 tambahan bila sifat penghuni cocok. */
+export function themeSatisfaction(room: { theme?: string }, traits: readonly string[]): number {
+  const th = room.theme ? ROOM_THEME_BY_ID[room.theme] : undefined;
+  if (!th || th.id === 'polos') return 0;
+  return 0.8 + (th.likes.some((l) => traits.includes(l)) ? 1.6 : 0);
 }

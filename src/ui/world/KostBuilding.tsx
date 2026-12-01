@@ -11,7 +11,7 @@ import { tenantVisual } from '../scene/activity';
 import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
 import type { SeasonId } from '../../data/calendar';
 import { interaction } from './draw';
-import { FacadeAC, RoofAndFacadeGear, SideStructures } from './progressDeco';
+import { FacadeAC, FacadePattern, RoofAndFacadeGear, SideStructures, TierExterior } from './progressDeco';
 import { KostMarkers, SeasonDecor, type Marker, type MarkerCounts } from './seasonal';
 import { roomScore } from '../../systems/reputation';
 
@@ -82,7 +82,8 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
   const weekend = isWeekend(g.clock.date);
   const detail = zoom >= 1.05;
   const type = prop.rooms[0]?.type ?? 'campur';
-  const wall = (FACADE_BY_ID[g.decor.facade] ?? FACADE_BY_ID.mint!).wall;
+  const facadeDef = FACADE_BY_ID[g.decor.facade] ?? FACADE_BY_ID.mint!;
+  const wall = facadeDef.wall;
   const sign = SIGN_BY_ID[g.decor.sign] ?? SIGN_BY_ID.klasik!;
 
   const byFloor = (fl: number): Room[] => prop.rooms.filter((r) => r.floor === fl).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -249,6 +250,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
       <g class="tap" onClick={tap(onEnter)}>
         <polygon points={f.left} fill={wall} />
         <polygon points={f.right} fill={shade(wall, 0.82)} />
+        {zoom >= 0.8 && <FacadePattern fp={fp} H={H} pattern={facadeDef.pattern} dark={facadeDef.dark} />}
         <polygon points={points([[fp.x, fp.y + fp.d, 0], [fp.x + fp.w, fp.y + fp.d, 0], [fp.x + fp.w, fp.y + fp.d, 2.5], [fp.x, fp.y + fp.d, 2.5]])} fill={shade(wall, 0.72)} />
         {hasMural && (
           <polygon
@@ -313,6 +315,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
       {bikes}
       {wins}
       {laundry}
+      <TierExterior g={g} fp={fp} H={H} />
       <FacadeAC g={g} fp={fp} />
       <RoofAndFacadeGear g={g} fp={fp} H={H} />
       <SideStructures g={g} fp={fp} />
