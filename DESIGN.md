@@ -657,3 +657,10 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 5. **Misi**: tombol "Kerjakan →" ke layar terkait (`MISSION_GO`); kartu Level menampilkan fitur yang dibuka level berikutnya dan sumber XP utama.
 6. **Musim**: chip di HUD (nama musim + pengali minat calon, `seasonEffects`) membuka layar Musim dan kabar kawasan; 12 musim punya nama dan deskripsi.
 7. **Suara dan cadangan**: penggeser volume musik latar dan efek suara + tombol tes (tersimpan); **kode simpan lintas perangkat** (`save/code.ts`, `NK1:` + gzip base64url) di Menu.
+
+## 46. Tempo baru: 1 hari = 5 menit nyata
+
+- Keputusan pemain setelah membandingkan dengan Papi Kos (1 hari ≈ 1 menit pada 1×). **1× = 5 menit nyata per hari** (bulan ≈ 2,5 jam, tahun ≈ 30 jam); 2× = 2,5 menit; 8× = 37,5 dtk; 24× = 12,5 dtk. Ini menggantikan angka "1 detik = 1 menit (hari = 24 menit)" di §39 dan tabel kecepatan di §42/§44.
+- Kemajuan saat pergi (`offlineDays`): 5 menit nyata = 1 hari, maksimal 14 hari (±70 menit).
+- Jam peta (`mapHour`): langkah 10 menit (1×/2×), 30 menit (8×), 120 menit (24×) → ≤ 2 pembaruan gambar per detik nyata di semua kecepatan (diuji).
+- Kedaluwarsa kejadian (5 hari) dan calon (6 hari) kini ±25–30 menit nyata pada 1×; kemajuan saat pergi menangani kabar yang lewat saat pemain tak ada.

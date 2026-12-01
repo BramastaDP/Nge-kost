@@ -32,11 +32,11 @@ export interface Toast {
 export type Speed = 1 | 2 | 8 | 24;
 export const SPEEDS: readonly Speed[] = [1, 2, 8, 24];
 /**
- * Milidetik nyata per hari permainan. Waktu normal (1×) berjalan seperti jam asli: 1 detik nyata = 1 menit permainan,
- * jadi satu hari = 24 menit, satu bulan = 12 jam. 2× = dua menit permainan per detik (satu hari = 12 menit).
+ * Milidetik nyata per hari permainan. Waktu normal (1×): satu hari = 5 menit nyata (satu bulan = 2,5 jam, satu tahun ≈ 30 jam).
+ * 2× = 2,5 menit per hari, 8× = 37,5 detik, 24× = 12,5 detik.
  */
-export const TICK_MS: Record<Speed, number> = { 1: 24 * 60 * 1000, 2: 12 * 60 * 1000, 8: 3 * 60 * 1000, 24: 60 * 1000 };
-/** Kemajuan saat pemain pergi: tiap 24 menit nyata (satu hari pada 1×) = 1 hari permainan, paling banyak 14 hari. */
+export const TICK_MS: Record<Speed, number> = { 1: 5 * 60 * 1000, 2: 2.5 * 60 * 1000, 8: 37_500, 24: 12_500 };
+/** Kemajuan saat pemain pergi: tiap 5 menit nyata (satu hari pada 1×) = 1 hari permainan, paling banyak 14 hari. */
 export const OFFLINE_CAP_DAYS = 14;
 const LAST_SEEN_KEY = 'nge-kost:lastSeen';
 
@@ -48,8 +48,8 @@ export function offlineDays(awayMs: number): number {
 
 /** Permainan baru/dimuat mulai pukul 07.00 pagi (tanggal berganti pukul 00.00). */
 const DAY_START_PHASE = 7 / 24;
-/** Satu jam permainan dalam milidetik nyata pada 1×. */
-export const GAME_MINUTE_MS = 1000;
+/** Satu menit permainan dalam milidetik nyata pada 1× (5 menit nyata per hari ÷ 1440 menit). */
+export const GAME_MINUTE_MS = (5 * 60 * 1000) / 1440;
 
 /**
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
@@ -587,7 +587,7 @@ export class GameStore {
     this.phaseAt = DAY_START_PHASE;
     this.phaseStart = performance.now();
     this.reschedule();
-    // Hari permainan sangat panjang (24 menit), jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.
+    // Satu hari permainan 5 menit nyata, jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.
     if (typeof window !== 'undefined') {
       if (this.autosaveTimer !== null) window.clearInterval(this.autosaveTimer);
       this.autosaveTimer = window.setInterval(() => this.autoPersist(), 60_000);

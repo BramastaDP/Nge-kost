@@ -1410,7 +1410,7 @@ export const id: Record<string, string> = {
   'tut.skip': 'Lewati',
   'tut.done': 'Mulai main',
   'tut.hud.title': 'Kas, tanggal, dan jam',
-  'tut.hud.body': 'Ini kas, tanggal, dan jam kost kamu. Waktu berjalan seperti jam asli: 1 detik nyata = 1 menit di permainan, jadi satu hari = 24 menit.',
+  'tut.hud.body': 'Ini kas, tanggal, dan jam kost kamu. Waktu terus berjalan: pada 1× satu hari permainan = 5 menit nyata, jadi satu bulan ≈ 2,5 jam.',
   'tut.speed.title': 'Kecepatan waktu',
   'tut.speed.body': 'Pilih 1×, 2×, 8×, atau 24×. Waktu terus berjalan walau panel atau pesan sedang dibuka. Pakai 8× atau 24× untuk menunggu tagihan, calon, atau proyek tukang.',
   'tut.calon.title': 'Tujuan pertama: isi kamar',

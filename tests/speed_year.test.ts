@@ -39,16 +39,16 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
       const m = mapHour(h, sp);
       expect(m).toBeLessThanOrEqual(h);
-      expect(h - m).toBeLessThan((sp >= 24 ? 60 : sp >= 8 ? 30 : 10) / 60 + 1e-9);
+      expect(h - m).toBeLessThan((sp >= 24 ? 120 : sp >= 8 ? 30 : 10) / 60 + 1e-9);
     }
-    // 1×: jam peta berubah sekali tiap 10 menit permainan (10 detik nyata), bukan tiap detik
-    const seen = new Set<number>();
-    for (let sec = 0; sec < 60; sec++) seen.add(mapHour(8 + sec / 60, 1));
-    expect(seen.size).toBeLessThanOrEqual(7);
-    // 24×: paling banyak ±2 perubahan gambar per detik nyata (24 menit permainan per detik)
-    const fast = new Set<number>();
-    for (let t = 0; t < 24 * 60; t++) fast.add(mapHour(8 + t / 60 / 24, 24));
-    expect(fast.size / 24).toBeLessThanOrEqual(2);
+    // Paling banyak 2 perubahan gambar per detik nyata di semua kecepatan (1 menit permainan = GAME_MINUTE_MS pada 1×).
+    const perSec = (sp: number): number => 1000 / (5 * 60 * 1000 / 1440) * sp; // menit permainan per detik nyata
+    for (const sp of [1, 2, 8, 24]) {
+      const seen = new Set<number>();
+      const minutes = Math.round(perSec(sp) * 20); // 20 detik nyata
+      for (let m = 0; m < minutes; m++) seen.add(mapHour(8 + m / 60, sp));
+      expect(seen.size / 20, `${sp}×`).toBeLessThanOrEqual(2);
+    }
   });
 
   it('replay satu tahun diverifikasi cepat dan batas hari replay cukup untuk dua tahun', () => {
@@ -77,7 +77,7 @@ describe('kemajuan saat pemain pergi', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('offlineDays: 24 menit nyata = 1 hari, belum sehari = 0, dibatasi 14 hari', async () => {
+  it('offlineDays: 5 menit nyata = 1 hari, belum sehari = 0, dibatasi 14 hari', async () => {
     const { offlineDays, OFFLINE_CAP_DAYS, TICK_MS } = await import('../src/ui/store');
     expect(offlineDays(0)).toBe(0);
     expect(offlineDays(-5)).toBe(0);
