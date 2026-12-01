@@ -686,3 +686,9 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - `systems/inbox.ts`: `isActionable` (kejadian belum dijawab, calon belum diputuskan, tagihan jatuh tempo belum lunas), `isFinished`, `inTab`, `clearFinished`.
 - Panel Pesan punya lima tab: **Perlu tindakan** (lencana jumlah; terbuka otomatis bila ada), **Semua**, **Penghuni**, **Keuangan**, **Info**. Di tab Semua, urusan yang menunggu tindakan disematkan di atas; sisanya dikelompokkan per tanggal (Hari ini, Kemarin, tanggal). Pesan yang sudah selesai tampak redup.
 - Perintah baru `clear_done_messages` ("Bersihkan selesai (n)") membuang pesan yang sudah dibaca dan selesai; tak dicatat di log replay (tak memengaruhi skor).
+
+## 50. Penagihan lebih cepat dan transparan
+
+- Masukan: pemain terlalu lama menunggu uang sewa bisa diambil. **Keterlambatan bayar dipersingkat** (`payDelayDays`): referensi baik 0 atau 1–3 hari, sedang 1–6, buruk 3–10 hari (dulu sampai 21).
+- **Ikhtisar penagihan** (`collectionsOverview`, `daysToNextIncome`): jatuh tempo sekarang, sudah berjanji bayar, dan jadwal uang sewa berikutnya per penghuni.
+- Tombol Tagih: bila ada yang jatuh tempo, satu ketukan menagih semua (seperti dulu); bila tidak ada, membuka layar **Penagihan** dan menampilkan hitung mundur ("3 hr", "hari ini") menggantikan tulisan "Tagih".

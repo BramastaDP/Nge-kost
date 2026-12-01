@@ -1,4 +1,5 @@
 import { seasonEffects } from '../data/calendar';
+import { daysToNextIncome } from '../systems/billing';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
@@ -76,6 +77,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const stars = Math.floor(g.reputation / 20);
   const lv = levelProgress(g.progress.xp);
   const season = seasonEffects(g.clock.date)[0];
+  const nextIn = daysToNextIncome(g);
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['keuangan'],
   ];
@@ -146,10 +148,10 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         <button
           class={`fab coin ${openTotal === 0 ? 'idle' : ''}`}
           aria-disabled={openTotal === 0}
-          onClick={() => (openTotal === 0 ? store.pushToast(t('hud.collect_none'), 'info') : store.dispatch({ type: 'collect_all' }))}
+          onClick={() => (openTotal === 0 ? open('tagih') : store.dispatch({ type: 'collect_all' }))}
           title={openTotal === 0 ? t('hud.collect_none') : t('hud.collect_all')}
         >
-          <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : t('hud.collect')}</small>
+          <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : nextIn === null ? t('hud.collect') : nextIn <= 0 ? t('collect.today') : t('collect.in_short', { n: nextIn })}</small>
         </button>
         <PhoneMenu g={g} hour={hour} open={open} />
       </aside>

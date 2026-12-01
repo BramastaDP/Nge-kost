@@ -8,6 +8,7 @@ import { Gate, mapHour } from './Gate';
 import { EndingModal, endingKey } from './modals/EndingModal';
 import { reachedLegend } from '../systems/career';
 import { SeasonSheet } from './sheets/SeasonSheet';
+import { CollectSheet } from './sheets/CollectSheet';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
 import { Scene } from './scene/Scene';
@@ -80,6 +81,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
     body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
   }
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
+  else if (sheet === 'tagih') { title = t('collect.title'); body = <CollectSheet />; }
   else if (sheet === 'musim') { title = t('season.title'); body = <SeasonSheet />; }
   else if (sheet === 'ekspansi') { title = t('side.toko'); body = <TokoSheet initialTab="ekspansi" />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }

@@ -222,3 +222,24 @@ describe('kotak pesan terorganisir', () => {
     expect(applyCommand(g, { type: 'clear_done_messages' })).toMatchObject({ ok: false });
   });
 });
+
+import { collectionsOverview, daysToNextIncome } from '../src/systems/billing';
+describe('penagihan lebih cepat dan transparan', () => {
+  it('janji bayar tak lebih dari 10 hari setelah jatuh tempo; ikhtisar konsisten dengan tagihan terbuka', () => {
+    const g = game({ seed: 'collect-1' });
+    let maxDelay = 0;
+    for (let i = 0; i < 400; i++) {
+      advanceDay(g);
+      for (const p of [...g.prospects]) applyCommand(g, { type: 'accept_prospect', id: p.id });
+      g.events.pending = [];
+      for (const inv of g.invoices) maxDelay = Math.max(maxDelay, Math.round((Date.UTC(inv.payOn.y, inv.payOn.m - 1, inv.payOn.d) - Date.UTC(inv.due.y, inv.due.m - 1, inv.due.d)) / 86_400_000));
+      const o = collectionsOverview(g);
+      const open = g.invoices.filter((x) => x.status === 'open' && Date.UTC(x.due.y, x.due.m - 1, x.due.d) <= Date.UTC(g.clock.date.y, g.clock.date.m - 1, g.clock.date.d));
+      expect(o.dueNow.length + o.promised.length).toBeLessThanOrEqual(open.length);
+      for (const r of [...o.dueNow, ...o.promised, ...o.upcoming]) { expect(r.days).toBeGreaterThanOrEqual(0); expect(r.amount).toBeGreaterThan(0); }
+      const next = daysToNextIncome(g);
+      if (Object.values(g.tenants).some((t) => t.roomId && t.status !== 'pindah')) expect(next).not.toBeNull();
+    }
+    expect(maxDelay).toBeLessThanOrEqual(10);
+  });
+});

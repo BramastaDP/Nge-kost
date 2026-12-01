@@ -1098,7 +1098,7 @@ function payThr(state) {
 // src/systems/billing.ts
 const remaining = (i) => i.amount - i.paid;
 function payDelayDays(ctx, r, chase = 0) {
-	const days = r >= .7 ? 0 : r >= .5 ? ctx.rng.chance(.45) ? 0 : ctx.rng.int(1, 4) : r >= .3 ? ctx.rng.int(2, 10) : ctx.rng.int(5, 21);
+	const days = r >= .7 ? 0 : r >= .5 ? ctx.rng.chance(.55) ? 0 : ctx.rng.int(1, 3) : r >= .3 ? ctx.rng.int(1, 6) : ctx.rng.int(3, 10);
 	return Math.round(days * (1 - .4 * chase));
 }
 function payInvoice(state, inv, t) {
@@ -4408,6 +4408,21 @@ const dictionaries = { id: {
 	"hp.back": "Kembali",
 	"hp.close": "Tutup HP",
 	"hud.collect": "Tagih",
+	"collect.title": "Penagihan",
+	"collect.now": "Bisa ditagih sekarang",
+	"collect.none_now": "Belum ada yang jatuh tempo. Penghuni yang andal membayar sendiri tepat waktu; tombol Tagih dipakai untuk yang terlambat.",
+	"collect.collect_all": "Tagih semua ({cost|rp})",
+	"collect.late": "terlambat {n} hari",
+	"collect.due_today": "jatuh tempo hari ini",
+	"collect.promised": "Sudah berjanji bayar",
+	"collect.pays": "bayar",
+	"collect.upcoming": "Uang sewa berikutnya",
+	"collect.due": "jatuh tempo",
+	"collect.today": "hari ini",
+	"collect.in_days": "{n} hari lagi",
+	"collect.in_short": "{n} hr",
+	"collect.no_tenants": "Belum ada penghuni.",
+	"collect.tip": "Tips: penghuni dengan referensi bayar baik melunasi tepat waktu. Pekerjakan pengelola agar keterlambatan lebih singkat, atau percepat waktu untuk menunggu.",
 	"hud.collect_none": "Belum ada tagihan yang jatuh tempo. Tagihan terbit tiap tanggal bayar penghuni; tombol ini menagih sekaligus semuanya.",
 	"hud.collect_all": "Tagih semua yang sudah jatuh tempo",
 	"hud.nav": "Menu utama",

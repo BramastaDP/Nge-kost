@@ -14,7 +14,8 @@ export const MAX_DEFERRALS = 2;
 export const NEGOTIATION_COOLDOWN = 3;
 
 function payDelayDays(ctx: Ctx, r: number, chase = 0): number {
-  const days = r >= 0.7 ? 0 : r >= 0.5 ? (ctx.rng.chance(0.45) ? 0 : ctx.rng.int(1, 4)) : r >= 0.3 ? ctx.rng.int(2, 10) : ctx.rng.int(5, 21);
+  // Keterlambatan dipersingkat (sebelumnya sampai 21 hari): uang masuk lebih cepat tanpa menghilangkan peran penagihan.
+  const days = r >= 0.7 ? 0 : r >= 0.5 ? (ctx.rng.chance(0.55) ? 0 : ctx.rng.int(1, 3)) : r >= 0.3 ? ctx.rng.int(1, 6) : ctx.rng.int(3, 10);
   // Pengelola yang rajin mengingatkan memperpendek keterlambatan.
   return Math.round(days * (1 - 0.4 * chase));
 }
@@ -98,6 +99,52 @@ export const billingSystem: System = {
     );
   },
 };
+
+// ---- Ikhtisar penagihan ----
+
+export interface CollectionRow { invoiceId?: string; tenantId: string; name: string; roomId: string; amount: number; days: number }
+
+/** Ikhtisar uang yang akan masuk: jatuh tempo sekarang, sudah berjanji bayar, dan jatuh tempo berikutnya. */
+export function collectionsOverview(state: GameState): { dueNow: CollectionRow[]; promised: CollectionRow[]; upcoming: CollectionRow[] } {
+  const today = state.clock.date;
+  const dueNow: CollectionRow[] = [];
+  const promised: CollectionRow[] = [];
+  const hasInvoiceThisPeriod = new Set<string>();
+  for (const inv of state.invoices) {
+    if (inv.status !== 'open') continue;
+    const t = state.tenants[inv.tenantId];
+    if (!t || t.status === 'pindah') continue;
+    const row = { invoiceId: inv.id, tenantId: t.id, name: t.name, roomId: inv.roomId, amount: inv.amount - inv.paid };
+    if (compareDate(inv.due, today) > 0) continue;
+    if (compareDate(inv.payOn, today) > 0) promised.push({ ...row, days: diffDays(inv.payOn, today) });
+    else dueNow.push({ ...row, days: Math.max(0, diffDays(today, inv.due)) });
+  }
+  for (const inv of state.invoices) hasInvoiceThisPeriod.add(`${inv.tenantId}|${inv.period}`);
+  const upcoming: CollectionRow[] = [];
+  const period = periodOf(today);
+  for (const t of livingTenants(state)) {
+    if (!t.roomId || (t.leaveOn && compareDate(t.leaveOn, today) <= 0)) continue;
+    const dim = daysInMonth(today.y, today.m);
+    const due = Math.min(t.dueDay, dim);
+    let days: number;
+    if (due > today.d || (due === today.d && !hasInvoiceThisPeriod.has(`${t.id}|${period}`) && !sameDay(t.moveIn, today))) {
+      days = due - today.d;
+    } else {
+      const nm = today.m === 12 ? { y: today.y + 1, m: 1 } : { y: today.y, m: today.m + 1 };
+      days = diffDays({ y: nm.y, m: nm.m, d: Math.min(t.dueDay, daysInMonth(nm.y, nm.m)) }, today);
+    }
+    upcoming.push({ tenantId: t.id, name: t.name, roomId: t.roomId, amount: t.rent, days });
+  }
+  upcoming.sort((a, b) => a.days - b.days);
+  return { dueNow, promised, upcoming };
+}
+
+/** Hari sampai uang sewa berikutnya masuk (0 = hari ini), atau null bila belum ada penghuni. */
+export function daysToNextIncome(state: GameState): number | null {
+  const o = collectionsOverview(state);
+  const all = [...o.promised.map((r) => r.days), ...o.upcoming.map((r) => r.days)];
+  return all.length ? Math.min(...all) : null;
+}
 
 // ---- Perintah pemain ----
 
