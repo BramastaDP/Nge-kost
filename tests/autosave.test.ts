@@ -28,6 +28,8 @@ describe('autosave dan sesi habis', () => {
     const s = await mk();
     const key = 'nge-kost:slot:auto';
     mem.delete(key);
+    s.state!.stats.moveIns = 1; // lewati dorongan calon pertama agar lompatan tak berhenti di calon baru
+    s.state!.prospects = [];
     s.step(7); // lompat 7 hari; hari ke-7 menyimpan
     expect(mem.get(key)).toBeTruthy();
     expect(JSON.parse(mem.get(key)!).state.clock.elapsedDays).toBeGreaterThanOrEqual(7);

@@ -43,7 +43,7 @@ export function buyUpgrade(state: GameState, roomId: string, upgradeId: string):
   if (blocked) return fail(blocked);
   const cost = upgradeCost(state, up);
   if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${room.name}: ${up.id}` });
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${room.name}: ${up.id}`, capex: true });
   if (up.days <= 0) applyUpgrade(room, up);
   else {
     room.renovation = { id: up.id, untilDay: state.clock.elapsedDays + up.days };
@@ -60,7 +60,7 @@ export function buildCommon(state: GameState, id: string): CommandResult {
   if (prop.common.includes(id)) return fail('err.already_has');
   const cost = commonCost(state, id);
   if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: id });
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: id, capex: true });
   prop.common.push(id);
   return OK;
 }

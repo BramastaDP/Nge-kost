@@ -63,11 +63,21 @@ function arrivalChance(state: GameState, vacant: Room[]): number {
   );
 }
 
+/**
+ * Pemain baru tak boleh menunggu lama untuk calon pertamanya: sebelum menerima penghuni pertama dan selama 6 hari
+ * pertama, peluang datang minimal 60% per hari (hari ke-3 dan seterusnya dijamin datang bila antrean kosong).
+ */
+export function onboardingChance(state: GameState): number {
+  const day = state.clock.elapsedDays;
+  if (day > 6 || (state.stats.moveIns ?? 0) >= 1 || state.prospects.length > 0) return 0;
+  return day >= 3 ? 1 : 0.6;
+}
+
 /** Perkiraan calon yang datang per hari (0 bila pendaftaran ditutup, antrean penuh, atau tak ada kamar layak). */
 export function expectedProspectsPerDay(state: GameState): number {
   if (state.registrationClosed || state.prospects.length >= 3) return 0;
   const vacant = vacantForProspects(state);
-  return vacant.length === 0 ? 0 : clamp(arrivalChance(state, vacant), 0, 1);
+  return vacant.length === 0 ? 0 : clamp(Math.max(arrivalChance(state, vacant), onboardingChance(state)), 0, 1);
 }
 
 /** Kamar kosong yang cocok untuk seorang calon (jenis kamar dan anggaran), selain yang dipesan calon lain. */
@@ -90,7 +100,7 @@ export const prospectsSystem: System = {
 
     const vacant = vacantForProspects(state);
     if (vacant.length === 0) return;
-    const p = arrivalChance(state, vacant);
+    const p = Math.max(arrivalChance(state, vacant), onboardingChance(state));
     const city = cityOf(state);
     if (!ctx.rng.chance(p)) return;
 

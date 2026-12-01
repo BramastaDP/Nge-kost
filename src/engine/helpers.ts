@@ -42,10 +42,11 @@ export function livingTenants(state: GameState): Tenant[] {
 
 export function book(
   state: GameState,
-  e: Omit<LedgerEntry, 'date' | 'period'> & { period?: string },
+  e: Omit<LedgerEntry, 'date' | 'period'> & { period?: string; capex?: boolean },
 ): void {
   const amount = Math.round(e.amount);
   if (amount === 0) return;
+  if (e.capex && e.kind === 'expense') state.finance.capex = (state.finance.capex ?? 0) + amount;
   state.finance.ledger.push({
     date: { ...state.clock.date },
     period: e.period ?? periodOf(state.clock.date),

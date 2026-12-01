@@ -104,7 +104,7 @@ export function addRoom(state: GameState, floor: number, bathroom: 'luar' | 'dal
   const cost = addRoomCost(state, bathroom);
   if (state.finance.cash < cost) return fail('err.no_cash');
 
-  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `room_f${floor}_${bathroom}` });
+  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `room_f${floor}_${bathroom}`, capex: true });
   startProject(state, { kind: 'room', floor, bathroom }, ROOM_BUILD_DAYS);
   return OK;
 }
@@ -120,7 +120,7 @@ export function addFloor(state: GameState): CommandResult {
   const cost = addFloorCost(state, newFloor);
   if (state.finance.cash < cost) return fail('err.no_cash');
 
-  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `floor_${newFloor}` });
+  book(state, { kind: 'expense', category: 'ekspansi', amount: cost, note: `floor_${newFloor}`, capex: true });
   startProject(state, { kind: 'floor', floor: newFloor, bathroom: 'luar' }, FLOOR_BUILD_DAYS);
   return OK;
 }

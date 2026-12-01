@@ -32,7 +32,11 @@ export function holdingValue(state: GameState, h: Holding): number {
   return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building) : 0);
 }
 
-export const totalAssets = (state: GameState): number => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state);
+/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung) yang dihitung sebagai aset: sisanya dianggap susut. */
+export const CAPEX_BOOK_RATIO = 0.75;
+export const capexValue = (state: GameState): number => Math.round((state.finance.capex ?? 0) * CAPEX_BOOK_RATIO);
+
+export const totalAssets = (state: GameState): number => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state) + capexValue(state);
 
 /** Kekayaan bersih: kas + aset − utang. */
 export function netWorth(state: GameState): number {

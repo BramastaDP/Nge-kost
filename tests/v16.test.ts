@@ -123,3 +123,31 @@ describe('kode simpan, volume, dan musim', () => {
     }
   });
 });
+
+import { createNewGame } from '../src/engine/newGame';
+import { netWorth } from '../src/systems/invest';
+describe('pemain baru dan modal kost', () => {
+  it('calon pertama datang paling lambat hari ke-5 di banyak seed (tak ada yang menunggu lama)', () => {
+    for (let i = 0; i < 80; i++) {
+      const g = createNewGame({ seed: `ob-${i}`, playerName: 'X', playerGender: 'ibu', kostName: 'K', kostType: 'campur', difficulty: 'normal', mode: 'bebas' });
+      let first = -1;
+      for (let d = 1; d <= 6 && first < 0; d++) { advanceDay(g); if (g.prospects.length) first = d; }
+      expect(first, `seed ob-${i}`).toBeGreaterThan(0);
+      expect(first).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('modal yang ditanam di kamar dan perabot dihitung sebagai aset kekayaan (hanya susut 25%)', () => {
+    const g = game({ seed: 'capex-1' });
+    g.finance.cash = 100_000_000; g.progress.xp = 99999;
+    const before = netWorth(g);
+    const room = allRooms(g)[0]!;
+    room.facilities = ['kasur'];
+    const b = basicBundle(g, room);
+    for (const u of b.ups) applyCommand(g, { type: 'buy_upgrade', roomId: room.id, upgrade: u.id });
+    const spent = b.total;
+    expect(spent).toBeGreaterThan(0);
+    expect(g.finance.capex).toBe(spent);
+    expect(before - netWorth(g)).toBeCloseTo(spent * 0.25, -2);
+  });
+});

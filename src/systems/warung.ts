@@ -46,7 +46,7 @@ function upgrade(state: GameState): CommandResult {
   if (cost === null) return fail('err.maxed');
   if (!gateOpen(state.progress.xp, 'warung')) return fail('err.need_level');
   if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `warung_${state.warung.level + 1}` });
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `warung_${state.warung.level + 1}`, capex: true });
   state.warung.level += 1;
   return OK;
 }

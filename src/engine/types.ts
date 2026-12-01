@@ -462,6 +462,8 @@ export interface GameState {
     ledger: LedgerEntry[];
     reports: MonthlyReport[];
     accum: { occupiedRoomDays: number; roomDays: number };
+    /** Total modal yang ditanam di kost (kamar, lantai, perabot, fasilitas, warung); sebagian dihitung sebagai aset kekayaan. Kosong = 0. */
+    capex?: number;
   };
   properties: Property[];
   tenants: Record<string, Tenant>;
