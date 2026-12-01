@@ -188,3 +188,37 @@ describe('layar tamat', () => {
     expect(s.level).toBeGreaterThanOrEqual(1);
   });
 });
+
+import { clearFinished, countInTab, inTab, isActionable, isFinished } from '../src/systems/inbox';
+describe('kotak pesan terorganisir', () => {
+  it('tab memilah pesan menurut jenis dan status; "perlu tindakan" hanya yang menunggu keputusan', () => {
+    const g = game({ seed: 'inbox-1' });
+    for (let i = 0; i < 80; i++) advanceDay(g);
+    expect(g.inbox.length).toBeGreaterThan(5);
+    for (const m of g.inbox) {
+      expect(inTab(g, m, 'semua')).toBe(true);
+      if (isActionable(g, m)) expect(isFinished(g, m)).toBe(false);
+      if (m.kind === 'tenant') expect(inTab(g, m, 'penghuni')).toBe(true);
+      if (m.kind === 'bill') expect(inTab(g, m, 'uang')).toBe(true);
+    }
+    const sum = (['penghuni', 'uang', 'info'] as const).reduce((a, tab) => a + countInTab(g, tab), 0);
+    expect(sum).toBeLessThanOrEqual(g.inbox.length);
+  });
+
+  it('bersihkan hanya membuang pesan yang sudah dibaca dan selesai; yang menunggu tindakan atau belum dibaca tetap', () => {
+    const g = game({ seed: 'inbox-2' });
+    for (let i = 0; i < 80; i++) advanceDay(g);
+    const finished = g.inbox.filter((m) => isFinished(g, m));
+    const pending = g.inbox.filter((m) => isActionable(g, m));
+    expect(finished.length).toBeGreaterThan(0);
+    for (const m of g.inbox) m.read = false;
+    expect(clearFinished(g)).toBe(0); // belum ada yang dibaca: tak ada yang dibuang
+    applyCommand(g, { type: 'read_all' });
+    const before = g.inbox.length;
+    expect(applyCommand(g, { type: 'clear_done_messages' }).ok).toBe(true);
+    expect(g.inbox.length).toBe(before - finished.length);
+    expect(g.inbox.every((m) => !isFinished(g, m))).toBe(true);
+    for (const m of pending) expect(g.inbox.includes(m)).toBe(true);
+    expect(applyCommand(g, { type: 'clear_done_messages' })).toMatchObject({ ok: false });
+  });
+});

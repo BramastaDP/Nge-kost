@@ -5681,6 +5681,17 @@ const dictionaries = { id: {
 	"err.negotiate_cooldown": "Baru saja bernegosiasi soal tagihan ini. Beri waktu beberapa hari.",
 	"room.clean_done": "Sudah bersih",
 	"room.repair_done": "Kondisi bagus",
+	"inbox.tab.aksi": "Perlu tindakan",
+	"inbox.tab.semua": "Semua",
+	"inbox.tab.penghuni": "Penghuni",
+	"inbox.tab.uang": "Keuangan",
+	"inbox.tab.info": "Info",
+	"inbox.today": "Hari ini",
+	"inbox.yesterday": "Kemarin",
+	"inbox.pinned": "Menunggu tindakanmu",
+	"inbox.no_action": "Tidak ada yang perlu kamu putuskan sekarang.",
+	"inbox.clear": "Bersihkan selesai ({n})",
+	"inbox.clear_hint": "Hapus pesan yang sudah dibaca dan urusannya selesai",
 	"inbox.done": "Sudah selesai",
 	"err.already_leaving": "Penghuni ini sudah akan pindah.",
 	"err.profanity": "Nama tidak boleh mengandung kata yang tidak pantas. Gunakan nama yang santun.",
@@ -34856,6 +34867,22 @@ function retireKost(state, ctx) {
 	});
 	return OK;
 }
+// src/systems/inbox.ts
+/** Urusan pesan ini sudah selesai (kejadian dijawab/lewat, calon diterima/ditolak/kedaluwarsa, tagihan lunas). */
+function isFinished(state, m) {
+	if (!m.ref) return false;
+	const { type, id } = m.ref;
+	if (type === "event") return !state.events.pending.some((p) => p.id === id);
+	if (type === "prospect") return !state.prospects.some((p) => p.id === id);
+	if (type === "invoice") return !state.invoices.some((i) => i.id === id && i.status === "open");
+	return false;
+}
+/** Hapus pesan yang sudah dibaca dan urusannya selesai. Mengembalikan jumlah yang dibuang. */
+function clearFinished(state) {
+	const before = state.inbox.length;
+	state.inbox = state.inbox.filter((m) => !(m.read && isFinished(state, m)));
+	return before - state.inbox.length;
+}
 // src/engine/commands.ts
 /** Penghitung tindakan yang dipakai misi. */
 const STAT_OF = {
@@ -34968,6 +34995,7 @@ function run(state, ctx, cmd) {
 		case "read_all":
 			for (const m of state.inbox) m.read = true;
 			return OK;
+		case "clear_done_messages": return clearFinished(state) > 0 ? OK : fail("err.no_change");
 		case "add_room": return addRoom(state, cmd.floor, cmd.bathroom);
 		case "add_floor": return addFloor(state);
 		case "unlock_district": return unlockDistrict(state, ctx);

@@ -680,3 +680,9 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - **Rilis**: halaman `privasi.html` dan `ketentuan.html` (perlu ditinjau pemilik/ahli hukum), tautan di layar awal dan Menu; log galat lokal (`errorLog.ts`, 20 entri, tak dikirim) dan tombol "Salin info masalah". PWA/service worker sudah ada sebelumnya.
 - **Layar tamat** (`EndingModal`): sekali per kost saat Juragan Legenda tercapai; ringkasan perjalanan, lanjut main atau wariskan kost.
 - Belum dikerjakan: uji dengan pemain sungguhan, notifikasi dorong (butuh server push), event musiman berhadiah, musik latar sungguhan.
+
+## 49. Kotak pesan terorganisir
+
+- `systems/inbox.ts`: `isActionable` (kejadian belum dijawab, calon belum diputuskan, tagihan jatuh tempo belum lunas), `isFinished`, `inTab`, `clearFinished`.
+- Panel Pesan punya lima tab: **Perlu tindakan** (lencana jumlah; terbuka otomatis bila ada), **Semua**, **Penghuni**, **Keuangan**, **Info**. Di tab Semua, urusan yang menunggu tindakan disematkan di atas; sisanya dikelompokkan per tanggal (Hari ini, Kemarin, tanggal). Pesan yang sudah selesai tampak redup.
+- Perintah baru `clear_done_messages` ("Bersihkan selesai (n)") membuang pesan yang sudah dibaca dan selesai; tak dicatat di log replay (tak memengaruhi skor).

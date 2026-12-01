@@ -413,7 +413,7 @@ export class GameStore {
       triggerHaptic('warn');
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
-      if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all') {
+      if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') {
         this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
       }
       if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission') {
@@ -436,7 +436,7 @@ export class GameStore {
       } else if (cmd.type === 'add_room' || cmd.type === 'rename_kost' || cmd.type === 'set_sign') {
         this.audio.play('level');
         triggerHaptic('tap');
-      } else if (cmd.type !== 'read_message' && cmd.type !== 'read_all') {
+      } else if (cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') {
         this.audio.play('click');
         triggerHaptic('tap');
       }

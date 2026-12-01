@@ -19,6 +19,7 @@ import { addXp, bump, claimMission, claimMonthlyMission, claimWeeklyMission } fr
 import { buildWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
 import { sweepInbox, type Ctx } from './helpers';
+import { clearFinished } from '../systems/inbox';
 import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
@@ -70,6 +71,7 @@ export type Command =
   | { type: 'retire_kost' }
   | { type: 'read_message'; id: string }
   | { type: 'read_all' }
+  | { type: 'clear_done_messages' }
   | { type: 'add_room'; floor: number; bathroom: 'luar' | 'dalam' }
   | { type: 'add_floor' }
   | { type: 'unlock_district' }
@@ -168,6 +170,8 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'read_all':
       for (const m of state.inbox) m.read = true;
       return OK;
+    case 'clear_done_messages':
+      return clearFinished(state) > 0 ? OK : fail('err.no_change');
     case 'add_room': return addRoom(state, cmd.floor, cmd.bathroom);
     case 'add_floor': return addFloor(state);
     case 'unlock_district': return unlockDistrict(state, ctx);
