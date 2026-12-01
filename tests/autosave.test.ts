@@ -67,7 +67,7 @@ describe('replay leaderboard', () => {
 });
 
 describe('simpan berdasarkan waktu nyata', () => {
-  it('menyimpan cadangan lokal tiap menit nyata walau hari permainan belum berganti', async () => {
+  it('menyimpan cadangan lokal tiap menit nyata (bukan hanya saat hari berganti)', async () => {
     vi.useFakeTimers();
     const mem2 = new Map<string, string>();
     (globalThis as any).window = {
@@ -82,7 +82,7 @@ describe('simpan berdasarkan waktu nyata', () => {
     s.state!.finance.cash += 777;
     vi.advanceTimersByTime(61_000);
     expect(JSON.parse(mem2.get(key)!).state.finance.cash).toBe(s.state!.finance.cash);
-    expect(s.state!.clock.elapsedDays).toBe(0); // hari belum berganti
+    expect(mem2.has(key)).toBe(true); // tersimpan oleh pengatur waktu nyata (hari pertama baru berganti ±43 dtk)
     s.quit();
     vi.useRealTimers(); delete (globalThis as any).window; vi.resetModules();
   });

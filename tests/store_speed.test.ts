@@ -50,10 +50,10 @@ describe('kecepatan waktu', () => {
     run(3 * D1);
     expect(sim.days).toBe(3);
   });
-  it('kecepatan normal: satu hari = 5 menit nyata; 2×, 8×, 24× berturut-turut lebih cepat', async () => {
+  it('kecepatan normal: satu hari = 1 menit nyata; 2×, 8×, 24× berturut-turut lebih cepat', async () => {
     const { TICK_MS, GAME_MINUTE_MS } = await import('../src/ui/store');
     expect(TICK_MS[1]).toBe(Math.round(1440 * GAME_MINUTE_MS));
-    expect(TICK_MS[1]).toBe(5 * 60 * 1000);
+    expect(TICK_MS[1]).toBe(60_000);
     expect(TICK_MS[2]).toBe(TICK_MS[1] / 2);
     expect(TICK_MS[8]).toBe(TICK_MS[1] / 8);
     expect(TICK_MS[24]).toBe(TICK_MS[1] / 24);

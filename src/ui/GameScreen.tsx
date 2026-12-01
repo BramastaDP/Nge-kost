@@ -129,7 +129,7 @@ export function GameScreen() {
   }, []);
 
   const hour = phaseToHour(s.phase());
-  quality.fast = s.speed >= 8;
+  quality.fast = s.speed >= 2; // 2×, 8×, 24×: hari berganti ≤ 30 detik, beban gambar dikurangi
   const hourMap = mapHour(hour, s.speed);
   const unread = g.inbox.filter((m) => !m.read).length;
   const openTotal = g.invoices

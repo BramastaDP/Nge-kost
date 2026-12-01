@@ -39,10 +39,10 @@ describe('waktu 1 detik = 1 menit di semua kecepatan', () => {
     for (const sp of [1, 2, 8, 24]) for (let h = 0; h < 24; h += 0.07) {
       const m = mapHour(h, sp);
       expect(m).toBeLessThanOrEqual(h);
-      expect(h - m).toBeLessThan((sp >= 24 ? 120 : sp >= 8 ? 30 : 10) / 60 + 1e-9);
+      expect(h - m).toBeLessThan((sp >= 24 ? 360 : sp >= 8 ? 120 : sp >= 2 ? 60 : 30) / 60 + 1e-9);
     }
-    // Paling banyak 2 perubahan gambar per detik nyata di semua kecepatan (1 menit permainan = GAME_MINUTE_MS pada 1×).
-    const perSec = (sp: number): number => 1000 / (5 * 60 * 1000 / 1440) * sp; // menit permainan per detik nyata
+    // Paling banyak 2 perubahan gambar per detik nyata di semua kecepatan (1 menit permainan = 1/24 detik pada 1×).
+    const perSec = (sp: number): number => 1000 / (60_000 / 1440) * sp; // menit permainan per detik nyata
     for (const sp of [1, 2, 8, 24]) {
       const seen = new Set<number>();
       const minutes = Math.round(perSec(sp) * 20); // 20 detik nyata
@@ -77,22 +77,22 @@ describe('kemajuan saat pemain pergi', () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('offlineDays: 5 menit nyata = 1 hari, belum sehari = 0, dibatasi 14 hari', async () => {
-    const { offlineDays, OFFLINE_CAP_DAYS, TICK_MS } = await import('../src/ui/store');
+  it('offlineDays: 5 menit nyata = 1 hari (lebih lambat dari bermain aktif), belum sehari = 0, dibatasi 14 hari', async () => {
+    const { offlineDays, OFFLINE_CAP_DAYS, OFFLINE_DAY_MS: DAY } = await import('../src/ui/store');
     expect(offlineDays(0)).toBe(0);
     expect(offlineDays(-5)).toBe(0);
     expect(offlineDays(Number.NaN)).toBe(0);
-    expect(offlineDays(TICK_MS[1] - 1)).toBe(0);
-    expect(offlineDays(TICK_MS[1])).toBe(1);
-    expect(offlineDays(3.5 * TICK_MS[1])).toBe(3);
-    expect(offlineDays(1000 * TICK_MS[1])).toBe(OFFLINE_CAP_DAYS);
+    expect(offlineDays(DAY - 1)).toBe(0);
+    expect(offlineDays(DAY)).toBe(1);
+    expect(offlineDays(3.5 * DAY)).toBe(3);
+    expect(offlineDays(1000 * DAY)).toBe(OFFLINE_CAP_DAYS);
   });
 
   it('catchUp memajukan hari dengan mesin yang sama (hasil identik dengan bermain biasa) dan memberi satu toast', async () => {
-    const { GameStore, TICK_MS } = await import('../src/ui/store');
+    const { GameStore, OFFLINE_DAY_MS: DAY } = await import('../src/ui/store');
     const a = new GameStore(); a.newGame(OPTS);
     const b = new GameStore(); b.newGame(OPTS);
-    expect(a.catchUp(5 * TICK_MS[1] + 123)).toBe(5);
+    expect(a.catchUp(5 * DAY + 123)).toBe(5);
     for (let i = 0; i < 5; i++) advanceDay(b.state!);
     expect(a.state!.clock.elapsedDays).toBe(5);
     expect(a.state!.finance.cash).toBe(b.state!.finance.cash);

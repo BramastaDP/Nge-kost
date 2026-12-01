@@ -5563,7 +5563,7 @@ const dictionaries = { id: {
 	"tut.skip": "Lewati",
 	"tut.done": "Mulai main",
 	"tut.hud.title": "Kas, tanggal, dan jam",
-	"tut.hud.body": "Ini kas, tanggal, dan jam kost kamu. Waktu terus berjalan: pada 1× satu hari permainan = 5 menit nyata, jadi satu bulan ≈ 2,5 jam.",
+	"tut.hud.body": "Ini kas, tanggal, dan jam kost kamu. Waktu terus berjalan: pada 1× satu hari permainan = 1 menit nyata, jadi satu bulan ≈ 30 menit.",
 	"tut.speed.title": "Kecepatan waktu",
 	"tut.speed.body": "Pilih 1×, 2×, 8×, atau 24×. Waktu terus berjalan walau panel atau pesan sedang dibuka. Pakai 8× atau 24× untuk menunggu tagihan, calon, atau proyek tukang.",
 	"tut.calon.title": "Tujuan pertama: isi kamar",
@@ -31897,7 +31897,7 @@ function fireEvent(state, ctx, def, s) {
 		...s.tenantId ? { subjectId: s.tenantId } : {},
 		...s.otherId ? { otherId: s.otherId } : {},
 		...s.roomId ? { roomId: s.roomId } : {},
-		expiresDay: day + (def.expire ?? 5),
+		expiresDay: day + (def.expire ?? 10),
 		msgId: msg.id
 	};
 	state.events.pending.push(pending);
@@ -33712,7 +33712,7 @@ const prospectsSystem = {
 			profile,
 			roomId: room.id,
 			offer,
-			expires: addDays(date, 6),
+			expires: addDays(date, 10),
 			...source ? { source } : {}
 		});
 		pushMessage(state, ctx, {

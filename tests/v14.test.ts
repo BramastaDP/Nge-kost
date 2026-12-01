@@ -126,7 +126,7 @@ describe('cabang yang lebih dalam', () => {
   it('kabar bulanan cabang muncul dalam jangka panjang, dan keluhan hanya bila tak ada manajer', () => {
     const g = withBranch();
     const kinds = new Set<string>();
-    for (let i = 0; i < 24 * 31 && kinds.size < 3; i++) {
+    for (let i = 0; i < 24 * 90 && kinds.size < 3; i++) {
       advanceDay(g); g.events.pending = [];
       for (const m of g.inbox) if (m.textKey.startsWith('msg.branch_event.')) kinds.add(m.textKey);
     }

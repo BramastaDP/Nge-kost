@@ -116,7 +116,7 @@ export const prospectsSystem: System = {
     const offer = prospectOffer(room.rent, budget);
     const id = nextId(state, 'pro');
     const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : undefined;
-    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 6), ...(source ? { source } : {}) });
+    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 10), ...(source ? { source } : {}) });
     pushMessage(state, ctx, {
       from: profile.name,
       kind: 'prospect',

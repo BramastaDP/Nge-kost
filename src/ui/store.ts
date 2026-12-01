@@ -32,24 +32,25 @@ export interface Toast {
 export type Speed = 1 | 2 | 8 | 24;
 export const SPEEDS: readonly Speed[] = [1, 2, 8, 24];
 /**
- * Milidetik nyata per hari permainan. Waktu normal (1×): satu hari = 5 menit nyata (satu bulan = 2,5 jam, satu tahun ≈ 30 jam).
- * 2× = 2,5 menit per hari, 8× = 37,5 detik, 24× = 12,5 detik.
+ * Milidetik nyata per hari permainan. Waktu normal (1×): satu hari = 1 menit nyata (satu bulan = 30 menit, satu tahun ≈ 6 jam).
+ * 2× = 30 detik per hari, 8× = 7,5 detik, 24× = 2,5 detik.
  */
-export const TICK_MS: Record<Speed, number> = { 1: 5 * 60 * 1000, 2: 2.5 * 60 * 1000, 8: 37_500, 24: 12_500 };
-/** Kemajuan saat pemain pergi: tiap 5 menit nyata (satu hari pada 1×) = 1 hari permainan, paling banyak 14 hari. */
+export const TICK_MS: Record<Speed, number> = { 1: 60_000, 2: 30_000, 8: 7_500, 24: 2_500 };
+/** Kemajuan saat pemain pergi lebih lambat dari bermain aktif: 5 menit nyata = 1 hari permainan, paling banyak 14 hari. */
+export const OFFLINE_DAY_MS = 5 * 60 * 1000;
 export const OFFLINE_CAP_DAYS = 14;
 const LAST_SEEN_KEY = 'nge-kost:lastSeen';
 
 /** Berapa hari permainan yang berlalu selama pemain pergi `awayMs` milidetik (0 bila belum sehari). */
 export function offlineDays(awayMs: number): number {
   if (!Number.isFinite(awayMs) || awayMs <= 0) return 0;
-  return Math.min(OFFLINE_CAP_DAYS, Math.floor(awayMs / TICK_MS[1]));
+  return Math.min(OFFLINE_CAP_DAYS, Math.floor(awayMs / OFFLINE_DAY_MS));
 }
 
 /** Permainan baru/dimuat mulai pukul 07.00 pagi (tanggal berganti pukul 00.00). */
 const DAY_START_PHASE = 7 / 24;
-/** Satu menit permainan dalam milidetik nyata pada 1× (5 menit nyata per hari ÷ 1440 menit). */
-export const GAME_MINUTE_MS = (5 * 60 * 1000) / 1440;
+/** Satu menit permainan dalam milidetik nyata pada 1× (1 menit nyata per hari ÷ 1440 menit). */
+export const GAME_MINUTE_MS = 60_000 / 1440;
 
 /**
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
@@ -587,7 +588,7 @@ export class GameStore {
     this.phaseAt = DAY_START_PHASE;
     this.phaseStart = performance.now();
     this.reschedule();
-    // Satu hari permainan 5 menit nyata, jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.
+    // Satu hari permainan 1 menit nyata, jadi simpan berdasarkan waktu nyata: lokal tiap menit, Cloud tiap 3 menit.
     if (typeof window !== 'undefined') {
       if (this.autosaveTimer !== null) window.clearInterval(this.autosaveTimer);
       this.autosaveTimer = window.setInterval(() => this.autoPersist(), 60_000);

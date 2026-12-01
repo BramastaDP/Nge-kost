@@ -664,3 +664,10 @@ Pencarian bug dilakukan secara sistematis: membaca kode, mereproduksi lewat simu
 - Kemajuan saat pergi (`offlineDays`): 5 menit nyata = 1 hari, maksimal 14 hari (±70 menit).
 - Jam peta (`mapHour`): langkah 10 menit (1×/2×), 30 menit (8×), 120 menit (24×) → ≤ 2 pembaruan gambar per detik nyata di semua kecepatan (diuji).
 - Kedaluwarsa kejadian (5 hari) dan calon (6 hari) kini ±25–30 menit nyata pada 1×; kemajuan saat pergi menangani kabar yang lewat saat pemain tak ada.
+
+## 47. Tempo lebih cepat: 1× = 1 hari 1 menit (seperti Papi Kos)
+
+- Menggantikan §46. **1× = 60 dtk per hari** (bulan 30 menit, tahun ≈ 6 jam); 2× = 30 dtk; 8× = 7,5 dtk; 24× = 2,5 dtk.
+- **Kemajuan saat pergi sengaja lebih lambat**: `OFFLINE_DAY_MS` = 5 menit nyata per hari (maks. 14 hari), terpisah dari kecepatan bermain.
+- **Kedaluwarsa dilonggarkan** karena hari kini singkat: kejadian bawaan 10 hari (`def.expire ?? 10`), calon penghuni 10 hari.
+- **Jam peta** (`mapHour`) 30/60/120/360 menit untuk 1×/2×/8×/24× (≤ 2 pembaruan gambar per detik nyata). `quality.fast` (pejalan 20 fps, perjalanan penghuni ditahan) aktif mulai 2×; 1× tetap hidup penuh. Pada 1× jam permainan melaju 24 menit per detik, setara 24× lama yang dulu memunculkan bangunan berkedip di HP: **belum terverifikasi di perangkat asli**.
