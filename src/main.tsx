@@ -5,11 +5,13 @@ import { fireEvent, resolveSubjects } from './engine/events/runtime';
 import { EVENT_BY_ID } from './data/events';
 import { store } from './ui/store';
 import { registerServiceWorker } from './ui/pwa';
+import { installErrorLog } from './ui/errorLog';
 import { App } from './ui/App';
 import '@fontsource-variable/nunito/index.css';
 import './ui/styles.css';
 
 registerServiceWorker();
+try { installErrorLog(window.localStorage); } catch { /* penyimpanan tak tersedia */ }
 
 /**
  * Jalan pintas pengembangan (hanya `npm run dev`):

@@ -1297,3 +1297,5 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .hp-vol { display: flex; align-items: center; gap: 10px; padding: 6px 4px; color: #eaf1f6; font-weight: 700; }
 .hp-vol span { flex: 0 0 96px; } .hp-vol input { flex: 1; accent-color: #2a9d8f; }
 .hp-test { width: 100%; padding: 8px; border-radius: 12px; border: 1.5px solid #3d4f61; background: #1a2733; color: #eaf1f6; font: inherit; font-weight: 700; cursor: pointer; }
+.start-legal { text-align: center; padding: 10px 0 18px; font-size: .78rem; color: #6b7a86; } .start-legal a { color: inherit; }
+.ending-stats { display: grid; gap: 4px; margin: 10px 0; } .ending-stats li { display: flex; justify-content: space-between; padding: 4px 8px; background: #0001; border-radius: 8px; }

@@ -427,6 +427,7 @@ export function StartScreen() {
           </div>
         </div>
       </main>
+      <footer class="start-legal"><a href="./privasi.html" target="_blank" rel="noopener">{t('report.privacy')}</a> · <a href="./ketentuan.html" target="_blank" rel="noopener">{t('report.terms')}</a></footer>
       {showOnline && (
         <OnlineSheet onClose={() => setShowOnline(false)} />
       )}

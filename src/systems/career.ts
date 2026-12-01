@@ -1,4 +1,4 @@
-import { book, pushMessage } from '../engine/helpers';
+import { allRooms, book, pushMessage } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { CAREER_TIERS, type CareerTier } from '../data/career';
 import { levelOf } from '../data/progress';
@@ -58,3 +58,20 @@ export const careerSystem: System = {
     }
   },
 };
+
+/** Apakah pemain sudah mencapai puncak karier (Juragan Legenda). */
+export const reachedLegend = (state: GameState): boolean => state.career.reached['legenda'] !== undefined;
+
+/** Ringkasan perjalanan untuk layar tamat. */
+export function endingSummary(state: GameState): { days: number; years: number; netWorth: number; rooms: number; branches: number; reputation: number; tenants: number; level: number } {
+  return {
+    days: state.clock.elapsedDays,
+    years: Math.floor(state.clock.elapsedDays / 365),
+    netWorth: Math.round(netWorth(state)),
+    rooms: allRooms(state).length,
+    branches: state.branches.length,
+    reputation: Math.round(state.reputation),
+    tenants: Object.keys(state.tenants).length,
+    level: levelOf(state.progress.xp),
+  };
+}

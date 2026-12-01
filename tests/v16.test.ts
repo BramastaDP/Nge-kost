@@ -151,3 +151,40 @@ describe('pemain baru dan modal kost', () => {
     expect(before - netWorth(g)).toBeCloseTo(spent * 0.25, -2);
   });
 });
+
+import { diagnostics, installErrorLog, logError, readErrors } from '../src/ui/errorLog';
+describe('log galat dan info masalah', () => {
+  it('menyimpan paling banyak 20 galat terakhir dan menyusun info masalah tanpa data pribadi', () => {
+    const mem = new Map<string, string>();
+    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    for (let i = 0; i < 30; i++) logError(st, `galat ${i}`, 'x.ts:1');
+    const list = readErrors(st);
+    expect(list).toHaveLength(20);
+    expect(list.at(-1)!.msg).toBe('galat 29');
+    const g = game({ seed: 'diag' });
+    const text = diagnostics(st, g, { Kecepatan: '1×' });
+    expect(text).toContain('simpanan v');
+    expect(text).toContain('galat 29');
+    expect(text).toContain('Kecepatan: 1×');
+    expect(text).not.toContain(g.player.name);
+    expect(() => installErrorLog(null)).not.toThrow();
+    mem.set('nge-kost:errors', '{rusak');
+    expect(readErrors(st)).toEqual([]);
+  });
+});
+
+import { endingSummary, reachedLegend } from '../src/systems/career';
+describe('layar tamat', () => {
+  it('muncul hanya setelah Juragan Legenda tercapai dan ringkasannya benar', () => {
+    const g = game({ seed: 'end-1' });
+    expect(reachedLegend(g)).toBe(false);
+    g.career.reached['legenda'] = 900;
+    g.clock.elapsedDays = 800;
+    expect(reachedLegend(g)).toBe(true);
+    const s = endingSummary(g);
+    expect(s.days).toBe(800);
+    expect(s.years).toBe(2);
+    expect(s.rooms).toBe(allRooms(g).length);
+    expect(s.level).toBeGreaterThanOrEqual(1);
+  });
+});

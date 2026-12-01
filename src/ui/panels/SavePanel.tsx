@@ -5,6 +5,8 @@ import { parseIso } from '../../engine/calendar';
 import type { CloudSaveMeta } from '../../online';
 import { SLOTS } from '../../save';
 import { decodeSaveCode, encodeSaveCode } from '../../save/code';
+import { diagnostics } from '../errorLog';
+import { quality } from '../world/quality';
 import { useStore } from '../store';
 
 export function SavePanel() {
@@ -167,7 +169,26 @@ export function SavePanel() {
           </button>
         </div>
       </div>
-      {note && <p class="hint">{note}</p>}
+      <div class="card stack" style="gap:6px;">
+        <b>{t('report.title')}</b>
+        <small class="hint">{t('report.hint')}</small>
+        <div class="row wrap">
+          <button
+            type="button"
+            onClick={async () => {
+              let ls: Storage | null = null;
+              try { ls = window.localStorage; } catch { ls = null; }
+              const text = diagnostics(ls, g, { 'Kecepatan': `${s.speed}×`, 'Kualitas grafis': `${quality.setting}${quality.low ? ' (hemat aktif)' : ''}` });
+              try { await navigator.clipboard.writeText(text); setNote(`✅ ${t('report.copied')}`); } catch { setNote(text); }
+            }}
+          >
+            🛟 {t('report.copy')}
+          </button>
+          <a href="./privasi.html" target="_blank" rel="noopener">{t('report.privacy')}</a>
+          <a href="./ketentuan.html" target="_blank" rel="noopener">{t('report.terms')}</a>
+        </div>
+      </div>
+      {note && <p class="hint" style="white-space:pre-wrap;">{note}</p>}
     </section>
   );
 }

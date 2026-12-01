@@ -17,6 +17,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|icon\\.svg|.*\\.png$).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|icon\\.svg|.*\\.(png|html)$).*)", "destination": "/index.html" }
   ]
 }

@@ -5,6 +5,8 @@ import { t } from '../i18n';
 import { seasonsOn } from '../data/calendar';
 import { flagActive } from '../engine/events/conditions';
 import { Gate, mapHour } from './Gate';
+import { EndingModal, endingKey } from './modals/EndingModal';
+import { reachedLegend } from '../systems/career';
 import { SeasonSheet } from './sheets/SeasonSheet';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
@@ -128,6 +130,10 @@ export function GameScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Layar tamat: sekali per kost (per perangkat) saat Juragan Legenda tercapai.
+  const [endingSeen, setEndingSeen] = useState(() => { try { return window.localStorage.getItem(endingKey(g)) === '1'; } catch { return false; } });
+  const showEnding = reachedLegend(g) && !endingSeen && !guide;
+  const markEnding = (): void => { try { window.localStorage.setItem(endingKey(g), '1'); } catch { /* tak tersedia */ } setEndingSeen(true); };
   const hour = phaseToHour(s.phase());
   quality.fast = s.speed >= 2; // 2×, 8×, 24×: hari berganti ≤ 30 detik, beban gambar dikurangi
   const hourMap = mapHour(hour, s.speed);
@@ -185,6 +191,13 @@ export function GameScreen() {
       )}
       <Hud g={g} hour={hour} speed={s.speed} unread={unread} prospects={g.prospects.length} openTotal={openTotal} sheet={sheet} view={view} setView={setView} open={setSheet} />
       {guide && <Tutorial onClose={() => setGuide(false)} />}
+      {showEnding && (
+        <EndingModal
+          g={g}
+          onContinue={() => { markEnding(); }}
+          onLegacy={() => { markEnding(); setSheet('warisan'); }}
+        />
+      )}
       {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}
       {sheet === 'online' && <OnlineSheet onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
