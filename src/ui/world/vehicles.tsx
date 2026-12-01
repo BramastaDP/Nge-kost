@@ -1,3 +1,4 @@
+import { inView } from './viewport';
 import type { JSX } from 'preact';
 import { boxFaces, project } from '../../engine/iso';
 import { TRAFFIC, type VehicleKind } from '../../data/world';
@@ -97,6 +98,7 @@ export function tickTraffic(nowMs: number): void {
     if (!v.active) { n.el.style.display = 'none'; continue; }
     const { x, y } = sim.pos(v);
     const s = project(x, y);
+    if (!inView(s.sx, s.sy)) { n.el.style.display = 'none'; continue; } // di luar layar: tak digambar
     n.el.style.display = '';
     n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
     n.brake?.setAttribute('opacity', v.braking || v.v < 0.05 ? '0.95' : '0');

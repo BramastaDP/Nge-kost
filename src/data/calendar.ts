@@ -44,6 +44,18 @@ const near = (date: GameDate, target: GameDate, before: number, after: number): 
 
 /** Musim dan peristiwa kalender pada suatu tanggal. */
 export function seasonsOn(date: GameDate): Set<SeasonId> {
+  const key = date.y * 10000 + date.m * 100 + date.d;
+  const hit = seasonCache.get(key);
+  if (hit) return new Set(hit);
+  const s = computeSeasons(date);
+  if (seasonCache.size > 800) seasonCache.clear();
+  seasonCache.set(key, s);
+  return new Set(s);
+}
+
+const seasonCache = new Map<number, Set<SeasonId>>();
+
+function computeSeasons(date: GameDate): Set<SeasonId> {
   const s = new Set<SeasonId>();
   const { y, m, d } = date;
   if (m >= 11 || m <= 3) s.add('hujan');

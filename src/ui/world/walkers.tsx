@@ -1,3 +1,4 @@
+import { inView } from './viewport';
 import type { JSX } from 'preact';
 import { project } from '../../engine/iso';
 import { WALKERS, type Walker } from '../../data/world';
@@ -247,6 +248,7 @@ export function tickWalkers(ms: number): void {
     n.el.style.display = visible ? '' : 'none';
     if (!visible) continue;
     const s = project(x, y);
+    if (!inView(s.sx, s.sy)) { n.el.style.display = 'none'; continue; } // di luar layar: tak digambar
     n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
     if (n.flip && lastFlip.get(n.w.id + n.lo) !== right) {
       n.flip.setAttribute('transform', right ? '' : 'scale(-1,1)');

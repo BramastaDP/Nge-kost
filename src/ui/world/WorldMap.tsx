@@ -17,6 +17,7 @@ import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
 import { GROUND, Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
+import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Clouds } from './life';
 import { setWorldClock, tickWalkers, walkerGesture, walkerHandlers } from './walkers';
@@ -101,6 +102,7 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
     const n = clampCamera(c, BOUNDS);
     savedCam = n;
     camRef.current = n;
+    setViewport(n.x, n.y, sizeRef.current.w, sizeRef.current.h, n.zoom);
     const css = cssFor(n);
     if (box.current) box.current.dataset.near = n.zoom >= 1.15 ? '1' : '0'; // gerak kaki/tangan hanya saat didekati
     if (svgRef.current) svgRef.current.style.transform = css;
@@ -134,9 +136,10 @@ export function WorldMap({ g, hour, hasSheet = false, focus = null, onMarker, on
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    const ro = new ResizeObserver(() => { setSize({ w: el.clientWidth, h: el.clientHeight }); setViewport(camRef.current.x, camRef.current.y, el.clientWidth, el.clientHeight, camRef.current.zoom); });
     ro.observe(el);
     setSize({ w: el.clientWidth, h: el.clientHeight });
+    setViewport(camRef.current.x, camRef.current.y, el.clientWidth, el.clientHeight, camRef.current.zoom);
     return () => ro.disconnect();
   }, []);
 
