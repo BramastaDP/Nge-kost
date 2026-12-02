@@ -37,4 +37,10 @@ describe('pemisahan game', () => {
     expect(authHashTarget('/kost', '#access_token=abc')).toBeNull();
     expect(authHashTarget('/', '')).toBeNull();
   });
+
+  it('main.tsx memuat tiap game lewat import() terpisah (bukan ternary) agar CSS-nya ikut termuat', () => {
+    const src = readFileSync('src/main.tsx', 'utf8');
+    expect(src).not.toMatch(/\?\s*\(\)\s*=>\s*import\(/);
+    for (const mod of ['./kost/entry', './warnet', './hub']) expect(src).toContain(`import('${mod}')`);
+  });
 });

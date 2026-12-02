@@ -13,6 +13,9 @@ if (authTarget) window.location.replace(authTarget);
 const root = document.getElementById('app')!;
 const game = gameFromPath(window.location.pathname, import.meta.env.DEV ? window.location.search : '');
 
-if (game === 'kost') void import('./kost/entry').then((m) => m.mountKost(root));
-else if (game === 'warnet') void import('./warnet').then((m) => m.mountWarnet(root));
-else void import('./hub').then((m) => m.mountHub(root));
+// Satu fungsi per game: tiap import() dibungkus sendiri agar CSS-nya ikut termuat (jangan digabung dalam ternary).
+const loadKost = () => import('./kost/entry').then((m) => m.mountKost(root));
+const loadWarnet = () => import('./warnet').then((m) => m.mountWarnet(root));
+const loadHub = () => import('./hub').then((m) => m.mountHub(root));
+const loaders = { kost: loadKost, warnet: loadWarnet, hub: loadHub };
+void loaders[game]();
