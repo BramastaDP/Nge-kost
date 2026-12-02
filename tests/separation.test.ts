@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { authHashTarget, gameFromPath } from '../src/route';
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+
+describe('pemisahan game', () => {
+  it('Nge-Warnet tidak mengimpor kode khusus Nge-Kost', () => {
+    const banned = /from\s+['"](\.\.\/)+(ui|systems|data|i18n|kost|hub)(\/|['"])/;
+    for (const f of walk('src/warnet').filter((x) => /\.tsx?$/.test(x))) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(banned);
+    }
+  });
+
+  it('Nge-Kost tidak mengimpor kode Nge-Warnet', () => {
+    for (const dir of ['src/ui', 'src/systems', 'src/engine', 'src/data', 'src/kost']) {
+      for (const f of walk(dir).filter((x) => /\.tsx?$/.test(x))) {
+        expect(readFileSync(f, 'utf8'), f).not.toMatch(/from\s+['"](\.\.\/)+warnet(\/|['"])/);
+      }
+    }
+  });
+
+  it('alamat dipetakan ke game yang benar', () => {
+    expect(gameFromPath('/')).toBe('hub');
+    expect(gameFromPath('/kost')).toBe('kost');
+    expect(gameFromPath('/kost/')).toBe('kost');
+    expect(gameFromPath('/warnet')).toBe('warnet');
+    expect(gameFromPath('/WARNET/x')).toBe('warnet');
+    expect(gameFromPath('/apa-saja')).toBe('hub');
+    expect(gameFromPath('/', '?mulai=1')).toBe('kost');
+  });
+
+  it('hasil login yang mendarat di halaman pilih game diarahkan ke Nge-Kost', () => {
+    expect(authHashTarget('/', '#access_token=abc&type=recovery')).toBe('/kost#access_token=abc&type=recovery');
+    expect(authHashTarget('/kost', '#access_token=abc')).toBeNull();
+    expect(authHashTarget('/', '')).toBeNull();
+  });
+});

@@ -17,6 +17,7 @@ function randomSeed(): string {
 function StartBackdrop() {
   return (
     <>
+      <a class="back-hub" href="/">← Pilih game</a>
       <div class="start-clouds" aria-hidden="true">
         <svg class="cloud" style="top:6%;animation-duration:150s;animation-delay:-20s" viewBox="0 0 120 50" width="130" height="54">
           <ellipse cx={34} cy={32} rx={28} ry={14} fill="#fff" />
