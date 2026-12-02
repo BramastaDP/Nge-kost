@@ -6,6 +6,10 @@
  *   /warnet  → Nge-Warnet
  */
 import { authHashTarget, gameFromPath } from './route';
+import { registerServiceWorker } from './ui/pwa';
+
+// Pembersih service worker lama harus jalan di semua halaman (bukan hanya /kost), supaya `/` tak disajikan dari cache lama.
+registerServiceWorker();
 
 const authTarget = authHashTarget(window.location.pathname, window.location.hash);
 if (authTarget) window.location.replace(authTarget);

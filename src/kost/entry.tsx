@@ -4,14 +4,12 @@ import { advanceDay, makeCtx } from '../engine/game';
 import { fireEvent, resolveSubjects } from '../engine/events/runtime';
 import { EVENT_BY_ID } from '../data/events';
 import { store } from '../ui/store';
-import { registerServiceWorker } from '../ui/pwa';
 import { installErrorLog } from '../ui/errorLog';
 import { applyContrast, applyTextSize, loadContrast, loadTextSize } from '../ui/textSize';
 import { App } from '../ui/App';
 import '@fontsource-variable/nunito/index.css';
 import '../ui/styles.css';
 
-registerServiceWorker();
 try { installErrorLog(window.localStorage); applyTextSize(loadTextSize(window.localStorage)); applyContrast(loadContrast(window.localStorage)); } catch { /* penyimpanan tak tersedia */ }
 
 /**
