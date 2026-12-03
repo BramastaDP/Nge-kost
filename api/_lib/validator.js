@@ -850,7 +850,7 @@ const ECONOMY = {
 const DIFFICULTY = {
 	mudah: {
 		startCash: 25e6,
-		startTenants: 3,
+		startTenants: 2,
 		prospectMult: 1.25,
 		reliabilityShift: .08
 	},
@@ -1366,7 +1366,7 @@ const CITY_BY_ID = Object.fromEntries([
 		rivalQualityShift: 0,
 		occMult: {},
 		startCash: 15e6,
-		startTenants: 2,
+		startTenants: 1,
 		tagline: "Kota Kembang Sejuk & Dinamis",
 		desc: "Seimbang dan bersahabat untuk pemula; perpaduan mahasiswa kampus ternama dan pekerja kantor."
 	},
@@ -1383,7 +1383,7 @@ const CITY_BY_ID = Object.fromEntries([
 			pekerja_pabrik: .5
 		},
 		startCash: 15e6,
-		startTenants: 2,
+		startTenants: 1,
 		tagline: "Kawasan Pelajar Ramah & Hemat",
 		desc: "Biaya hidup murah dan calon mahasiswa melimpah; sewa lebih miring dengan persaingan longgar."
 	},
@@ -1401,7 +1401,7 @@ const CITY_BY_ID = Object.fromEntries([
 			mahasiswa: .8
 		},
 		startCash: 15e6,
-		startTenants: 2,
+		startTenants: 1,
 		tagline: "Sentra Industri & Bisnis Cepat",
 		desc: "Didominasi pekerja pabrik dan karyawan. Cuaca terik butuh fasilitas prima, perputaran cepat dan persaingan cukup ketat."
 	},
@@ -1419,7 +1419,7 @@ const CITY_BY_ID = Object.fromEntries([
 			mahasiswa: .55
 		},
 		startCash: 15e6,
-		startTenants: 2,
+		startTenants: 1,
 		tagline: "Metropolitan Ibu Kota Bertarif Tinggi",
 		desc: "Potensi omset sewa tertinggi, dengan biaya operasional lebih mahal dan saingan kelas kakap."
 	}
@@ -1507,7 +1507,7 @@ const levelOf = (xp) => {
 const GATES = {
 	hias: 2,
 	warung: 3,
-	ekspansi: 4,
+	ekspansi: 1,
 	investasi: 5,
 	kawasan: 7,
 	cabang: 8
@@ -3694,11 +3694,11 @@ function holdGathering(state, ctx, id) {
 		}
 	};
 }
-/** Level minimum untuk membangun lantai ke-n. */
+/** Level minimum untuk membuka lantai ke-n (gedung 4 tingkat × 5 kamar = 20 kamar maks). */
 const FLOOR_LEVELS = {
+	2: 3,
 	3: 6,
-	4: 9,
-	5: 12
+	4: 9
 };
 const floorLevel = (floor) => FLOOR_LEVELS[floor] ?? 99;
 const NORTH_BASE_COST = 25e6;
@@ -3706,12 +3706,25 @@ const NORTH_PROSPECT_MULT = 1.18;
 const NORTH_RENT_MULT = 1.06;
 const NORTH_WARUNG_MULT = 1.15;
 const round100k = (n) => Math.round(n / 1e5) * 1e5;
-function addRoomCost(state, bathroom) {
-	return round100k((bathroom === "dalam" ? 125e5 : 8e6) * inflationFactor(state.clock.elapsedDays));
+/** Biaya beli & bangun 1 slot kamar terkunci di lantai tertentu (progresif per slot & lantai). */
+function addRoomCost(state, bathroom, floor = 1) {
+	const base = bathroom === "dalam" ? 75e5 : 5e6;
+	const prop = state.properties[0];
+	const onFloor = prop ? prop.rooms.filter((r) => r.floor === floor).length : 2;
+	const pending = state.projects.filter((p) => p.kind === "room" && p.floor === floor).length;
+	const slotMult = 1 + Math.max(0, onFloor + pending - 2) * .2;
+	const floorMult = floor <= 1 ? 1 : floor === 2 ? 1.2 : floor === 3 ? 1.45 : 1.75;
+	return round100k(base * slotMult * floorMult * inflationFactor(state.clock.elapsedDays));
 }
-/** Biaya membangun lantai ke-n (makin tinggi makin mahal). */
-function addFloorCost(state, floor = 3) {
-	return round100k(28e6 * (floor >= 5 ? 1.7 : floor === 4 ? 1.35 : 1) * inflationFactor(state.clock.elapsedDays));
+const FLOOR_BASE_COSTS = {
+	2: 16e6,
+	3: 28e6,
+	4: 45e6
+};
+/** Biaya upgrade & membuka lantai ke-n (termasuk 2 kamar awal; makin tinggi makin mahal). */
+function addFloorCost(state, floor = 2) {
+	const base = FLOOR_BASE_COSTS[floor] ?? 45e6 * Math.max(1, floor - 2);
+	return round100k(base * inflationFactor(state.clock.elapsedDays));
 }
 /** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */
 const builderCapacity = (state) => 1 + (hasStaff(state, "tukang") ? 1 : 0);
@@ -3731,15 +3744,16 @@ function nextRoomNumber(rooms) {
 	}
 	return max + 1;
 }
-function makeRoom(num, floor, type, bathroom) {
+function makeRoom(num, floor, type, bathroom, rentMult = 1) {
 	const inside = bathroom === "dalam";
+	const baseRent = inside ? 85e4 : 6e5;
 	return {
 		id: `room_${num}`,
 		name: `Kamar ${num}`,
 		floor,
 		sizeM2: inside ? 12 : 9,
 		type,
-		rent: inside ? 85e4 : 6e5,
+		rent: Math.round(baseRent * rentMult / 1e4) * 1e4,
 		cleanliness: 95,
 		condition: 90,
 		bathroom,
@@ -3762,7 +3776,7 @@ function makeRoom(num, floor, type, bathroom) {
 		renovation: null
 	};
 }
-/** Mulai proyek 1 kamar tambahan di lantai yang sudah ada (maks 5 kamar per lantai); jadi setelah `ROOM_BUILD_DAYS` hari. */
+/** Mulai proyek 1 kamar tambahan di lantai yang sudah terbuka (maks 5 kamar per lantai); jadi setelah `ROOM_BUILD_DAYS` hari. */
 function addRoom(state, floor, bathroom) {
 	if (!gateOpen(state.progress.xp, "ekspansi")) return fail("err.need_level");
 	const prop = state.properties[0];
@@ -3772,7 +3786,7 @@ function addRoom(state, floor, bathroom) {
 	const pending = state.projects.filter((p) => p.kind === "room" && p.floor === floor).length;
 	if (onFloor.length + pending >= 5) return fail("err.floor_full");
 	if (state.projects.length >= builderCapacity(state)) return fail("err.builders_busy");
-	const cost = addRoomCost(state, bathroom);
+	const cost = addRoomCost(state, bathroom, floor);
 	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
 		kind: "expense",
@@ -3788,12 +3802,12 @@ function addRoom(state, floor, bathroom) {
 	}, 2);
 	return OK;
 }
-/** Mulai proyek lantai berikutnya (lantai 3-5) beserta 3 kamar awal; jadi setelah `FLOOR_BUILD_DAYS` hari. */
+/** Mulai proyek buka/upgrade lantai berikutnya (lantai 2-4) beserta 2 kamar awal; jadi setelah `FLOOR_BUILD_DAYS` hari. */
 function addFloor(state) {
 	const prop = state.properties[0];
 	if (!prop || prop.rooms.length === 0) return fail("err.no_room");
 	const newFloor = nextFloorNumber(state);
-	if (newFloor > 5) return fail("err.max_floors");
+	if (newFloor > 4) return fail("err.max_floors");
 	if (levelOf(state.progress.xp) < floorLevel(newFloor)) return fail("err.need_level");
 	if (state.projects.length >= builderCapacity(state)) return fail("err.builders_busy");
 	const cost = addFloorCost(state, newFloor);
@@ -3828,11 +3842,12 @@ function finishProjects(state, ctx) {
 	const done = state.projects.filter((p) => p.untilDay <= state.clock.elapsedDays);
 	if (done.length === 0) return;
 	state.projects = state.projects.filter((p) => p.untilDay > state.clock.elapsedDays);
+	const rentMult = cityOf(state).rentMult;
 	for (const p of done) {
 		const type = prop.rooms[0]?.type ?? "campur";
 		let num = nextRoomNumber(prop.rooms);
 		if (p.kind === "room") {
-			const room = makeRoom(num, p.floor, type, p.bathroom);
+			const room = makeRoom(num, p.floor, type, p.bathroom, rentMult);
 			prop.rooms.push(room);
 			addJournal(state, {
 				kind: "bangunan",
@@ -3849,7 +3864,7 @@ function finishProjects(state, ctx) {
 				params: { room: room.name }
 			});
 		} else {
-			prop.rooms.push(makeRoom(num++, p.floor, type, "luar"), makeRoom(num++, p.floor, type, "luar"), makeRoom(num++, p.floor, type, "dalam"));
+			prop.rooms.push(makeRoom(num++, p.floor, type, "luar", rentMult), makeRoom(num++, p.floor, type, "dalam", rentMult));
 			addJournal(state, {
 				kind: "bangunan",
 				textKey: "journal.add_floor",
@@ -7642,10 +7657,10 @@ const dictionaries = { id: {
 	"expand.room_hint": "Tambah kamar kosong; tukang mengerjakannya 2 hari, lalu kamar siap huni.",
 	"expand.add_std": "+ Kamar Standar ({cost|rp})",
 	"expand.add_dlx": "+ Kamar KM Dalam ({cost|rp})",
-	"expand.new_floor_title": "Tambah Lantai {floor}",
-	"expand.floor_done": "Sudah {floor} Lantai",
-	"expand.floor_desc": "Bangun lantai {floor} beserta 3 kamar awal (2 standar + 1 KM dalam). Pengerjaan {days} hari.",
-	"expand.add_floor": "Bangun Lantai {floor} ({cost|rp})",
+	"expand.new_floor_title": "Upgrade Lantai {floor}",
+	"expand.floor_done": "Semua {floor} Lantai Terbuka",
+	"expand.floor_desc": "Buka Lantai {floor} beserta 2 kamar awal (1 standar + 1 KM dalam) & 3 slot kamar terkunci. Pengerjaan {days} hari.",
+	"expand.add_floor": "Beli & Buka Lantai {floor} ({cost|rp})",
 	"expand.builders": "Tukang: {busy} dari {cap} proyek berjalan",
 	"expand.builders_free": "Tersedia",
 	"expand.builders_working": "Sibuk",
@@ -7667,12 +7682,12 @@ const dictionaries = { id: {
 	"world.north_req_cash": "Biaya proyek {cost|rp}",
 	"world.north_unlock_btn": "Buka Kawasan Baru ({cost})",
 	"msg.build_room_done": "Tukang selesai: {room} siap dipakai.",
-	"msg.build_floor_done": "Tukang selesai membangun lantai {floor}. Tiga kamar baru siap disewakan.",
+	"msg.build_floor_done": "Tukang selesai membuka Lantai {floor}. Dua kamar awal siap disewakan, dan sisa slot kamar bisa dibeli kapan saja.",
 	"err.builders_busy": "Tukang masih mengerjakan proyek lain. Tunggu selesai atau pekerjakan tukang.",
 	"msg.north_unlocked": "Kawasan utara kini resmi terhubung dengan Gang Mawar! Minat calon penghuni dan nilai sewa kawasan ikut terdongkrak.",
 	"journal.unlock_north": "Membuka akses Kawasan Utara untuk memperluas pasar kost.",
-	"journal.add_room": "Membangun {room} baru di Lantai {floor}.",
-	"journal.add_floor": "Menambah Lantai {floor} beserta 3 kamar baru.",
+	"journal.add_room": "Membeli & membangun {room} baru di Lantai {floor}.",
+	"journal.add_floor": "Membeli & membuka Lantai {floor} beserta 2 kamar awal.",
 	"journal.pay_thr": "Membagikan THR Lebaran ke {count} karyawan ({total|rp}).",
 	"supply.token": "Token Listrik PLN",
 	"supply.galon": "Stok Galon Air",
@@ -36414,20 +36429,13 @@ const emptyEvents = () => ({
 	history: []
 });
 function buildRooms(type, rentMult = 1) {
-	const rooms = [
-		9,
-		9,
-		12,
-		9,
-		9,
-		12
-	].map((size, i) => {
+	const rooms = [12, 9].map((size, i) => {
 		const inside = size === 12;
 		const baseRent = inside ? 85e4 : 6e5;
 		return {
 			id: `room_${i + 1}`,
 			name: `Kamar ${i + 1}`,
-			floor: i < 3 ? 1 : 2,
+			floor: 1,
 			sizeM2: size,
 			type,
 			rent: Math.round(baseRent * rentMult / 1e4) * 1e4,
@@ -36580,7 +36588,7 @@ function createNewGame(opts) {
 	const ctx = makeCtx(state);
 	const rng = ctx.rng;
 	const rooms = state.properties[0]?.rooms ?? [];
-	const startTenants = city.startTenants ?? diff.startTenants;
+	const startTenants = Math.min(rooms.length, difficulty === "normal" ? city.startTenants ?? diff.startTenants : diff.startTenants);
 	for (let i = 0; i < startTenants; i++) {
 		const room = rooms.find((r) => !r.tenantId);
 		if (!room) break;

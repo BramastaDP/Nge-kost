@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceDay, makeCtx } from '../src/engine/game';
-import { bondOf, findRoom } from '../src/engine/helpers';
+import { bondOf, findRoom, linkNeighbors } from '../src/engine/helpers';
 import { createRngState, Rng } from '../src/engine/rng';
 import type { GameState, Tenant, TenantProfile } from '../src/engine/types';
 import { SAVE_VERSION } from '../src/engine/newGame';
@@ -11,10 +11,17 @@ import { satisfactionFactors } from '../src/systems/wellbeing';
 import { parseSave } from '../src/save';
 import { game } from './helpers';
 
-/** Ruang kosong dengan semua penghuni awal dikeluarkan, supaya tes terkontrol. */
+/** Ruang kosong dengan semua penghuni awal dikeluarkan, supaya tes terkontrol (siapkan 6 kamar 2 lantai untuk uji tetangga). */
 function emptyGame(): GameState {
   const s = game({ difficulty: 'sulit' });
-  for (const r of s.properties[0]!.rooms) r.tenantId = null;
+  const rooms = s.properties[0]!.rooms;
+  const tpl = rooms[1]!;
+  while (rooms.length < 6) {
+    const num = rooms.length + 1;
+    rooms.push({ ...tpl, id: `room_${num}`, name: `Kamar ${num}`, floor: num <= 3 ? 1 : 2, tenantId: null, neighbors: [] });
+  }
+  for (const r of rooms) r.tenantId = null;
+  linkNeighbors(rooms);
   s.tenants = {};
   return s;
 }
@@ -109,7 +116,7 @@ describe('kepuasan', () => {
   });
   it('sewa lebih murah dari pasar bikin lebih puas', () => {
     const s = emptyGame();
-    const t = put(s, 'room_1');
+    const t = put(s, 'room_2');
     const base = satisfactionFactors(s, t).target;
     t.rent = 400_000;
     expect(satisfactionFactors(s, t).target).toBeGreaterThan(base);

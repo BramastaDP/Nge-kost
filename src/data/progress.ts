@@ -18,7 +18,7 @@ export function levelProgress(xp: number): { level: number; into: number; need: 
 }
 
 /** Fitur yang terkunci sampai level tertentu. */
-export const GATES = { hias: 2, warung: 3, ekspansi: 4, investasi: 5, kawasan: 7, cabang: 8 } as const;
+export const GATES = { hias: 2, warung: 3, ekspansi: 1, investasi: 5, kawasan: 7, cabang: 8 } as const;
 export type Feature = keyof typeof GATES;
 
 /** XP per tindakan pemain yang berhasil. */

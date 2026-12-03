@@ -26,7 +26,7 @@ export interface DifficultyData {
 }
 
 export const DIFFICULTY: Record<Difficulty, DifficultyData> = {
-  mudah: { startCash: 25_000_000, startTenants: 3, prospectMult: 1.25, reliabilityShift: 0.08 },
+  mudah: { startCash: 25_000_000, startTenants: 2, prospectMult: 1.25, reliabilityShift: 0.08 },
   normal: { startCash: 15_000_000, startTenants: 2, prospectMult: 1, reliabilityShift: 0 },
   sulit: { startCash: 8_000_000, startTenants: 1, prospectMult: 0.8, reliabilityShift: -0.08 },
 };

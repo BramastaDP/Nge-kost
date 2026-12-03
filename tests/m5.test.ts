@@ -18,8 +18,20 @@ import { generateProfile, moveInTenant, roomFits } from '../src/systems/tenants'
 import { satisfactionFactors } from '../src/systems/wellbeing';
 import { game } from './helpers';
 
-/** Isi kamar sampai `n` penghuni (tanpa menjalankan hari). */
+/** Isi kamar sampai `n` penghuni (tanpa menjalankan hari; tambah kamar uji bila kapasitas awal 2 kamar kurang). */
 function fill(g: GameState, n: number): Tenant[] {
+  const prop = g.properties[0]!;
+  while (prop.rooms.length < Math.max(n, 4)) {
+    const num = prop.rooms.length + 1;
+    prop.rooms.push({
+      ...prop.rooms[0]!,
+      id: `room_${num}`,
+      name: `Kamar ${num}`,
+      floor: num <= 3 ? 1 : 2,
+      tenantId: null,
+      neighbors: [],
+    });
+  }
   const rng = makeCtx(g).rng;
   for (const room of allRooms(g)) {
     if (livingTenants(g).length >= n) break;
@@ -231,7 +243,7 @@ describe('M5 — pindah kamar', () => {
   });
   it('menolak kamar terisi, tak dikenal, atau tak cocok', () => {
     const g = game({ kostType: 'putri' });
-    const [a, b] = livingTenants(g) as [Tenant, Tenant];
+    const [a, b] = fill(g, 2) as [Tenant, Tenant];
     expect(applyCommand(g, { type: 'move_tenant', tenantId: a.id, roomId: b.roomId! })).toMatchObject({ ok: false, error: 'err.room_taken' });
     expect(applyCommand(g, { type: 'move_tenant', tenantId: a.id, roomId: 'nope' })).toMatchObject({ ok: false, error: 'err.no_room' });
     const vacant = allRooms(g).find((r) => !r.tenantId)!;

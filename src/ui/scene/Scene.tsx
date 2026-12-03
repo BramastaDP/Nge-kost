@@ -5,12 +5,14 @@ import { flagActive } from '../../engine/events/conditions';
 import { isWeekend } from '../../engine/helpers';
 import type { GameState, Room } from '../../engine/types';
 import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
+import { levelOf } from '../../data/progress';
+import { addFloorCost, addRoomCost, builderCapacity, floorLevel, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, nextFloorNumber } from '../../systems/expansion';
 import { C, skyAt } from './palette';
 import { hashStr, tenantVisual, type Activity } from './activity';
 import { hasCommon } from '../../systems/facilities';
 import { Person } from './Person';
 import { tintSky, weatherAt } from '../world/weather';
-import { ROOM_H, ROOM_W, RentPill, RoomView } from './Room';
+import { ROOM_H, ROOM_W, RentPill, RoomView, shortRp } from './Room';
 import { SceneCommons, SceneTierDeco } from './Commons';
 
 const SLAB = 10;
@@ -24,6 +26,10 @@ interface Props {
   onRoom: (id: string) => void;
   /** Ketuk slot perabot kosong di kamar: buka toko kamar itu. */
   onShop?: (roomId: string) => void;
+  /** Ketuk slot kamar terkunci di lantai terbuka: buka pembelian kamar. */
+  onBuyRoom?: (floor: number) => void;
+  /** Ketuk lantai terkunci: buka upgrade lantai. */
+  onBuyFloor?: (floor: number) => void;
 }
 
 /** Skuter matic yang parkir di depan kost dengan jok, setang, spakbor, dan knalpot. */
@@ -80,7 +86,194 @@ function StreetLamp({ x, y, night }: { x: number; y: number; night: number }) {
   );
 }
 
-export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop }: Props) {
+/** Ikon gembok SVG tajam untuk kamar & lantai terkunci. */
+function PadlockGlyph({ x, y, r = 11, open = false, accent = '#f4c95d' }: { x: number; y: number; r?: number; open?: boolean; accent?: string }) {
+  return (
+    <g transform={`translate(${x},${y})`} pointer-events="none">
+      <circle r={r} fill="#141f2b" stroke={accent} stroke-width={1.5} />
+      {open ? (
+        <path d="M-3.2 -1.2 v-3.2 a3.2 3.2 0 0 1 6.2 -1.1" fill="none" stroke={accent} stroke-width={1.7} stroke-linecap="round" />
+      ) : (
+        <path d="M-3.2 -1 v-2.8 a3.2 3.2 0 0 1 6.4 0 v2.8" fill="none" stroke={accent} stroke-width={1.7} stroke-linecap="round" />
+      )}
+      <rect x={-5} y={-1.2} width={10} height={7.4} rx={1.8} fill={accent} />
+      <circle cx={0} cy={2.1} r={1.2} fill="#141f2b" />
+      <rect x={-0.6} y={2.5} width={1.2} height={2.2} rx={0.4} fill="#141f2b" />
+    </g>
+  );
+}
+
+/** Slot kamar terkunci di lantai yang sudah terbuka: klik untuk beli kamar baru. */
+function LockedRoomSlot({
+  x, y, floor, slotNum, cost, affordable, busy, onBuy,
+}: {
+  x: number; y: number; floor: number; slotNum: number; cost: number; affordable: boolean; busy: boolean; onBuy?: () => void;
+}) {
+  const canNow = affordable && !busy;
+  return (
+    <g
+      transform={`translate(${x},${y})`}
+      class="room-hit locked-slot"
+      role="button"
+      tabIndex={0}
+      aria-label={`Beli kamar slot ${slotNum} lantai ${floor} mulai ${shortRp(cost)}`}
+      onClick={onBuy}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onBuy?.(); } }}
+    >
+      {/* ruang cetak biru gelap + dinding beton belum jadi */}
+      <rect width={ROOM_W} height={ROOM_H} fill="#22303e" stroke="#3c4f61" stroke-width={1.1} />
+      <rect y={78} width={ROOM_W} height={ROOM_H - 78} fill="#19242f" />
+      {/* garis kisi cetak biru & siluet pintu/jendela */}
+      <g stroke="#324659" stroke-width={0.7} opacity={0.75}>
+        <rect x={8} y={28} width={22} height={50} rx={1.5} fill="#1a2632" stroke-dasharray="3 2" />
+        <rect x={40} y={12} width={32} height={24} rx={1.5} fill="#1a2632" stroke-dasharray="3 2" />
+        <line x1={56} y1={12} x2={56} y2={36} />
+        <line x1={40} y1={24} x2={72} y2={24} />
+        <rect x={78} y={54} width={26} height={22} rx={2} fill="#1a2632" stroke-dasharray="3 2" />
+      </g>
+      <rect x={2} y={2} width={ROOM_W - 4} height={ROOM_H - 4} rx={2} fill="none" stroke={canNow ? '#f4c95d66' : '#4a607366'} stroke-width={1} stroke-dasharray="4 3" />
+      {/* nomor slot kecil */}
+      <text x={7} y={13} font-size={7.5} font-weight={700} fill="#7d95aa">L{floor}·#{slotNum}</text>
+      {/* ikon gembok tengah */}
+      <PadlockGlyph x={ROOM_W / 2} y={39} r={11.5} open={canNow} accent={canNow ? '#f4c95d' : '#7d95aa'} />
+      <text x={ROOM_W / 2} y={60} text-anchor="middle" font-size={7.2} font-weight={700} fill="#cbd8e4">
+        Kamar Terkunci
+      </text>
+      {/* tombol pil beli */}
+      <g transform={`translate(${ROOM_W / 2},74)`}>
+        <rect x={-41} y={-9} width={82} height={16} rx={8} fill={canNow ? '#f4c95d' : '#2e4052'} stroke={canNow ? '#fff6d6' : '#4e657a'} stroke-width={0.9} />
+        <text y={2.2} text-anchor="middle" font-size={7.8} font-weight={800} fill={canNow ? '#2b2000' : '#d5e2ee'}>
+          {busy ? 'Tukang Sibuk' : `+ Beli · ${shortRp(cost)}`}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/** Slot kamar yang sedang dibangun tukang. */
+function BuildingRoomSlot({ x, y, daysLeft, onClick }: { x: number; y: number; daysLeft: number; onClick?: () => void }) {
+  return (
+    <g transform={`translate(${x},${y})`} class="room-hit" role="button" tabIndex={0} onClick={onClick}>
+      <rect width={ROOM_W} height={ROOM_H} fill="#2c353d" stroke="#d9a13b" stroke-width={1.2} />
+      <rect y={78} width={ROOM_W} height={ROOM_H - 78} fill="#443b31" />
+      {/* perancah kayu & pita proyek */}
+      <g stroke="#b6894c" stroke-width={1.6} opacity={0.85}>
+        <line x1={14} y1={6} x2={14} y2={78} />
+        <line x1={ROOM_W - 14} y1={6} x2={ROOM_W - 14} y2={78} />
+        <line x1={14} y1={24} x2={ROOM_W - 14} y2={24} />
+        <line x1={14} y1={52} x2={ROOM_W - 14} y2={52} />
+        <line x1={14} y1={24} x2={ROOM_W - 14} y2={52} stroke-width={1} />
+      </g>
+      <rect x={2} y={4} width={ROOM_W - 4} height={6} fill="#f4c95d" />
+      {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+        <polygon key={k} points={`${4 + k * 16},4 ${12 + k * 16},4 ${8 + k * 16},10 ${k * 16},10`} fill="#23282e" />
+      ))}
+      <rect x={16} y={32} width={ROOM_W - 32} height={28} rx={7} fill="#1b242ee6" stroke="#f4c95d" stroke-width={1} />
+      <text x={ROOM_W / 2} y={44} text-anchor="middle" font-size={7.8} font-weight={800} fill="#f4c95d">🚧 DIBANGUN</text>
+      <text x={ROOM_W / 2} y={54} text-anchor="middle" font-size={7.2} font-weight={700} fill="#eaf1f6">Sisa {daysLeft} hari</text>
+    </g>
+  );
+}
+
+/** Seluruh lantai terkunci (Lantai 2–4) pada desain gedung 4 tingkat: klik untuk upgrade lantai. */
+function LockedFloorBand({
+  x, y, width, cols, floor, isNext, needLevel, playerLevel, cost, affordable, busy, buildingDays, onBuy,
+}: {
+  x: number; y: number; width: number; cols: number; floor: number; isNext: boolean; needLevel: number; playerLevel: number;
+  cost: number; affordable: boolean; busy: boolean; buildingDays: number | null; onBuy?: () => void;
+}) {
+  const levelOk = playerLevel >= needLevel;
+  const ready = isNext && levelOk && !busy && affordable;
+  const canOpen = isNext && levelOk;
+  const cx = x + width / 2;
+  const cy = y + ROOM_H / 2;
+  return (
+    <g
+      class="room-hit locked-floor"
+      role="button"
+      tabIndex={0}
+      aria-label={`Lantai ${floor} ${buildingDays !== null ? 'sedang dibangun' : 'terkunci'}`}
+      onClick={onBuy}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onBuy?.(); } }}
+    >
+      {/* 5 petak ruang gelap / rolling shutter agar siluet gedung 4 lantai × 5 kamar langsung terlihat */}
+      {Array.from({ length: cols }, (_, ci) => {
+        const rx = x + ci * ROOM_W;
+        return (
+          <g key={ci} transform={`translate(${rx},${y})`}>
+            <rect width={ROOM_W} height={ROOM_H} fill={buildingDays !== null ? '#29323b' : '#1b2632'} stroke="#2f4152" stroke-width={1} />
+            <rect y={78} width={ROOM_W} height={ROOM_H - 78} fill="#141d26" />
+            {/* kisi jendela tersegel & rangka kolom */}
+            <rect x={38} y={14} width={36} height={26} rx={2} fill="#141e28" stroke="#2c3e4f" stroke-width={0.9} />
+            <line x1={38} y1={22} x2={74} y2={22} stroke="#263645" stroke-width={0.7} />
+            <line x1={38} y1={30} x2={74} y2={30} stroke="#263645" stroke-width={0.7} />
+            <rect x={10} y={30} width={20} height={48} rx={1.2} fill="#151f29" stroke="#283948" stroke-width={0.8} />
+            {buildingDays !== null && (
+              <g stroke="#b6894c" stroke-width={1.3} opacity={0.7}>
+                <line x1={16} y1={8} x2={16} y2={78} />
+                <line x1={ROOM_W - 16} y1={8} x2={ROOM_W - 16} y2={78} />
+                <line x1={16} y1={26} x2={ROOM_W - 16} y2={58} />
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {/* penanda nomor lantai di sisi kiri */}
+      <rect x={x + 6} y={y + 8} width={44} height={15} rx={4} fill="#101922cc" stroke="#3c5266" stroke-width={0.8} />
+      <text x={x + 28} y={y + 18.5} text-anchor="middle" font-size={7.8} font-weight={800} fill="#9eb4c7">LT. {floor}</text>
+
+      {buildingDays !== null ? (
+        <g transform={`translate(${cx},${cy})`}>
+          <rect x={-136} y={-24} width={272} height={48} rx={12} fill="#17222ef0" stroke="#f4c95d" stroke-width={1.8} />
+          <text y={-4} text-anchor="middle" font-size={10.5} font-weight={800} fill="#f4c95d">
+            🚧 MEMBANGUN LANTAI {floor}
+          </text>
+          <text y={11} text-anchor="middle" font-size={8.2} font-weight={700} fill="#eaf1f6">
+            Sisa {buildingDays} hari · Membuka 2 kamar awal + 3 slot kamar
+          </text>
+        </g>
+      ) : (
+        <g transform={`translate(${cx},${cy})`}>
+          <rect
+            x={-144}
+            y={-25}
+            width={288}
+            height={50}
+            rx={13}
+            fill={canOpen ? '#172836f2' : '#141e28ea'}
+            stroke={ready ? '#f4c95d' : canOpen ? '#5b7c99' : '#35485a'}
+            stroke-width={ready ? 2 : 1.2}
+          />
+          <PadlockGlyph x={-118} y={0} r={13} open={canOpen} accent={ready ? '#f4c95d' : canOpen ? '#6dd3c6' : '#7e95aa'} />
+          <text x={-96} y={-5} text-anchor="start" font-size={10} font-weight={800} fill={canOpen ? '#ffffff' : '#cbd7e3'}>
+            {isNext
+              ? canOpen
+                ? `UPGRADE LANTAI ${floor} · ${shortRp(cost)}`
+                : `LANTAI ${floor} TERKUNCI · BUTUH LV ${needLevel}`
+              : `LANTAI ${floor} TERKUNCI`}
+          </text>
+          <text x={-96} y={9.5} text-anchor="start" font-size={7.8} font-weight={600} fill={canOpen ? '#b9d5e6' : '#8da3b8'}>
+            {isNext
+              ? canOpen
+                ? (busy ? 'Tukang sedang sibuk · Tunggu proyek selesai' : 'Termasuk 2 kamar awal + 3 slot beli · 5 hari bangun')
+                : `Saat ini Lv ${playerLevel} · Biaya buka ${shortRp(cost)} (2 kamar awal)`
+              : `Buka Lantai ${floor - 1} dulu · Syarat Lv ${needLevel} · ${shortRp(cost)}`}
+          </text>
+          {canOpen && !busy && (
+            <g transform="translate(106,0)">
+              <rect x={-30} y={-11} width={60} height={22} rx={11} fill={ready ? '#f4c95d' : '#2a3c4d'} stroke={ready ? '#fff6d6' : '#587188'} stroke-width={0.9} />
+              <text y={3.2} text-anchor="middle" font-size={8.4} font-weight={800} fill={ready ? '#2b2000' : '#d5e2ee'}>
+                {ready ? 'Beli ↗' : 'Lihat'}
+              </text>
+            </g>
+          )}
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop, onBuyRoom, onBuyFloor }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 480, h: 800 });
 
@@ -92,10 +285,10 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
     setSize({ w: el.clientWidth || 480, h: el.clientHeight || 800 });
     return () => ro.disconnect();
   }, []);
-  // Pusatkan kamera pada bangunan (bawah/ground) saat ukuran berubah di ponsel.
+  // Pusatkan kamera pada bagian bawah (Lantai 1) saat ukuran berubah di ponsel agar kamar awal & slot beli langsung terlihat.
   useEffect(() => {
     const el = box.current; if (!el || size.w >= 700) return;
-    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) * 0.12);
     el.scrollTop = el.scrollHeight - el.clientHeight;
   }, [size.w, size.h]);
 
@@ -103,19 +296,24 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
   const facade = FACADE_BY_ID[g.decor.facade] ?? FACADE_BY_ID.mint!;
   const sign = SIGN_BY_ID[g.decor.sign] ?? SIGN_BY_ID.klasik!;
   const sky = skyAt(hour);
-  const floors = [...new Set(prop.rooms.map((r) => r.floor))].sort((a, b) => b - a);
+  const maxOwnedFloor = Math.max(1, ...prop.rooms.map((r) => r.floor));
+  const totalFloors = Math.max(MAX_FLOORS, maxOwnedFloor);
+  const floors = Array.from({ length: totalFloors }, (_, i) => totalFloors - i);
   const rowsByFloor = new Map<number, Room[]>(
     floors.map((f) => [f, prop.rooms.filter((r) => r.floor === f).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))]),
   );
-  const cols = Math.max(...[...rowsByFloor.values()].map((r) => r.length));
+  const cols = MAX_ROOMS_PER_FLOOR;
   const kostW = cols * ROOM_W;
+  const playerLevel = levelOf(g.progress.xp);
+  const nextFloor = nextFloorNumber(g);
+  const buildersBusy = g.projects.length >= builderCapacity(g);
 
-  const minW = Math.max(420, kostW + 96);
-  const minH = Math.max(460, floors.length * FLOOR_H + 275);
+  const minW = Math.max(460, kostW + 96);
+  const minH = Math.max(520, floors.length * FLOOR_H + 260);
   const fitScale = Math.min(size.w / minW, size.h / minH);
-  // Di ponsel, jangan perkecil sampai tak terbaca: pakai skala minimum 1 dan biarkan digeser.
+  // Di ponsel, jaga keterbacaan sambil memberi pandangan lebar; bisa digeser halus.
   const phone = size.w < 700;
-  const scale = phone ? Math.max(fitScale, 1) : fitScale;
+  const scale = phone ? Math.max(fitScale, 0.8) : fitScale;
   const viewW = Math.max(minW, size.w / scale);
   const viewH = Math.max(minH, size.h / scale);
 
@@ -319,33 +517,87 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
         {floors.map((f, fi) => {
           const y = bTop + fi * FLOOR_H;
           const row = rowsByFloor.get(f) ?? [];
+          const floorUnlocked = row.length > 0;
+          const floorProject = g.projects.find((p) => p.kind === 'floor' && p.floor === f);
+          const roomProjects = g.projects.filter((p) => p.kind === 'room' && p.floor === f);
+          const minRoomCost = addRoomCost(g, 'luar', f);
+          const flCost = addFloorCost(g, f);
           return (
             <g key={f}>
-              {row.map((r, ci) => (
-                <RoomView
-                  key={r.id}
-                  room={r}
-                  tenant={r.tenantId ? g.tenants[r.tenantId] ?? null : null}
-                  x={bx + ci * ROOM_W}
+              {floorUnlocked ? (
+                <>
+                  {row.map((r, ci) => (
+                    <RoomView
+                      key={r.id}
+                      room={r}
+                      tenant={r.tenantId ? g.tenants[r.tenantId] ?? null : null}
+                      x={bx + ci * ROOM_W}
+                      y={y}
+                      hour={hour}
+                      weekend={weekend}
+                      dayKey={dayKey}
+                      overdue={overdueOf(r.tenantId)}
+                      night={night}
+                      blackout={blackout}
+                      selected={selectedRoom === r.id}
+                      inCommon={!!r.tenantId && inCommonIds.has(r.tenantId)}
+                      facadeWall={facade.wall}
+                      onClick={() => onRoom(r.id)}
+                      {...(onShop ? { onShop: () => onShop(r.id) } : {})}
+                    />
+                  ))}
+                  {roomProjects.map((p, pi) => {
+                    const ci = row.length + pi;
+                    if (ci >= cols) return null;
+                    return (
+                      <BuildingRoomSlot
+                        key={p.id}
+                        x={bx + ci * ROOM_W}
+                        y={y}
+                        daysLeft={Math.max(0, p.untilDay - g.clock.elapsedDays)}
+                        {...(onBuyRoom ? { onClick: () => onBuyRoom(f) } : {})}
+                      />
+                    );
+                  })}
+                  {Array.from({ length: Math.max(0, cols - row.length - roomProjects.length) }, (_, li) => {
+                    const ci = row.length + roomProjects.length + li;
+                    return (
+                      <LockedRoomSlot
+                        key={`lk_${f}_${ci}`}
+                        x={bx + ci * ROOM_W}
+                        y={y}
+                        floor={f}
+                        slotNum={ci + 1}
+                        cost={minRoomCost}
+                        affordable={g.finance.cash >= minRoomCost}
+                        busy={buildersBusy}
+                        {...(onBuyRoom ? { onBuy: () => onBuyRoom(f) } : {})}
+                      />
+                    );
+                  })}
+                </>
+              ) : (
+                <LockedFloorBand
+                  x={bx}
                   y={y}
-                  hour={hour}
-                  weekend={weekend}
-                  dayKey={dayKey}
-                  overdue={overdueOf(r.tenantId)}
-                  night={night}
-                  blackout={blackout}
-                  selected={selectedRoom === r.id}
-                  inCommon={!!r.tenantId && inCommonIds.has(r.tenantId)}
-                  facadeWall={facade.wall}
-                  onClick={() => onRoom(r.id)}
-                  {...(onShop ? { onShop: () => onShop(r.id) } : {})}
+                  width={kostW}
+                  cols={cols}
+                  floor={f}
+                  isNext={f === nextFloor}
+                  needLevel={floorLevel(f)}
+                  playerLevel={playerLevel}
+                  cost={flCost}
+                  affordable={g.finance.cash >= flCost}
+                  busy={buildersBusy}
+                  buildingDays={floorProject ? Math.max(0, floorProject.untilDay - g.clock.elapsedDays) : null}
+                  {...(onBuyFloor ? { onBuy: () => onBuyFloor(f) } : {})}
                 />
-              ))}
+              )}
               {/* pelat beton antar lantai + bayangan bawah */}
-              <rect x={bx - 9} y={y + ROOM_H} width={kostW + 18} height={SLAB} fill="#f4f1e8" stroke="#cfc9b8" stroke-width={1} />
-              <rect x={bx - 9} y={y + ROOM_H + SLAB - 2} width={kostW + 18} height={2} fill="#00000018" />
-              {/* pagar balkon & jemuran kecil di lantai atas */}
-              {f > 1 && (
+              <rect x={bx - 9} y={y + ROOM_H} width={kostW + 18} height={SLAB} fill={floorUnlocked ? '#f4f1e8' : '#334150'} stroke={floorUnlocked ? '#cfc9b8' : '#24313d'} stroke-width={1} />
+              <rect x={bx - 9} y={y + ROOM_H + SLAB - 2} width={kostW + 18} height={2} fill="#00000024" />
+              {/* pagar balkon & jemuran kecil hanya di lantai atas yang sudah terbuka */}
+              {f > 1 && floorUnlocked && (
                 <g>
                   <line x1={bx - 6} y1={y + ROOM_H - 7} x2={bx + kostW + 6} y2={y + ROOM_H - 7} stroke="#5a6872" stroke-width={1.7} />
                   {Array.from({ length: cols * 5 + 1 }, (_, k) => (
@@ -375,16 +627,18 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
           );
         })}
 
-        {/* tangga besi beranak-tangga di sisi kanan */}
+        {/* tangga besi beranak-tangga di sisi kanan (terang untuk lantai terbuka, pudar/cetak biru untuk lantai terkunci) */}
         <g pointer-events="none">
-          {floors.slice(1).map((_, i) => {
+          {floors.slice(1).map((fBelow, i) => {
+            const fAbove = floors[i]!;
+            const unlockedStep = fAbove <= maxOwnedFloor;
             const x0 = bx + kostW + 8;
             const y0 = bTop + (i + 1) * FLOOR_H - 2;
             const x1 = bx + kostW + 27;
             const y1 = y0 + FLOOR_H;
             return (
-              <g key={i}>
-                <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="#5b6973" stroke-width={2.4} />
+              <g key={fBelow} opacity={unlockedStep ? 1 : 0.35}>
+                <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="#5b6973" stroke-width={2.4} stroke-dasharray={unlockedStep ? undefined : '4 3'} />
                 <line x1={x0} y1={y0 - 9} x2={x1} y2={y1 - 9} stroke="#788894" stroke-width={1.2} />
                 {Array.from({ length: 6 }, (_, s) => {
                   const tStep = (s + 0.5) / 6;

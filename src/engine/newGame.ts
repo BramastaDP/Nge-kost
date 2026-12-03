@@ -33,14 +33,15 @@ export interface NewGameOptions {
 }
 
 function buildRooms(type: RoomType, rentMult = 1): Room[] {
-  const sizes = [9, 9, 12, 9, 9, 12];
+  // Permainan baru dimulai dari Lantai 1 dengan 2 kamar terbuka (Kamar 1 KM dalam terisi awal + Kamar 2 KM luar siap huni); sisa slot & lantai 2-4 terkunci dan harus dibeli.
+  const sizes = [12, 9];
   const rooms: Room[] = sizes.map((size, i) => {
     const inside = size === 12;
     const baseRent = inside ? 850_000 : 600_000;
     return {
       id: `room_${i + 1}`,
       name: `Kamar ${i + 1}`,
-      floor: i < 3 ? 1 : 2,
+      floor: 1,
       sizeM2: size,
       type,
       rent: Math.round((baseRent * rentMult) / 10_000) * 10_000,
@@ -137,7 +138,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const ctx = makeCtx(state);
   const rng: Rng = ctx.rng;
   const rooms = state.properties[0]?.rooms ?? [];
-  const startTenants = city.startTenants ?? diff.startTenants;
+  const startTenants = Math.min(rooms.length, difficulty === 'normal' ? (city.startTenants ?? diff.startTenants) : diff.startTenants);
   for (let i = 0; i < startTenants; i++) {
     const room = rooms.find((r) => !r.tenantId);
     if (!room) break;

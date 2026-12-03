@@ -5,7 +5,8 @@ import { COMMON } from '../../data/common';
 import { gateOpen, GATES, levelOf } from '../../data/progress';
 import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
-import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
+import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, nextFloorNumber, ROOM_BUILD_DAYS } from '../../systems/expansion';
+import { cityOf } from '../../data/cities';
 import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
 import { autoRentOn, upgradeFactor, upgradeGain } from '../../systems/reprice';
 import { buildingRentPremium, COMMON_RENT_PREMIUM } from '../../systems/market';
@@ -119,8 +120,6 @@ export function ExpandTab() {
   const unlocked = gateOpen(g.progress.xp, 'ekspansi');
   const lv = levelOf(g.progress.xp);
   const floors = floorsSummary(g);
-  const stdCost = addRoomCost(g, 'luar');
-  const dlxCost = addRoomCost(g, 'dalam');
   const nextFloor = nextFloorNumber(g);
   const floorCost = addFloorCost(g, nextFloor);
   const allFloors = nextFloor > MAX_FLOORS;
@@ -166,6 +165,8 @@ export function ExpandTab() {
       <ul class="plain">
         {floors.map((fl) => {
           const full = fl.count >= fl.max;
+          const stdCost = addRoomCost(g, 'luar', fl.floor);
+          const dlxCost = addRoomCost(g, 'dalam', fl.floor);
           return (
             <li class="card">
               <div class="row between">
@@ -215,6 +216,130 @@ export function ExpandTab() {
           </button>
         )}
       </div>
+    </section>
+  );
+}
+
+export function BuyRoomSheet({ floor, onClose }: { floor: number; onClose: () => void }) {
+  const s = useStore();
+  const g = s.state!;
+  const onFloor = allRooms(g).filter((r) => r.floor === floor);
+  const pending = g.projects.filter((p) => p.kind === 'room' && p.floor === floor);
+  const full = onFloor.length + pending.length >= MAX_ROOMS_PER_FLOOR;
+  const cap = builderCapacity(g);
+  const busy = g.projects.length >= cap;
+  const stdCost = addRoomCost(g, 'luar', floor);
+  const dlxCost = addRoomCost(g, 'dalam', floor);
+  const mult = cityOf(g).rentMult;
+  const stdRent = Math.round((600_000 * mult) / 10_000) * 10_000;
+  const dlxRent = Math.round((850_000 * mult) / 10_000) * 10_000;
+  const buy = (bathroom: 'luar' | 'dalam') => {
+    if (store.dispatch({ type: 'add_room', floor, bathroom }).ok) onClose();
+  };
+  return (
+    <section class="stack">
+      <div class="card">
+        <div class="row between">
+          <b>🚪 Buka Slot Kamar · Lantai {floor}</b>
+          <span class="tag">{onFloor.length} / {MAX_ROOMS_PER_FLOOR} terbuka</span>
+        </div>
+        <small class="hint">
+          Pilih tipe kamar untuk membuka slot terkunci ke-{Math.min(MAX_ROOMS_PER_FLOOR, onFloor.length + pending.length + 1)} di Lantai {floor}. Lama pengerjaan {ROOM_BUILD_DAYS} hari.
+        </small>
+        <small class="hint">Kas saat ini: <b>{formatRupiah(g.finance.cash)}</b> · Tukang: {g.projects.length}/{cap} proyek berjalan</small>
+        {pending.map((p) => (
+          <small class="pos">🚧 1 kamar di Lantai {floor} sedang dibangun (sisa {Math.max(0, p.untilDay - g.clock.elapsedDays)} hari)</small>
+        ))}
+      </div>
+      {full ? (
+        <div class="card"><small class="hint">Semua {MAX_ROOMS_PER_FLOOR} slot kamar di Lantai {floor} sudah terbuka atau sedang dibangun.</small></div>
+      ) : (
+        <>
+          <div class="card">
+            <div class="row between">
+              <b>🛏️ Kamar Standar (KM Luar)</b>
+              <span class="tag">{formatRupiah(stdCost)}</span>
+            </div>
+            <small class="hint">Ukuran 9 m² · Kasur, Lemari, Kipas Angin · Estimasi sewa awal ~{formatRupiah(stdRent)}/bln</small>
+            <button class="primary" disabled={busy || g.finance.cash < stdCost} onClick={() => buy('luar')}>
+              {busy ? 'Tukang Sedang Sibuk' : g.finance.cash < stdCost ? `Kas kurang (${formatRupiah(stdCost)})` : `Beli & Bangun · ${formatRupiah(stdCost)}`}
+            </button>
+          </div>
+          <div class="card">
+            <div class="row between">
+              <b>✨ Kamar Deluxe (KM Dalam)</b>
+              <span class="tag gold">{formatRupiah(dlxCost)}</span>
+            </div>
+            <small class="hint">Ukuran 12 m² · Kamar Mandi Dalam, AC, Kasur, Lemari, Meja · Estimasi sewa awal ~{formatRupiah(dlxRent)}/bln</small>
+            <button class="primary" disabled={busy || g.finance.cash < dlxCost} onClick={() => buy('dalam')}>
+              {busy ? 'Tukang Sedang Sibuk' : g.finance.cash < dlxCost ? `Kas kurang (${formatRupiah(dlxCost)})` : `Beli & Bangun · ${formatRupiah(dlxCost)}`}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function BuyFloorSheet({ floor, onClose }: { floor: number; onClose: () => void }) {
+  const s = useStore();
+  const g = s.state!;
+  const lv = levelOf(g.progress.xp);
+  const next = nextFloorNumber(g);
+  const owned = allRooms(g).some((r) => r.floor === floor);
+  const building = g.projects.find((p) => p.kind === 'floor' && p.floor === floor);
+  const needLv = floorLevel(floor);
+  const cost = addFloorCost(g, floor);
+  const cap = builderCapacity(g);
+  const busy = g.projects.length >= cap;
+  const prevOk = floor === next;
+  const lvOk = lv >= needLv;
+  const cashOk = g.finance.cash >= cost;
+  const buy = () => {
+    if (store.dispatch({ type: 'add_floor' }).ok) onClose();
+  };
+  return (
+    <section class="stack">
+      <div class="card">
+        <div class="row between">
+          <b>🏗️ Upgrade & Buka Lantai {floor}</b>
+          <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? 'Sudah Terbuka' : `Butuh Lv ${needLv}`}</span>
+        </div>
+        <small class="hint">
+          Membeli akses Lantai {floor} langsung membuka <b>2 kamar awal</b> (1 KM Luar + 1 KM Dalam) siap disewakan, plus membuka <b>3 slot kamar tambahan</b> yang bisa dibeli kapan saja. Pengerjaan {FLOOR_BUILD_DAYS} hari.
+        </small>
+        <div class="stack" style="gap:4px;margin-top:4px;">
+          <small class={prevOk || owned ? 'pos' : 'neg'}>
+            {prevOk || owned ? '✅' : '🔒'} Lantai {floor - 1} sudah terbuka
+          </small>
+          <small class={lvOk ? 'pos' : 'neg'}>
+            {lvOk ? '✅' : '🔒'} Level Juragan minimal Lv {needLv} (saat ini Lv {lv})
+          </small>
+          <small class={cashOk ? 'pos' : 'neg'}>
+            {cashOk ? '✅' : '🔒'} Biaya upgrade {formatRupiah(cost)} (kas saat ini {formatRupiah(g.finance.cash)})
+          </small>
+        </div>
+      </div>
+      {building ? (
+        <div class="card active">
+          <b>🚧 Lantai {floor} sedang dibangun tukang</b>
+          <small class="hint">Sisa waktu pengerjaan {Math.max(0, building.untilDay - g.clock.elapsedDays)} hari lagi.</small>
+        </div>
+      ) : owned ? (
+        <div class="card active"><small class="pos">✓ Lantai {floor} sudah terbuka!</small></div>
+      ) : (
+        <button class="primary" disabled={!prevOk || !lvOk || !cashOk || busy} onClick={buy}>
+          {busy
+            ? 'Tukang Sedang Sibuk'
+            : !prevOk
+              ? `Buka Lantai ${floor - 1} Terlebih Dahulu`
+              : !lvOk
+                ? `Terkunci · Capai Level ${needLv} Dulu`
+                : !cashOk
+                  ? `Kas Kurang · Butuh ${formatRupiah(cost)}`
+                  : `Beli & Bangun Lantai ${floor} · ${formatRupiah(cost)}`}
+        </button>
+      )}
     </section>
   );
 }

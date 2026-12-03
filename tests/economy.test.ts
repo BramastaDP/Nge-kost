@@ -100,7 +100,7 @@ describe('penghuni, sewa, dan deposit', () => {
     expect(s.invoices[0]!.status).toBe('paid');
   });
   it('tagih semua: hanya tagihan yang sudah jatuh tempo', () => {
-    const s = game();
+    const s = game({ difficulty: 'mudah' });
     const [a, b] = Object.values(s.tenants);
     a!.cash = 9_000_000; b!.cash = 9_000_000;
     const inv = (id: string, t: typeof a, due: { y: number; m: number; d: number }) =>
@@ -155,6 +155,11 @@ describe('simulasi jangka panjang', () => {
   });
   it('2 tahun tanpa NaN, laporan terbit tiap bulan, state tetap konsisten', () => {
     const s = game({ difficulty: 'mudah' });
+    // beli 2 kamar tambahan di lantai 1 agar simulasi 2 tahun juga menguji ekspansi & perputaran penghuni
+    for (let k = 0; k < 2; k++) {
+      applyCommand(s, { type: 'add_room', floor: 1, bathroom: 'luar' });
+      for (let d = 0; d < 2; d++) advanceDay(s);
+    }
     for (let i = 0; i < 730; i++) {
       advanceDay(s);
       // calon penghuni diterima otomatis supaya simulasi hidup

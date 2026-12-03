@@ -90,8 +90,8 @@ export function buildLabel(g: GameState, fp: { x: number; y: number; w: number; 
   }
   const next = nextFloorNumber(g);
   if (next > MAX_FLOORS || !gateOpen(g.progress.xp, 'ekspansi')) return null;
-  if (lv < floorLevel(next)) return { ...base, text: t('world.floor_locked', { floor: next }), sub: t('level.locked', { n: floorLevel(next) }), tone: 'lock', priority: 90 };
-  return { ...base, text: t('world.floor_build', { floor: next }), sub: t('world.floor_build_sub', { cost: addFloorCost(g, next), days: FLOOR_BUILD_DAYS }), tone: 'action', priority: 95, action: 'ekspansi' };
+  if (lv < floorLevel(next)) return { ...base, text: t('world.floor_locked', { floor: next }), sub: t('level.locked', { n: floorLevel(next) }), tone: 'lock', priority: 90, action: `buyfloor:${next}` };
+  return { ...base, text: t('world.floor_build', { floor: next }), sub: t('world.floor_build_sub', { cost: addFloorCost(g, next), days: FLOOR_BUILD_DAYS }), tone: 'action', priority: 95, action: `buyfloor:${next}` };
 }
 
 interface Box { x: number; y: number; w: number; h: number }

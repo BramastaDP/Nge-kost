@@ -169,14 +169,14 @@ describe('M6 — fasilitas bersama', () => {
     expect(bill(g, 'perawatan')).toBe(e.upkeep);
   });
   it('parkir lebih dihargai ojol daripada penghuni lain; kepuasan dibatasi +10', () => {
-    const g = rich(game());
+    const g = rich(game({ difficulty: 'mudah' }));
     for (const c of COMMON) applyCommand(g, { type: 'build_common', id: c.id });
     const [a, b] = livingTenants(g) as [ReturnType<typeof livingTenants>[number], ReturnType<typeof livingTenants>[number]];
     a.occupation = 'ojol'; b.occupation = 'mahasiswa';
     a.habits = []; b.habits = []; a.traits = []; b.traits = [];
     expect(commonSatisfaction(g, a)).toBeLessThanOrEqual(10);
     expect(commonSatisfaction(g, a)).toBeGreaterThan(0);
-    const g2 = rich(game());
+    const g2 = rich(game({ difficulty: 'mudah' }));
     applyCommand(g2, { type: 'build_common', id: 'parkir' });
     const [x, y] = livingTenants(g2) as [ReturnType<typeof livingTenants>[number], ReturnType<typeof livingTenants>[number]];
     x.occupation = 'ojol'; y.occupation = 'mahasiswa';

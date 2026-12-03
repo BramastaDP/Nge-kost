@@ -57,7 +57,7 @@ describe('Buku Catatan & Alumni', () => {
   });
 
   it('mencatat aksi penting (lahan, warung, pindah penghuni) dan merangkum alumni', () => {
-    const g = rich(lvl(game(), GATES.investasi));
+    const g = rich(lvl(game({ difficulty: 'mudah' }), GATES.investasi));
     expect(applyCommand(g, { type: 'build_warung' }).ok).toBe(true);
     expect(applyCommand(g, { type: 'upgrade_warung' }).ok).toBe(true);
     expect(applyCommand(g, { type: 'buy_lot', lotId: 'lot_belakang' }).ok).toBe(true);

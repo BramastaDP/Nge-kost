@@ -13,6 +13,7 @@ import type { SeasonId } from '../../data/calendar';
 import { interaction } from './draw';
 import { FacadeAC, FacadePattern, RoofAndFacadeGear, SideStructures, TierExterior } from './progressDeco';
 import { KostMarkers, SeasonDecor, type Marker, type MarkerCounts } from './seasonal';
+import { MAX_FLOORS, MAX_ROOMS_PER_FLOOR } from '../../systems/expansion';
 import { roomScore } from '../../systems/reputation';
 
 export const FLOOR_PX = 34;
@@ -47,11 +48,15 @@ export function KostGlow({ g, hour }: { g: GameState; hour: number }) {
   return <g pointer-events="none">{out}</g>;
 }
 
-export function kostFootprint(g: GameState): { x: number; y: number; w: number; d: number; floors: number; cols: number } {
+export function kostFootprint(g: GameState): {
+  x: number; y: number; w: number; d: number; floors: number; cols: number; unlockedFloors: number; unlockedCols: number;
+} {
   const rooms = g.properties[0]!.rooms;
-  const floors = Math.max(...rooms.map((r) => r.floor));
-  const cols = Math.max(...[...new Set(rooms.map((r) => r.floor))].map((f) => rooms.filter((r) => r.floor === f).length));
-  return { x: KOST_SPOT.x, y: KOST_SPOT.y, w: cols, d: KOST_SPOT.d, floors, cols };
+  const unlockedFloors = rooms.length ? Math.max(...rooms.map((r) => r.floor)) : 1;
+  const unlockedCols = rooms.length ? Math.max(...[...new Set(rooms.map((r) => r.floor))].map((f) => rooms.filter((r) => r.floor === f).length)) : 0;
+  const floors = Math.max(MAX_FLOORS, unlockedFloors);
+  const cols = MAX_ROOMS_PER_FLOOR;
+  return { x: KOST_SPOT.x, y: KOST_SPOT.y, w: cols, d: KOST_SPOT.d, floors, cols, unlockedFloors, unlockedCols };
 }
 
 interface Props {
@@ -89,20 +94,50 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
   const byFloor = (fl: number): Room[] => prop.rooms.filter((r) => r.floor === fl).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   const wins: JSX.Element[] = [];
   const pills: JSX.Element[] = [];
+  const lockedOverlay: JSX.Element[] = [];
   for (let fl = 1; fl <= fp.floors; fl++) {
-    byFloor(fl).forEach((r, c) => {
-      const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
-      const vis = tenant ? tenantVisual(tenant, weekend, hour, g.clock.elapsedDays) : null;
+    const flRooms = byFloor(fl);
+    const floorUnlocked = flRooms.length > 0;
+    if (!floorUnlocked) {
+      const zBot = (fl - 1) * FLOOR_PX;
+      const zTop = fl * FLOOR_PX;
+      lockedOverlay.push(
+        <g key={`lkfl${fl}`} pointer-events="none">
+          <polygon points={points([[fp.x, fp.y + fp.d, zBot], [fp.x + fp.w, fp.y + fp.d, zBot], [fp.x + fp.w, fp.y + fp.d, zTop], [fp.x, fp.y + fp.d, zTop]])} fill="#141e29" opacity={0.56} />
+          <polygon points={points([[fp.x + fp.w, fp.y + fp.d, zBot], [fp.x + fp.w, fp.y, zBot], [fp.x + fp.w, fp.y, zTop], [fp.x + fp.w, fp.y + fp.d, zTop]])} fill="#0e1620" opacity={0.62} />
+        </g>,
+      );
+    }
+    for (let c = 0; c < fp.cols; c++) {
+      const r = flRooms[c];
       const z0 = (fl - 1) * FLOOR_PX + 9;
       const z1 = z0 + FLOOR_PX - 17;
       const u0 = c + 0.14;
       const u1 = c + 0.86;
       const y = fp.y + fp.d;
       const quad = points([[fp.x + u0, y, z0], [fp.x + u1, y, z0], [fp.x + u1, y, z1], [fp.x + u0, y, z1]]);
+      const mid = project(fp.x + (u0 + u1) / 2, y, (z0 + z1) / 2);
+      if (!r) {
+        // Slot kamar atau lantai yang masih terkunci (jendela gelap tersegel + gembok halus)
+        wins.push(
+          <g key={`lk_${fl}_${c}`} class="tap" onClick={tap(onEnter)}>
+            <polygon points={quad} fill={floorUnlocked ? '#273645' : '#1b2632'} stroke="#111922" stroke-width={1.2} />
+            <polyline points={points([[fp.x + u0 + 0.06, y, (z0 + z1) / 2], [fp.x + u1 - 0.06, y, (z0 + z1) / 2]])} stroke="#364b5f" stroke-width={0.9} />
+            {detail && (
+              <g transform={`translate(${mid.sx},${mid.sy})`} pointer-events="none">
+                <rect x={-3} y={-1} width={6} height={4.6} rx={1} fill={floorUnlocked ? '#f4c95d' : '#6c8296'} opacity={0.9} />
+                <path d="M-1.8 -1 v-1.6 a1.8 1.8 0 0 1 3.6 0 v1.6" fill="none" stroke={floorUnlocked ? '#f4c95d' : '#6c8296'} stroke-width={1} />
+              </g>
+            )}
+          </g>,
+        );
+        continue;
+      }
+      const tenant = r.tenantId ? g.tenants[r.tenantId] : null;
+      const vis = tenant ? tenantVisual(tenant, weekend, hour, g.clock.elapsedDays) : null;
       const present = !!vis && vis.status !== 'out';
       const fill = !tenant ? '#8a5a3c' : present ? (night > 0.15 && !blackout ? '#ffe08a' : '#cfe9f5') : '#5f7f93';
       const overdue = !!tenant && g.invoices.some((i) => i.tenantId === tenant.id && i.status === 'open' && compareDate(i.due, g.clock.date) < 0);
-      const mid = project(fp.x + (u0 + u1) / 2, y, (z0 + z1) / 2);
       wins.push(
         <g key={r.id} class="tap" onClick={tap(() => onRoom(r.id))}>
           <polygon points={quad} fill={fill} stroke="#5a3a24" stroke-width={1.6} />
@@ -129,7 +164,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
           </g>,
         );
       }
-    });
+    }
   }
 
   // balkon dengan pagar besi rapi & aksen jemuran
@@ -260,6 +295,7 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
           />
         )}
         {slabs}
+        {lockedOverlay}
         {rails}
         {stairs}
         {wearMarks}

@@ -132,7 +132,7 @@ describe('M7 — saingan dan peringkat', () => {
   it('penghuni yang tak puas bisa dibajak saingan yang jauh lebih menarik', () => {
     let poached = 0;
     for (let i = 0; i < 12; i++) {
-      const g = game({ seed: `bj${i}` });
+      const g = game({ seed: `bj${i}`, difficulty: 'mudah' });
       for (const r of g.rivals) { r.quality = 100; r.reputation = 100; }
       g.reputation = 20;
       for (const t of livingTenants(g)) t.satisfaction = 5;
@@ -363,6 +363,6 @@ describe('M7 — save, kamus, simulasi panjang', () => {
     for (const r of g.rivals) expect(Number.isFinite(r.rent) && Number.isFinite(r.quality)).toBe(true);
     expect(g.credit).toBeGreaterThanOrEqual(0);
     expect(g.credit).toBeLessThanOrEqual(100);
-    expect(allRooms(g).length).toBe(6);
+    expect(allRooms(g).length).toBe(2);
   });
 });

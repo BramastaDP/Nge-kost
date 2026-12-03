@@ -72,19 +72,22 @@ describe('data dunia', () => {
   it('kost menempati lahan yang disediakan', () => {
     const g = game();
     const fp = kostFootprint(g);
-    expect(fp).toMatchObject({ x: KOST_SPOT.x, y: KOST_SPOT.y, floors: 2, cols: 3, w: 3 });
+    expect(fp).toMatchObject({ x: KOST_SPOT.x, y: KOST_SPOT.y, floors: 4, cols: 5, w: 5, unlockedFloors: 1, unlockedCols: 2 });
   });
 });
 
 describe('saran (tips)', () => {
   it('urutan prioritas: kas minus > tunggakan > calon penghuni > kamar kosong', () => {
     const g = game({ difficulty: 'sulit' });
+    const tn = Object.values(g.tenants)[0]!;
+    // kosongkan semua kamar agar skenario >= 2 kamar kosong tanpa iklan teruji
+    for (const r of g.properties[0]!.rooms) r.tenantId = null;
     expect(currentTip(g).key).toBe('tip.no_ads'); // kamar kosong banyak dan belum ada iklan
     g.campaigns.push({ id: 'c', channel: 'spanduk', untilDay: g.clock.elapsedDays + 10 });
     expect(currentTip(g).key).toBe('tip.vacant');
-    g.prospects.push({ id: 'p', profile: Object.values(g.tenants)[0]!, roomId: 'room_6', offer: 1, expires: g.clock.date });
+    g.prospects.push({ id: 'p', profile: tn, roomId: 'room_2', offer: 1, expires: g.clock.date });
     expect(currentTip(g).key).toBe('tip.prospect');
-    const tn = Object.values(g.tenants)[0]!;
+    g.properties[0]!.rooms[0]!.tenantId = tn.id;
     g.invoices.push({ id: 'i', tenantId: tn.id, roomId: tn.roomId!, period: '2025-12', amount: 1, paid: 0, due: { y: 2025, m: 12, d: 1 }, payOn: g.clock.date, status: 'open', notified: false });
     expect(currentTip(g).key).toBe('tip.overdue');
     g.finance.cash = -1;

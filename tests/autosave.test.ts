@@ -30,7 +30,10 @@ describe('autosave dan sesi habis', () => {
     mem.delete(key);
     s.state!.stats.moveIns = 1; // lewati dorongan calon pertama agar lompatan tak berhenti di calon baru
     s.state!.prospects = [];
-    s.step(7); // lompat 7 hari; hari ke-7 menyimpan
+    while (s.state!.clock.elapsedDays < 7) {
+      s.state!.events.pending = [];
+      s.step(7 - s.state!.clock.elapsedDays); // capai hari ke-7 (hari ke-7 menyimpan lokal)
+    }
     expect(mem.get(key)).toBeTruthy();
     expect(JSON.parse(mem.get(key)!).state.clock.elapsedDays).toBeGreaterThanOrEqual(7);
   });

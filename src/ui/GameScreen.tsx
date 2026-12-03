@@ -32,6 +32,7 @@ import { RoomSheet } from './sheets/RoomSheet';
 import { DecorSheet } from './sheets/DecorSheet';
 import { MissionsSheet } from './sheets/MissionsSheet';
 import { AsetSheet, type AsetTab } from './sheets/AsetSheet';
+import { BuyFloorSheet, BuyRoomSheet } from './sheets/TokoSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
 import { UsahaSheet } from './sheets/UsahaSheet';
@@ -60,6 +61,8 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   let title = '';
   let body: JSX.Element | null = null;
   if (roomId) { title = t('sheet.room'); body = <RoomSheet roomId={roomId} open={setSheet} />; }
+  else if (sheet?.startsWith('buyroom:')) { const fl = Number(sheet.slice(8)) || 1; title = `Beli Kamar · Lantai ${fl}`; body = <BuyRoomSheet floor={fl} onClose={close} />; }
+  else if (sheet?.startsWith('buyfloor:')) { const fl = Number(sheet.slice(9)) || 2; title = `Upgrade Lantai ${fl}`; body = <BuyFloorSheet floor={fl} onClose={close} />; }
   else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} open={setSheet} />; }
   else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
   else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
@@ -190,7 +193,16 @@ export function GameScreen() {
       {view === 'dalam' && (
         <div class="view-stage" key="dalam">
           <Gate deps={[s.ver, hourMap, roomId, !!body]}>
-            <Scene g={g} hour={hourMap} selectedRoom={roomId} hasSheet={!!body} onRoom={(id) => setSheet(`room:${id}`)} onShop={(id) => setSheet(`toko:${id}`)} />
+            <Scene
+              g={g}
+              hour={hourMap}
+              selectedRoom={roomId}
+              hasSheet={!!body}
+              onRoom={(id) => setSheet(`room:${id}`)}
+              onShop={(id) => setSheet(`toko:${id}`)}
+              onBuyRoom={(fl) => setSheet(`buyroom:${fl}`)}
+              onBuyFloor={(fl) => setSheet(`buyfloor:${fl}`)}
+            />
           </Gate>
         </div>
       )}

@@ -60,9 +60,9 @@ describe('rawat semua kamar', () => {
   it('membersihkan dan memperbaiki semua kamar yang perlu dengan satu biaya total', () => {
     const g = rich();
     const rooms = allRooms(g);
-    rooms[0]!.cleanliness = 10; rooms[1]!.condition = 20; rooms[2]!.cleanliness = 30; rooms[2]!.condition = 30;
+    rooms[0]!.cleanliness = 10; rooms[1]!.condition = 20; rooms[1]!.cleanliness = 30;
     const sum = careSummary(g);
-    expect(sum.rooms.length).toBeGreaterThanOrEqual(3);
+    expect(sum.rooms.length).toBeGreaterThanOrEqual(2);
     expect(sum.cost).toBeGreaterThan(0);
     const cash = g.finance.cash;
     expect(applyCommand(g, { type: 'care_all' }).ok).toBe(true);

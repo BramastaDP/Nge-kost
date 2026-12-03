@@ -149,7 +149,7 @@ import { floodDepth } from '../src/ui/world/seasonal';
 
 describe('calon penghuni di peta', () => {
   it('calon yang datang berjalan dari stasiun ke depan kost dan menunggu; hilang saat tidak lagi menjadi calon', () => {
-    const g = createNewGame({ seed: 'PRO', playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'K', kostType: 'campur', difficulty: 'mudah', mode: 'bebas', cityId: 'jakarta' });
+    const g = createNewGame({ seed: 'PRO', playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'K', kostType: 'campur', difficulty: 'normal', mode: 'bebas', cityId: 'jakarta' });
     for (let i = 0; i < 200 && g.prospects.length === 0; i++) advanceDay(g);
     expect(g.prospects.length).toBeGreaterThan(0);
     const door = kostDoor(kostFootprint(g));

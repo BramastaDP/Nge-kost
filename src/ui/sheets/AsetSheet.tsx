@@ -43,7 +43,7 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
   const goMap = () => { open(null); store.showMap(); };
   const rows: Row[] = [];
 
-  for (let n = 3; n <= MAX_FLOORS; n++) {
+  for (let n = 2; n <= MAX_FLOORS; n++) {
     const owned = floors.has(n);
     const cost = addFloorCost(g, n);
     const state: RowState = owned ? 'owned' : n === next && lv >= floorLevel(n) ? 'available' : 'locked';
