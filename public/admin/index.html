@@ -1,262 +1,1756 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
-<title>Admin — Nge Kost</title>
+<title>Command Center — Admin Nge-Kost</title>
 <style>
-:root { --bg:#f4f1e8; --card:#fff; --ink:#23303a; --muted:#6b7a86; --line:#e3ddcc; --tosca:#1f7a70; --tosca2:#2a9d8f; --warn:#e76f51; --ok:#2a9d8f; --gold:#f4c95d; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141c20; --card:#1d282d; --ink:#e8e4d8; --muted:#97a4ab; --line:#2f3f46; } }
+:root {
+  --bg: #0b1116;
+  --bg2: #0f1720;
+  --surface: #131d27;
+  --surface2: #192634;
+  --surface-hover: #1e2d3d;
+  --border: #233345;
+  --border2: #2f455c;
+  --ink: #eef4f8;
+  --ink2: #b9c8d6;
+  --muted: #7f94a8;
+  --brand: #10b981;
+  --brand2: #2a9d8f;
+  --brand-soft: rgba(16, 185, 129, .14);
+  --brand-glow: rgba(16, 185, 129, .28);
+  --blue: #38bdf8;
+  --blue-soft: rgba(56, 189, 248, .14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, .16);
+  --red: #f43f5e;
+  --red-soft: rgba(244, 63, 94, .15);
+  --purple: #a78bfa;
+  --purple-soft: rgba(167, 139, 250, .14);
+  --shadow: 0 12px 32px rgba(0, 0, 0, .35);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+html[data-theme="light"] {
+  --bg: #f1f5f9;
+  --bg2: #e8eef4;
+  --surface: #ffffff;
+  --surface2: #f8fafc;
+  --surface-hover: #f1f5f9;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+  --ink: #0f172a;
+  --ink2: #334155;
+  --muted: #64748b;
+  --brand: #059669;
+  --brand2: #1f7a70;
+  --brand-soft: rgba(5, 150, 105, .11);
+  --brand-glow: rgba(5, 150, 105, .2);
+  --blue: #0284c7;
+  --blue-soft: rgba(2, 132, 199, .11);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, .12);
+  --red: #e11d48;
+  --red-soft: rgba(225, 29, 72, .11);
+  --purple: #7c3aed;
+  --purple-soft: rgba(124, 58, 237, .11);
+  --shadow: 0 10px 28px rgba(15, 23, 42, .08);
+}
+
 * { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif; }
-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; background:var(--tosca); color:#fff; position:sticky; top:0; z-index:5; }
-header b { font-size:1.05rem; } header button { background:#ffffff26; color:#fff; border:0; padding:6px 12px; border-radius:8px; cursor:pointer; }
-nav { display:flex; gap:4px; overflow-x:auto; padding:8px 12px 0; }
-nav button { background:transparent; border:0; padding:9px 14px; border-radius:10px 10px 0 0; color:var(--muted); font-weight:700; cursor:pointer; white-space:nowrap; }
-nav button.on { background:var(--card); color:var(--tosca); }
-main { padding:14px 12px 40px; max-width:1100px; margin:0 auto; }
-.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
-.grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
-.kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
-.kpi small { color:var(--muted); display:block; } .kpi b { font-size:1.7rem; line-height:1.2; } .kpi.live b { color:var(--ok); }
-h2 { margin:.2rem 0 .6rem; font-size:1.05rem; } h3 { margin:.2rem 0 .4rem; font-size:.95rem; }
-table { width:100%; border-collapse:collapse; font-size:.88rem; } th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--muted); font-weight:700; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
-tr.click { cursor:pointer; } tr.click:hover { background:#2a9d8f14; }
-button.btn, .btn { background:var(--tosca2); color:#fff; border:0; padding:7px 13px; border-radius:9px; font-weight:700; cursor:pointer; font:inherit; font-weight:700; }
-button.btn.alt { background:transparent; color:var(--tosca2); border:1.5px solid var(--tosca2); } button.btn.bad { background:var(--warn); } button.btn:disabled { opacity:.5; cursor:default; }
-input, select, textarea { font:inherit; padding:8px 10px; border-radius:9px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); width:100%; }
-.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:0 0 auto; } .row > .grow { flex:1 1 180px; }
-.tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:.74rem; font-weight:700; background:#2a9d8f22; color:var(--tosca2); } .tag.warn { background:#e76f5122; color:var(--warn); } .tag.gray { background:#7f8c9922; color:var(--muted); } .tag.gold { background:#f4c95d44; color:#8a6b00; }
-.dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#9aa5ab; margin-right:6px; } .dot.on { background:var(--ok); box-shadow:0 0 0 3px #2a9d8f33; }
-.muted { color:var(--muted); } .err { color:var(--warn); font-weight:700; }
-pre { white-space:pre-wrap; background:var(--bg); padding:8px; border-radius:8px; font-size:.78rem; max-height:220px; overflow:auto; }
-#login { max-width:380px; margin:12vh auto; } #login .card { padding:22px; }
-.modal-bg { position:fixed; inset:0; background:#0008; display:grid; place-items:center; z-index:20; padding:12px; } .modal { background:var(--card); border-radius:16px; padding:18px; width:min(640px,100%); max-height:90vh; overflow:auto; }
-.bars { display:flex; align-items:flex-end; gap:3px; height:90px; } .bars div { flex:1; background:var(--tosca2); border-radius:3px 3px 0 0; min-height:2px; position:relative; } .bars div:hover::after { content:attr(data-t); position:absolute; bottom:100%; left:50%; transform:translateX(-50%); background:#000c; color:#fff; padding:2px 6px; border-radius:5px; font-size:.7rem; white-space:nowrap; }
-.axis { display:flex; justify-content:space-between; font-size:.7rem; color:var(--muted); margin-top:2px; }
-.hbar { display:grid; grid-template-columns:110px 1fr 40px; gap:8px; align-items:center; font-size:.85rem; margin:4px 0; } .hbar i { display:block; height:10px; border-radius:5px; background:var(--tosca2); }
-@media (max-width:620px) { th:nth-child(n+5),td:nth-child(n+5) { display:none; } }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14.5px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; }
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ===== Login Screen ===== */
+#login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(600px 360px at 20% 10%, var(--brand-soft), transparent 70%),
+    radial-gradient(500px 360px at 85% 90%, var(--blue-soft), transparent 70%),
+    var(--bg);
+}
+.login-card {
+  width: min(420px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 30px 26px 24px;
+  box-shadow: var(--shadow);
+}
+.login-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 1.7rem;
+  background: linear-gradient(135deg, var(--brand), var(--brand2));
+  box-shadow: 0 10px 24px var(--brand-glow);
+  margin-bottom: 16px;
+}
+.login-card h1 { margin: 0 0 6px; font-size: 1.45rem; letter-spacing: -.02em; }
+.login-card p.sub { margin: 0 0 20px; color: var(--muted); font-size: .88rem; }
+.field-wrap { position: relative; margin-bottom: 12px; }
+.field-wrap input { padding-right: 44px; height: 44px; font-size: .92rem; }
+.eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+.eye-btn:hover { color: var(--ink); background: var(--surface2); }
+.login-foot {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+/* ===== App Shell ===== */
+#app {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px 14px;
+  z-index: 30;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 8px 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.brand-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  background: linear-gradient(135deg, var(--brand), var(--brand2));
+  box-shadow: 0 6px 16px var(--brand-glow);
+  flex: none;
+}
+.brand-txt b { display: block; font-size: .96rem; letter-spacing: -.01em; line-height: 1.15; }
+.brand-txt small { display: block; font-size: .72rem; color: var(--muted); font-weight: 600; }
+
+.nav-sec {
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 10px 6px;
+}
+.nav-list { display: grid; gap: 4px; flex: 1; align-content: start; overflow-y: auto; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-weight: 600;
+  font-size: .88rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.nav-item:hover { background: var(--surface2); color: var(--ink); }
+.nav-item.on {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: rgba(16, 185, 129, .24);
+  font-weight: 700;
+}
+.nav-item svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+.nav-item.on svg { opacity: 1; }
+.nav-badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: .7rem;
+  font-weight: 800;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.nav-badge.live { background: var(--brand-soft); color: var(--brand); }
+
+.side-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+}
+.side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.side-wm {
+  text-align: center;
+  font-size: .68rem;
+  color: var(--muted);
+  padding-top: 6px;
+  line-height: 1.35;
+}
+
+.main-col { display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.burger {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  place-items: center;
+}
+.page-head h2 { margin: 0; font-size: 1.18rem; letter-spacing: -.015em; line-height: 1.2; }
+.page-head small { color: var(--muted); font-size: .78rem; display: block; }
+.top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: .76rem;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 0 var(--brand-glow);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 var(--brand-glow); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+main#view {
+  padding: 20px 24px 48px;
+  max-width: 1260px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ===== Cards, Grids & KPIs ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.card-head h3 { margin: 0; font-size: .96rem; letter-spacing: -.01em; }
+.card-head small { color: var(--muted); font-size: .78rem; }
+
+.hero-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 16px 14px;
+  display: grid;
+  gap: 4px;
+  transition: border-color .14s, transform .14s;
+}
+.kpi.clickable { cursor: pointer; }
+.kpi.clickable:hover { border-color: var(--brand); transform: translateY(-1px); }
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi-label { font-size: .76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: .95rem;
+  background: var(--surface2);
+}
+.kpi-val { font-size: 1.75rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
+.kpi-sub { font-size: .76rem; color: var(--muted); }
+.kpi.accent-brand { border-top: 3px solid var(--brand); }
+.kpi.accent-brand .kpi-val { color: var(--brand); }
+.kpi.accent-brand .kpi-ico { background: var(--brand-soft); }
+.kpi.accent-blue { border-top: 3px solid var(--blue); }
+.kpi.accent-blue .kpi-ico { background: var(--blue-soft); }
+.kpi.accent-amber { border-top: 3px solid var(--amber); }
+.kpi.accent-amber .kpi-val { color: var(--amber); }
+.kpi.accent-amber .kpi-ico { background: var(--amber-soft); }
+.kpi.accent-red { border-top: 3px solid var(--red); }
+.kpi.accent-red .kpi-val { color: var(--red); }
+.kpi.accent-red .kpi-ico { background: var(--red-soft); }
+.kpi.accent-purple { border-top: 3px solid var(--purple); }
+.kpi.accent-purple .kpi-ico { background: var(--purple-soft); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+
+/* ===== Buttons & Inputs ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--brand), var(--brand2));
+  color: #fff;
+  border: 1px solid transparent;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity .12s, transform .1s, background .12s, border-color .12s;
+}
+.btn:hover:not(:disabled) { opacity: .92; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.sm { padding: 6px 10px; font-size: .78rem; border-radius: 8px; }
+.btn.ghost { background: var(--surface2); color: var(--ink); border-color: var(--border); }
+.btn.ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border2); }
+.btn.danger { background: var(--red-soft); color: var(--red); border-color: rgba(244, 63, 94, .3); }
+.btn.danger:hover:not(:disabled) { background: var(--red); color: #fff; }
+.btn.danger-solid { background: var(--red); color: #fff; }
+
+input, select, textarea {
+  font: inherit;
+  font-size: .88rem;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  color: var(--ink);
+  width: 100%;
+  outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+textarea { resize: vertical; }
+
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.between { justify-content: space-between; }
+.grow { flex: 1 1 200px; }
+
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .16);
+}
+
+/* ===== Tags, Badges, Avatars ===== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: .73rem;
+  font-weight: 700;
+  background: var(--brand-soft);
+  color: var(--brand);
+  white-space: nowrap;
+}
+.tag.blue { background: var(--blue-soft); color: var(--blue); }
+.tag.amber { background: var(--amber-soft); color: var(--amber); }
+.tag.red { background: var(--red-soft); color: var(--red); }
+.tag.purple { background: var(--purple-soft); color: var(--purple); }
+.tag.gray { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+.av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: .78rem;
+  color: #fff;
+  flex: none;
+  background: linear-gradient(135deg, #2a9d8f, #0ea5e9);
+}
+.av.lg { width: 48px; height: 48px; font-size: 1.05rem; }
+.av.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.av.silver { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.av.bronze { background: linear-gradient(135deg, #ea580c, #b45309); }
+
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
+.dot.on { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+
+/* ===== Tables ===== */
+.tbl-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tr.click { cursor: pointer; transition: background .1s; }
+tr.click:hover { background: var(--surface-hover); }
+.user-cell { display: flex; align-items: center; gap: 10px; }
+.user-cell b { display: block; line-height: 1.2; }
+.user-cell small { display: block; color: var(--muted); font-size: .74rem; }
+
+/* ===== Charts ===== */
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 132px;
+  padding-top: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.bar-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+.bar-fill {
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--brand), var(--brand2));
+  min-height: 4px;
+  transition: filter .12s, height .3s;
+}
+.bar-fill.blue { background: linear-gradient(180deg, var(--blue), #2563eb); }
+.bar-col:hover .bar-fill { filter: brightness(1.18); }
+.bar-col:hover::after {
+  content: attr(data-t);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: .7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 4;
+  pointer-events: none;
+}
+.chart-axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: 6px; }
+
+.hbar { display: grid; grid-template-columns: 112px 1fr 48px; gap: 10px; align-items: center; font-size: .82rem; margin: 8px 0; }
+.hbar-track { height: 9px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brand2), var(--brand)); }
+.hbar-lbl { color: var(--ink2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar-val { text-align: right; font-weight: 700; color: var(--ink); }
+
+/* ===== Feedback / Reports Cards ===== */
+.fb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  display: grid;
+  gap: 10px;
+}
+.fb-card.is-feedback { border-left: 4px solid var(--brand); }
+.fb-card.is-bug { border-left: 4px solid var(--red); }
+.fb-stars { color: #f59e0b; font-size: .92rem; letter-spacing: 1px; font-weight: 800; }
+.fb-body {
+  margin: 0;
+  font-size: .94rem;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+  background: var(--surface2);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+details.diag { font-size: .8rem; color: var(--muted); }
+details.diag summary { cursor: pointer; font-weight: 700; user-select: none; }
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: .76rem;
+  max-height: 240px;
+  overflow: auto;
+  color: var(--ink2);
+  margin: 8px 0 0;
+}
+
+/* ===== Announcement Live Preview ===== */
+.ann-preview {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: .85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+}
+.ann-preview.info { background: var(--blue-soft); color: var(--blue); border-color: rgba(56, 189, 248, .35); }
+.ann-preview.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, .35); }
+.ann-preview.maintenance { background: var(--red-soft); color: var(--red); border-color: rgba(244, 63, 94, .35); }
+
+/* ===== System Table Grid ===== */
+.sys-tile {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sys-tile b { display: block; font-size: .86rem; }
+.sys-tile small { color: var(--muted); font-size: .74rem; }
+
+/* ===== Modal & Toast ===== */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, .68);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  padding: 16px;
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 22px;
+  width: min(700px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.modal.sm { width: min(440px, 100%); }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.modal-head h2 { margin: 0; font-size: 1.12rem; }
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.kv-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.kv-box small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
+.kv-box b { display: block; font-size: .86rem; margin-top: 2px; word-break: break-word; }
+
+.mod-zone {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+
+.toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 80;
+  display: grid;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 36px));
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-left: 4px solid var(--brand);
+  color: var(--ink);
+  padding: 11px 14px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: .84rem;
+  font-weight: 600;
+  animation: fadeUp .18s ease-out;
+}
+.toast.err { border-left-color: var(--red); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.empty {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--muted);
+}
+.empty .emo { font-size: 2rem; display: block; margin-bottom: 6px; }
+.err-box {
+  background: var(--red-soft);
+  border: 1px solid rgba(244, 63, 94, .35);
+  color: var(--red);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: .85rem;
+  margin-bottom: 12px;
+}
+
+.skel { display: grid; gap: 12px; }
+.skel i {
+  display: block;
+  height: 76px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: sh 1.2s linear infinite;
+}
+@keyframes sh { to { background-position: -200% 0; } }
+
+.side-backdrop { display: none; }
+
+@media (max-width: 960px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  #app { grid-template-columns: 1fr; }
+  .burger { display: grid; }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 268px;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+    box-shadow: var(--shadow);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .side-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, .55);
+    z-index: 25;
+  }
+  .topbar { padding: 12px 14px; }
+  main#view { padding: 14px 14px 40px; }
+  .live-pill span.txt { display: none; }
+}
 </style>
 </head>
 <body>
+
 <div id="login" hidden>
-  <div class="card">
-    <h2>🔐 Admin Nge Kost</h2>
-    <p class="muted">Masukkan token admin (nilai <code>ADMIN_TOKEN</code> di Vercel).</p>
-    <form id="loginForm"><input id="tokenIn" type="password" autocomplete="current-password" placeholder="Token admin" required />
-    <p id="loginErr" class="err"></p><button class="btn" style="width:100%">Masuk</button></form>
+  <div class="login-card">
+    <div class="login-logo" aria-hidden="true">🏠</div>
+    <h1>Nge-Kost Command Center</h1>
+    <p class="sub">Masuk menggunakan token rahasia <code>ADMIN_TOKEN</code> untuk memantau pemain, peringkat, pengumuman, dan masukan.</p>
+    <form id="loginForm">
+      <div class="field-wrap">
+        <input id="tokenIn" type="password" autocomplete="current-password" placeholder="Masukkan ADMIN_TOKEN…" required />
+        <button type="button" id="toggleEye" class="eye-btn" aria-label="Tampilkan atau sembunyikan token">👁</button>
+      </div>
+      <div id="loginErr" class="err-box" hidden></div>
+      <button id="loginBtn" class="btn" style="width:100%;height:44px;font-size:.92rem">🔐 Masuk ke Dashboard</button>
+    </form>
+    <div class="login-foot">
+      Developed by <b>Bramasta Dhuanda Prastiko</b> | 2026<br />
+      <a href="/">← Kembali ke Game Nge-Kost</a>
+    </div>
   </div>
 </div>
+
 <div id="app" hidden>
-  <header><b>🏠 Nge Kost — Admin</b><span class="row"><span id="stamp" class="muted" style="color:#ffffffbb"></span><button id="refresh">↻ Segarkan</button><button id="logout">Keluar</button></span></header>
-  <nav id="nav"></nav>
-  <main id="view"></main>
+  <div id="sideBackdrop" class="side-backdrop"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="brand-ico" aria-hidden="true">🏠</div>
+      <div class="brand-txt">
+        <b>Nge-Kost Admin</b>
+        <small>Command Center</small>
+      </div>
+    </div>
+    <div class="nav-sec">Navigasi</div>
+    <nav id="nav" class="nav-list" aria-label="Menu Admin"></nav>
+    <div class="side-foot">
+      <a href="/" target="_blank" rel="noopener" class="btn ghost sm" style="width:100%;text-decoration:none">↗ Buka Game Live</a>
+      <div class="side-actions">
+        <button id="themeBtn" class="btn ghost sm" type="button">☀️ Terang</button>
+        <button id="logout" class="btn danger sm" type="button">Keluar</button>
+      </div>
+      <div class="side-wm">Developed by<br /><b>Bramasta Dhuanda Prastiko</b> | 2026</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="top-left">
+        <button id="burger" class="burger" type="button" aria-label="Buka menu">☰</button>
+        <div class="page-head">
+          <h2 id="pageTitle">Ringkasan</h2>
+          <small id="pageSub">Pantau performa & aktivitas pemain secara langsung</small>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="live-pill"><span class="pulse-dot"></span><span id="stamp" class="txt">Terhubung</span></span>
+        <button id="refresh" class="btn ghost sm" type="button">↻ Segarkan</button>
+      </div>
+    </header>
+    <main id="view"></main>
+  </div>
 </div>
+
 <div id="modalRoot"></div>
+<div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
 <script>
 'use strict';
 const $ = (s) => document.querySelector(s);
-const TABS = [['ringkasan','Ringkasan'],['pemain','Pemain'],['peringkat','Peringkat'],['pengumuman','Pengumuman'],['laporan','Laporan'],['sistem','Sistem']];
+
+const TABS = [
+  ['ringkasan', 'Ringkasan', 'Statistik langsung, pertumbuhan pemain & 10 besar'],
+  ['pemain', 'Pemain', 'Cari akun, lihat progres cloud save & moderasi'],
+  ['peringkat', 'Peringkat', 'Kelola papan peringkat Paling Kaya & Warisan'],
+  ['pengumuman', 'Pengumuman', 'Kirim banner info, peringatan, atau pemeliharaan'],
+  ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
+  ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan tabel'],
+];
+
+const ICONS = {
+  ringkasan: '<path d="M3 13h4v8H3zM10 3h4v18h-4zM17 8h4v13h-4z"/>',
+  pemain: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  peringkat: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  pengumuman: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  laporan: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  sistem: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+};
+
+const CITY_NAME = { jakarta: 'Jakarta', bandung: 'Bandung', yogyakarta: 'Yogyakarta', surabaya: 'Surabaya' };
+
+const ADMIN_SQL = `-- Jalankan di Supabase Dashboard -> SQL Editor
+create table if not exists public.presence (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  last_seen timestamptz not null default now(),
+  game_day integer not null default 0,
+  client_version text not null default '',
+  platform text not null default ''
+);
+create index if not exists idx_presence_last_seen on public.presence (last_seen desc);
+
+create table if not exists public.activity_days (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  day date not null,
+  pings integer not null default 1,
+  primary key (user_id, day)
+);
+create index if not exists idx_activity_day on public.activity_days (day);
+
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null default 'info' check (kind in ('info', 'warn', 'maintenance')),
+  message text not null check (char_length(message) between 1 and 400),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz
+);
+
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  username text not null default '',
+  message text not null default '' check (char_length(message) <= 2000),
+  diagnostics text not null default '' check (char_length(diagnostics) <= 6000),
+  status text not null default 'open' check (status in ('open', 'resolved')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_reports_status on public.reports (status, created_at desc);
+
+create table if not exists public.bans (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  reason text not null default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.presence enable row level security;
+alter table public.activity_days enable row level security;
+alter table public.announcements enable row level security;
+alter table public.reports enable row level security;
+alter table public.bans enable row level security;`;
+
 let token = sessionStorage.getItem('nk-admin') || '';
 let tab = location.hash.slice(1) || 'ringkasan';
 let timer = null;
+let badges = { online: 0, reports: 0 };
 
-// Pembuat elemen aman: teks selalu lewat textContent (data pemain tak pernah jadi HTML).
+// Theme handling
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('nk-admin-theme', theme); } catch {}
+  const btn = $('#themeBtn');
+  if (btn) btn.textContent = theme === 'dark' ? '☀️ Terang' : '🌙 Gelap';
+}
+applyTheme((() => { try { return localStorage.getItem('nk-admin-theme') || 'dark'; } catch { return 'dark'; } })());
+$('#themeBtn').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+};
+
+// Mobile sidebar drawer
+function closeSide() {
+  $('#sidebar').classList.remove('open');
+  $('#sideBackdrop').classList.remove('open');
+}
+$('#burger').onclick = () => {
+  $('#sidebar').classList.toggle('open');
+  $('#sideBackdrop').classList.toggle('open');
+};
+$('#sideBackdrop').onclick = closeSide;
+
+// Eye toggle on login
+$('#toggleEye').onclick = () => {
+  const i = $('#tokenIn');
+  i.type = i.type === 'password' ? 'text' : 'password';
+};
+
+// Safe DOM builder (never injects raw HTML for user data)
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
-    if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'text') el.textContent = v; else el.setAttribute(k, v === true ? '' : v);
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'text') el.textContent = v;
+    else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
   return el;
 }
-// replaceChildren yang membuang null/false (agar tak tertulis "null").
 function setKids(el, ...kids) { el.replaceChildren(...kids.flat().filter((c) => c != null && c !== false)); }
+
+function svgIcon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '2');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+
 const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+const shortRp = (n) => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1e9) return 'Rp ' + (v / 1e9).toFixed(2) + 'M';
+  if (Math.abs(v) >= 1e6) return 'Rp ' + (v / 1e6).toFixed(1) + 'jt';
+  return rp(v);
+};
 const num = (n) => (Number(n) || 0).toLocaleString('id-ID');
-const gv = (v) => (!v ? '—' : /^w/.test(v) ? 'Warnet ' + v.slice(1) : 'Kost v' + v);
-  function ago(iso) {
+const gv = (v) => (!v ? '—' : /^w/.test(v) ? 'Warnet ' + v.slice(1) : 'v' + v);
+const initials = (name) => {
+  const p = String(name || '?').trim().split(/[\s_-]+/).filter(Boolean);
+  return ((p[0]?.[0] || '') + (p[1]?.[0] || p[0]?.[1] || '')).toUpperCase() || '?';
+};
+function ago(iso) {
   if (!iso) return '—';
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  if (s < 90) return 'baru saja'; if (s < 3600) return Math.round(s / 60) + ' mnt lalu'; if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
+  if (s < 90) return 'baru saja';
+  if (s < 3600) return Math.round(s / 60) + ' mnt lalu';
+  if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
   return Math.round(s / 86400) + ' hari lalu';
 }
 const online = (iso) => iso && Date.now() - Date.parse(iso) < 120000;
 
+function toast(msg, type = 'ok') {
+  const t = h('div', { class: 'toast ' + (type === 'err' ? 'err' : ''), text: (type === 'err' ? '⚠️ ' : '✅ ') + msg });
+  $('#toastStack').append(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
 async function api(action, { method = 'GET', query = {}, body } = {}) {
   const qs = new URLSearchParams(query).toString();
-  const r = await fetch(`/api/admin/${action}${qs ? '?' + qs : ''}`, { method: body ? 'POST' : method, headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 401) { logout(); throw new Error('Token salah'); }
+  const r = await fetch(`/api/admin/${action}${qs ? '?' + qs : ''}`, {
+    method: body ? 'POST' : method,
+    headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401) { logout(); throw new Error('Token admin salah atau kedaluwarsa.'); }
   const j = await r.json().catch(() => ({ ok: false, error: 'Respons tidak valid (' + r.status + ')' }));
   if (!r.ok && !j.error) j.error = 'Galat ' + r.status;
   return j;
 }
 
-function logout() { sessionStorage.removeItem('nk-admin'); token = ''; clearInterval(timer); $('#app').hidden = true; $('#login').hidden = false; }
+function logout() {
+  sessionStorage.removeItem('nk-admin');
+  token = '';
+  clearInterval(timer);
+  $('#app').hidden = true;
+  $('#login').hidden = false;
+  closeSide();
+}
 $('#logout').onclick = logout;
 $('#refresh').onclick = () => render();
+
 $('#loginForm').onsubmit = async (e) => {
-  e.preventDefault(); token = $('#tokenIn').value.trim(); $('#loginErr').textContent = '';
-  try { const j = await api('ping'); if (j.ok) { sessionStorage.setItem('nk-admin', token); start(); } else $('#loginErr').textContent = j.error || 'Gagal masuk'; }
-  catch (err) { $('#loginErr').textContent = err.message; }
+  e.preventDefault();
+  token = $('#tokenIn').value.trim();
+  const errEl = $('#loginErr');
+  const btn = $('#loginBtn');
+  errEl.hidden = true;
+  btn.disabled = true;
+  btn.textContent = '⏳ Memverifikasi…';
+  try {
+    const j = await api('ping');
+    if (j.ok) {
+      sessionStorage.setItem('nk-admin', token);
+      start();
+    } else {
+      errEl.textContent = j.error || 'Gagal masuk';
+      errEl.hidden = false;
+    }
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔐 Masuk ke Dashboard';
+  }
 };
 
-function start() {
-  $('#login').hidden = true; $('#app').hidden = false;
-  $('#nav').replaceChildren(...TABS.map(([id, label]) => h('button', { class: id === tab ? 'on' : '', onclick: () => { tab = id; location.hash = id; start(); } }, label)));
-  render(); clearInterval(timer); timer = setInterval(() => { if (tab === 'ringkasan' && !document.hidden) render(true); }, 30000);
+function renderNav() {
+  const curTab = TABS.find(([id]) => id === tab) || TABS[0];
+  $('#pageTitle').textContent = curTab[1];
+  $('#pageSub').textContent = curTab[2];
+  $('#nav').replaceChildren(...TABS.map(([id, label]) => {
+    const badgeEl =
+      id === 'laporan' && badges.reports > 0
+        ? h('span', { class: 'nav-badge', text: String(badges.reports) })
+        : id === 'ringkasan' && badges.online > 0
+          ? h('span', { class: 'nav-badge live', text: badges.online + ' live' })
+          : null;
+    return h('button', {
+      type: 'button',
+      class: 'nav-item ' + (id === tab ? 'on' : ''),
+      onclick: () => { tab = id; location.hash = id; closeSide(); renderNav(); render(); },
+    }, svgIcon(id), h('span', { text: label }), badgeEl);
+  }));
 }
 
-function modal(title, content, actions) {
+function start() {
+  if (!TABS.some(([id]) => id === tab)) tab = 'ringkasan';
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  renderNav();
+  render();
+  clearInterval(timer);
+  timer = setInterval(() => { if (tab === 'ringkasan' && !document.hidden) render(true); }, 30000);
+}
+
+function modal(title, content, { size = '', actions = null } = {}) {
   const close = () => $('#modalRoot').replaceChildren();
-  $('#modalRoot').replaceChildren(h('div', { class: 'modal-bg', onclick: (e) => { if (e.target.classList.contains('modal-bg')) close(); } }, h('div', { class: 'modal' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { text: title }), h('button', { class: 'btn alt', onclick: close }, 'Tutup')), content, actions ? h('div', { class: 'row', style: 'margin-top:10px' }, actions) : null)));
-  return close;
+  const onKey = (e) => { if (e.key === 'Escape') { close(); window.removeEventListener('keydown', onKey); } };
+  window.addEventListener('keydown', onKey);
+  const done = () => { window.removeEventListener('keydown', onKey); close(); };
+  $('#modalRoot').replaceChildren(
+    h('div', { class: 'modal-bg', onclick: (e) => { if (e.target.classList.contains('modal-bg')) done(); } },
+      h('div', { class: 'modal ' + size, role: 'dialog', 'aria-modal': 'true' },
+        h('div', { class: 'modal-head' },
+          h('h2', { text: title }),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: done }, '✕ Tutup')),
+        content,
+        actions ? h('div', { class: 'row', style: 'margin-top:16px;justify-content:flex-end' }, actions) : null))
+  );
+  return done;
+}
+
+function confirmDialog({ title, message, confirmLabel = 'Ya, Lanjutkan', danger = false, inputLabel = '', inputPlaceholder = '', expectExact = '' }) {
+  return new Promise((resolve) => {
+    let inp = null;
+    const okBtn = h('button', { type: 'button', class: 'btn ' + (danger ? 'danger-solid' : ''), disabled: Boolean(expectExact) }, confirmLabel);
+    const body = h('div', { style: 'display:grid;gap:12px' },
+      h('p', { style: 'margin:0;color:var(--ink2);line-height:1.5', text: message }),
+      inputLabel ? h('label', { style: 'display:grid;gap:6px;font-size:.82rem;font-weight:700;color:var(--ink2)' },
+        inputLabel,
+        (inp = h('input', {
+          placeholder: inputPlaceholder,
+          oninput: () => { if (expectExact) okBtn.disabled = inp.value.trim() !== expectExact; },
+        }))
+      ) : null
+    );
+    const close = modal(title, body, {
+      size: 'sm',
+      actions: [
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => { close(); resolve(null); } }, 'Batal'),
+        okBtn,
+      ],
+    });
+    okBtn.onclick = () => { close(); resolve(inp ? inp.value.trim() : true); };
+    if (inp) setTimeout(() => inp.focus(), 20);
+  });
 }
 
 async function render(silent) {
   const view = $('#view');
-  if (!silent) view.replaceChildren(h('p', { class: 'muted' }, 'Memuat…'));
+  if (!silent) view.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i'), h('i')));
   try {
     const fn = { ringkasan, pemain, peringkat, pengumuman, laporan, sistem }[tab] || ringkasan;
     view.replaceChildren(await fn());
-    $('#stamp').textContent = 'diperbarui ' + new Date().toLocaleTimeString('id-ID');
-  } catch (err) { view.replaceChildren(h('p', { class: 'err' }, err.message)); }
+    $('#stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch (err) {
+    view.replaceChildren(h('div', { class: 'err-box', text: err.message || 'Gagal memuat data' }));
+  }
 }
 
-function bars(series, label) {
-  const max = Math.max(1, ...series.map((s) => s.n));
-  return h('div', {}, h('div', { class: 'bars' }, series.map((s) => h('div', { style: `height:${Math.max(2, (s.n / max) * 100)}%`, 'data-t': `${s.day}: ${s.n}` }))), h('div', { class: 'axis' }, h('span', { text: series[0]?.day.slice(5) }), h('span', { text: label }), h('span', { text: series.at(-1)?.day.slice(5) })));
+function chartBars(series, label, colorClass = '') {
+  const list = series || [];
+  const max = Math.max(1, ...list.map((s) => s.n));
+  const total = list.reduce((a, x) => a + x.n, 0);
+  const peak = Math.max(0, ...list.map((s) => s.n));
+  return h('div', {},
+    h('div', { class: 'row between', style: 'margin-bottom:4px' },
+      h('span', { class: 'tag ' + (colorClass ? 'blue' : ''), text: 'Total 14 hr: ' + num(total) }),
+      h('small', { style: 'color:var(--muted);font-weight:700', text: 'Puncak: ' + num(peak) + '/hr' })),
+    h('div', { class: 'chart-bars' },
+      list.map((s) =>
+        h('div', { class: 'bar-col', 'data-t': `${s.day.slice(5)} · ${num(s.n)} ${label}` },
+          h('div', { class: 'bar-fill ' + colorClass, style: `height:${Math.max(4, Math.round((s.n / max) * 100))}%` })))),
+    h('div', { class: 'chart-axis' },
+      h('span', { text: list[0]?.day.slice(5) || '' }),
+      h('span', { text: label }),
+      h('span', { text: list.at(-1)?.day.slice(5) || '' })));
 }
-function hbars(obj, total) {
-  const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
-  if (!entries.length) return h('p', { class: 'muted' }, 'Belum ada data.');
+
+function hbars(obj, labelMap) {
+  const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return h('div', { class: 'empty', style: 'padding:18px 8px' }, 'Belum ada data.');
   const max = Math.max(1, ...entries.map((e) => e[1]));
-  return h('div', {}, entries.map(([k, v]) => h('div', { class: 'hbar' }, h('span', { text: k }), h('i', { style: `width:${(v / max) * 100}%` }), h('span', { text: num(v) }))));
+  return h('div', {}, entries.map(([k, v]) =>
+    h('div', { class: 'hbar' },
+      h('span', { class: 'hbar-lbl', text: (labelMap && labelMap[k]) || k }),
+      h('div', { class: 'hbar-track' }, h('i', { class: 'hbar-fill', style: `width:${Math.max(4, Math.round((v / max) * 100))}%` })),
+      h('span', { class: 'hbar-val num', text: num(v) }))));
 }
 
+function rankMedal(i) {
+  if (i === 0) return '🥇';
+  if (i === 1) return '🥈';
+  if (i === 2) return '🥉';
+  return '#' + (i + 1);
+}
+
+// ===== 1. RINGKASAN =====
 async function ringkasan() {
   const s = await api('stats');
-  if (!s.ok) return h('div', { class: 'card' }, h('p', { class: 'err', text: s.error || 'Gagal memuat' }));
-  const kpi = (label, val, cls) => h('div', { class: 'kpi ' + (cls || '') }, h('small', { text: label }), h('b', { text: val }));
+  if (!s.ok) return h('div', { class: 'err-box', text: s.error || 'Gagal memuat statistik' });
+
+  badges.online = s.online?.now || 0;
+  badges.reports = s.moderation?.reportsOpen || 0;
+  renderNav();
+
+  const kpi = (label, val, sub, ico, accent, onclick) =>
+    h('div', { class: `kpi ${accent || ''} ${onclick ? 'clickable' : ''}`, onclick },
+      h('div', { class: 'kpi-top' },
+        h('span', { class: 'kpi-label', text: label }),
+        h('span', { class: 'kpi-ico', text: ico })),
+      h('div', { class: 'kpi-val num', text: val }),
+      h('div', { class: 'kpi-sub', text: sub }));
+
+  const goTab = (id) => () => { tab = id; location.hash = id; renderNav(); render(); };
+
   return h('div', {},
-    h('div', { class: 'grid' },
-      kpi('Online sekarang', num(s.online.now), 'live'), kpi('Aktif 15 menit', num(s.online.last15m)),
-      kpi('Aktif hari ini (DAU)', num(s.active.dau)), kpi('Aktif 7 hari (WAU)', num(s.active.wau)), kpi('Aktif 30 hari (MAU)', num(s.active.mau)),
-      kpi('Total pemain', num(s.users.total)), kpi('Baru 7 hari', num(s.users.new7)), kpi('Baru 30 hari', num(s.users.new30)),
-      kpi('Cloud save', num(s.saves.total)), kpi('Entri peringkat', num(s.leaderboard.entries)), kpi('Laporan terbuka', num(s.moderation.reportsOpen), s.moderation.reportsOpen ? '' : ''), kpi('Diblokir', num(s.moderation.banned))),
-    h('div', { class: 'grid', style: 'margin-top:12px' },
-      h('div', { class: 'card' }, h('h3', { text: 'Pemain aktif per hari (14 hari)' }), bars(s.series.activity, 'aktif')),
-      h('div', { class: 'card' }, h('h3', { text: 'Pendaftaran baru per hari (14 hari)' }), bars(s.series.signups, 'baru'))),
-    h('div', { class: 'grid' },
-      h('div', { class: 'card' }, h('h3', { text: 'Lama bermain (simpanan otomatis)' }), h('p', { class: 'muted', text: `Rata-rata ${s.saves.avgDays} hari · median ${s.saves.medianDays} hari · kekayaan rata-rata ${rp(s.saves.avgNetWorth)}` }), hbars(s.saves.byAge)),
-      h('div', { class: 'card' }, h('h3', { text: 'Kota' }), hbars(s.saves.byCity)),
-      h('div', { class: 'card' }, h('h3', { text: 'Versi game (7 hari)' }), hbars(Object.fromEntries(Object.entries(s.versions || {}).map(([k, v]) => [gv(k), v]))))),
-    h('div', { class: 'card' }, h('h3', { text: 'Peringkat teratas (kekayaan)' }),
-      h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Pemain', 'Kost', 'Skor', 'Hari', 'Terverifikasi'].map((x) => h('th', { text: x })))),
-        h('tbody', {}, (s.leaderboard.top || []).map((e, i) => h('tr', {}, h('td', { text: i + 1 }), h('td', { text: e.username }), h('td', { text: e.kost_name }), h('td', { text: rp(e.score) }), h('td', { text: e.elapsed_days }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'ya' : 'belum' }))))))));
+    h('div', { class: 'hero-strip' },
+      kpi('Online Sekarang', num(s.online.now), `Aktif 15 mnt: ${num(s.online.last15m)} pemain`, '🟢', 'accent-brand'),
+      kpi('Aktif Harian (DAU)', num(s.active.dau), `WAU ${num(s.active.wau)} · MAU ${num(s.active.mau)}`, '⚡', 'accent-blue'),
+      kpi('Total Pemain', num(s.users.total), `+${num(s.users.new7)} (7 hr) · +${num(s.users.new30)} (30 hr)`, '👥', 'accent-purple', goTab('pemain')),
+      kpi('Cloud Save', num(s.saves.total), `Rata-rata ${s.saves.avgDays} hr · ${shortRp(s.saves.avgNetWorth)}`, '☁️', 'accent-blue'),
+      kpi('Masukan & Laporan', num(s.moderation.reportsOpen), s.moderation.reportsOpen > 0 ? 'Klik untuk baca sekarang →' : 'Semua sudah ditangani', '💬', s.moderation.reportsOpen > 0 ? 'accent-amber' : '', goTab('laporan')),
+      kpi('Peringkat & Moderasi', num(s.leaderboard.entries), `Pengumuman aktif: ${num(s.moderation.announcementsActive)} · Diblokir: ${num(s.moderation.banned)}`, '🏆', s.moderation.banned > 0 ? 'accent-red' : '', goTab('peringkat'))),
+
+    h('div', { class: 'grid-2' },
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: '📈 Pemain Aktif Harian (14 Hari)' }), h('small', { text: 'WIB' })),
+        chartBars(s.series.activity, 'aktif')),
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: '🆕 Pendaftaran Baru (14 Hari)' }), h('small', { text: 'WIB' })),
+        chartBars(s.series.signups, 'baru', 'blue'))),
+
+    h('div', { class: 'grid-3' },
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: '⏳ Lama Bermain' }), h('small', { text: `Median ${s.saves.medianDays} hr` })),
+        hbars(s.saves.byAge)),
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: '📍 Sebaran Kota' }), h('small', { text: 'Auto save' })),
+        hbars(s.saves.byCity, CITY_NAME)),
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: '📱 Versi Game (7 Hr)' }), h('small', { text: 'Aktif' })),
+        hbars(Object.fromEntries(Object.entries(s.versions || {}).map(([k, v]) => [gv(k), v]))))),
+
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h3', { text: '👑 10 Besar Juragan Paling Kaya' }), h('small', { text: 'Urutan kekayaan bersih tertinggi (Paling Kaya)' })),
+        h('button', { type: 'button', class: 'btn ghost sm', onclick: goTab('peringkat') }, 'Kelola Semua →')),
+      (s.leaderboard.top || []).length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏆' }), 'Belum ada skor peringkat.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Nama Kost', 'Kota', 'Kekayaan', 'Hari', 'Status'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, (s.leaderboard.top || []).map((e, i) =>
+                h('tr', {},
+                  h('td', { style: 'font-weight:800;width:44px', text: rankMedal(i) }),
+                  h('td', {}, h('div', { class: 'user-cell' }, h('span', { class: 'av ' + (i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''), text: initials(e.username) }), h('b', { text: e.username }))),
+                  h('td', { text: e.kost_name }),
+                  h('td', {}, h('span', { class: 'tag gray', text: CITY_NAME[e.city_id] || e.city_id || '—' })),
+                  h('td', { class: 'num', style: 'font-weight:800;color:var(--brand)', text: rp(e.score) }),
+                  h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
+                  h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? '✓ Sah' : 'Belum' }))))))))
+  );
 }
 
+// ===== 2. PEMAIN =====
 async function pemain() {
   const wrap = h('div', {});
-  const input = h('input', { placeholder: 'Cari nama pemain…', class: 'grow' });
+  const input = h('input', { placeholder: '🔍 Cari username pemain…', class: 'grow' });
   const box = h('div', { class: 'card' });
   let page = 0;
-  async function load() {
-    box.replaceChildren(h('p', { class: 'muted' }, 'Memuat…'));
-    const r = await api('players', { query: { q: input.value, page } });
-    if (!r.ok) { box.replaceChildren(h('p', { class: 'err', text: r.error || 'Gagal' })); return; }
+  let filterMode = 'all';
+  let lastRows = [];
+
+  function drawTable() {
+    const filtered = lastRows.filter((p) => {
+      if (filterMode === 'online') return online(p.lastSeen);
+      if (filterMode === 'banned') return p.banned;
+      return true;
+    });
     setKids(box,
-      h('table', {}, h('thead', {}, h('tr', {}, ['Pemain', 'Status', 'Kost / hari', 'Kekayaan', 'Terdaftar', 'Versi'].map((x) => h('th', { text: x })))),
-        h('tbody', {}, r.players.map((p) => h('tr', { class: 'click', onclick: () => detail(p.id) },
-          h('td', {}, h('b', { text: p.username }), p.banned ? h('span', { class: 'tag warn', text: ' diblokir' }) : null),
-          h('td', {}, h('span', { class: 'dot ' + (online(p.lastSeen) ? 'on' : '') }), ago(p.lastSeen)),
-          h('td', { text: p.save ? `${p.save.kost_name} · ${p.save.elapsed_days} hr` : '—' }),
-          h('td', { text: p.save ? rp(p.save.net_worth) : '—' }),
-          h('td', { text: ago(p.created_at) }), h('td', { text: gv(p.version) }))))),
-      r.players.length === 0 ? h('p', { class: 'muted' }, 'Tidak ada pemain.') : null,
-      h('div', { class: 'row' }, h('button', { class: 'btn alt', disabled: page === 0, onclick: () => { page--; load(); } }, '← Sebelumnya'), h('button', { class: 'btn alt', disabled: r.players.length < 30, onclick: () => { page++; load(); } }, 'Berikutnya →')));
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h3', { text: `Daftar Pemain (${filtered.length} tampil)` }), h('small', { text: 'Klik baris mana saja untuk detail akun & moderasi' })),
+        h('div', { class: 'seg' },
+          [['all', 'Semua'], ['online', '🟢 Online'], ['banned', '🚫 Diblokir']].map(([m, lbl]) =>
+            h('button', { type: 'button', class: filterMode === m ? 'on' : '', onclick: () => { filterMode = m; drawTable(); } }, lbl)))),
+      filtered.length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '👥' }), 'Tidak ada pemain yang cocok.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Juragan', 'Status', 'Kost & Progres', 'Kekayaan', 'Bergabung', 'Versi', ''].map((x) => h('th', { text: x })))),
+              h('tbody', {}, filtered.map((p) =>
+                h('tr', { class: 'click', onclick: () => detail(p.id) },
+                  h('td', {},
+                    h('div', { class: 'user-cell' },
+                      h('span', { class: 'av', text: initials(p.username) }),
+                      h('div', {},
+                        h('b', { text: p.username }),
+                        p.banned ? h('span', { class: 'tag red', text: 'Diblokir' }) : h('small', { text: CITY_NAME[p.city_id] || p.city_id || '' })))),
+                  h('td', {}, h('span', { class: 'dot ' + (online(p.lastSeen) ? 'on' : '') }), online(p.lastSeen) ? h('b', { style: 'color:var(--brand)', text: 'Online' }) : ago(p.lastSeen)),
+                  h('td', { text: p.save ? `${p.save.kost_name} · ${p.save.elapsed_days} hr` : '—' }),
+                  h('td', { class: 'num', style: 'font-weight:700', text: p.save ? rp(p.save.net_worth) : '—' }),
+                  h('td', { text: ago(p.created_at) }),
+                  h('td', {}, h('span', { class: 'tag gray', text: gv(p.version) })),
+                  h('td', { style: 'text-align:right' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: (e) => { e.stopPropagation(); detail(p.id); } }, 'Detail →'))))))),
+      h('div', { class: 'row between', style: 'margin-top:14px;padding-top:12px;border-top:1px solid var(--border)' },
+        h('small', { style: 'color:var(--muted)', text: `Halaman ${page + 1}` }),
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn ghost sm', disabled: page === 0, onclick: () => { page--; load(); } }, '← Sebelumnya'),
+          h('button', { type: 'button', class: 'btn ghost sm', disabled: lastRows.length < 30, onclick: () => { page++; load(); } }, 'Berikutnya →')))
+    );
   }
+
+  async function load() {
+    box.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i')));
+    const r = await api('players', { query: { q: input.value.trim(), page } });
+    if (!r.ok) { box.replaceChildren(h('div', { class: 'err-box', text: r.error || 'Gagal memuat pemain' })); return; }
+    lastRows = r.players || [];
+    drawTable();
+  }
+
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { page = 0; load(); } });
-  wrap.append(h('div', { class: 'card' }, h('div', { class: 'row' }, input, h('button', { class: 'btn', onclick: () => { page = 0; load(); } }, 'Cari'))), box);
-  load();
+  wrap.append(
+    h('div', { class: 'card' },
+      h('div', { class: 'row' },
+        input,
+        h('button', { type: 'button', class: 'btn', onclick: () => { page = 0; load(); } }, 'Cari'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => { input.value = ''; page = 0; load(); } }, 'Reset'))),
+    box
+  );
+  await load();
   return wrap;
 }
 
 async function detail(id) {
   const d = await api('player', { query: { id } });
-  if (!d.ok) { modal('Pemain', h('p', { class: 'err', text: d.error || 'Gagal' })); return; }
+  if (!d.ok) { toast(d.error || 'Gagal memuat detail pemain', 'err'); return; }
   const p = d.profile || {};
-  const kv = (k, v) => h('tr', {}, h('th', { text: k }), h('td', { text: v ?? '—' }));
-  const act = async (action, body, confirmMsg) => { if (confirmMsg && !confirm(confirmMsg)) return; const r = await api(action, { body }); alert(r.ok ? 'Berhasil.' : 'Gagal: ' + (r.error || '')); detail(id); render(true); };
+  const isOn = online(d.presence?.last_seen);
+
+  const runAct = async (action, body, okMsg) => {
+    const r = await api(action, { body });
+    if (r.ok) {
+      toast(okMsg || 'Berhasil diperbarui.');
+      if (action === 'delete_user') { $('#modalRoot').replaceChildren(); render(true); }
+      else { detail(id); render(true); }
+    } else {
+      toast(r.error || 'Aksi gagal.', 'err');
+    }
+  };
+
+  const kv = (k, v) => h('div', { class: 'kv-box' }, h('small', { text: k }), h('b', { text: v || '—' }));
+
   const content = h('div', {},
-    h('table', {}, kv('Nama', p.username), kv('Email', d.auth.email), kv('Masuk lewat', d.auth.provider), kv('Terdaftar', d.auth.createdAt && new Date(d.auth.createdAt).toLocaleString('id-ID')), kv('Login terakhir', d.auth.lastSignIn && new Date(d.auth.lastSignIn).toLocaleString('id-ID')), kv('Terlihat', d.presence ? ago(d.presence.last_seen) + ' · hari ke-' + d.presence.game_day + ' · ' + gv(d.presence.client_version) + ' · ' + d.presence.platform : '—'), kv('Status', d.ban ? 'DIBLOKIR: ' + (d.ban.reason || '-') : 'normal')),
-    h('h3', { text: 'Simpanan Cloud' }), d.saves.length ? h('table', {}, d.saves.map((s) => h('tr', {}, h('td', { text: 'slot ' + s.slot }), h('td', { text: s.kost_name }), h('td', { text: s.elapsed_days + ' hari' }), h('td', { text: rp(s.net_worth) }), h('td', { text: 'v' + s.save_version + ' · ' + ago(s.updated_at) })))) : h('p', { class: 'muted', text: 'Tidak ada.' }),
-    h('h3', { text: 'Entri peringkat' }), d.entries.length ? h('table', {}, d.entries.map((e) => h('tr', {}, h('td', { text: e.category }), h('td', { text: num(e.score) }), h('td', { text: e.elapsed_days + ' hari' }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'terverifikasi' : 'belum' })), h('td', {}, h('button', { class: 'btn alt', onclick: () => act('delete_entry', { id: e.id }, 'Hapus entri peringkat ini?') }, 'Hapus'))))) : h('p', { class: 'muted', text: 'Tidak ada.' }));
-  const actions = [
-    h('button', { class: 'btn alt', onclick: () => act('delete_saves', { userId: id }, 'Hapus SEMUA simpanan Cloud pemain ini? Tidak bisa dibatalkan.') }, 'Hapus simpanan'),
-    h('button', { class: 'btn alt', onclick: () => act('delete_entry', { userId: id }, 'Hapus semua entri peringkat pemain ini?') }, 'Hapus entri peringkat'),
-    d.ban ? h('button', { class: 'btn', onclick: () => act('unban', { userId: id }, 'Buka blokir pemain ini?') }, 'Buka blokir')
-          : h('button', { class: 'btn bad', onclick: () => { const reason = prompt('Alasan blokir (opsional):'); if (reason !== null) act('ban', { userId: id, reason }); } }, 'Blokir'),
-    h('button', { class: 'btn bad', onclick: () => { const c = prompt('Ketik nama pengguna "' + p.username + '" untuk MENGHAPUS AKUN permanen:'); if (c !== null) act('delete_user', { userId: id, confirm: c }); } }, 'Hapus akun'),
-  ];
-  modal('Pemain: ' + (p.username || id), content, actions);
+    h('div', { class: 'row between', style: 'margin-bottom:16px' },
+      h('div', { class: 'user-cell' },
+        h('span', { class: 'av lg', text: initials(p.username) }),
+        h('div', {},
+          h('b', { style: 'font-size:1.05rem', text: p.username || id }),
+          h('small', { text: d.auth.email || 'Tanpa email' }))),
+      h('div', { class: 'row' },
+        d.ban ? h('span', { class: 'tag red', text: '🚫 DIBLOKIR' }) : isOn ? h('span', { class: 'tag', text: '🟢 Online' }) : h('span', { class: 'tag gray', text: 'Offline' }),
+        h('span', { class: 'tag blue', text: (d.auth.provider || 'email').toUpperCase() }))),
+
+    d.ban ? h('div', { class: 'err-box', text: 'Alasan blokir: ' + (d.ban.reason || 'Tidak dicantumkan') }) : null,
+
+    h('div', { class: 'kv-grid' },
+      kv('Terdaftar', d.auth.createdAt ? new Date(d.auth.createdAt).toLocaleString('id-ID') : '—'),
+      kv('Login Terakhir', d.auth.lastSignIn ? new Date(d.auth.lastSignIn).toLocaleString('id-ID') : '—'),
+      kv('Terlihat Terakhir', d.presence ? `${ago(d.presence.last_seen)} · Hari ke-${d.presence.game_day}` : '—'),
+      kv('Perangkat & Versi', d.presence ? `${d.presence.platform || 'web'} · ${gv(d.presence.client_version)}` : '—')),
+
+    h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `☁️ Simpanan Cloud (${d.saves.length})` }),
+    d.saves.length
+      ? h('div', { class: 'tbl-wrap', style: 'margin-bottom:14px' },
+          h('table', {},
+            h('thead', {}, h('tr', {}, ['Slot', 'Kost', 'Hari', 'Kekayaan', 'Diperbarui'].map((x) => h('th', { text: x })))),
+            h('tbody', {}, d.saves.map((s) =>
+              h('tr', {},
+                h('td', {}, h('span', { class: 'tag gray', text: s.slot })),
+                h('td', { text: s.kost_name }),
+                h('td', { class: 'num', text: s.elapsed_days + ' hr' }),
+                h('td', { class: 'num', style: 'font-weight:700', text: rp(s.net_worth) }),
+                h('td', { text: ago(s.updated_at) }))))))
+      : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0 0 14px', text: 'Belum ada simpanan Cloud.' }),
+
+    h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `🏆 Entri Peringkat (${d.entries.length})` }),
+    d.entries.length
+      ? h('div', { class: 'tbl-wrap' },
+          h('table', {},
+            h('thead', {}, h('tr', {}, ['Kategori', 'Skor', 'Hari', 'Status', ''].map((x) => h('th', { text: x })))),
+            h('tbody', {}, d.entries.map((e) =>
+              h('tr', {},
+                h('td', { text: e.category === 'net_worth' ? 'Paling Kaya' : 'Warisan' }),
+                h('td', { class: 'num', style: 'font-weight:700', text: e.category === 'net_worth' ? rp(e.score) : num(e.score) }),
+                h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
+                h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? '✓ Sah' : 'Belum' })),
+                h('td', { style: 'text-align:right' },
+                  h('button', {
+                    type: 'button', class: 'btn danger sm',
+                    onclick: async () => {
+                      const ok = await confirmDialog({ title: 'Hapus Entri Peringkat', message: 'Hapus entri skor ini dari papan peringkat?', confirmLabel: 'Hapus', danger: true });
+                      if (ok) runAct('delete_entry', { id: e.id }, 'Entri peringkat dihapus.');
+                    },
+                  }, 'Hapus')))))))
+      : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0', text: 'Belum ada entri peringkat.' }),
+
+    h('div', { class: 'mod-zone' },
+      h('small', { style: 'font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)', text: 'Zona Moderasi' }),
+      h('div', { class: 'row' },
+        h('button', {
+          type: 'button', class: 'btn ghost sm',
+          onclick: async () => {
+            const ok = await confirmDialog({ title: 'Hapus Semua Simpanan Cloud', message: `Semua cloud save milik "${p.username}" akan dihapus permanen. Lanjutkan?`, confirmLabel: 'Hapus Simpanan', danger: true });
+            if (ok) runAct('delete_saves', { userId: id }, 'Semua simpanan Cloud dihapus.');
+          },
+        }, '🗑 Hapus Simpanan'),
+        h('button', {
+          type: 'button', class: 'btn ghost sm',
+          onclick: async () => {
+            const ok = await confirmDialog({ title: 'Hapus Semua Skor Peringkat', message: `Semua skor milik "${p.username}" akan dihapus dari papan peringkat.`, confirmLabel: 'Hapus Skor', danger: true });
+            if (ok) runAct('delete_entry', { userId: id }, 'Semua entri peringkat dihapus.');
+          },
+        }, '🏆 Hapus Peringkat'),
+        d.ban
+          ? h('button', {
+              type: 'button', class: 'btn sm',
+              onclick: async () => {
+                const ok = await confirmDialog({ title: 'Buka Blokir Akun', message: `Izinkan "${p.username}" masuk dan bermain kembali?`, confirmLabel: 'Buka Blokir' });
+                if (ok) runAct('unban', { userId: id }, 'Blokir akun dibuka.');
+              },
+            }, '✓ Buka Blokir')
+          : h('button', {
+              type: 'button', class: 'btn danger sm',
+              onclick: async () => {
+                const reason = await confirmDialog({ title: 'Blokir Pemain', message: `Pemain "${p.username}" akan diblokir dari login & semua skornya dihapus.`, confirmLabel: 'Blokir Akun', danger: true, inputLabel: 'Alasan blokir (opsional)', inputPlaceholder: 'Mis. Manipulasi skor' });
+                if (reason !== null) runAct('ban', { userId: id, reason: typeof reason === 'string' ? reason : '' }, 'Akun berhasil diblokir.');
+              },
+            }, '🚫 Blokir'),
+        h('button', {
+          type: 'button', class: 'btn danger-solid sm',
+          onclick: async () => {
+            const typed = await confirmDialog({
+              title: '⚠️ Hapus Akun Permanen',
+              message: `Tindakan ini menghapus akun "${p.username}" beserta seluruh data secara permanen dan tidak bisa dibatalkan.`,
+              confirmLabel: 'Hapus Permanen',
+              danger: true,
+              inputLabel: `Ketik persis "${p.username}" untuk konfirmasi:`,
+              inputPlaceholder: p.username,
+              expectExact: p.username,
+            });
+            if (typed) runAct('delete_user', { userId: id, confirm: typed }, 'Akun berhasil dihapus permanen.');
+          },
+        }, '☠️ Hapus Akun')))
+  );
+
+  modal('Profil Pemain', content);
 }
 
+// ===== 3. PERINGKAT =====
 async function peringkat() {
   const wrap = h('div', {});
-  async function load(cat) {
-    const r = await api('leaderboard', { query: { category: cat } });
-    wrap.replaceChildren(
-      h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn ' + (cat === 'net_worth' ? '' : 'alt'), onclick: () => load('net_worth') }, 'Kekayaan'), h('button', { class: 'btn ' + (cat === 'legacy_score' ? '' : 'alt'), onclick: () => load('legacy_score') }, 'Warisan'))),
-      h('div', { class: 'card' }, h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Pemain', 'Kost', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
-        h('tbody', {}, (r.entries || []).map((e, i) => h('tr', {}, h('td', { text: i + 1 }), h('td', {}, h('a', { href: '#pemain', onclick: (ev) => { ev.preventDefault(); detail(e.user_id); } }, e.username)), h('td', { text: e.kost_name }), h('td', { text: cat === 'net_worth' ? rp(e.score) : num(e.score) }), h('td', { text: e.elapsed_days }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'ya' : 'belum' })),
-          h('td', {}, h('button', { class: 'btn alt', onclick: async () => { if (confirm('Hapus entri ini?')) { await api('delete_entry', { body: { id: e.id } }); load(cat); } } }, 'Hapus'))))))));
+  let cat = 'net_worth';
+  let entries = [];
+  let q = '';
+
+  const box = h('div', { class: 'card' });
+  const search = h('input', { placeholder: '🔍 Saring nama juragan, kost, atau kota…', class: 'grow' });
+
+  function draw() {
+    const term = q.trim().toLowerCase();
+    const list = entries.filter((e) => !term || `${e.username} ${e.kost_name} ${e.city_id}`.toLowerCase().includes(term));
+    setKids(box,
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h3', { text: cat === 'net_worth' ? '💎 Papan Peringkat Paling Kaya' : '🏛️ Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri` })),
+        h('span', { class: 'tag', text: 'Top 100 Server' })),
+      list.length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏆' }), 'Tidak ada entri peringkat.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Kost', 'Kota', 'Skor', 'Hari', 'Status', ''].map((x) => h('th', { text: x })))),
+              h('tbody', {}, list.map((e, i) =>
+                h('tr', {},
+                  h('td', { style: 'font-weight:800;width:44px', text: rankMedal(i) }),
+                  h('td', {},
+                    h('a', { href: '#pemain', class: 'user-cell', onclick: (ev) => { ev.preventDefault(); detail(e.user_id); } },
+                      h('span', { class: 'av ' + (i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''), text: initials(e.username) }),
+                      h('b', { text: e.username }))),
+                  h('td', { text: e.kost_name }),
+                  h('td', {}, h('span', { class: 'tag gray', text: CITY_NAME[e.city_id] || e.city_id || '—' })),
+                  h('td', { class: 'num', style: 'font-weight:800;color:var(--brand)', text: cat === 'net_worth' ? rp(e.score) : num(e.score) }),
+                  h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
+                  h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? '✓ Sah' : 'Belum' })),
+                  h('td', { style: 'text-align:right' },
+                    h('button', {
+                      type: 'button', class: 'btn danger sm',
+                      onclick: async () => {
+                        const ok = await confirmDialog({ title: 'Hapus Entri Peringkat', message: `Hapus skor "${e.username}" (${e.kost_name}) dari peringkat?`, confirmLabel: 'Hapus', danger: true });
+                        if (ok) {
+                          const res = await api('delete_entry', { body: { id: e.id } });
+                          if (res.ok) { toast('Entri dihapus.'); load(); } else toast(res.error || 'Gagal menghapus.', 'err');
+                        }
+                      },
+                    }, 'Hapus')))))))
+    );
   }
-  await load('net_worth');
+
+  async function load() {
+    box.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i')));
+    const r = await api('leaderboard', { query: { category: cat } });
+    entries = r.entries || [];
+    draw();
+  }
+
+  search.oninput = () => { q = search.value; draw(); };
+  const segWrap = h('div', { class: 'seg' });
+  function drawSeg() {
+    setKids(segWrap,
+      h('button', { type: 'button', class: cat === 'net_worth' ? 'on' : '', onclick: () => { cat = 'net_worth'; drawSeg(); load(); } }, '💎 Paling Kaya'),
+      h('button', { type: 'button', class: cat === 'legacy_score' ? 'on' : '', onclick: () => { cat = 'legacy_score'; drawSeg(); load(); } }, '🏛️ Warisan'));
+  }
+  drawSeg();
+
+  wrap.append(
+    h('div', { class: 'card' }, h('div', { class: 'row between' }, segWrap, search)),
+    box
+  );
+  await load();
   return wrap;
 }
 
+// ===== 4. PENGUMUMAN =====
 async function pengumuman() {
   const r = await api('announcements');
   const wrap = h('div', {});
-  const kind = h('select', {}, h('option', { value: 'info' }, 'Info'), h('option', { value: 'warn' }, 'Peringatan'), h('option', { value: 'maintenance' }, 'Pemeliharaan (tak bisa ditutup pemain)'));
-  const msg = h('textarea', { rows: 2, maxlength: 400, placeholder: 'Isi pengumuman (maks. 400 karakter)…' });
-  const exp = h('input', { type: 'datetime-local' });
-  const form = h('div', { class: 'card' }, h('h3', { text: 'Buat pengumuman' }), kind, h('div', { style: 'height:8px' }), msg, h('div', { class: 'row', style: 'margin-top:8px' }, h('label', { class: 'muted', text: 'Berakhir (opsional):' }), exp, h('button', { class: 'btn', onclick: async () => { const j = await api('announce_save', { body: { kind: kind.value, message: msg.value, expiresAt: exp.value || null, active: true } }); if (j.ok) { tab = 'pengumuman'; render(); } else alert(j.error || 'Gagal'); } }, 'Terbitkan')), h('p', { class: 'muted', text: 'Tampil di game sekitar 30 detik – 5 menit setelah diterbitkan.' }));
-  wrap.append(form);
-  if (r.missing) wrap.append(h('div', { class: 'card' }, h('p', { class: 'err', text: 'Tabel announcements belum ada. Jalankan SQL di supabase/schema.sql (bagian "Dashboard admin") di Supabase SQL Editor.' })));
-  wrap.append(h('div', { class: 'card' }, h('h3', { text: 'Daftar pengumuman' }), (r.items || []).length === 0 ? h('p', { class: 'muted', text: 'Belum ada.' }) : h('table', {}, (r.items || []).map((a) => h('tr', {}, h('td', {}, h('span', { class: 'tag ' + (a.kind === 'warn' ? 'warn' : a.kind === 'maintenance' ? 'gray' : ''), text: a.kind })), h('td', { text: a.message }), h('td', { text: ago(a.created_at) }), h('td', {}, h('span', { class: 'tag ' + (a.active ? '' : 'gray'), text: a.active ? 'aktif' : 'mati' })),
-    h('td', {}, h('div', { class: 'row' }, h('button', { class: 'btn alt', onclick: async () => { await api('announce_save', { body: { id: a.id, kind: a.kind, message: a.message, active: !a.active } }); render(); } }, a.active ? 'Matikan' : 'Aktifkan'), h('button', { class: 'btn alt', onclick: async () => { if (confirm('Hapus pengumuman?')) { await api('announce_delete', { body: { id: a.id } }); render(); } } }, 'Hapus'))))))));
+  let kindVal = 'info';
+  const msg = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tulis pengumuman yang akan tampil di atas layar game semua pemain…' });
+  const exp = h('input', { type: 'datetime-local', style: 'max-width:240px' });
+  const count = h('small', { style: 'color:var(--muted)', text: '0/400' });
+  const preview = h('div', { class: 'ann-preview info', text: 'ℹ️ Pratinjau banner pengumuman di dalam game akan tampil di sini…' });
+  const kindSeg = h('div', { class: 'seg' });
+
+  const KIND_META = {
+    info: ['ℹ️ Info', 'ℹ️'],
+    warn: ['⚠️ Peringatan', '⚠️'],
+    maintenance: ['🔧 Pemeliharaan', '🔧'],
+  };
+
+  function updatePreview() {
+    count.textContent = `${msg.value.length}/400`;
+    preview.className = 'ann-preview ' + kindVal;
+    preview.textContent = `${KIND_META[kindVal][1]} ${msg.value.trim() || 'Pratinjau banner pengumuman di dalam game akan tampil di sini…'}`;
+  }
+
+  function drawKinds() {
+    setKids(kindSeg, Object.entries(KIND_META).map(([k, [lbl]]) =>
+      h('button', { type: 'button', class: kindVal === k ? 'on' : '', onclick: () => { kindVal = k; drawKinds(); updatePreview(); } }, lbl)));
+  }
+  drawKinds();
+  msg.oninput = updatePreview;
+
+  const publishBtn = h('button', {
+    type: 'button', class: 'btn',
+    onclick: async () => {
+      if (!msg.value.trim()) { toast('Isi pesan pengumuman terlebih dahulu.', 'err'); return; }
+      publishBtn.disabled = true;
+      const j = await api('announce_save', { body: { kind: kindVal, message: msg.value, expiresAt: exp.value || null, active: true } });
+      publishBtn.disabled = false;
+      if (j.ok) { toast('Pengumuman diterbitkan!'); render(); }
+      else toast(j.error || 'Gagal menerbitkan pengumuman.', 'err');
+    },
+  }, '📢 Terbitkan Pengumuman');
+
+  wrap.append(
+    h('div', { class: 'card', style: 'display:grid;gap:12px' },
+      h('div', { class: 'card-head', style: 'margin-bottom:0' },
+        h('div', {}, h('h3', { text: '✍️ Buat Pengumuman Baru' }), h('small', { text: 'Muncul di game sekitar 30 detik – 5 menit setelah diterbitkan' })),
+        kindSeg),
+      msg,
+      h('div', { class: 'row between' }, h('small', { style: 'color:var(--muted)', text: 'Pratinjau Banner' }), count),
+      preview,
+      h('div', { class: 'row between', style: 'padding-top:4px' },
+        h('div', { class: 'row' }, h('small', { style: 'color:var(--muted);font-weight:700', text: 'Berakhir otomatis (opsional):' }), exp),
+        publishBtn))
+  );
+
+  if (r.missing) {
+    wrap.append(h('div', { class: 'err-box', text: 'Tabel announcements belum dibuat di Supabase. Buka tab Sistem untuk menyalin SQL-nya.' }));
+  }
+
+  const items = r.items || [];
+  wrap.append(
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h3', { text: `📋 Riwayat Pengumuman (${items.length})` })),
+      items.length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '📢' }), 'Belum ada pengumuman.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Jenis', 'Pesan', 'Dibuat', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, items.map((a) =>
+                h('tr', {},
+                  h('td', {}, h('span', { class: 'tag ' + (a.kind === 'warn' ? 'amber' : a.kind === 'maintenance' ? 'red' : 'blue'), text: KIND_META[a.kind]?.[0] || a.kind })),
+                  h('td', { style: 'max-width:420px', text: a.message }),
+                  h('td', { text: ago(a.created_at) }),
+                  h('td', {}, h('span', { class: 'tag ' + (a.active ? '' : 'gray'), text: a.active ? 'Aktif' : 'Nonaktif' })),
+                  h('td', {},
+                    h('div', { class: 'row' },
+                      h('button', {
+                        type: 'button', class: 'btn ghost sm',
+                        onclick: async () => {
+                          const res = await api('announce_save', { body: { id: a.id, kind: a.kind, message: a.message, active: !a.active } });
+                          if (res.ok) { toast(a.active ? 'Pengumuman dimatikan.' : 'Pengumuman diaktifkan.'); render(); }
+                        },
+                      }, a.active ? 'Matikan' : 'Aktifkan'),
+                      h('button', {
+                        type: 'button', class: 'btn danger sm',
+                        onclick: async () => {
+                          const ok = await confirmDialog({ title: 'Hapus Pengumuman', message: 'Hapus pengumuman ini secara permanen?', confirmLabel: 'Hapus', danger: true });
+                          if (ok) {
+                            const res = await api('announce_delete', { body: { id: a.id } });
+                            if (res.ok) { toast('Pengumuman dihapus.'); render(); }
+                          }
+                        },
+                      }, 'Hapus')))))))))
+  );
   return wrap;
+}
+
+// ===== 5. MASUKAN & LAPORAN =====
+function parseFeedbackMessage(raw) {
+  const m = /^\[MASUKAN\s*·\s*([^·]+?)\s*·\s*[★☆]+\s*\((\d)\/5\)\]\s*([\s\S]*)$/i.exec(raw || '');
+  if (!m) return { isFeedback: false, category: 'Laporan Teknis', rating: 0, body: raw || '' };
+  return { isFeedback: true, category: m[1].trim(), rating: Number(m[2]) || 0, body: m[3].trim() };
 }
 
 async function laporan() {
   const wrap = h('div', {});
-  async function load(status) {
-    const r = await api('reports', { query: { status } });
-    setKids(wrap,
-      h('div', { class: 'card' }, h('div', { class: 'row' }, h('button', { class: 'btn ' + (status === 'open' ? '' : 'alt'), onclick: () => load('open') }, 'Terbuka'), h('button', { class: 'btn ' + (status === 'resolved' ? '' : 'alt'), onclick: () => load('resolved') }, 'Selesai'))),
-      r.missing ? h('div', { class: 'card' }, h('p', { class: 'err', text: 'Tabel reports belum ada. Jalankan SQL di supabase/schema.sql.' })) : null,
-      ...(r.items || []).map((x) => h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', { text: (x.username || 'Tamu') + ' · ' + ago(x.created_at) }), h('button', { class: 'btn alt', onclick: async () => { await api('report_resolve', { body: { id: x.id, status: status === 'open' ? 'resolved' : 'open' } }); load(status); } }, status === 'open' ? 'Tandai selesai' : 'Buka lagi')), x.message ? h('p', { text: x.message }) : null, x.diagnostics ? h('pre', { text: x.diagnostics }) : null)),
-      (r.items || []).length === 0 && !r.missing ? h('p', { class: 'muted', text: 'Tidak ada laporan.' }) : null);
+  let status = 'open';
+  let typeFilter = 'all';
+  let q = '';
+  let items = [];
+  let missing = false;
+
+  const listWrap = h('div', {});
+  const search = h('input', { placeholder: '🔍 Cari isi masukan atau nama pemain…', class: 'grow' });
+  const statusSeg = h('div', { class: 'seg' });
+  const typeSeg = h('div', { class: 'seg' });
+
+  function drawSegs() {
+    setKids(statusSeg,
+      h('button', { type: 'button', class: status === 'open' ? 'on' : '', onclick: () => { status = 'open'; drawSegs(); load(); } }, '📥 Terbuka'),
+      h('button', { type: 'button', class: status === 'resolved' ? 'on' : '', onclick: () => { status = 'resolved'; drawSegs(); load(); } }, '✅ Selesai'));
+    setKids(typeSeg,
+      [['all', 'Semua'], ['feedback', '💬 Masukan'], ['bug', '🐞 Bug']].map(([k, lbl]) =>
+        h('button', { type: 'button', class: typeFilter === k ? 'on' : '', onclick: () => { typeFilter = k; drawSegs(); drawList(); } }, lbl)));
   }
-  await load('open');
+
+  function drawList() {
+    if (missing) {
+      setKids(listWrap, h('div', { class: 'err-box', text: 'Tabel reports belum dibuat di Supabase. Buka tab Sistem untuk menyalin SQL-nya.' }));
+      return;
+    }
+    const term = q.trim().toLowerCase();
+    const filtered = items.map((x) => ({ x, p: parseFeedbackMessage(x.message) })).filter(({ x, p }) => {
+      const isBug = !p.isFeedback || /bug/i.test(p.category);
+      if (typeFilter === 'bug' && !isBug) return false;
+      if (typeFilter === 'feedback' && !p.isFeedback) return false;
+      if (term && !`${x.username} ${x.message} ${x.diagnostics}`.toLowerCase().includes(term)) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      setKids(listWrap, h('div', { class: 'card empty' }, h('span', { class: 'emo', text: status === 'open' ? '🎉' : '🗂️' }), status === 'open' ? 'Belum ada masukan atau laporan yang terbuka.' : 'Belum ada riwayat yang ditandai selesai.'));
+      return;
+    }
+
+    setKids(listWrap, filtered.map(({ x, p }) => {
+      const isBug = !p.isFeedback || /bug/i.test(p.category);
+      return h('article', { class: 'fb-card ' + (isBug ? 'is-bug' : 'is-feedback') },
+        h('div', { class: 'row between' },
+          h('div', { class: 'user-cell' },
+            h('span', { class: 'av', text: initials(x.username || 'Tamu') }),
+            h('div', {},
+              h('div', { class: 'row', style: 'gap:6px' },
+                h('b', { text: x.username || 'Pengunjung / Tamu' }),
+                h('span', { class: 'tag ' + (isBug ? 'red' : 'blue'), text: p.category }),
+                p.rating > 0 ? h('span', { class: 'fb-stars', text: '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating) + ` (${p.rating}/5)` }) : null),
+              h('small', { text: `${ago(x.created_at)} · ${new Date(x.created_at).toLocaleString('id-ID')}` }))),
+          h('div', { class: 'row' },
+            h('button', {
+              type: 'button', class: 'btn ' + (status === 'open' ? '' : 'ghost') + ' sm',
+              onclick: async () => {
+                const res = await api('report_resolve', { body: { id: x.id, status: status === 'open' ? 'resolved' : 'open' } });
+                if (res.ok) { toast(status === 'open' ? 'Ditandai selesai.' : 'Dibuka kembali.'); load(); }
+              },
+            }, status === 'open' ? '✓ Tandai Selesai' : '↩ Buka Lagi'),
+            h('button', {
+              type: 'button', class: 'btn danger sm',
+              onclick: async () => {
+                const ok = await confirmDialog({ title: 'Hapus Masukan', message: 'Hapus masukan/laporan ini permanen dari database?', confirmLabel: 'Hapus', danger: true });
+                if (ok) {
+                  const res = await api('report_delete', { body: { id: x.id } });
+                  if (res.ok) { toast('Masukan dihapus.'); load(); }
+                  else toast(res.error || 'Gagal menghapus.', 'err');
+                }
+              },
+            }, 'Hapus'))),
+        p.body ? h('p', { class: 'fb-body', text: p.body }) : null,
+        x.diagnostics ? h('details', { class: 'diag' }, h('summary', { text: '🔧 Lihat info perangkat & diagnostik' }), h('pre', { text: x.diagnostics })) : null);
+    }));
+  }
+
+  async function load() {
+    listWrap.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i')));
+    const r = await api('reports', { query: { status } });
+    missing = Boolean(r.missing);
+    items = r.items || [];
+    if (status === 'open') { badges.reports = items.length; renderNav(); }
+    drawList();
+  }
+
+  search.oninput = () => { q = search.value; drawList(); };
+  drawSegs();
+  wrap.append(
+    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'row' }, statusSeg, typeSeg), search)),
+    listWrap
+  );
+  await load();
   return wrap;
 }
 
+// ===== 6. SISTEM =====
 async function sistem() {
   const r = await api('ping');
-  const t = r.tables || {};
+  const tables = r.tables || {};
+  const missing = r.missing || [];
+  const totalRows = Object.values(tables).reduce((a, v) => a + (v > 0 ? v : 0), 0);
+
   return h('div', {},
-    h('div', { class: 'card' }, h('h3', { text: 'Koneksi' }), h('p', {}, 'Supabase: ', h('span', { class: 'tag ' + (r.supabase ? '' : 'warn'), text: r.supabase ? 'terhubung' : 'belum dikonfigurasi' }))),
-    h('div', { class: 'card' }, h('h3', { text: 'Tabel database' }), h('table', {}, Object.entries(t).map(([k, v]) => h('tr', {}, h('td', { text: k }), h('td', {}, v === -1 ? h('span', { class: 'tag warn', text: 'belum ada' }) : h('span', { class: 'tag', text: num(v) + ' baris' }))))),
-      (r.missing || []).length ? h('p', { class: 'err', text: 'Tabel belum ada: ' + r.missing.join(', ') + '. Jalankan supabase/schema.sql di Supabase SQL Editor.' }) : h('p', { class: 'muted', text: 'Semua tabel tersedia.' })),
-    h('div', { class: 'card' }, h('h3', { text: 'Catatan' }), h('ul', {}, h('li', { text: '“Online sekarang” = pemain yang mengirim denyut dalam 2 menit terakhir (game mengirim tiap 60 detik saat tab terlihat dan pemain masuk).' }), h('li', { text: 'Pemain di versi game lama (sebelum dashboard) baru terhitung setelah memuat ulang game.' }), h('li', { text: 'Blokir menonaktifkan masuk akun (Supabase) dan menghapus entri peringkat.' }))));
+    h('div', { class: 'hero-strip' },
+      h('div', { class: 'kpi ' + (r.supabase ? 'accent-brand' : 'accent-red') },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Koneksi Supabase' }), h('span', { class: 'kpi-ico', text: r.supabase ? '🟢' : '🔴' })),
+        h('div', { class: 'kpi-val', style: 'font-size:1.35rem', text: r.supabase ? 'Terhubung' : 'Belum Siap' }),
+        h('div', { class: 'kpi-sub', text: 'Service Role API aktif di server Vercel' })),
+      h('div', { class: 'kpi ' + (missing.length ? 'accent-amber' : 'accent-blue') },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Kelengkapan Tabel' }), h('span', { class: 'kpi-ico', text: '🗄️' })),
+        h('div', { class: 'kpi-val num', text: `${Object.keys(tables).length - missing.length}/${Object.keys(tables).length}` }),
+        h('div', { class: 'kpi-sub', text: missing.length ? `${missing.length} tabel perlu dibuat` : 'Semua tabel siap dipakai' })),
+      h('div', { class: 'kpi accent-purple' },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Total Rekaman DB' }), h('span', { class: 'kpi-ico', text: '📊' })),
+        h('div', { class: 'kpi-val num', text: num(totalRows) }),
+        h('div', { class: 'kpi-sub', text: 'Gabungan seluruh tabel aktif' }))),
+
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h3', { text: '🗄️ Status Tabel Database' }), h('small', { text: 'Schema public Supabase' })),
+      h('div', { class: 'grid-auto' },
+        Object.entries(tables).map(([k, v]) =>
+          h('div', { class: 'sys-tile' },
+            h('div', {}, h('b', { class: 'mono', text: k }), h('small', { text: v === -1 ? 'Belum dibuat' : num(v) + ' baris data' })),
+            h('span', { class: 'tag ' + (v === -1 ? 'red' : ''), text: v === -1 ? '✕ Hilang' : '✓ Aktif' }))))),
+
+    missing.length
+      ? h('div', { class: 'card' },
+          h('div', { class: 'card-head' },
+            h('div', {}, h('h3', { text: '🛠️ SQL Siap Tempel untuk Supabase' }), h('small', { text: 'Tempel di Supabase Dashboard → SQL Editor → Run' })),
+            h('button', {
+              type: 'button', class: 'btn sm',
+              onclick: async () => {
+                try { await navigator.clipboard.writeText(ADMIN_SQL); toast('SQL tersalin ke clipboard!'); }
+                catch { toast('Gagal menyalin otomatis, pilih teks secara manual.', 'err'); }
+              },
+            }, '📋 Salin SQL')),
+          h('pre', { text: ADMIN_SQL }))
+      : null,
+
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h3', { text: '📘 Catatan Operasional' })),
+      h('ul', { style: 'margin:0;padding-left:18px;color:var(--ink2);display:grid;gap:6px;font-size:.86rem' },
+        h('li', { text: '“Online Sekarang” menghitung pemain yang mengirim denyut dalam 2 menit terakhir (game mengirim ping otomatis tiap 60 detik saat tab aktif).' }),
+        h('li', { text: 'Semua kiriman dari Kotak Masukan Game di halaman depan maupun dalam game masuk ke tab Masukan & Laporan lengkap dengan kategori & rating bintang.' }),
+        h('li', { text: 'Memblokir pemain otomatis menonaktifkan akun login di Supabase Auth dan membersihkan entri peringkatnya.' }),
+        h('li', { text: 'Token admin hanya disimpan di sessionStorage (otomatis keluar saat tab ditutup).' })))
+  );
 }
 
-if (token) { api('ping').then((j) => (j.ok ? start() : logout())).catch(logout); } else { $('#login').hidden = false; }
+if (token) {
+  api('ping').then((j) => (j.ok ? start() : logout())).catch(logout);
+} else {
+  $('#login').hidden = false;
+}
 </script>
 </body>
 </html>
