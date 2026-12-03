@@ -10,12 +10,15 @@ const SEEN_KEY = 'warnet:seen';
 const TIPS_KEY = 'warnet:tips';
 const SETTINGS_KEY = 'warnet:settings';
 /** Lama satu jam permainan (ms) untuk tiap kecepatan: 1x ≈ 5 menit per hari. */
-export const HOUR_MS: Record<number, number> = { 1: 12_500, 2: 6_250, 4: 3_125 };
-export const SPEEDS = [1, 2, 4] as const;
+export const HOUR_MS: Record<number, number> = { 1: 12_500, 2: 6_250, 4: 3_125, 8: 1_560 };
+export const SPEEDS = [1, 2, 4, 8] as const;
+const DAILY_KEY = 'warnet:daily';
+const LEGACY_KEY = 'warnet:legacy';
 const OFFLINE_MAX_HOURS = 24;
 
 export type SheetId = string;
-export interface Settings { sfx: boolean; music: boolean; notif: boolean }
+export interface Settings { sfx: boolean; music: boolean; notif: boolean; text: 's' | 'm' | 'l'; contrast: boolean; lite: boolean }
+export interface Daily { streak: number; reward: number }
 export interface Pop { id: number; k: Fx['k']; text: string; stationId?: string }
 export interface Confirm { title: string; text: string; yes: string; danger?: boolean; onYes: () => void }
 export interface Welcome { hours: number; cash: number; served: number; day: number }
@@ -29,7 +32,10 @@ class Store {
   floor: 1 | 2 = 1;
   toast: { text: string; bad: boolean } | null = null;
   report: DayReport | null = null;
-  settings: Settings = { sfx: true, music: true, notif: true };
+  settings: Settings = { sfx: true, music: true, notif: true, text: 'm', contrast: false, lite: false };
+  daily: Daily | null = null;
+  ending = false;
+  batteryLow = false;
   pops: Pop[] = [];
   confirmBox: Confirm | null = null;
   welcome: Welcome | null = null;
@@ -46,6 +52,53 @@ class Store {
   constructor() {
     try { const raw = window.localStorage.getItem(SETTINGS_KEY); if (raw) this.settings = { ...this.settings, ...JSON.parse(raw) }; } catch { /* abaikan */ }
     sound.set(this.settings.sfx, this.settings.music);
+    // Hemat otomatis saat baterai tinggal sedikit.
+    try {
+      const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener: (t: string, f: () => void) => void }> };
+      void nav.getBattery?.().then((b) => { const f = () => { this.batteryLow = b.level <= 0.2 && !b.charging; this.emit(); }; f(); b.addEventListener('levelchange', f); b.addEventListener('chargingchange', f); });
+    } catch { /* tidak didukung */ }
+  }
+
+  legacy(): { runs: number; bonus: number } {
+    try { const r = (JSON.parse(window.localStorage.getItem(LEGACY_KEY) ?? '{}') as { runs?: number }).runs ?? 0; return { runs: r, bonus: Math.min(3_000_000, r * 500_000) }; } catch { return { runs: 0, bonus: 0 }; }
+  }
+  private recordLegacy(): void { try { window.localStorage.setItem(LEGACY_KEY, JSON.stringify({ runs: this.legacy().runs + 1 })); } catch { /* abaikan */ } }
+
+  /** Hadiah harian: naik tiap hari berturut-turut (maks. hari ke-7). */
+  private checkDaily(): void {
+    try {
+      const today = new Date().toLocaleDateString('en-CA');
+      const y = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA');
+      const rec = JSON.parse(window.localStorage.getItem(DAILY_KEY) ?? '{}') as { last?: string; streak?: number };
+      if (rec.last === today) return;
+      const streak = rec.last === y ? Math.min(7, (rec.streak ?? 0) + 1) : 1;
+      this.daily = { streak, reward: 100_000 * streak };
+    } catch { /* abaikan */ }
+  }
+  claimDaily(): void {
+    const d = this.daily; if (!d || !this.state) return;
+    this.state.cash += d.reward; this.state.stats.totalCuan += d.reward;
+    try { window.localStorage.setItem(DAILY_KEY, JSON.stringify({ last: new Date().toLocaleDateString('en-CA'), streak: d.streak })); } catch { /* abaikan */ }
+    this.daily = null; sound.play('claim'); this.say(`+Rp ${d.reward.toLocaleString('id-ID')} hadiah harian!`);
+  }
+
+  /** Kode simpan: salin progres untuk dipindah ke perangkat lain. */
+  exportCode(): string {
+    if (!this.state) return '';
+    const fx = this.state.fx; this.state.fx = [];
+    const json = JSON.stringify(this.state); this.state.fx = fx;
+    return `WN1.${btoa(unescape(encodeURIComponent(json)))}`;
+  }
+  importCode(code: string): Result {
+    try {
+      const raw = code.trim();
+      if (!raw.startsWith('WN1.')) return { ok: false, err: 'Kode tidak dikenal (harus diawali WN1.)' };
+      const s = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))) as WarnetState;
+      if (!s || s.v !== 1 || !Array.isArray(s.stations) || typeof s.cash !== 'number') return { ok: false, err: 'Isi kode rusak atau bukan simpanan Nge-Warnet' };
+      this.state = normalize(s); s.speed = 1; this.speed = 1; this.pops = []; this.welcome = null; this.report = null;
+      this.sheet = null; this.save(); this.start(); this.emit();
+      return { ok: true };
+    } catch { return { ok: false, err: 'Kode tidak bisa dibaca' }; }
   }
 
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
@@ -62,6 +115,8 @@ class Store {
     this.sheet = this.seenGuide() ? null : 'panduan';
     this.floor = 1; this.report = null; this.speed = 1; this.welcome = null; this.pops = [];
     this.state.speed = 1;
+    const bonus = this.legacy().bonus; if (bonus) this.state.cash += bonus;
+    this.ending = false; this.checkDaily();
     this.save(); this.start(); this.emit();
   }
 
@@ -78,7 +133,7 @@ class Store {
       for (let i = 0; i < away && !s.pendingEvent; i++) advanceHour(s);
       s.fx = [];
       this.welcome = away >= 2 ? { hours: away, cash: s.cash - cash0, served: s.stats.pelanggan - served0, day: s.day - day0 } : null;
-      this.sheet = null; this.floor = 1; this.report = null; this.pops = [];
+      this.sheet = null; this.floor = 1; this.report = null; this.pops = []; this.ending = false; this.checkDaily();
       this.start(); this.emit();
       return true;
     } catch { return false; }
@@ -94,14 +149,19 @@ class Store {
   exitToStart(): void { this.save(); this.stop(); this.state = null; this.sheet = null; this.emit(); }
   resetProgress(): void { this.clearSave(); this.stop(); this.state = null; this.sheet = null; this.emit(); }
 
-  setSetting(k: keyof Settings, v: boolean): void {
+  setSetting<K extends keyof Settings>(k: K, v: Settings[K]): void {
     this.settings = { ...this.settings, [k]: v };
     try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* abaikan */ }
     sound.set(this.settings.sfx, this.settings.music);
     this.emit();
   }
 
-  openSheet(id: SheetId | null): void { if (id) sound.play('open'); this.sheet = id; this.emit(); }
+  openSheet(id: SheetId | null): void {
+    if (id) sound.play('open');
+    if (id === 'kabar' && this.state) this.state.journalRead = this.state.journal[0]?.id ?? this.state.journalRead;
+    this.sheet = id; this.emit();
+  }
+  closeEnding(): void { this.ending = false; this.emit(); }
   setFloor(f: 1 | 2): void { this.floor = f; this.emit(); }
   cycleSpeed(): void {
     const i = SPEEDS.indexOf(this.speed as 1 | 2 | 4); this.speed = SPEEDS[(i + 1) % SPEEDS.length]!;
@@ -139,6 +199,7 @@ class Store {
   act(c: Command, okText?: string): Result {
     if (!this.state) return { ok: false, err: 'Belum mulai' };
     const r = applyCommand(this.state, c);
+    if (r.ok && c.type === 'claim_title' && c.id === 'legenda' && !this.state.endingSeen) { this.state.endingSeen = true; this.recordLegacy(); this.ending = true; }
     this.drainFx();
     if (!r.ok) this.say(r.err, true); else if (okText) this.say(okText);
     else { sound.play('click'); this.emit(); }
@@ -146,7 +207,7 @@ class Store {
   }
 
   /** Jeda: saat ada lembar, kejadian, laporan, atau konfirmasi terbuka. */
-  get paused(): boolean { return !!this.sheet || !!this.state?.pendingEvent || !!this.report || !!this.confirmBox || !!this.welcome; }
+  get paused(): boolean { return !!this.sheet || !!this.state?.pendingEvent || !!this.report || !!this.confirmBox || !!this.welcome || !!this.daily || this.ending; }
 
   frac(): number { return this.paused ? 0 : Math.min(0.99, this.acc / HOUR_MS[this.speed]!); }
 

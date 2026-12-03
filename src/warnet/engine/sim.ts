@@ -308,10 +308,10 @@ function randomEvents(s: WarnetState): void {
     }
   }
   const pel = s.customers.filter((c) => c.state === 'main' && c.kind === 'pelajar');
-  if (!isWeekend(s.day) && s.hour >= 8 && s.hour <= 13 && pel.length && s.day - s.lastRaziaDay >= 3 && chance(s, 0.14)) {
+  if (s.day >= 2 && !isWeekend(s.day) && s.hour >= 8 && s.hour <= 13 && pel.length && s.day - s.lastRaziaDay >= 3 && chance(s, 0.14)) {
     s.lastRaziaDay = s.day; s.pendingEvent = { type: 'razia', count: Math.max(1, Math.min(4, pel.length)) }; return;
   }
-  if (chance(s, 0.012)) {
+  if (s.day >= 2 && chance(s, 0.012)) {
     if (hasFacility(s, 'genset')) { s.cash = Math.max(0, s.cash - 25_000); s.today.lain -= 25_000; pushLog(s, 'Mati lampu! Genset menyala (BBM Rp 25.000)'); }
     else s.pendingEvent = { type: 'matilampu' };
   }

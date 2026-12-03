@@ -118,3 +118,11 @@ Perubahan dari desain asli yang disengaja:
 - Top-up uang dan iklan berhadiah dihapus; tidak ada bangkrut (modal darurat Rp 100.000 saat kas < 100 rb).
 
 Belum ada: login Google/Cloud Save/peringkat online untuk Nge-Warnet (butuh lapisan auth bersama `src/shared` + tabel Supabase per game), dashboard admin untuk Warnet (presence butuh login), animasi sprite pelanggan sungguhan (butuh gambar tambahan), pengujian di HP asli.
+
+## 11. Perbandingan dengan Nge-Kost (jujur)
+
+Warnet lebih unggul: tampilan cerah yang konsisten dengan sprite sungguhan, animasi (pelanggan berjalan, angka melayang, penghitung waktu pesanan), pelayanan langsung lewat ketukan, panduan interaktif per situasi, layout desktop dengan panel samping, kode simpan, hadiah harian berseri, ending + warisan, pengaturan ukuran teks/kontras/mode hemat (termasuk otomatis saat baterai rendah), grafik keuangan, ringkasan saat kembali, kecepatan 1–8×, dan struktur kode yang terpisah.
+
+Kost masih unggul: akun + Cloud Save + peringkat online dengan verifikasi ulang, dashboard admin dan pengumuman, laporan masalah ke server, kedalaman isi (sekitar 460 kejadian vs 20 + 2 khusus di Warnet), investasi/pinjaman/cabang, hubungan dan cerita penghuni, peta kota hidup, dan pengujian lebih banyak.
+
+Rencana menyamai: lapisan akun + peringkat bersama (`src/shared`), lebih banyak kejadian dan cerita pelanggan, pinjaman dan cabang warnet.

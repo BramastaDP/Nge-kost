@@ -4,7 +4,7 @@ import { Coin, ConfirmModal, WelcomeModal } from './kit';
 import { Scene } from './Scene';
 import { store, useStore } from './store';
 import { SheetHost } from './sheets';
-import { EventModal, ReportModal } from './modals';
+import { DailyModal, EndingModal, EventModal, ReportModal } from './modals';
 import { Coach } from './Coach';
 import { SidePanel } from './SidePanel';
 import { allAlerts, idleHint } from '../engine/selectors';
@@ -66,6 +66,7 @@ export function GameScreen() {
             {season && <span class="chip lv" style="align-self:center">{season.name}</span>}
           </div>
           <div class="topr">
+            <button type="button" class="ibtn" aria-label="Kabar" style="position:relative" onClick={() => store.openSheet('kabar')}><Icon n="bell" />{g.journal.filter((j) => j.id > g.journalRead).length > 0 && <i class="dot" />}</button>
             <button type="button" class="ibtn amber" aria-label="Peringkat" onClick={() => store.openSheet('rank')}><Icon n="chart" /></button>
             <button type="button" class="ibtn" aria-label="Pengaturan" onClick={() => store.openSheet('setting')}><Icon n="gear" /></button>
           </div>
@@ -97,6 +98,8 @@ export function GameScreen() {
       <EventModal />
       <ReportModal />
       <WelcomeModal />
+      <DailyModal />
+      <EndingModal />
       <ConfirmModal />
       {s.toast && <div class={`toast${s.toast.bad ? ' bad' : ''}`} role="status">{s.toast.text}</div>}
     </div>

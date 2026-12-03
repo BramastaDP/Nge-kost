@@ -9,6 +9,7 @@ import { PanduanSheet, ProfilSheet, RankSheet, ReviewSheet, SettingSheet } from 
 import { BilikSheet } from './Bilik';
 import { CctvSheet } from './Cctv';
 import { TurnamenSheet } from './Turnamen';
+import { KabarSheet, KeuanganSheet, KodeSheet } from './Extra';
 
 export function SheetHost() {
   const s = useStore();
@@ -30,6 +31,9 @@ export function SheetHost() {
     case 'panduan': return <PanduanSheet />;
     case 'cctv': return <CctvSheet />;
     case 'turnamen': return <TurnamenSheet />;
+    case 'kabar': return <KabarSheet />;
+    case 'keuangan': return <KeuanganSheet />;
+    case 'kode': return <KodeSheet />;
     default: store.openSheet(null); return null;
   }
 }

@@ -25,6 +25,9 @@ export function devStart(q: URLSearchParams): void {
   if (q.get('ops')) { s.cash += 5e6; for (const c of [...s.candidates]) applyCommand(s, { type: 'hire', candidateId: c.id }); }
   if (q.get('laporan')) store.report = s.lastReport;
   if (q.get('event') === 'razia') s.pendingEvent = { type: 'razia', count: 3 };
+  if (q.get('event')?.startsWith('misc:')) s.pendingEvent = { type: 'misc', id: q.get('event')!.slice(5) };
+  if (q.get('ending')) { s.titles.push('kecamatan', 'kota'); store.ending = true; }
+  if (!q.get('daily')) store.daily = null;
   if (q.get('event') === 'lampu') s.pendingEvent = { type: 'matilampu' };
   if (q.get('cctv')) { s.cash += 2e6; applyCommand(s, { type: 'buy_facility', id: 'cctv' }); s.incidents.push({ id: 'i1', type: 'kabur', stationId: s.stations[1]!.id, amount: 25_000, age: 0 }, { id: 'i2', type: 'casing', stationId: s.stations[3]!.id, amount: 120_000, age: 0 }); }
   if (q.get('ops') === '2') s.ops.forEach((o, i) => { o.shift = i === 0 ? 'pagi' : 'malam'; });

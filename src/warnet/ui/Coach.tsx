@@ -15,7 +15,7 @@ const TIPS: Tip[] = [
 
 export function Coach() {
   const s = useStore(); const g = s.state!;
-  if (s.sheet || g.pendingEvent || s.report || s.confirmBox || s.welcome) return null;
+  if (s.sheet || g.pendingEvent || s.report || s.confirmBox || s.welcome || s.daily || s.ending) return null;
   const seen = s.seenTips();
   const tip = TIPS.find((t) => !seen.includes(t.id) && t.when(g));
   if (!tip) return null;

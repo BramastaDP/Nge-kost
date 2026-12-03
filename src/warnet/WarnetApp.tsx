@@ -6,5 +6,7 @@ import { ConfirmModal } from './ui/kit';
 
 export function WarnetApp() {
   const s = useStore();
-  return <div class={`wn-root${s.state && s.paused ? ' paused' : ''}`} onPointerDown={() => sound.unlock()}>{s.state ? <GameScreen /> : <><StartScreen /><ConfirmModal /></>}</div>;
+  const st = s.settings;
+  const cls = `wn-root${s.state && s.paused ? ' paused' : ''} ts-${st.text}${st.contrast ? ' hc' : ''}${st.lite || s.batteryLow ? ' lite' : ''}`;
+  return <div class={cls} onPointerDown={() => sound.unlock()}>{s.state ? <GameScreen /> : <><StartScreen /><ConfirmModal /></>}</div>;
 }

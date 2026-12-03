@@ -229,7 +229,7 @@ export function applyCommand(s: WarnetState, c: Command): Result {
       if (!t.needs.every((n) => n.ok(v))) return fail('Syarat gelar belum terpenuhi');
       s.titles.push(t.id); s.cash += t.reward; addXp(s, 100); return OK;
     }
-    case 'set_speed': s.speed = Math.max(1, Math.min(4, c.value)); return OK;
+    case 'set_speed': s.speed = Math.max(1, Math.min(8, c.value)); return OK;
     case 'claim_chest': {
       if (s.chestClaimed) return fail('Peti sudah diklaim');
       if (!s.missions.every((m) => m.claimed)) return fail('Selesaikan semua misi dulu');

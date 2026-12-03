@@ -160,3 +160,13 @@ html, body { margin: 0; background: var(--sky); }
 .sheet.out { animation: slideDown .13s ease-in forwards; } .scrim.out { animation: fadeOut .13s forwards; }
 @keyframes slideDown { to { transform: translateY(40px); opacity: 0; } } @keyframes fadeOut { to { opacity: 0; } }
 .small { font-size: 13px; } .chip { font-size: 12px; } .room .st .tag, .room .st .left { font-size: 11px; }
+
+/* Aksesibilitas dan mode hemat */
+.wn-root.ts-s { zoom: .93; } .wn-root.ts-l { zoom: 1.14; }
+.wn-root.hc { --ink-muted: #1e293b; --outline-soft: #475569; --sky: #f1f9ff; }
+.wn-root.hc .muted, .wn-root.hc .small.muted { color: #1e293b; }
+.wn-root.hc .card, .wn-root.hc .pill, .wn-root.hc .btn, .wn-root.hc .tab, .wn-root.hc .ibtn { border-width: 3px; }
+.wn-root.hc .room .st .tag, .wn-root.hc .chip { border-width: 2px; font-weight: 700; }
+.wn-root.lite .room .st .bust img, .wn-root.lite .room .opfig, .wn-root.lite .room .bub, .wn-root.lite .room .rgb, .wn-root.lite .room .smoke i, .wn-root.lite .room .queue img, .wn-root.lite .alert.ev { animation: none !important; }
+.lnk { all: unset; cursor: pointer; text-decoration: underline; color: var(--cyan-deep); font-weight: 700; }
+textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }

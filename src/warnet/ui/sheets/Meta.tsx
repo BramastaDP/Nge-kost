@@ -113,7 +113,16 @@ export function SettingSheet() {
       {tog('sfx', 'volume', 'Efek Suara (SFX)', 'Suara klik PC, koin, dan bel kantin')}
       {tog('music', 'music', 'Musik Latar Warnet', 'Alunan musik santai saat melayani')}
       {tog('notif', 'bell', 'Notifikasi Pesanan Kantin', 'Tampilkan strip pengingat di atas layar')}
+      <article class="card col" style="gap:8px">
+        <div class="title">Tampilan & Aksesibilitas</div>
+        <div class="row" style="gap:6px"><span class="small grow">Ukuran teks</span>{(['s', 'm', 'l'] as const).map((t) => <button type="button" class={`btn sm ${s.settings.text === t ? '' : 'white'}`} onClick={() => store.setSetting('text', t)}>{t === 's' ? 'Kecil' : t === 'm' ? 'Sedang' : 'Besar'}</button>)}</div>
+        <div class="row"><span class="small grow">Kontras tinggi</span><button type="button" class={`btn sm ${s.settings.contrast ? 'green' : 'white'}`} onClick={() => store.setSetting('contrast', !s.settings.contrast)}>{s.settings.contrast ? 'ON' : 'OFF'}</button></div>
+        <div class="row"><span class="small grow">Mode hemat (kurangi animasi){s.batteryLow ? ' • aktif otomatis, baterai rendah' : ''}</span><button type="button" class={`btn sm ${s.settings.lite ? 'green' : 'white'}`} onClick={() => store.setSetting('lite', !s.settings.lite)}>{s.settings.lite ? 'ON' : 'OFF'}</button></div>
+      </article>
       <button type="button" class="btn block white" onClick={() => store.openSheet('panduan')}><Icon n="book" />Panduan Juragan</button>
+      <button type="button" class="btn block white" onClick={() => store.openSheet('kabar')}><Icon n="bell" />Kabar Warnet</button>
+      <button type="button" class="btn block white" onClick={() => store.openSheet('keuangan')}><Icon n="chart" />Keuangan & Grafik</button>
+      <button type="button" class="btn block white" onClick={() => store.openSheet('kode')}><Icon n="refresh" />Kode Simpan & Info Masalah</button>
       <button type="button" class="btn block white" disabled={!g.lastReport} onClick={() => { store.report = g.lastReport; store.openSheet(null); }}><Icon n="receipt" />Laporan Harian Terakhir</button>
       <button type="button" class="btn block white" onClick={() => store.openSheet('profil')}><Icon n="store" />Profil & Statistik</button>
       <button type="button" class="btn block cyan" onClick={() => store.exitToStart()}><Icon n="exit" />Keluar ke Start</button>
