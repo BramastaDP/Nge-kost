@@ -8,6 +8,38 @@ import { NORTH_WARUNG_MULT } from './expansion';
 import type { System } from './types';
 
 const money = (state: GameState, base: number): number => Math.round((base * inflationFactor(state.clock.elapsedDays)) / 1000) * 1000;
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** Stok dagangan warung saat ini (0–100; save lama tanpa kolom stock dianggap 100). */
+export const warungStock = (state: GameState): number => (state.warung.stock === undefined ? 100 : clamp(state.warung.stock, 0, 100));
+
+/** Pemakaian stok dagangan warung per hari saat warung sudah berdiri. */
+export function warungDailyBurn(state: GameState): number {
+  if (state.warung.level <= 0) return 0;
+  const tenants = livingTenants(state).filter((t) => t.status === 'tinggal').length;
+  return round1(1.6 + tenants * 0.35 + state.warung.level * 0.45);
+}
+
+/** Biaya restok penuh dagangan warung ke 100% (Rp 0 bila belum bangun atau sudah penuh). */
+export function warungRestockCost(state: GameState): number {
+  if (state.warung.level <= 0) return 0;
+  const missing = Math.max(0, 100 - warungStock(state));
+  if (missing < 1) return 0;
+  const fullBase = 70_000 + state.warung.level * 35_000;
+  const raw = fullBase * (missing / 100) * inflationFactor(state.clock.elapsedDays);
+  return Math.max(15_000, Math.round(raw / 5_000) * 5_000);
+}
+
+/** Restok dagangan warung kembali ke 100%. */
+export function restockWarung(state: GameState): CommandResult {
+  if (state.warung.level <= 0) return fail('err.no_warung');
+  const cost = warungRestockCost(state);
+  if (cost <= 0) return fail('err.supply_full');
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'bahan_warung', amount: cost, note: 'restock_warung' });
+  state.warung.stock = 100;
+  return OK;
+}
 
 /** Biaya membangun (level 0 → 1) atau menaikkan ke level berikutnya; null bila sudah maksimal. */
 export function warungNextCost(state: GameState): number | null {
@@ -48,6 +80,7 @@ function upgrade(state: GameState): CommandResult {
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `warung_${state.warung.level + 1}`, capex: true });
   state.warung.level += 1;
+  state.warung.stock = 100;
   return OK;
 }
 
@@ -57,11 +90,27 @@ export const upgradeWarung = (state: GameState): CommandResult => (state.warung.
 export const warungSystem: System = {
   id: 'warung',
 
+  onDay(state) {
+    if (state.warung.level <= 0) return;
+    const burn = warungDailyBurn(state);
+    const cur = warungStock(state);
+    state.warung.stock = clamp(round1(cur - burn), 0, 100);
+    if (state.automation?.autoWarung && state.warung.stock < 30) {
+      const cost = warungRestockCost(state);
+      if (cost > 0 && state.finance.cash >= cost) {
+        book(state, { kind: 'expense', category: 'bahan_warung', amount: cost, note: 'auto_restock_warung' });
+        state.warung.stock = 100;
+      }
+    }
+  },
+
   onMonthStart(state) {
     const lv = WARUNG_LEVELS[state.warung.level - 1];
     if (!lv) { state.warung.lastProfit = 0; return; }
     const prev = prevPeriod(state.clock.date);
-    const gross = revenue(state, lv.income);
+    const st = warungStock(state);
+    const stockMult = st <= 0 ? 0.72 : st >= 40 && state.automation?.autoWarung ? 1.08 : 1;
+    const gross = Math.round((revenue(state, lv.income) * stockMult) / 1000) * 1000;
     const cost = Math.round(gross * WARUNG_COGS);
     book(state, { kind: 'income', category: 'warung', amount: gross, period: prev });
     book(state, { kind: 'expense', category: 'bahan_warung', amount: cost, period: prev });

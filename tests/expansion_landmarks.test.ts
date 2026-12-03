@@ -3,7 +3,9 @@ import { createNewGame } from '../src/engine/newGame';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { CITY_PROJECTS, hasLandmark, landmarkMultipliers } from '../src/systems/expansion';
-import { assetBreakdown, buildingIncome, holdingOf, lotLevelOf, lotSatisfactionBonus, netWorth, totalAssets } from '../src/systems/invest';
+import { assetBreakdown, buildingIncome, businessStock, holdingOf, lotLevelOf, lotSatisfactionBonus, netWorth, totalAssets } from '../src/systems/invest';
+import { allAutomationOn, restockEverythingCost } from '../src/systems/automation';
+import { warungStock } from '../src/systems/warung';
 import { validateSanity } from '../src/online/validator';
 import { BUILDINGS, buildGrid } from '../src/data/world';
 import { cityThemeOf } from '../src/data/cityThemes';
@@ -123,5 +125,59 @@ describe('proyek landmark kota, usaha kavling, tema kota & validator', () => {
     expect(ab1.landmarks).toBeGreaterThan(0);
     expect(ab1.totalAssets).toBe(ab1.kostProperty + ab1.lots + ab1.branches + ab1.landmarks);
     expect(ab1.netWorth).toBe(ab1.cash + ab1.totalAssets - ab1.debt);
+  });
+
+  it('auto isi ulang stok, auto restok warung, auto usaha kavling, auto rawat/tagih, & restok semua bekerja akurat', () => {
+    const g = createNewGame({ seed: 'AUTO-1', cityId: 'jakarta', playerName: 'Budi', playerGender: 'bapak', kostName: 'Kost Auto', kostType: 'campur' });
+    g.progress.xp = 2000;
+    g.reputation = 80;
+    g.finance.cash = 500_000_000;
+
+    // Bangun warung & 1 usaha kavling (minimarket)
+    expect(applyCommand(g, { type: 'build_warung' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'buy_lot', lotId: 'lot_c1' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'build_on_lot', lotId: 'lot_c1', kind: 'minimarket' }).ok).toBe(true);
+
+    // Turunkan semua stok secara manual lalu uji 1-tap restock_everything
+    g.supplies.token = 40;
+    g.warung.stock = 50;
+    const h = holdingOf(g, 'lot_c1')!;
+    h.stock = 50;
+    expect(restockEverythingCost(g)).toBeGreaterThan(0);
+    expect(applyCommand(g, { type: 'restock_everything' }).ok).toBe(true);
+    expect(g.supplies.token).toBe(100);
+    expect(warungStock(g)).toBe(100);
+    expect(businessStock(h)).toBe(100);
+
+    // Aktifkan semua otomasi sekaligus
+    expect(applyCommand(g, { type: 'set_automation', key: 'all', on: true }).ok).toBe(true);
+    expect(allAutomationOn(g)).toBe(true);
+
+    // Paksa semua stok tipis + kamar kotor + tagihan jatuh tempo → advanceDay langsung memulihkan otomatis
+    g.supplies.token = 20;
+    g.warung.stock = 25;
+    h.stock = 25;
+    g.properties[0]!.rooms[0]!.cleanliness = 30;
+    const ten = Object.values(g.tenants)[0]!;
+    ten.cash = 5_000_000;
+    g.invoices.push({
+      id: 'inv_auto',
+      tenantId: ten.id,
+      roomId: ten.roomId!,
+      period: '2026-01',
+      amount: 600_000,
+      paid: 0,
+      due: { ...g.clock.date },
+      payOn: { y: 2030, m: 1, d: 1 },
+      status: 'open',
+      notified: false,
+    });
+
+    advanceDay(g);
+    expect(g.supplies.token).toBe(100);
+    expect(warungStock(g)).toBe(100);
+    expect(businessStock(h)).toBe(100);
+    expect(g.properties[0]!.rooms[0]!.cleanliness).toBeGreaterThanOrEqual(80);
+    expect(g.invoices.find((i) => i.id === 'inv_auto')!.status).toBe('paid');
   });
 });

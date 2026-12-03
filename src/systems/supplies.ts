@@ -62,11 +62,15 @@ export const suppliesSystem: System = {
   onDay(state, ctx) {
     const burn = dailyBurn(state);
     const hasManager = hasStaff(state, 'pengelola');
+    const autoOn = !!state.automation?.autoSupply;
 
     for (const k of SUPPLY_KINDS) {
       state.supplies[k] = clamp(round1(state.supplies[k] - burn[k]), 0, 100);
-      if (hasManager && state.supplies[k] < 15) {
-        const cost = refillCost(state, k);
+      const needAuto = (autoOn && state.supplies[k] < 25) || (hasManager && state.supplies[k] < 15);
+      if (needAuto) {
+        const rawCost = refillCost(state, k);
+        // Pengelola memberi diskon grosir 10% saat isi ulang otomatis aktif
+        const cost = autoOn && hasManager ? Math.max(5_000, Math.round((rawCost * 0.9) / 5_000) * 5_000) : rawCost;
         if (cost > 0 && state.finance.cash >= cost) {
           book(state, { kind: 'expense', category: 'stok', amount: cost, note: `auto_${k}` });
           state.supplies[k] = 100;

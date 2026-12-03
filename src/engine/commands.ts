@@ -11,13 +11,14 @@ import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
-import { buildOnLot, buyLot, lotById, sellLot, upgradeLotBuilding } from '../systems/invest';
+import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
+import { restockEverything, setAutomation } from '../systems/automation';
 import { addJournal } from '../systems/journal';
 import { retireKost } from '../systems/legacy';
 import { repayLoan, takeLoan } from '../systems/loans';
 import { buyDecor, setFacade, setRoomTheme, setSign, renameKost, upgradeBuilding } from '../systems/decor';
 import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
-import { buildWarung, upgradeWarung } from '../systems/warung';
+import { buildWarung, restockWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
 import { sweepInbox, type Ctx } from './helpers';
 import { clearFinished } from '../systems/inbox';
@@ -25,7 +26,7 @@ import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
 import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, screenProspect } from '../systems/tenants';
-import type { BuildingKind, CityId, LandmarkProjectId, LoanKind, RuleId, SupplyKind } from './types';
+import type { AutomationKey, BuildingKind, CityId, LandmarkProjectId, LoanKind, RuleId, SupplyKind } from './types';
 
 export type Command =
   | { type: 'accept_prospect'; id: string; roomId?: string }
@@ -85,6 +86,11 @@ export type Command =
   | { type: 'unlock_district' }
   | { type: 'acquire_landmark'; id: LandmarkProjectId }
   | { type: 'refill_supply'; kind: SupplyKind | 'all' }
+  | { type: 'restock_warung' }
+  | { type: 'restock_business'; lotId: string }
+  | { type: 'restock_all_businesses' }
+  | { type: 'restock_everything' }
+  | { type: 'set_automation'; key: AutomationKey | 'all'; on: boolean }
   | { type: 'claim_monthly_mission' }
   | { type: 'claim_weekly_mission' }
   | { type: 'claim_seasonal_mission' }
@@ -194,6 +200,11 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'unlock_district': return unlockDistrict(state, ctx);
     case 'acquire_landmark': return acquireLandmark(state, ctx, cmd.id);
     case 'refill_supply': return refillSupply(state, cmd.kind);
+    case 'restock_warung': return restockWarung(state);
+    case 'restock_business': return restockBusiness(state, cmd.lotId);
+    case 'restock_all_businesses': return restockAllBusinesses(state);
+    case 'restock_everything': return restockEverything(state);
+    case 'set_automation': return setAutomation(state, cmd.key, cmd.on);
     case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
     case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);

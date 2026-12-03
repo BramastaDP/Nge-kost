@@ -1543,3 +1543,14 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 .aset-seg button { color: #2b2b2b; } .aset-seg button.on { color: #2b2b2b; }
 .card > div > small.hint, .card .row.between > div > small { display: block; }
+
+/* Pusat otomasi usaha & tombol toggle ON/OFF */
+.auto-card { gap: .55rem; }
+.auto-list { display: grid; gap: .45rem; padding-top: .35rem; border-top: 1px solid var(--line); }
+.auto-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .2rem 0; }
+.auto-row > div { min-width: 0; }
+.auto-row b { display: block; font-size: .86rem; }
+.auto-pill { flex: none; min-width: 54px; min-height: 32px; padding: 4px 12px; border-radius: 99px; border: 1.5px solid var(--line); background: #e6e2d8; color: #475569; font-weight: 800; font-size: .76rem; cursor: pointer; }
+.auto-pill.on { background: var(--tosca); border-color: var(--tosca-d); color: #fff; }
+:root[data-contrast='high'] .auto-pill { border-color: #000; color: #000; }
+:root[data-contrast='high'] .auto-pill.on { background: #145e55; border-color: #000; color: #fff; }

@@ -173,7 +173,61 @@ export function buildOnLot(state: GameState, lotId: string, kind: BuildingKind):
   state.finance.cash -= cost;
   h.building = kind;
   h.level = 1;
+  h.stock = 100;
   h.builtDay = state.clock.elapsedDays;
+  return OK;
+}
+
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** Stok/kesiapan operasional usaha kavling (0–100; default 100). */
+export const businessStock = (h: Pick<Holding, 'stock'>): number => (h.stock === undefined ? 100 : clamp(h.stock, 0, 100));
+
+/** Pemakaian stok harian usaha kavling (usaha ritel seperti minimarket/kafe/laundry lebih cepat habis). */
+export function businessDailyBurn(h: Pick<Holding, 'building' | 'level'>): number {
+  if (!h.building) return 0;
+  const lv = lotLevelOf(h);
+  const retail = h.building === 'minimarket' || h.building === 'kafe' || h.building === 'laundry';
+  return round1((retail ? 1.8 : 1.0) + (lv - 1) * 0.4);
+}
+
+/** Biaya restok penuh 1 usaha kavling ke 100%. */
+export function businessRestockCost(state: GameState, h: Holding): number {
+  if (!h.building) return 0;
+  const missing = Math.max(0, 100 - businessStock(h));
+  if (missing < 1) return 0;
+  const def = BUILDING_BY_ID[h.building];
+  const lv = lotLevelOf(h);
+  const fullBase = Math.max(90_000, Math.round(def.upkeep * 0.35) * lv);
+  const raw = fullBase * (missing / 100) * inflationFactor(state.clock.elapsedDays);
+  return Math.max(20_000, Math.round(raw / 5_000) * 5_000);
+}
+
+/** Total biaya restok seluruh usaha kavling yang stoknya < 99%. */
+export function restockAllBusinessesCost(state: GameState): number {
+  return state.holdings.reduce((a, h) => a + businessRestockCost(state, h), 0);
+}
+
+/** Restok 1 usaha kavling kembali ke 100%. */
+export function restockBusiness(state: GameState, lotId: string): CommandResult {
+  const h = holdingOf(state, lotId);
+  if (!h || !h.building) return fail('err.bad_building');
+  const cost = businessRestockCost(state, h);
+  if (cost <= 0) return fail('err.supply_full');
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, note: `restock_${h.building}` });
+  h.stock = 100;
+  return OK;
+}
+
+/** Restok seluruh usaha kavling sekaligus. */
+export function restockAllBusinesses(state: GameState): CommandResult {
+  const targets = state.holdings.filter((h) => h.building && businessRestockCost(state, h) > 0);
+  if (targets.length === 0) return fail('err.supply_full');
+  const total = targets.reduce((a, h) => a + businessRestockCost(state, h), 0);
+  if (state.finance.cash < total) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'biaya_investasi', amount: total, note: 'restock_all_businesses' });
+  for (const h of targets) h.stock = 100;
   return OK;
 }
 
@@ -198,14 +252,35 @@ export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0, 
 export const investSystem: System = {
   id: 'invest',
 
+  onDay(state) {
+    const autoOn = !!state.automation?.autoBusinesses;
+    for (const h of state.holdings) {
+      if (!h.building) continue;
+      const cur = businessStock(h);
+      const next = clamp(round1(cur - businessDailyBurn(h)), 0, 100);
+      h.stock = next;
+      if (autoOn && next < 30) {
+        const cost = businessRestockCost(state, h);
+        if (cost > 0 && state.finance.cash >= cost) {
+          book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, note: `auto_restock_${h.building}` });
+          h.stock = 100;
+        }
+      }
+    }
+  },
+
   onMonthStart(state, ctx) {
     const prev = prevPeriod(state.clock.date);
+    const autoOn = !!state.automation?.autoBusinesses;
     for (const h of state.holdings) {
       if (!h.building) { h.lastIncome = 0; continue; }
       const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-0.05, 0.08), lotLevelOf(h));
-      book(state, { kind: 'income', category: 'sewa_investasi', amount: revenue, period: prev, note: h.building });
+      const st = businessStock(h);
+      const mult = st <= 0 ? 0.75 : st >= 40 && autoOn ? 1.08 : 1;
+      const adjRev = roundK(revenue * mult);
+      book(state, { kind: 'income', category: 'sewa_investasi', amount: adjRev, period: prev, note: h.building });
       book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, period: prev, note: h.building });
-      h.lastIncome = revenue - cost;
+      h.lastIncome = adjRev - cost;
     }
     const f = inflationFactor(state.clock.elapsedDays);
     for (const id of ['bioskop', 'jembatan'] as const) {

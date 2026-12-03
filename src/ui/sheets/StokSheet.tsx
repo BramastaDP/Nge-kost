@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { SUPPLY_DEFS, SUPPLY_KINDS } from '../../data/supplies';
+import { isAutomationOn } from '../../systems/automation';
 import { hasStaff } from '../../systems/staff';
 import { dailyBurn, refillAllCost, refillCost } from '../../systems/supplies';
 import { store, useStore } from '../store';
@@ -10,14 +11,34 @@ export function StokSheet() {
   const burn = dailyBurn(g);
   const allCost = refillAllCost(g);
   const hasManager = hasStaff(g, 'pengelola');
+  const autoSupply = isAutomationOn(g, 'autoSupply');
 
   return (
     <section class="stack">
       <p class="hint">{t('stok.intro')}</p>
-      <div class={`card ${hasManager ? 'active' : ''}`}>
-        <small class={hasManager ? 'pos' : 'hint'}>
-          {hasManager ? `✅ ${t('stok.auto_on')}` : t('stok.auto_off')}
-        </small>
+      <div class={`card auto-card ${autoSupply ? 'active' : ''}`}>
+        <div class="row between">
+          <div>
+            <b>⚡ Auto Isi Ulang Stok</b>
+            <small class="hint">
+              {autoSupply
+                ? `Aktif · Token, Galon & Gas diisi otomatis saat < 25%${hasManager ? ' (diskon Pengelola 10%)' : ''}.`
+                : 'Nyalakan agar Token Listrik, Galon, & Gas otomatis diisi ulang sebelum habis.'}
+            </small>
+          </div>
+          <button
+            type="button"
+            class={`auto-pill ${autoSupply ? 'on' : ''}`}
+            role="switch"
+            aria-checked={autoSupply}
+            onClick={() => store.dispatch({ type: 'set_automation', key: 'autoSupply', on: !autoSupply })}
+          >
+            {autoSupply ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        {hasManager && !autoSupply && (
+          <small class="pos">✓ Pengelola tetap mengisi otomatis saat darurat (&lt; 15%). Nyalakan Auto Isi Ulang untuk diskon 10% &amp; batas aman 25%.</small>
+        )}
       </div>
       <ul class="plain">
         {SUPPLY_KINDS.map((k) => {

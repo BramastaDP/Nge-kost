@@ -253,6 +253,8 @@ export interface Holding {
   builtDay: number | null;
   /** Tingkat bangunan kavling (1–3). Kosong = 1. */
   level?: number;
+  /** Stok/kesiapan operasional usaha kavling (0–100; kosong = 100). */
+  stock?: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
   lastIncome: number;
 }
@@ -287,6 +289,23 @@ export interface WarungState {
   level: number;
   /** Laba bersih bulan lalu. */
   lastProfit: number;
+  /** Stok barang dagangan warung (0–100; kosong = 100). */
+  stock?: number;
+}
+
+export type AutomationKey = 'autoSupply' | 'autoWarung' | 'autoBusinesses' | 'autoCare' | 'autoCollect';
+
+export interface AutomationState {
+  /** Auto isi ulang Token, Galon, dan Gas saat stok < 25%. */
+  autoSupply?: boolean;
+  /** Auto restok dagangan Warung Kost saat stok < 30%. */
+  autoWarung?: boolean;
+  /** Auto restok & jaga operasional semua usaha kavling (laundry, minimarket, kafe, kontrakan, cabang) saat < 30%. */
+  autoBusinesses?: boolean;
+  /** Auto rawat & perbaiki kamar saat kebersihan/kondisi < 50%. */
+  autoCare?: boolean;
+  /** Auto tagih sewa otomatis begitu tagihan jatuh tempo. */
+  autoCollect?: boolean;
 }
 
 export interface DecorState {
@@ -473,6 +492,8 @@ export interface GameState {
   version: number;
   /** Harga kamar ikut naik otomatis setelah upgrade (kosong/true = aktif). */
   autoRent?: boolean;
+  /** Pengaturan otomasi usaha & operasional harian juragan. */
+  automation?: AutomationState;
   meta: {
     seed: string;
     difficulty: Difficulty;
