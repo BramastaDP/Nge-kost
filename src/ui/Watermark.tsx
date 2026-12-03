@@ -40,23 +40,22 @@ export function Watermark({ variant = 'footer', onFeedback }: WatermarkProps) {
 
   return (
     <footer class="wm-footer">
-      <div class="wm-pill">
-        <span class="wm-brand">{WATERMARK_TEXT}</span>
-        <span class="wm-sep" aria-hidden="true">·</span>
-        <span class="wm-ver">Nge-Kost v{APP_VERSION}</span>
-      </div>
-      <div class="wm-links">
-        {onFeedback && (
-          <>
-            <button type="button" class="wm-link-btn" onClick={onFeedback}>
-              💬 Kotak Masukan
-            </button>
-            <span aria-hidden="true">·</span>
-          </>
-        )}
-        <a href="./privasi.html" target="_blank" rel="noopener">{t('report.privacy')}</a>
-        <span aria-hidden="true">·</span>
-        <a href="./ketentuan.html" target="_blank" rel="noopener">{t('report.terms')}</a>
+      <div class="wm-card">
+        <div class="wm-id">
+          <span class="wm-logo" aria-hidden="true">🏠</span>
+          <div class="wm-name">
+            <b>Nge-Kost</b>
+            <small>Simulasi juragan kost</small>
+          </div>
+          <span class="wm-ver">v{APP_VERSION}</span>
+        </div>
+        <p class="wm-credit" aria-label={WATERMARK_TEXT}>Dibuat oleh <b>{DEVELOPER_NAME}</b> · {WATERMARK_YEAR}</p>
+        <nav class="wm-links" aria-label="Tautan">
+          {onFeedback && <button type="button" class="wm-chip fb" onClick={onFeedback}><span aria-hidden="true">💬</span> Kotak masukan</button>}
+          <a class="wm-chip" href="./privasi.html" target="_blank" rel="noopener"><span aria-hidden="true">🔒</span> {t('report.privacy')}</a>
+          <a class="wm-chip" href="./ketentuan.html" target="_blank" rel="noopener"><span aria-hidden="true">📄</span> {t('report.terms')}</a>
+          <a class="wm-chip" href="/"><span aria-hidden="true">🎮</span> Game lain</a>
+        </nav>
       </div>
     </footer>
   );
