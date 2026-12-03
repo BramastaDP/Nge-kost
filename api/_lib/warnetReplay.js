@@ -305,6 +305,37 @@ const DECOR = [
 		passive: 6e4
 	}
 ];
+/** Usaha sampingan: modal sekali bayar, pemasukan pasif harian. */
+const SIDE_BUSINESS = [
+	{
+		id: "pulsa",
+		name: "Konter Pulsa & Token",
+		cost: 9e5,
+		note: "+Rp 60.000 / hari",
+		passive: 6e4
+	},
+	{
+		id: "fotokopi",
+		name: "Jasa Print & Fotokopi",
+		cost: 14e5,
+		note: "+Rp 90.000 / hari",
+		passive: 9e4
+	},
+	{
+		id: "kopi",
+		name: "Kedai Kopi Depan Warnet",
+		cost: 24e5,
+		note: "+Rp 150.000 / hari",
+		passive: 15e4
+	},
+	{
+		id: "rental",
+		name: "Rental Konsol (PS)",
+		cost: 45e5,
+		note: "+Rp 260.000 / hari",
+		passive: 26e4
+	}
+];
 const EXPAND_BASE = 6e5;
 const FLOOR2_COST = 25e5;
 const FLOOR2_RATING = 4.8;
@@ -868,6 +899,7 @@ function newGame(opts = {}) {
 		},
 		titles: [],
 		fx: [],
+		loans: [],
 		rp: {
 			seed: opts.seed ?? "WARNET",
 			bonus: 0,
@@ -925,6 +957,7 @@ const wear = (s, d, n = 1) => {
 	}
 };
 const any = (s) => s.customers.some((c) => c.state === "main");
+const regName = (s, kind) => s.regulars.find((r) => r.kind === kind)?.name ?? s.regulars[0]?.name ?? "Pelanggan";
 /** Kejadian acak dengan pilihan. Setiap pilihan punya biaya dan akibat berbeda. */
 const EVENTS = [
 	{
@@ -1413,6 +1446,417 @@ const EVENTS = [
 		}, {
 			label: "Biarkan mereka main",
 			apply: () => "Mereka main sendiri."
+		}]
+	},
+	{
+		id: "nobar",
+		title: "NOBAR BOLA MALAM INI",
+		icon: "pc",
+		weight: 2,
+		cooldown: 12,
+		when: (s) => s.day >= 5 && s.hour >= 15 && s.hour <= 19,
+		text: () => "Ada pertandingan besar malam ini. Anak-anak minta warnet jadi tempat nobar.",
+		options: [{
+			label: "Sewa layar besar & jual tiket (-Rp 100.000, untung besar)",
+			cost: 1e5,
+			apply: (s) => {
+				gain(s, 38e4);
+				sat(s, 4);
+				return "Nobar ramai! Tiket terjual Rp 380.000.";
+			}
+		}, {
+			label: "Tolak, fokus billing",
+			apply: () => "Warnet tetap tenang seperti biasa."
+		}]
+	},
+	{
+		id: "banjir",
+		title: "AIR MASUK KE WARNET!",
+		icon: "drop",
+		weight: 1,
+		cooldown: 20,
+		when: (s) => s.day >= 8,
+		text: () => "Selokan meluap, air mulai merembes ke lantai.",
+		options: [{
+			label: "Sewa pompa & bersihkan (-Rp 120.000)",
+			cost: 12e4,
+			apply: () => "Lantai kering, PC selamat."
+		}, {
+			label: "Pel sendiri seadanya",
+			apply: (s) => {
+				wear(s, -20, 2);
+				return "Dua PC agak terkena lembap.";
+			}
+		}]
+	},
+	{
+		id: "ojol",
+		title: "DRIVER OJOL NUMPANG CAS",
+		icon: "bolt",
+		weight: 3,
+		cooldown: 4,
+		when: () => true,
+		text: () => "Beberapa driver ojol minta numpang cas HP sambil menunggu orderan.",
+		options: [{
+			label: "Boleh, sambil jual es teh (+Rp 25.000)",
+			apply: (s) => {
+				gain(s, 25e3);
+				return "Mereka beli minum, jadi akrab.";
+			}
+		}, {
+			label: "Tolak (listrik mahal)",
+			apply: () => "Mereka maklum."
+		}]
+	},
+	{
+		id: "kucing",
+		title: "KUCING MASUK WARNET",
+		icon: "user",
+		weight: 2,
+		cooldown: 8,
+		when: any,
+		text: () => "Kucing kampung mengeong dan menggesek kaki pelanggan.",
+		options: [{
+			label: "Biarkan, pelanggan senang",
+			apply: (s) => {
+				sat(s, 6);
+				return "Pelanggan gemas dan tambah betah.";
+			}
+		}, {
+			label: "Usir pelan-pelan",
+			apply: () => "Kucing pindah ke warung sebelah."
+		}]
+	},
+	{
+		id: "bajakan",
+		title: "MINTA INSTALL GAME BAJAKAN",
+		icon: "alert",
+		weight: 2,
+		cooldown: 9,
+		when: (s) => s.stations.length >= 3,
+		text: () => "Pelanggan memaksa minta game gratisan dari sumber tidak jelas.",
+		options: [{
+			label: "Tolak tegas",
+			apply: (s) => {
+				sat(s, -3);
+				return "Dia sedikit kesal tapi warnet aman.";
+			}
+		}, {
+			label: "Izinkan (50% kena virus)",
+			apply: (s) => {
+				if (hit(s, .5)) {
+					wear(s, -35, 2);
+					return "Ada virus! Dua PC bermasalah.";
+				}
+				return "Untung aman kali ini.";
+			}
+		}]
+	},
+	{
+		id: "gratis",
+		title: "MINTA GRATIS SEJAM",
+		icon: "coin",
+		weight: 2,
+		cooldown: 6,
+		when: (s) => s.customers.some((c) => c.state === "main"),
+		text: () => "Langganan lama minta bonus sejam karena baru kena musibah.",
+		options: [{
+			label: "Kasih 1 jam gratis (-Rp 6.000)",
+			cost: 6e3,
+			apply: (s) => {
+				rate(s, .03);
+				return "Dia terharu, ceritanya menyebar.";
+			}
+		}, {
+			label: "Maaf, tidak bisa",
+			apply: () => "Dia pulang tanpa komplain."
+		}]
+	},
+	{
+		id: "pejabat",
+		title: "TAMU DARI KELURAHAN",
+		icon: "shield",
+		weight: 1,
+		cooldown: 20,
+		when: (s) => s.day >= 10,
+		text: () => "Pak Lurah mampir mengecek usaha di wilayahnya.",
+		options: [{
+			label: "Sambut ramah, suguh kopi (-Rp 30.000)",
+			cost: 3e4,
+			apply: (s) => {
+				rate(s, .05);
+				return "Pak Lurah senang dan memuji warnetmu.";
+			}
+		}, {
+			label: "Sibuk melayani, sapa seperlunya",
+			apply: () => "Kunjungan singkat saja."
+		}]
+	},
+	{
+		id: "sewa",
+		title: "PEMILIK RUKO NAIKKAN SEWA",
+		icon: "home",
+		weight: 1,
+		cooldown: 25,
+		when: (s) => s.day >= 12,
+		text: () => "Bapak pemilik ruko ingin menaikkan uang sewa tahun depan.",
+		options: [{
+			label: "Setuju, bayar uang muka (-Rp 150.000)",
+			cost: 15e4,
+			apply: () => "Hubungan baik dengan pemilik ruko terjaga."
+		}, {
+			label: "Nego keras (50% turun)",
+			apply: (s) => {
+				if (hit(s, .5)) {
+					lose(s, 5e4);
+					return "Nego berhasil, hanya Rp 50.000.";
+				}
+				lose(s, 2e5);
+				return "Nego gagal, kena Rp 200.000.";
+			}
+		}]
+	},
+	{
+		id: "motor",
+		title: "MOTOR PELANGGAN HILANG!",
+		icon: "run",
+		weight: 1,
+		cooldown: 15,
+		when: (s) => any(s) && s.day >= 6,
+		text: () => "Seorang pelanggan panik: motornya raib dari parkiran.",
+		options: [{
+			label: "Bantu cek CCTV dan lapor polisi",
+			apply: (s) => {
+				if (s.facilities.includes("cctv")) {
+					rate(s, .05);
+					return "Pelaku terekam, pelanggan sangat berterima kasih.";
+				}
+				return "Tanpa CCTV kamu hanya bisa menemani lapor.";
+			}
+		}, {
+			label: "Bilang itu di luar tanggung jawab",
+			apply: (s) => {
+				rate(s, -.08);
+				return "Pelanggan kecewa dan menyebarkannya.";
+			}
+		}]
+	},
+	{
+		id: "voltase",
+		title: "LISTRIK TIDAK STABIL",
+		icon: "bolt",
+		weight: 2,
+		cooldown: 10,
+		when: (s) => s.stations.length >= 4,
+		text: () => "Lampu kedap-kedip, PC sempat restart sendiri.",
+		options: [{
+			label: "Pasang stabilizer (-Rp 90.000)",
+			cost: 9e4,
+			apply: () => "Tegangan jadi stabil."
+		}, {
+			label: "Biarkan, semoga membaik",
+			apply: (s) => {
+				wear(s, -18, 2);
+				return "Dua PC jadi sering hang.";
+			}
+		}]
+	},
+	{
+		id: "tidur",
+		title: "PELANGGAN KETIDURAN",
+		icon: "moon",
+		weight: 2,
+		cooldown: 5,
+		when: (s) => s.hour >= 1 && s.hour <= 5 && any(s),
+		text: () => "Seorang pelanggan tertidur di bilik. Billing terus jalan.",
+		options: [{
+			label: "Bangunkan dan tawari kopi (-Rp 4.000)",
+			cost: 4e3,
+			apply: (s) => {
+				sat(s, 4);
+				return "Dia melek lagi dan lanjut main.";
+			}
+		}, {
+			label: "Biarkan tidur",
+			apply: () => "Dia bangun sendiri lewat subuh."
+		}]
+	},
+	{
+		id: "iklan",
+		title: "TAWARAN IKLAN SPANDUK",
+		icon: "megaphone",
+		weight: 2,
+		cooldown: 12,
+		when: (s) => s.day >= 5,
+		text: () => "Percetakan menawari spanduk promo warnet dengan harga miring.",
+		options: [{
+			label: "Pasang spanduk (-Rp 80.000, pelanggan naik besok)",
+			cost: 8e4,
+			apply: (s) => {
+				s.season = {
+					id: "viral",
+					until: s.day
+				};
+				return "Spanduk terpasang, pelanggan mulai berdatangan.";
+			}
+		}, {
+			label: "Lewati",
+			apply: () => "Mungkin lain waktu."
+		}]
+	},
+	{
+		id: "acbocor",
+		title: "AC BOCOR MENETES",
+		icon: "ac",
+		weight: 2,
+		cooldown: 10,
+		when: (s) => s.facilities.includes("ac"),
+		text: () => "Air menetes dari AC ke dekat keyboard pelanggan.",
+		options: [{
+			label: "Panggil teknisi AC (-Rp 150.000)",
+			cost: 15e4,
+			apply: () => "AC beres dan dingin lagi."
+		}, {
+			label: "Taruh ember dulu",
+			apply: (s) => {
+				sat(s, -6);
+				return "Pelanggan terganggu suara tetesan.";
+			}
+		}]
+	},
+	{
+		id: "lomba",
+		title: "LOMBA TYPING DADAKAN",
+		icon: "keyboard",
+		weight: 2,
+		cooldown: 9,
+		when: (s) => any(s) && s.stations.length >= 4,
+		text: () => "Anak-anak mengajak lomba ketik cepat, hadiahnya traktiran.",
+		options: [{
+			label: "Jadi juri, siapkan hadiah (-Rp 25.000)",
+			cost: 25e3,
+			apply: (s) => {
+				sat(s, 7);
+				gain(s, 7e4);
+				return "Seru! Kantin laris Rp 70.000.";
+			}
+		}, {
+			label: "Biarkan mereka atur sendiri",
+			apply: () => "Mereka lomba sendiri."
+		}]
+	},
+	{
+		id: "cerita_skripsi",
+		title: "LANGGANAN BUTUH BANTUAN SKRIPSI",
+		icon: "book",
+		weight: 3,
+		cooldown: 12,
+		when: (s) => s.regulars.some((r) => r.kind === "mahasiswa"),
+		text: (s) => `${regName(s, "mahasiswa")} deadline skripsi besok dan printernya rusak. Dia minta tolong cetak di warnetmu.`,
+		options: [{
+			label: "Bantu cetakkan gratis (-Rp 15.000)",
+			cost: 15e3,
+			apply: (s) => {
+				rate(s, .04);
+				return "Skripsinya selesai! Dia mentraktir satu kelas ke warnetmu.";
+			}
+		}, {
+			label: "Cetak dengan tarif normal (+Rp 20.000)",
+			apply: (s) => {
+				gain(s, 2e4);
+				return "Dia membayar dan berterima kasih.";
+			}
+		}]
+	},
+	{
+		id: "cerita_ultah",
+		title: "LANGGANAN ULANG TAHUN",
+		icon: "star",
+		weight: 3,
+		cooldown: 10,
+		when: (s) => s.regulars.some((r) => r.kind === "bocil" || r.kind === "pelajar"),
+		text: (s) => `${regName(s, "bocil") || regName(s, "pelajar")} ulang tahun hari ini dan main ditemani teman-temannya.`,
+		options: [{
+			label: "Kasih kue kecil & es teh (-Rp 35.000)",
+			cost: 35e3,
+			apply: (s) => {
+				sat(s, 8);
+				rate(s, .03);
+				return "Dia senang sekali dan merekomendasikanmu ke teman sekelas.";
+			}
+		}, {
+			label: "Ucapkan selamat saja",
+			apply: () => "Dia tersenyum, cukup senang."
+		}]
+	},
+	{
+		id: "cerita_juara",
+		title: "LANGGANAN IKUT LOMBA KOTA",
+		icon: "trophy",
+		weight: 2,
+		cooldown: 15,
+		when: (s) => s.regulars.some((r) => r.kind === "gamer"),
+		text: (s) => `${regName(s, "gamer")} lolos babak kota dan minta dukungan latihan di warnetmu.`,
+		options: [{
+			label: "Sponsori jam latihan (-Rp 60.000)",
+			cost: 6e4,
+			apply: (s) => {
+				rate(s, .06);
+				return "Dia juara! Namanya menyebut warnetmu di podium.";
+			}
+		}, {
+			label: "Doakan saja",
+			apply: () => "Dia tetap latihan di warnetmu dengan bayar normal."
+		}]
+	},
+	{
+		id: "cerita_teman",
+		title: "LANGGANAN BAWA TEMAN",
+		icon: "user",
+		weight: 3,
+		cooldown: 8,
+		when: (s) => s.regulars.length >= 2,
+		text: (s) => `${s.regulars[0]?.name ?? "Pelanggan"} datang membawa rombongan teman satu kelas.`,
+		options: [{
+			label: "Beri diskon rombongan (-Rp 40.000)",
+			cost: 4e4,
+			apply: (s) => {
+				s.season = {
+					id: "viral",
+					until: s.day
+				};
+				return "Rombongan puas dan menyebar kabar. Besok ramai!";
+			}
+		}, {
+			label: "Tarif normal",
+			apply: (s) => {
+				gain(s, 5e4);
+				return "Rombongan membayar dan main beberapa jam.";
+			}
+		}]
+	},
+	{
+		id: "cerita_pamit",
+		title: "LANGGANAN PAMIT PINDAH",
+		icon: "home",
+		weight: 1,
+		cooldown: 25,
+		when: (s) => s.regulars.length >= 3 && s.day >= 15,
+		text: (s) => `${s.regulars[s.regulars.length - 1]?.name ?? "Pelanggan"} mau pindah kota. Hari ini hari terakhirnya main.`,
+		options: [{
+			label: "Kasih kenang-kenangan (-Rp 30.000)",
+			cost: 3e4,
+			apply: (s) => {
+				s.regulars.pop();
+				rate(s, .03);
+				return "Dia terharu dan berjanji mampir kalau pulang.";
+			}
+		}, {
+			label: "Salam perpisahan saja",
+			apply: (s) => {
+				s.regulars.pop();
+				return "Dia pamit dengan senyum.";
+			}
 		}]
 	}
 ];
@@ -1959,12 +2403,22 @@ function dayEnd(s) {
 	const listrik = Math.round(s.today.occupiedHours * 600 * (1 + .25 * (pcLevel - 1)) + 15e3 + (hasFacility(s, "ac") ? 12e3 : 0));
 	const wifi = WIFI_LEVELS[s.wifi - 1].daily;
 	const gaji = s.ops.reduce((a, o) => a + o.wage, 0);
-	const passive = DECOR.reduce((a, d) => a + (s.decor.includes(d.id) ? d.passive ?? 0 : 0), 0);
+	const passive = [...DECOR, ...SIDE_BUSINESS].reduce((a, d) => a + (s.decor.includes(d.id) ? d.passive ?? 0 : 0), 0);
 	if (passive) bookIncome(s, passive, "lain");
 	const costs = listrik + wifi + gaji;
 	s.cash = Math.max(0, s.cash - costs);
+	let cicilan = 0;
+	for (const l of s.loans) {
+		const pay = Math.min(l.daily, l.remaining, s.cash);
+		l.remaining -= pay;
+		s.cash -= pay;
+		cicilan += pay;
+	}
+	if (s.loans.some((l) => l.remaining <= 0)) pushLog(s, "Pinjaman lunas!");
+	s.loans = s.loans.filter((l) => l.remaining > 0);
 	const profit = s.today.billing + s.today.kantin + s.today.lain + passive - costs;
 	const report = {
+		cicilan,
 		day: s.day,
 		billing: s.today.billing,
 		kantin: s.today.kantin,
@@ -2058,6 +2512,27 @@ const restockCost = (s, id) => (ITEM_BY_ID[id].max - s.stock[id]) * ITEM_BY_ID[i
 const repairCost = (s) => 4e4 * s.gear.pc;
 const serviceCost = () => 15e3;
 const CHEST_REWARD = 25e4;
+const LOAN_RATE = 1.2;
+const LOAN_OPTIONS = [
+	{
+		amount: 1e6,
+		minDay: 2,
+		minRating: 0,
+		name: "KUR Mikro"
+	},
+	{
+		amount: 3e6,
+		minDay: 7,
+		minRating: 3.5,
+		name: "Kredit Usaha"
+	},
+	{
+		amount: 8e6,
+		minDay: 15,
+		minRating: 4.2,
+		name: "Kredit Ekspansi"
+	}
+];
 const CLEAN_COST = 3e3;
 const OP_UPGRADE_COST = (lv) => 3e5 * lv;
 /** Menjalankan perintah dan merekamnya (bila berhasil) untuk verifikasi ulang. */
@@ -2077,6 +2552,30 @@ const GRANT_STEPS = [
 ];
 function execute(s, c) {
 	switch (c.type) {
+		case "take_loan": {
+			const opt = LOAN_OPTIONS.find((o) => o.amount === c.amount);
+			if (!opt) return fail("Pilihan pinjaman tidak ada");
+			if (s.loans.length >= 2) return fail("Maksimal 2 pinjaman aktif");
+			if (s.day < opt.minDay) return fail(`Pinjaman ini tersedia mulai Hari ${opt.minDay}`);
+			if (!ratingOk(s, opt.minRating)) return fail(`Butuh reputasi ${opt.minRating} ★`);
+			s.cash += opt.amount;
+			s.loans.push({
+				id: nid(s, "ln"),
+				principal: opt.amount,
+				remaining: Math.round(opt.amount * LOAN_RATE),
+				daily: Math.ceil(opt.amount * LOAN_RATE / 30 / 1e3) * 1e3,
+				day: s.day
+			});
+			return OK;
+		}
+		case "repay_loan": {
+			const l = s.loans.find((x) => x.id === c.id);
+			if (!l) return fail("Pinjaman tidak ada");
+			const e = spend(s, l.remaining);
+			if (e) return e;
+			s.loans = s.loans.filter((x) => x !== l);
+			return OK;
+		}
 		case "grant":
 			if (!GRANT_STEPS.includes(c.amount)) return fail("Nilai hadiah tidak valid");
 			s.cash += c.amount;
@@ -2182,7 +2681,7 @@ function execute(s, c) {
 			return OK;
 		}
 		case "buy_decor": {
-			const d = DECOR.find((x) => x.id === c.id);
+			const d = [...DECOR, ...SIDE_BUSINESS].find((x) => x.id === c.id);
 			if (!d) return fail("Dekorasi tidak dikenal");
 			if (s.decor.includes(d.id)) return fail("Sudah dimiliki");
 			const e = spend(s, d.cost);

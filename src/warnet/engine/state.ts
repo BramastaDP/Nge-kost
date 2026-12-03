@@ -112,7 +112,7 @@ export function newGame(opts: { seed?: string; juragan?: string; name?: string }
     missions: [], chestClaimed: false, achievements: [],
     stats: { totalCuan: 0, mie: 0, pelanggan: 0, raziaLolos: 0, begadang: 0, trofi: 0, pergi: 0 },
     pendingEvent: null, lastReport: null, reports: [], lockUntil: 0, tournament: null, lastTournamentDay: 0, lastRaziaDay: -9, nextId: 1, log: [],
-    speed: 1, cleanCd: 0, regulars: [], season: null, news: null, weekly: null, wk: { served: 0, billing: 0, mie: 0, orders: 0 }, titles: [], fx: [], rp: { seed: opts.seed ?? 'WARNET', bonus: 0, n: 0, entries: [], broken: false }, evLast: {}, journal: [], journalRead: 0, endingSeen: false,
+    speed: 1, cleanCd: 0, regulars: [], season: null, news: null, weekly: null, wk: { served: 0, billing: 0, mie: 0, orders: 0 }, titles: [], fx: [], loans: [], rp: { seed: opts.seed ?? 'WARNET', bonus: 0, n: 0, entries: [], broken: false }, evLast: {}, journal: [], journalRead: 0, endingSeen: false,
   };
   for (let i = 0; i < START_STATIONS; i++) s.stations.push(newStation(s, false));
   s.candidates = makeCandidates(s);

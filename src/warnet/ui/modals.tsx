@@ -113,6 +113,7 @@ export function ReportModal() {
           {r.lain !== 0 && row('Lain-lain', r.lain)}
           {row('Tagihan Listrik', -r.listrik)}
           {row('Tagihan Wi-Fi', -r.wifi)}
+          {(r.cicilan ?? 0) > 0 && row('Cicilan Pinjaman', -(r.cicilan ?? 0))}
           {r.gaji > 0 && row('Gaji OP Warnet', -r.gaji)}
         </div>
         <div class="card row" style={`justify-content:space-between;background:${r.profit >= 0 ? '#dcfce7' : '#fee2e2'}`}><span class="title">PROFIT BERSIH</span><b class="h2 num" style={`color:${r.profit >= 0 ? 'var(--green-lip)' : 'var(--red)'}`}>{r.profit >= 0 ? '+' : '-'}{rupiah(Math.abs(r.profit))}</b></div>

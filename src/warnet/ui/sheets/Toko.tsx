@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { Icon, type IconName } from '../Icon';
 import { BuyBtn, ItemCard, Sheet, Tabs, Thumb, rupiah, img } from '../kit';
 import { store, useStore } from '../store';
-import { DECOR, FLOOR2_COST, FLOOR2_RATING, VIP_COSTS, VIP_RATING, VIP_SLOTS } from '../../data/catalog';
+import { DECOR, SIDE_BUSINESS, FLOOR2_COST, FLOOR2_RATING, VIP_COSTS, VIP_RATING, VIP_SLOTS } from '../../data/catalog';
 import { ratingOk, vips } from '../../engine/state';
 
 const DECOR_ICON: Record<string, IconName> = { poster: 'poster', tanaman: 'home', dispenser: 'drop', neon: 'bolt', arcade: 'gamepad' };
@@ -36,14 +36,24 @@ export function VipSheet() { return <Sheet title="Ruang VIP Lantai 2" icon="diam
 
 export function TokoSheet() {
   const s = useStore(); const g = s.state!;
-  const [tab, setTab] = useState<'dekor' | 'vip'>('dekor');
+  const [tab, setTab] = useState<'dekor' | 'usaha' | 'vip'>('dekor');
   return (
-    <Sheet title="Toko & Ekspansi" icon="store" tabs={<Tabs value={tab} onChange={setTab} items={[{ id: 'dekor', label: 'Dekorasi & Hiburan' }, { id: 'vip', label: 'Ruang VIP' }]} />}>
+    <Sheet title="Toko & Ekspansi" icon="store" tabs={<Tabs value={tab} onChange={setTab} items={[{ id: 'dekor', label: 'Dekorasi & Hiburan' }, { id: 'usaha', label: 'Usaha Sampingan' }, { id: 'vip', label: 'Ruang VIP' }]} />}>
       {tab === 'dekor' && DECOR.map((d) => {
         const owned = g.decor.includes(d.id);
         return <ItemCard thumb={d.id === 'arcade' ? <Thumb src={img('item_arcade')} /> : <Thumb icon={DECOR_ICON[d.id] ?? 'star'} />} title={d.name} note={d.note}
           right={owned ? <span class="chip green">Dimiliki</span> : <BuyBtn cost={d.cost} cash={g.cash} label={`Beli ${rupiah(d.cost)}`} onClick={() => store.act({ type: 'buy_decor', id: d.id }, `${d.name} terpasang!`)} />} />;
       })}
+      {tab === 'usaha' && (
+        <>
+          <p class="small muted" style="margin:0">Modal sekali bayar, untungnya mengalir tiap hari meski warnet sepi.</p>
+          {SIDE_BUSINESS.map((d) => {
+            const owned = g.decor.includes(d.id);
+            return <ItemCard thumb={<Thumb icon="store" />} title={d.name} note={d.note}
+              right={owned ? <span class="chip green">Berjalan</span> : <BuyBtn cost={d.cost} cash={g.cash} label={`Beli ${rupiah(d.cost)}`} onClick={() => store.act({ type: 'buy_decor', id: d.id }, `${d.name} dibuka!`)} />} />;
+          })}
+        </>
+      )}
       {tab === 'vip' && <VipPanel />}
     </Sheet>
   );

@@ -47,7 +47,8 @@ export type GameEvent =
   | { type: 'matilampu' }
   | { type: 'misc'; id: string };
 
-export interface DayReport { day: number; billing: number; kantin: number; listrik: number; wifi: number; gaji: number; lain: number; profit: number; customers: number }
+export interface Loan { id: string; principal: number; remaining: number; daily: number; day: number }
+export interface DayReport { cicilan?: number; day: number; billing: number; kantin: number; listrik: number; wifi: number; gaji: number; lain: number; profit: number; customers: number }
 
 export interface Mission { id: string; kind: string; target: number; reward: number; claimed: boolean }
 
@@ -116,6 +117,7 @@ export interface WarnetState {
   /** Efek sesaat untuk UI (angka melayang); tidak disimpan. */
   fx: Fx[];
   evLast: Record<string, number>;
+  loans: Loan[];
   /** Rekaman untuk verifikasi peringkat: benih, bonus awal, jumlah jam berjalan, dan aksi pemain per jam. */
   rp: { seed: string; bonus: number; n: number; entries: [number, unknown][]; broken: boolean };
   journal: { id: number; day: number; hour: number; text: string }[];

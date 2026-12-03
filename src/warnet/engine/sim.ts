@@ -1,7 +1,7 @@
 import { chance, pick, poisson, rand, randInt } from './rng';
 import type { Customer, CustomerKind, ItemId, Op, Order, Review, Station, WarnetState } from './types';
 import {
-  DECOR, GAMES, GAME_REQ, GEAR, ITEM_BY_ID, NAMES, PKG, SEASONS, WIFI_LEVELS, MAX_OPS,
+  DECOR, SIDE_BUSINESS, GAMES, GAME_REQ, GEAR, ITEM_BY_ID, NAMES, PKG, SEASONS, WIFI_LEVELS, MAX_OPS,
 } from '../data/catalog';
 import { EVENTS } from '../data/events';
 import {
@@ -333,12 +333,20 @@ function dayEnd(s: WarnetState): void {
   const listrik = Math.round(s.today.occupiedHours * 600 * (1 + 0.25 * (pcLevel - 1)) + 15_000 + (hasFacility(s, 'ac') ? 12_000 : 0));
   const wifi = WIFI_LEVELS[s.wifi - 1]!.daily;
   const gaji = s.ops.reduce((a, o) => a + o.wage, 0);
-  const passive = DECOR.reduce((a, d) => a + (s.decor.includes(d.id) ? d.passive ?? 0 : 0), 0);
+  const passive = [...DECOR, ...SIDE_BUSINESS].reduce((a, d) => a + (s.decor.includes(d.id) ? d.passive ?? 0 : 0), 0);
   if (passive) bookIncome(s, passive, 'lain');
   const costs = listrik + wifi + gaji;
   s.cash = Math.max(0, s.cash - costs);
+  // Cicilan pinjaman: dibayar sebisanya, sisanya tertunda (tanpa bangkrut).
+  let cicilan = 0;
+  for (const l of s.loans) {
+    const pay = Math.min(l.daily, l.remaining, s.cash);
+    l.remaining -= pay; s.cash -= pay; cicilan += pay;
+  }
+  if (s.loans.some((l) => l.remaining <= 0)) pushLog(s, 'Pinjaman lunas!');
+  s.loans = s.loans.filter((l) => l.remaining > 0);
   const profit = s.today.billing + s.today.kantin + s.today.lain + passive - costs;
-  const report = { day: s.day, billing: s.today.billing, kantin: s.today.kantin, listrik, wifi, gaji, lain: s.today.lain + passive, profit, customers: s.today.customers };
+  const report = { cicilan, day: s.day, billing: s.today.billing, kantin: s.today.kantin, listrik, wifi, gaji, lain: s.today.lain + passive, profit, customers: s.today.customers };
   s.lastReport = report; s.reports.unshift(report); if (s.reports.length > 14) s.reports.length = 14;
   s.today = { billing: 0, kantin: 0, customers: 0, razia: 0, lain: 0, occupiedHours: 0 };
   s.counters = { served: 0, begadang: 0, mie: 0, cleaned: 0, orders: 0, billing: 0 };

@@ -74,6 +74,14 @@ export const DECOR: DecorDef[] = [
   { id: 'tv', name: 'TV LED Nobar', cost: 1_200_000, note: '+6% Pelanggan baru • +Rp 60.000 / hari', attract: 0.06, passive: 60_000 },
 ];
 
+/** Usaha sampingan: modal sekali bayar, pemasukan pasif harian. */
+export const SIDE_BUSINESS: DecorDef[] = [
+  { id: 'pulsa', name: 'Konter Pulsa & Token', cost: 900_000, note: '+Rp 60.000 / hari', passive: 60_000 },
+  { id: 'fotokopi', name: 'Jasa Print & Fotokopi', cost: 1_400_000, note: '+Rp 90.000 / hari', passive: 90_000 },
+  { id: 'kopi', name: 'Kedai Kopi Depan Warnet', cost: 2_400_000, note: '+Rp 150.000 / hari', passive: 150_000 },
+  { id: 'rental', name: 'Rental Konsol (PS)', cost: 4_500_000, note: '+Rp 260.000 / hari', passive: 260_000 },
+];
+
 export const EXPAND_BASE = 600_000;
 export const FLOOR2_COST = 2_500_000;
 export const FLOOR2_RATING = 4.8;

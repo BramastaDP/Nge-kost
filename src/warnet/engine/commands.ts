@@ -1,9 +1,9 @@
 import { chance } from './rng';
 import {
-  ACHIEVEMENTS, TITLES, DECOR, EXPAND_BASE, FACILITIES, FLOOR2_COST, FLOOR2_RATING, GAMES, GEAR, ITEM_BY_ID, ITEMS, MARKET_RATE, MAX_OPS, MAX_REGULAR,
+  ACHIEVEMENTS, TITLES, DECOR, SIDE_BUSINESS, EXPAND_BASE, FACILITIES, FLOOR2_COST, FLOOR2_RATING, GAMES, GEAR, ITEM_BY_ID, ITEMS, MARKET_RATE, MAX_OPS, MAX_REGULAR,
   OP_CANDIDATES, TARIFF_MAX, TARIFF_MIN, VIP_COSTS, VIP_RATING, VIP_SLOTS, WIFI_LEVELS,
 } from '../data/catalog';
-import { absHour, hasFacility, level, newStation, pushFx, pushLog, ratingOk, regulars, vips } from './state';
+import { absHour, hasFacility, level, newStation, nid, pushFx, pushLog, ratingOk, regulars, vips } from './state';
 import { deliverOrder } from './sim';
 import { EVENT_BY_ID } from '../data/events';
 import { fail, OK, type FacilityId, type GearKey, type ItemId, type Result, type WarnetState } from './types';
@@ -53,6 +53,8 @@ export type Command =
   | { type: 'claim_title'; id: string }
   | { type: 'set_speed'; value: number }
   | { type: 'grant'; amount: number }
+  | { type: 'take_loan'; amount: number }
+  | { type: 'repay_loan'; id: string }
   | { type: 'claim_achievement'; id: string }
   | { type: 'resolve_event'; choice: string }
   | { type: 'catch'; incidentId: string }
@@ -63,6 +65,13 @@ export type Command =
   | { type: 'rename'; name: string };
 
 export const CHEST_REWARD = 250_000;
+export const LOAN_RATE = 1.2;
+export const LOAN_DAYS = 30;
+export const LOAN_OPTIONS = [
+  { amount: 1_000_000, minDay: 2, minRating: 0, name: 'KUR Mikro' },
+  { amount: 3_000_000, minDay: 7, minRating: 3.5, name: 'Kredit Usaha' },
+  { amount: 8_000_000, minDay: 15, minRating: 4.2, name: 'Kredit Ekspansi' },
+];
 export const CLEAN_COST = 3_000;
 export const CLEAN_BATCH = 3;
 export const OP_UPGRADE_COST = (lv: number): number => 300_000 * lv;
@@ -78,6 +87,22 @@ export const GRANT_STEPS = [100_000, 200_000, 300_000, 400_000, 500_000, 600_000
 
 function execute(s: WarnetState, c: Command): Result {
   switch (c.type) {
+    case 'take_loan': {
+      const opt = LOAN_OPTIONS.find((o) => o.amount === c.amount);
+      if (!opt) return fail('Pilihan pinjaman tidak ada');
+      if (s.loans.length >= 2) return fail('Maksimal 2 pinjaman aktif');
+      if (s.day < opt.minDay) return fail(`Pinjaman ini tersedia mulai Hari ${opt.minDay}`);
+      if (!ratingOk(s, opt.minRating)) return fail(`Butuh reputasi ${opt.minRating} ★`);
+      s.cash += opt.amount;
+      s.loans.push({ id: nid(s, 'ln'), principal: opt.amount, remaining: Math.round(opt.amount * LOAN_RATE), daily: Math.ceil((opt.amount * LOAN_RATE) / LOAN_DAYS / 1000) * 1000, day: s.day });
+      return OK;
+    }
+    case 'repay_loan': {
+      const l = s.loans.find((x) => x.id === c.id);
+      if (!l) return fail('Pinjaman tidak ada');
+      const e = spend(s, l.remaining); if (e) return e;
+      s.loans = s.loans.filter((x) => x !== l); return OK;
+    }
     case 'grant': {
       if (!GRANT_STEPS.includes(c.amount)) return fail('Nilai hadiah tidak valid');
       s.cash += c.amount; return OK;
@@ -159,7 +184,7 @@ function execute(s: WarnetState, c: Command): Result {
       s.facilities.push(f.id as FacilityId); return OK;
     }
     case 'buy_decor': {
-      const d = DECOR.find((x) => x.id === c.id);
+      const d = [...DECOR, ...SIDE_BUSINESS].find((x) => x.id === c.id);
       if (!d) return fail('Dekorasi tidak dikenal');
       if (s.decor.includes(d.id)) return fail('Sudah dimiliki');
       const e = spend(s, d.cost); if (e) return e;

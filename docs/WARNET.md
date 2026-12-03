@@ -123,6 +123,14 @@ Belum ada: login Google/Cloud Save/peringkat online untuk Nge-Warnet (butuh lapi
 
 Warnet lebih unggul: tampilan cerah yang konsisten dengan sprite sungguhan, animasi (pelanggan berjalan, angka melayang, penghitung waktu pesanan), pelayanan langsung lewat ketukan, panduan interaktif per situasi, layout desktop dengan panel samping, kode simpan, hadiah harian berseri, ending + warisan, pengaturan ukuran teks/kontras/mode hemat (termasuk otomatis saat baterai rendah), grafik keuangan, ringkasan saat kembali, kecepatan 1–8×, dan struktur kode yang terpisah.
 
-Kost masih unggul: akun + Cloud Save + peringkat online dengan verifikasi ulang, dashboard admin dan pengumuman, laporan masalah ke server, kedalaman isi (sekitar 460 kejadian vs 20 + 2 khusus di Warnet), investasi/pinjaman/cabang, hubungan dan cerita penghuni, peta kota hidup, dan pengujian lebih banyak.
+Setara: akun (satu akun untuk kedua game), Cloud Save dengan deteksi bentrok, peringkat online terverifikasi replay, admin membedakan game, pinjaman, usaha sampingan.
 
-Rencana menyamai: lapisan akun + peringkat bersama (`src/shared`), lebih banyak kejadian dan cerita pelanggan, pinjaman dan cabang warnet.
+Kost masih unggul: kedalaman isi (sekitar 460 kejadian vs 39 di Warnet, termasuk 5 cerita pelanggan langganan), investasi lahan dan cabang, hubungan dan cerita penghuni yang panjang, peta kota hidup, laporan masalah ke server, pengumuman, dan jumlah tes.
+
+## 12. Online Nge-Warnet
+
+- **Akun:** memakai sesi Supabase yang sama dengan Nge-Kost (kunci penyimpanan yang sama), jadi masuk sekali berlaku untuk keduanya. Google, email/sandi, dan daftar tersedia di menu Pengaturan > Akun & Cloud Save.
+- **Cloud Save:** tabel baru `warnet_saves` (jalankan `supabase/warnet.sql` di SQL Editor). Tanpa tabel itu, Cloud Save menampilkan "belum diaktifkan di server" dan game tetap jalan lokal.
+- **Peringkat:** memakai tabel `leaderboard_entries` yang sudah ada (category `challenge`, scope `warnet:all`), tanpa SQL tambahan. Skor = total cuan hasil **pemutaran ulang** rekaman aksi di server (`api/warnet/submit.ts`, mesin dibundel ke `api/_lib/warnetReplay.js` oleh `npm run build`).
+- **Kehadiran:** `presence/ping` dengan versi `w1.0`; dashboard admin menampilkannya sebagai "Warnet 1.0".
+- **Batas verifikasi:** bonus hadiah harian (kelipatan Rp 100 rb sampai Rp 700 rb) dan warisan (maks. Rp 3 juta) dicatat dalam rekaman tetapi tidak bisa dibuktikan server; efeknya hanya pada kas awal, bukan pada total cuan.

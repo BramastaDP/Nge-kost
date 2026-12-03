@@ -284,7 +284,7 @@ describe('Nge-Warnet: mesin inti', () => {
 
   it('semua kejadian acak: data valid dan setiap pilihan bisa dijalankan tanpa merusak keadaan', () => {
     expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
-    expect(EVENTS.length).toBeGreaterThanOrEqual(20);
+    expect(EVENTS.length).toBeGreaterThanOrEqual(38);
     for (const def of EVENTS) {
       expect(def.options.length).toBeGreaterThanOrEqual(2);
       for (let i = 0; i < def.options.length; i++) {
@@ -350,5 +350,42 @@ describe('Nge-Warnet: mesin inti', () => {
     delete old.rp;
     const s = normalize(old as never);
     expect(replayOf(s)).toBeNull();
+  });
+
+  it('pinjaman: syarat, cicilan harian tanpa bangkrut, pelunasan, dan konsisten dengan replay', () => {
+    const s = newGame({ seed: 'LOAN' });
+    expect(applyCommand(s, { type: 'take_loan', amount: 1_000_000 }).ok).toBe(false); // baru hari 1
+    expect(applyCommand(s, { type: 'take_loan', amount: 42 }).ok).toBe(false);
+    run(s, 3, diligent);
+    const cash = s.cash;
+    expect(applyCommand(s, { type: 'take_loan', amount: 1_000_000 }).ok).toBe(true);
+    expect(s.cash).toBe(cash + 1_000_000);
+    expect(s.loans[0]!.remaining).toBe(1_200_000);
+    expect(applyCommand(s, { type: 'take_loan', amount: 3_000_000 }).ok).toBe(false); // belum hari 7
+    run(s, 2, diligent);
+    expect(s.lastReport!.cicilan).toBeGreaterThan(0);
+    expect(s.loans[0]!.remaining).toBeLessThan(1_200_000);
+    // Kas habis: cicilan menunggu, kas tak pernah negatif.
+    s.cash = 0; run(s, 1);
+    expect(s.cash).toBeGreaterThanOrEqual(0);
+    const t = newGame({ seed: 'LOAN2' });
+    run(t, 3, diligent);
+    applyCommand(t, { type: 'take_loan', amount: 1_000_000 });
+    run(t, 40, diligent);
+    expect(t.loans.length).toBe(0); // lunas sendiri dalam ~30 hari
+    expect(runReplay(replayOf(t)!).ok).toBe(true);
+    t.cash = 9_000_000; applyCommand(t, { type: 'take_loan', amount: 1_000_000 });
+    expect(applyCommand(t, { type: 'repay_loan', id: t.loans[0]!.id }).ok).toBe(true);
+  });
+});
+
+describe('Nge-Warnet: usaha sampingan', () => {
+  it('memberi pemasukan pasif harian dan bisa dibeli sekali', () => {
+    const s = newGame({ seed: 'SIDE' }); s.cash = 20_000_000;
+    expect(applyCommand(s, { type: 'buy_decor', id: 'kopi' }).ok).toBe(true);
+    expect(applyCommand(s, { type: 'buy_decor', id: 'kopi' }).ok).toBe(false);
+    run(s, 2, diligent);
+    expect(s.lastReport!.lain).toBeGreaterThanOrEqual(150_000 - 300_000);
+    expect(s.decor).toContain('kopi');
   });
 });

@@ -4,7 +4,8 @@ import { Sheet, rupiah } from '../kit';
 import { MiniChart } from '../chart';
 import { store, useStore } from '../store';
 import { errorLines } from '../../errorLog';
-import { DAY_NAMES, dow } from '../../engine/state';
+import { DAY_NAMES, dow, ratingOk } from '../../engine/state';
+import { LOAN_OPTIONS, LOAN_DAYS } from '../../engine/commands';
 
 export function KabarSheet() {
   const s = useStore(); const g = s.state!;
@@ -37,6 +38,19 @@ export function KeuanganSheet() {
           <div class="row small num" style="justify-content:space-between"><span>{r.day}</span><span>{Math.round(r.billing / 1000)}rb</span><span>{Math.round(r.kantin / 1000)}rb</span><span>{Math.round((r.listrik + r.wifi + r.gaji) / 1000)}rb</span><b style={`color:${r.profit >= 0 ? 'var(--green-lip)' : 'var(--red)'}`}>{Math.round(r.profit / 1000)}rb</b></div>
         ))}
       </div>
+      <h3 class="title" style="margin:6px 0 0">Pinjaman Usaha</h3>
+      <p class="small muted" style="margin:0">Dana cepat untuk ekspansi. Dicicil tiap hari selama {LOAN_DAYS} hari dengan bunga 20%. Cicilan yang tidak terbayar menunggu sampai kas cukup (tanpa bangkrut).</p>
+      {g.loans.map((l) => (
+        <article class="card row"><div class="grow"><div class="title">Pinjaman {rupiah(l.principal)}</div><div class="small muted">Sisa {rupiah(l.remaining)} • cicilan {rupiah(l.daily)}/hari</div></div>
+          <button type="button" class="btn sm white num" disabled={g.cash < l.remaining} onClick={() => store.act({ type: 'repay_loan', id: l.id }, 'Pinjaman dilunasi!')}>Lunasi</button></article>
+      ))}
+      {LOAN_OPTIONS.map((o) => {
+        const ok = g.day >= o.minDay && ratingOk(g, o.minRating) && g.loans.length < 2;
+        return (
+          <article class={`card upg${ok ? '' : ' locked'}`}><div class="row"><div class="grow"><div class="title">{o.name} {rupiah(o.amount)}</div><div class="small muted">{o.minDay > g.day ? `Mulai Hari ${o.minDay}` : o.minRating ? `Butuh reputasi ${o.minRating} ★` : 'Tanpa syarat'}</div></div>
+            <button type="button" class="btn sm green" disabled={!ok} onClick={() => store.act({ type: 'take_loan', amount: o.amount }, `Pinjaman ${rupiah(o.amount)} cair!`)}>Ajukan</button></div></article>
+        );
+      })}
       <p class="small muted" style="margin:0">Total cuan sepanjang main: <b class="num">{rupiah(g.stats.totalCuan)}</b></p>
     </Sheet>
   );
