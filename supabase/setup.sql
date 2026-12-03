@@ -1,9 +1,9 @@
 -- =====================================================================================
--- NGE-KOST & NGE-WARNET — SETUP DATABASE LENGKAP (satu kali tempel)
+-- NGE-KOST — SETUP DATABASE LENGKAP (satu kali tempel)
 -- Supabase Dashboard -> SQL Editor -> New query -> tempel SELURUH isi berkas ini -> Run.
 -- Aman dijalankan berulang (semua perintah idempotent): tabel yang sudah ada dibiarkan, kebijakan dibuat ulang.
--- Isi: schema.sql (Kost + dashboard admin + LiveOps) lalu warnet.sql (Cloud Save Nge-Warnet).
--- Setelah Run, buka /admin/ -> tab Sistem: semua 15 tabel harus berstatus ada.
+-- Isi: schema.sql (Kost + dashboard admin + LiveOps). Nge-Warnet sengaja tidak disertakan (ditunda).
+-- Setelah Run, buka /admin/ -> tab Sistem: semua 14 tabel harus berstatus ada.
 -- =====================================================================================
 
 -- Skema database PostgreSQL & Row Level Security (RLS) untuk Nge Kost (Vercel + Supabase)
@@ -209,29 +209,3 @@ alter table public.redeem_codes enable row level security;
 alter table public.redeem_claims enable row level security;
 alter table public.live_config enable row level security;
 alter table public.admin_logs enable row level security;
-
--- ============================================================
--- Nge-Warnet
--- ============================================================
-
--- Tambahan skema untuk Nge-Warnet (jalankan di Supabase Dashboard -> SQL Editor, SETELAH schema.sql).
--- Peringkat Nge-Warnet memakai tabel leaderboard_entries yang sudah ada (category 'challenge', scope_key 'warnet:all'),
--- jadi hanya Cloud Save yang butuh tabel baru.
-
-create table if not exists public.warnet_saves (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  slot text not null check (slot in ('auto', '1', '2', '3')),
-  name text not null,
-  day integer not null default 1,
-  cash bigint not null default 0,
-  state_json jsonb not null,
-  updated_at timestamptz not null default now(),
-  unique (user_id, slot)
-);
-
-alter table public.warnet_saves enable row level security;
-
-drop policy if exists "warnet_saves_owner_all" on public.warnet_saves;
-create policy "warnet_saves_owner_all" on public.warnet_saves
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

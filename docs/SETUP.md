@@ -5,15 +5,15 @@ Semua langkah di bawah dilakukan **sekali**. Urutannya penting.
 ## 1. Database (Supabase → SQL Editor)
 
 1. Buka berkas `supabase/setup.sql`, salin seluruh isinya, tempel di **SQL Editor → New query → Run**.
-   Aman dijalankan berulang. Ia membuat 15 tabel: `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
+   Aman dijalankan berulang. Ia membuat 14 tabel (Nge-Warnet ditunda, jadi `supabase/warnet.sql` tidak perlu dijalankan): `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
    `presence`, `activity_days`, `announcements`, `reports`, `bans`, `admin_gifts`, `redeem_codes`, `redeem_claims`,
-   `live_config`, `admin_logs`, `warnet_saves`, lengkap dengan Row Level Security.
+   `live_config`, `admin_logs`, lengkap dengan Row Level Security.
 2. Buka `/admin/` → tab **Sistem**. Semua tabel harus berstatus ada. Yang merah = SQL belum dijalankan.
 
 ## 2. Autentikasi (Supabase → Authentication)
 
 - **URL Configuration → Site URL**: `https://nge-kost.vercel.app`
-- **Redirect URLs** (tambahkan keduanya): `https://nge-kost.vercel.app/kost` dan `https://nge-kost.vercel.app/warnet`
+- **Redirect URLs** (tambahkan keduanya): `https://nge-kost.vercel.app/kost`
 - **Providers → Email**: aktif. Putuskan apakah *Confirm email* dinyalakan (disarankan aktif untuk publik).
 - **Providers → Google**: aktifkan, isi Client ID/Secret dari Google Cloud Console, lalu tambahkan
   `https://<project-ref>.supabase.co/auth/v1/callback` ke *Authorized redirect URIs* di Google.
