@@ -615,6 +615,47 @@ pre {
 .sys-tile b { display: block; font-size: .86rem; }
 .sys-tile small { color: var(--muted); font-size: .74rem; }
 
+/* ===== Admin Superpowers ===== */
+.power-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.power-card.gold { border-top: 3px solid var(--amber); }
+.power-card.danger-top { border-top: 3px solid var(--red); }
+.power-card.brand-top { border-top: 3px solid var(--brand); }
+.power-card.blue-top { border-top: 3px solid var(--blue); }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.field { display: grid; gap: 5px; }
+.field label { font-size: .74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tag-btn { cursor: pointer; border: 1px solid transparent; transition: transform .1s, filter .12s; }
+.tag-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.maint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--red-soft);
+  border: 1px solid rgba(244, 63, 94, .45);
+  color: var(--red);
+  font-size: .74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sub-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
 /* ===== Modal & Toast ===== */
 .modal-bg {
   position: fixed;
@@ -808,6 +849,7 @@ pre {
         </div>
       </div>
       <div class="top-right">
+        <button id="maintBadge" type="button" class="maint-pill" hidden>🚨 MAINTENANCE AKTIF</button>
         <span class="live-pill"><span class="pulse-dot"></span><span id="stamp" class="txt">Terhubung</span></span>
         <button id="refresh" class="btn ghost sm" type="button">↻ Segarkan</button>
       </div>
@@ -825,8 +867,9 @@ const $ = (s) => document.querySelector(s);
 
 const TABS = [
   ['ringkasan', 'Ringkasan', 'Statistik langsung, pertumbuhan pemain & 10 besar'],
-  ['pemain', 'Pemain', 'Cari akun, lihat progres cloud save & moderasi'],
-  ['peringkat', 'Peringkat', 'Kelola papan peringkat Paling Kaya & Warisan'],
+  ['kuasa', 'Kekuasaan Admin', 'Mode maintenance, airdrop hadiah massal, kontrol peringkat & daftar blokir'],
+  ['pemain', 'Pemain', 'Cari akun, edit progres/kas/level, kirim pesan & moderasi'],
+  ['peringkat', 'Peringkat', 'Kelola papan peringkat, toggle verifikasi & bersihkan duplikat'],
   ['pengumuman', 'Pengumuman', 'Kirim banner info, peringatan, atau pemeliharaan'],
   ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
   ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan tabel'],
@@ -834,6 +877,7 @@ const TABS = [
 
 const ICONS = {
   ringkasan: '<path d="M3 13h4v8H3zM10 3h4v18h-4zM17 8h4v13h-4z"/>',
+  kuasa: '<path d="M2 18h20l-2-10-4.5 4L12 5l-3.5 7L4 8l-2 10Z"/><path d="M3 21h18"/>',
   pemain: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   peringkat: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   pengumuman: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
@@ -896,7 +940,35 @@ alter table public.bans enable row level security;`;
 let token = sessionStorage.getItem('nk-admin') || '';
 let tab = location.hash.slice(1) || 'ringkasan';
 let timer = null;
-let badges = { online: 0, reports: 0 };
+let badges = { online: 0, reports: 0, maintenance: false };
+
+function syncMaintBadge() {
+  const b = $('#maintBadge');
+  if (b) b.hidden = !badges.maintenance;
+}
+$('#maintBadge').onclick = () => { tab = 'kuasa'; location.hash = 'kuasa'; renderNav(); render(); };
+
+function downloadFile(filename, mime, content) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadCsv(filename, headers, rows) {
+  const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  downloadFile(filename, 'text/csv;charset=utf-8', csv);
+  toast('CSV berhasil diunduh: ' + filename);
+}
+function downloadJson(filename, obj) {
+  downloadFile(filename, 'application/json;charset=utf-8', JSON.stringify(obj, null, 2));
+  toast('Backup JSON diunduh: ' + filename);
+}
 
 // Theme handling
 function applyTheme(theme) {
@@ -1113,7 +1185,7 @@ async function render(silent) {
   const view = $('#view');
   if (!silent) view.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i'), h('i')));
   try {
-    const fn = { ringkasan, pemain, peringkat, pengumuman, laporan, sistem }[tab] || ringkasan;
+    const fn = { ringkasan, kuasa, pemain, peringkat, pengumuman, laporan, sistem }[tab] || ringkasan;
     view.replaceChildren(await fn());
     $('#stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (err) {
@@ -1165,6 +1237,8 @@ async function ringkasan() {
 
   badges.online = s.online?.now || 0;
   badges.reports = s.moderation?.reportsOpen || 0;
+  badges.maintenance = Boolean(s.moderation?.maintenanceActive);
+  syncMaintBadge();
   renderNav();
 
   const kpi = (label, val, sub, ico, accent, onclick) =>
@@ -1226,6 +1300,174 @@ async function ringkasan() {
   );
 }
 
+// ===== 1B. KEKUASAAN ADMIN =====
+async function kuasa() {
+  const [st, bl] = await Promise.all([api('stats'), api('bans_list')]);
+  const maintOn = Boolean(st.ok && st.moderation?.maintenanceActive);
+  badges.maintenance = maintOn;
+  syncMaintBadge();
+
+  const maintMsg = h('input', {
+    placeholder: 'Pesan banner pemeliharaan untuk seluruh pemain…',
+    value: 'Server sedang dalam pemeliharaan singkat. Progresmu aman tersimpan di Cloud.',
+  });
+  const maintBtn = h('button', {
+    type: 'button',
+    class: 'btn ' + (maintOn ? '' : 'danger-solid'),
+    onclick: async () => {
+      const next = !maintOn;
+      const ok = await confirmDialog({
+        title: next ? '🚨 Aktifkan Mode Maintenance?' : '✅ Matikan Mode Maintenance?',
+        message: next
+          ? 'Banner pemeliharaan merah yang tidak bisa ditutup akan tampil di layar semua pemain.'
+          : 'Banner pemeliharaan akan segera dimatikan untuk semua pemain.',
+        confirmLabel: next ? 'Aktifkan Maintenance' : 'Matikan Maintenance',
+        danger: next,
+      });
+      if (!ok) return;
+      maintBtn.disabled = true;
+      const r = await api('maintenance_toggle', { body: { active: next, message: maintMsg.value.trim() } });
+      maintBtn.disabled = false;
+      if (r.ok) {
+        badges.maintenance = next;
+        syncMaintBadge();
+        toast(next ? 'Mode Maintenance AKTIF.' : 'Mode Maintenance dimatikan.');
+        render();
+      } else {
+        toast(r.error || 'Gagal mengubah mode maintenance.', 'err');
+      }
+    },
+  }, maintOn ? '✅ Matikan Mode Maintenance' : '🚨 Aktifkan Mode Maintenance');
+
+  const airCash = h('input', { type: 'number', min: 0, step: 500000, value: '5000000', placeholder: 'Nominal bonus kas (Rp)' });
+  const airMsg = h('textarea', {
+    rows: 2,
+    maxlength: 500,
+    placeholder: 'Pesan resmi dari 👑 Admin Nge-Kost yang masuk ke Inbox semua pemain…',
+    value: 'Terima kasih sudah bermain Nge-Kost! Ini bonus kas spesial dari Admin untuk mengembangkan kostmu.',
+  });
+  const airBtn = h('button', {
+    type: 'button',
+    class: 'btn',
+    onclick: async () => {
+      const amt = Math.max(0, Math.round(Number(airCash.value) || 0));
+      const text = airMsg.value.trim();
+      if (amt <= 0 && !text) { toast('Isi bonus kas atau pesan terlebih dahulu.', 'err'); return; }
+      const typed = await confirmDialog({
+        title: '🎁 Konfirmasi Airdrop Massal',
+        message: `Kamu akan mengirim ${amt > 0 ? rp(amt) : 'pesan'} ke SEMUA pemain yang memiliki Cloud Save (slot auto).`,
+        confirmLabel: '🎁 Kirim ke Semua Pemain',
+        inputLabel: 'Ketik persis "KIRIM SEMUA" untuk melanjutkan:',
+        inputPlaceholder: 'KIRIM SEMUA',
+        expectExact: 'KIRIM SEMUA',
+      });
+      if (!typed) return;
+      airBtn.disabled = true;
+      airBtn.textContent = '⏳ Mengirim ke semua pemain…';
+      const r = await api('airdrop_all', { body: { cashDelta: amt, message: text, confirm: typed } });
+      airBtn.disabled = false;
+      airBtn.textContent = '🎁 Kirim Hadiah ke Semua Pemain';
+      if (r.ok) toast(`Airdrop terkirim ke ${r.updated} dari ${r.total} pemain!`);
+      else toast(r.error || 'Airdrop gagal.', 'err');
+    },
+  }, '🎁 Kirim Hadiah ke Semua Pemain');
+
+  const resetCat = h('select', {},
+    h('option', { value: 'net_worth' }, 'Kategori Paling Kaya saja'),
+    h('option', { value: 'legacy_score' }, 'Kategori Warisan saja'),
+    h('option', { value: 'all' }, 'SEMUA Kategori Peringkat'));
+
+  const bans = (bl.ok && bl.items) ? bl.items : [];
+
+  return h('div', {},
+    h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
+      h('div', { class: 'power-card ' + (maintOn ? 'danger-top' : 'brand-top') },
+        h('div', { class: 'row between' },
+          h('div', {}, h('h3', { style: 'margin:0', text: '🚨 Sakelar Mode Maintenance' }), h('small', { style: 'color:var(--muted)', text: 'Kendali darurat 1-klik untuk seluruh pemain' })),
+          h('span', { class: 'tag ' + (maintOn ? 'red' : ''), text: maintOn ? '🚨 AKTIF' : '● NORMAL' })),
+        h('div', { class: 'field' }, h('label', { text: 'Pesan Pemeliharaan' }), maintMsg),
+        h('div', { class: 'row between' },
+          h('small', { style: 'color:var(--muted)', text: maintOn ? 'Banner merah sedang tampil di game.' : 'Game berjalan normal tanpa banner maintenance.' }),
+          maintBtn)),
+
+      h('div', { class: 'power-card gold' },
+        h('div', { class: 'row between' },
+          h('div', {}, h('h3', { style: 'margin:0', text: '🎁 Airdrop & Kompensasi Massal' }), h('small', { style: 'color:var(--muted)', text: 'Kirim bonus kas + pesan resmi ke semua pemain aktif' })),
+          h('span', { class: 'tag amber', text: `${num(st.saves?.total || 0)} Cloud Save` })),
+        h('div', { class: 'preset-row' },
+          [[2000000, '+Rp 2jt'], [5000000, '+Rp 5jt'], [10000000, '+Rp 10jt'], [25000000, '+Rp 25jt'], [0, 'Pesan Saja']].map(([v, lbl]) =>
+            h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { airCash.value = String(v); } }, lbl))),
+        h('div', { class: 'field' }, h('label', { text: 'Bonus Kas (Rp)' }), airCash),
+        h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox Resmi (👑 Admin Nge-Kost)' }), airMsg),
+        h('div', { class: 'row', style: 'justify-content:flex-end' }, airBtn))),
+
+    h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
+      h('div', { class: 'power-card blue-top' },
+        h('h3', { style: 'margin:0', text: '🏆 Kontrol Global Papan Peringkat' }),
+        h('small', { style: 'color:var(--muted)', text: 'Rapikan entri ganda atau reset papan peringkat saat mulai musim baru.' }),
+        h('div', { class: 'sub-box' },
+          h('b', { style: 'font-size:.86rem', text: '🧹 Bersihkan Duplikat Lintas Kota' }),
+          h('small', { style: 'color:var(--muted)', text: 'Menghapus entri Paling Kaya ganda milik akun yang sama dan menyisakan 1 skor tertinggi.' }),
+          h('button', {
+            type: 'button', class: 'btn ghost sm', style: 'justify-self:start',
+            onclick: async () => {
+              const ok = await confirmDialog({ title: 'Bersihkan Duplikat Peringkat', message: 'Scan seluruh tabel peringkat Paling Kaya dan hapus entri ganda milik akun yang sama?', confirmLabel: 'Bersihkan Sekarang' });
+              if (!ok) return;
+              const r = await api('leaderboard_dedupe', { body: {} });
+              if (r.ok) toast(`Selesai! ${r.removed} duplikat dihapus (dari ${r.scanned} baris).`);
+              else toast(r.error || 'Gagal membersihkan duplikat.', 'err');
+            },
+          }, '🧹 Jalankan Pembersihan Duplikat')),
+        h('div', { class: 'sub-box' },
+          h('b', { style: 'font-size:.86rem;color:var(--red)', text: '🔄 Reset Papan Peringkat (Zona Bahaya)' }),
+          resetCat,
+          h('button', {
+            type: 'button', class: 'btn danger sm', style: 'justify-self:start',
+            onclick: async () => {
+              const typed = await confirmDialog({
+                title: '⚠️ Reset Papan Peringkat',
+                message: 'Semua entri skor pada kategori yang dipilih akan dihapus permanen. Pemain harus mengirim skor lagi dari dalam game.',
+                confirmLabel: 'Reset Permanen',
+                danger: true,
+                inputLabel: 'Ketik persis "RESET PERINGKAT" untuk konfirmasi:',
+                inputPlaceholder: 'RESET PERINGKAT',
+                expectExact: 'RESET PERINGKAT',
+              });
+              if (!typed) return;
+              const r = await api('leaderboard_reset', { body: { category: resetCat.value, confirm: typed } });
+              if (r.ok) { toast('Papan peringkat berhasil direset.'); render(); }
+              else toast(r.error || 'Gagal mereset peringkat.', 'err');
+            },
+          }, '🔄 Reset Peringkat'))),
+
+      h('div', { class: 'power-card danger-top' },
+        h('div', { class: 'row between' },
+          h('div', {}, h('h3', { style: 'margin:0', text: `🚫 Daftar Akun Diblokir (${bans.length})` }), h('small', { style: 'color:var(--muted)', text: 'Kelola dan buka blokir akun dalam 1 klik' })),
+          h('span', { class: 'tag ' + (bans.length ? 'red' : 'gray'), text: bans.length ? `${bans.length} akun` : 'Bersih' })),
+        bans.length === 0
+          ? h('div', { class: 'empty', style: 'padding:22px 10px' }, h('span', { class: 'emo', text: '🛡️' }), 'Tidak ada akun yang sedang diblokir.')
+          : h('div', { class: 'tbl-wrap' },
+              h('table', {},
+                h('thead', {}, h('tr', {}, ['Username', 'Alasan', 'Waktu', ''].map((x) => h('th', { text: x })))),
+                h('tbody', {}, bans.map((b) =>
+                  h('tr', {},
+                    h('td', {}, h('a', { href: '#pemain', onclick: (ev) => { ev.preventDefault(); detail(b.user_id); } }, h('b', { text: b.username }))),
+                    h('td', { text: b.reason || '—' }),
+                    h('td', { text: ago(b.created_at) }),
+                    h('td', { style: 'text-align:right' },
+                      h('button', {
+                        type: 'button', class: 'btn sm',
+                        onclick: async () => {
+                          const ok = await confirmDialog({ title: 'Buka Blokir', message: `Buka blokir akun "${b.username}"?`, confirmLabel: 'Buka Blokir' });
+                          if (!ok) return;
+                          const r = await api('unban', { body: { userId: b.user_id } });
+                          if (r.ok) { toast('Blokir dibuka.'); render(); }
+                          else toast(r.error || 'Gagal.', 'err');
+                        },
+                      }, '✓ Buka')))))))))
+  );
+}
+
 // ===== 2. PEMAIN =====
 async function pemain() {
   const wrap = h('div', {});
@@ -1243,10 +1485,19 @@ async function pemain() {
     });
     setKids(box,
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: `Daftar Pemain (${filtered.length} tampil)` }), h('small', { text: 'Klik baris mana saja untuk detail akun & moderasi' })),
-        h('div', { class: 'seg' },
-          [['all', 'Semua'], ['online', '🟢 Online'], ['banned', '🚫 Diblokir']].map(([m, lbl]) =>
-            h('button', { type: 'button', class: filterMode === m ? 'on' : '', onclick: () => { filterMode = m; drawTable(); } }, lbl)))),
+        h('div', {}, h('h3', { text: `Daftar Pemain (${filtered.length} tampil)` }), h('small', { text: 'Klik baris mana saja untuk edit kas/level, kirim hadiah, pesan, & moderasi' })),
+        h('div', { class: 'row' },
+          h('div', { class: 'seg' },
+            [['all', 'Semua'], ['online', '🟢 Online'], ['banned', '🚫 Diblokir']].map(([m, lbl]) =>
+              h('button', { type: 'button', class: filterMode === m ? 'on' : '', onclick: () => { filterMode = m; drawTable(); } }, lbl))),
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: () => downloadCsv(
+              `nge-kost-pemain-hal${page + 1}.csv`,
+              ['Username', 'Kota', 'Status', 'Kost', 'Hari', 'Kekayaan', 'Versi', 'Terdaftar'],
+              filtered.map((p) => [p.username, CITY_NAME[p.city_id] || p.city_id || '', p.banned ? 'Diblokir' : online(p.lastSeen) ? 'Online' : 'Offline', p.save?.kost_name || '', p.save?.elapsed_days ?? '', p.save?.net_worth ?? '', gv(p.version), p.created_at || ''])
+            ),
+          }, '📥 CSV'))),
       filtered.length === 0
         ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '👥' }), 'Tidak ada pemain yang cocok.')
         : h('div', { class: 'tbl-wrap' },
@@ -1295,27 +1546,269 @@ async function pemain() {
   return wrap;
 }
 
-async function detail(id) {
+async function detail(id, initialTab = 'profil') {
   const d = await api('player', { query: { id } });
   if (!d.ok) { toast(d.error || 'Gagal memuat detail pemain', 'err'); return; }
   const p = d.profile || {};
   const isOn = online(d.presence?.last_seen);
+  const auto = d.autoSummary;
+  let mTab = initialTab;
 
-  const runAct = async (action, body, okMsg) => {
+  const runAct = async (action, body, okMsg, nextTab = mTab) => {
     const r = await api(action, { body });
     if (r.ok) {
       toast(okMsg || 'Berhasil diperbarui.');
       if (action === 'delete_user') { $('#modalRoot').replaceChildren(); render(true); }
-      else { detail(id); render(true); }
+      else { detail(id, nextTab); render(true); }
     } else {
       toast(r.error || 'Aksi gagal.', 'err');
     }
   };
 
   const kv = (k, v) => h('div', { class: 'kv-box' }, h('small', { text: k }), h('b', { text: v || '—' }));
+  const segBar = h('div', { class: 'seg', style: 'margin-bottom:14px;width:100%;justify-content:center' });
+  const bodySlot = h('div', {});
+
+  function renderProfilTab() {
+    return h('div', {},
+      h('div', { class: 'kv-grid' },
+        kv('Terdaftar', d.auth.createdAt ? new Date(d.auth.createdAt).toLocaleString('id-ID') : '—'),
+        kv('Login Terakhir', d.auth.lastSignIn ? new Date(d.auth.lastSignIn).toLocaleString('id-ID') : '—'),
+        kv('Terlihat Terakhir', d.presence ? `${ago(d.presence.last_seen)} · Hari ke-${d.presence.game_day}` : '—'),
+        kv('Perangkat & Versi', d.presence ? `${d.presence.platform || 'web'} · ${gv(d.presence.client_version)}` : '—')),
+
+      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `☁️ Simpanan Cloud (${d.saves.length})` }),
+      d.saves.length
+        ? h('div', { class: 'tbl-wrap', style: 'margin-bottom:14px' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Slot', 'Kost', 'Hari', 'Kekayaan', 'Diperbarui', ''].map((x) => h('th', { text: x })))),
+              h('tbody', {}, d.saves.map((s) =>
+                h('tr', {},
+                  h('td', {}, h('span', { class: 'tag gray', text: s.slot })),
+                  h('td', { text: s.kost_name }),
+                  h('td', { class: 'num', text: s.elapsed_days + ' hr' }),
+                  h('td', { class: 'num', style: 'font-weight:700', text: rp(s.net_worth) }),
+                  h('td', { text: ago(s.updated_at) }),
+                  h('td', { style: 'text-align:right' },
+                    h('button', {
+                      type: 'button', class: 'btn ghost sm',
+                      onclick: async () => {
+                        const r = await api('player_export_save', { query: { id, slot: s.slot } });
+                        if (r.ok && r.save) downloadJson(`save-${p.username || id}-${s.slot}.json`, r.save.state_json);
+                        else toast(r.error || 'Gagal mengunduh save.', 'err');
+                      },
+                    }, '⬇️ JSON')))))))
+        : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0 0 14px', text: 'Belum ada simpanan Cloud.' }),
+
+      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `🏆 Entri Peringkat (${d.entries.length})` }),
+      d.entries.length
+        ? h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Kategori', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
+              h('tbody', {}, d.entries.map((e) =>
+                h('tr', {},
+                  h('td', { text: e.category === 'net_worth' ? 'Paling Kaya' : 'Warisan' }),
+                  h('td', { class: 'num', style: 'font-weight:700', text: e.category === 'net_worth' ? rp(e.score) : num(e.score) }),
+                  h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
+                  h('td', {},
+                    h('button', {
+                      type: 'button',
+                      class: 'tag tag-btn ' + (e.verified ? '' : 'gray'),
+                      title: 'Klik untuk ubah status verifikasi',
+                      onclick: () => runAct('leaderboard_verify', { id: e.id, verified: !e.verified }, e.verified ? 'Verifikasi dicabut.' : 'Entri ditandai Terverifikasi!'),
+                    }, e.verified ? '✓ Sah' : 'Belum')),
+                  h('td', { style: 'text-align:right' },
+                    h('button', {
+                      type: 'button', class: 'btn danger sm',
+                      onclick: async () => {
+                        const ok = await confirmDialog({ title: 'Hapus Entri Peringkat', message: 'Hapus entri skor ini dari papan peringkat?', confirmLabel: 'Hapus', danger: true });
+                        if (ok) runAct('delete_entry', { id: e.id }, 'Entri peringkat dihapus.');
+                      },
+                    }, 'Hapus')))))))
+        : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0', text: 'Belum ada entri peringkat.' })
+    );
+  }
+
+  function renderPowerTab() {
+    if (!auto) {
+      return h('div', { class: 'empty' }, h('span', { class: 'emo', text: '☁️' }), 'Pemain ini belum memiliki Simpanan Cloud (slot auto), sehingga progresnya belum bisa diedit dari server.');
+    }
+    const cashIn = h('input', { type: 'number', value: String(auto.cash), step: 100000 });
+    const lvIn = h('input', { type: 'number', min: 1, max: 15, value: String(auto.level) });
+    const repIn = h('input', { type: 'number', min: 0, max: 100, value: String(auto.reputation) });
+    const kostIn = h('input', { maxlength: 30, value: auto.kostName });
+    const inboxIn = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Tulis pesan resmi dari 👑 Admin Nge-Kost yang muncul di tab Pesan pemain…' });
+
+    const quickGift = async (delta, label) => {
+      const ok = await confirmDialog({
+        title: `🎁 Kirim Bonus ${label}`,
+        message: `Tambahkan kas ${rp(delta)} ke "${p.username}" (${auto.kostName}) beserta pesan ucapan di Inbox?`,
+        confirmLabel: `Kirim ${label}`,
+      });
+      if (!ok) return;
+      runAct('player_edit_save', {
+        userId: id,
+        cashDelta: delta,
+        inboxMessage: `Kamu menerima bonus hadiah ${rp(delta)} dari Admin Nge-Kost! Selamat mengembangkan kostmu.`,
+      }, `Bonus ${label} terkirim ke ${p.username}!`, 'kuasa');
+    };
+
+    return h('div', { style: 'display:grid;gap:12px' },
+      h('div', { class: 'kv-grid', style: 'margin-bottom:0' },
+        kv('Kas Tunai Saat Ini', rp(auto.cash)),
+        kv('Level & XP', `Lv ${auto.level} (${num(auto.xp)} XP)`),
+        kv('Reputasi', `${auto.reputation} / 100`),
+        kv('Kost & Kamar', `${auto.kostName} (${auto.rooms} kmr)`)),
+
+      h('div', { class: 'sub-box' },
+        h('b', { style: 'font-size:.86rem', text: '💰 Kirim Hadiah Kas Cepat & Berkah Admin' }),
+        h('div', { class: 'preset-row' },
+          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(5_000_000, '+Rp 5jt') }, '🎁 +Rp 5jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(25_000_000, '+Rp 25jt') }, '💎 +Rp 25jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(100_000_000, '+Rp 100jt') }, '👑 +Rp 100jt'),
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const ok = await confirmDialog({
+                title: '✨ Berkah Admin (100%)',
+                message: `Penuhkan semua stok (Listrik, Galon, Gas, Warung, Usaha) dan rawat semua kamar "${auto.kostName}" menjadi 100% bersih & mulus?`,
+                confirmLabel: '✨ Berikan Berkah',
+              });
+              if (!ok) return;
+              runAct('player_edit_save', {
+                userId: id,
+                bless: true,
+                inboxMessage: '✨ Berkah Admin! Semua stok kebutuhan dan kondisi seluruh kamar kostmu telah dipenuhi 100%.',
+              }, 'Berkah Admin berhasil diterapkan!', 'kuasa');
+            },
+          }, '✨ Berkah Admin (Stok & Kamar 100%)'))),
+
+      h('div', { class: 'sub-box' },
+        h('b', { style: 'font-size:.86rem', text: '🎛️ Edit Langsung Progres Cloud Save' }),
+        h('div', { class: 'form-grid' },
+          h('div', { class: 'field' }, h('label', { text: 'Atur Kas Tunai (Rp)' }), cashIn),
+          h('div', { class: 'field' }, h('label', { text: 'Atur Level (1–15)' }), lvIn),
+          h('div', { class: 'field' }, h('label', { text: 'Reputasi (0–100)' }), repIn),
+          h('div', { class: 'field' }, h('label', { text: 'Nama Kost' }), kostIn)),
+        h('div', { class: 'row', style: 'justify-content:flex-end' },
+          h('button', {
+            type: 'button', class: 'btn sm',
+            onclick: () => runAct('player_edit_save', {
+              userId: id,
+              cashSet: Number(cashIn.value),
+              levelSet: Number(lvIn.value),
+              reputationSet: Number(repIn.value),
+              kostName: kostIn.value.trim(),
+            }, 'Progres pemain berhasil diubah!', 'kuasa'),
+          }, '💾 Simpan Perubahan Save'))),
+
+      h('div', { class: 'sub-box' },
+        h('b', { style: 'font-size:.86rem', text: '📩 Kirim Pesan Resmi ke Inbox Dalam Game' }),
+        inboxIn,
+        h('div', { class: 'row', style: 'justify-content:flex-end' },
+          h('button', {
+            type: 'button', class: 'btn sm',
+            onclick: () => {
+              if (!inboxIn.value.trim()) { toast('Tulis isi pesan terlebih dahulu.', 'err'); return; }
+              runAct('player_edit_save', { userId: id, inboxMessage: inboxIn.value.trim() }, 'Pesan resmi terkirim ke Inbox pemain!', 'kuasa');
+            },
+          }, '📨 Kirim Pesan Admin')))
+    );
+  }
+
+  function renderModTab() {
+    const userIn = h('input', { maxlength: 24, value: p.username || '' });
+    const titleIn = h('input', { maxlength: 24, value: p.title || 'Juragan' });
+    const passIn = h('input', { type: 'text', placeholder: 'Minimal 6 karakter…' });
+
+    return h('div', { style: 'display:grid;gap:12px' },
+      h('div', { class: 'sub-box' },
+        h('b', { style: 'font-size:.86rem', text: '✏️ Ganti Username & Gelar Profil' }),
+        h('div', { class: 'form-grid' },
+          h('div', { class: 'field' }, h('label', { text: 'Username (2–24 huruf)' }), userIn),
+          h('div', { class: 'field' }, h('label', { text: 'Gelar' }), titleIn)),
+        h('div', { class: 'row', style: 'justify-content:flex-end' },
+          h('button', {
+            type: 'button', class: 'btn sm',
+            onclick: () => runAct('player_rename', { userId: id, username: userIn.value.trim(), title: titleIn.value.trim() }, 'Profil & papan peringkat berhasil diganti nama.', 'mod'),
+          }, '💾 Simpan Profil'))),
+
+      h('div', { class: 'sub-box' },
+        h('b', { style: 'font-size:.86rem', text: '🔑 Atur Ulang Kata Sandi Akun' }),
+        h('small', { style: 'color:var(--muted)', text: 'Langsung mengganti kata sandi login email pemain di Supabase Auth.' }),
+        h('div', { class: 'row' },
+          h('div', { class: 'grow' }, passIn),
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const pw = passIn.value.trim();
+              if (pw.length < 6) { toast('Kata sandi minimal 6 karakter.', 'err'); return; }
+              const ok = await confirmDialog({ title: 'Ubah Kata Sandi Pemain', message: `Atur ulang kata sandi login untuk "${p.username}"?`, confirmLabel: 'Ubah Kata Sandi' });
+              if (!ok) return;
+              runAct('player_reset_password', { userId: id, newPassword: pw }, 'Kata sandi pemain berhasil diubah!', 'mod');
+            },
+          }, '🔑 Terapkan Sandi Baru'))),
+
+      h('div', { class: 'mod-zone', style: 'margin-top:4px' },
+        h('small', { style: 'font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--red)', text: '⚠️ Zona Moderasi & Bahaya' }),
+        h('div', { class: 'row' },
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const ok = await confirmDialog({ title: 'Hapus Semua Simpanan Cloud', message: `Semua cloud save milik "${p.username}" akan dihapus permanen. Lanjutkan?`, confirmLabel: 'Hapus Simpanan', danger: true });
+              if (ok) runAct('delete_saves', { userId: id }, 'Semua simpanan Cloud dihapus.', 'mod');
+            },
+          }, '🗑 Hapus Simpanan'),
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const ok = await confirmDialog({ title: 'Hapus Semua Skor Peringkat', message: `Semua skor milik "${p.username}" akan dihapus dari papan peringkat.`, confirmLabel: 'Hapus Skor', danger: true });
+              if (ok) runAct('delete_entry', { userId: id }, 'Semua entri peringkat dihapus.', 'mod');
+            },
+          }, '🏆 Hapus Peringkat'),
+          d.ban
+            ? h('button', {
+                type: 'button', class: 'btn sm',
+                onclick: async () => {
+                  const ok = await confirmDialog({ title: 'Buka Blokir Akun', message: `Izinkan "${p.username}" masuk dan bermain kembali?`, confirmLabel: 'Buka Blokir' });
+                  if (ok) runAct('unban', { userId: id }, 'Blokir akun dibuka.', 'mod');
+                },
+              }, '✓ Buka Blokir')
+            : h('button', {
+                type: 'button', class: 'btn danger sm',
+                onclick: async () => {
+                  const reason = await confirmDialog({ title: 'Blokir Pemain', message: `Pemain "${p.username}" akan diblokir dari login & semua skornya dihapus.`, confirmLabel: 'Blokir Akun', danger: true, inputLabel: 'Alasan blokir (opsional)', inputPlaceholder: 'Mis. Manipulasi skor' });
+                  if (reason !== null) runAct('ban', { userId: id, reason: typeof reason === 'string' ? reason : '' }, 'Akun berhasil diblokir.', 'mod');
+                },
+              }, '🚫 Blokir'),
+          h('button', {
+            type: 'button', class: 'btn danger-solid sm',
+            onclick: async () => {
+              const typed = await confirmDialog({
+                title: '⚠️ Hapus Akun Permanen',
+                message: `Tindakan ini menghapus akun "${p.username}" beserta seluruh data secara permanen dan tidak bisa dibatalkan.`,
+                confirmLabel: 'Hapus Permanen',
+                danger: true,
+                inputLabel: `Ketik persis "${p.username}" untuk konfirmasi:`,
+                inputPlaceholder: p.username,
+                expectExact: p.username,
+              });
+              if (typed) runAct('delete_user', { userId: id, confirm: typed }, 'Akun berhasil dihapus permanen.');
+            },
+          }, '☠️ Hapus Akun')))
+    );
+  }
+
+  function drawModalTab() {
+    setKids(segBar,
+      [['profil', '📋 Profil & Data'], ['kuasa', '👑 Progres & Hadiah'], ['mod', '🛡️ Akun & Moderasi']].map(([k, lbl]) =>
+        h('button', { type: 'button', class: mTab === k ? 'on' : '', onclick: () => { mTab = k; drawModalTab(); } }, lbl)));
+    bodySlot.replaceChildren(mTab === 'kuasa' ? renderPowerTab() : mTab === 'mod' ? renderModTab() : renderProfilTab());
+  }
+  drawModalTab();
 
   const content = h('div', {},
-    h('div', { class: 'row between', style: 'margin-bottom:16px' },
+    h('div', { class: 'row between', style: 'margin-bottom:14px' },
       h('div', { class: 'user-cell' },
         h('span', { class: 'av lg', text: initials(p.username) }),
         h('div', {},
@@ -1324,100 +1817,12 @@ async function detail(id) {
       h('div', { class: 'row' },
         d.ban ? h('span', { class: 'tag red', text: '🚫 DIBLOKIR' }) : isOn ? h('span', { class: 'tag', text: '🟢 Online' }) : h('span', { class: 'tag gray', text: 'Offline' }),
         h('span', { class: 'tag blue', text: (d.auth.provider || 'email').toUpperCase() }))),
-
     d.ban ? h('div', { class: 'err-box', text: 'Alasan blokir: ' + (d.ban.reason || 'Tidak dicantumkan') }) : null,
-
-    h('div', { class: 'kv-grid' },
-      kv('Terdaftar', d.auth.createdAt ? new Date(d.auth.createdAt).toLocaleString('id-ID') : '—'),
-      kv('Login Terakhir', d.auth.lastSignIn ? new Date(d.auth.lastSignIn).toLocaleString('id-ID') : '—'),
-      kv('Terlihat Terakhir', d.presence ? `${ago(d.presence.last_seen)} · Hari ke-${d.presence.game_day}` : '—'),
-      kv('Perangkat & Versi', d.presence ? `${d.presence.platform || 'web'} · ${gv(d.presence.client_version)}` : '—')),
-
-    h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `☁️ Simpanan Cloud (${d.saves.length})` }),
-    d.saves.length
-      ? h('div', { class: 'tbl-wrap', style: 'margin-bottom:14px' },
-          h('table', {},
-            h('thead', {}, h('tr', {}, ['Slot', 'Kost', 'Hari', 'Kekayaan', 'Diperbarui'].map((x) => h('th', { text: x })))),
-            h('tbody', {}, d.saves.map((s) =>
-              h('tr', {},
-                h('td', {}, h('span', { class: 'tag gray', text: s.slot })),
-                h('td', { text: s.kost_name }),
-                h('td', { class: 'num', text: s.elapsed_days + ' hr' }),
-                h('td', { class: 'num', style: 'font-weight:700', text: rp(s.net_worth) }),
-                h('td', { text: ago(s.updated_at) }))))))
-      : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0 0 14px', text: 'Belum ada simpanan Cloud.' }),
-
-    h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `🏆 Entri Peringkat (${d.entries.length})` }),
-    d.entries.length
-      ? h('div', { class: 'tbl-wrap' },
-          h('table', {},
-            h('thead', {}, h('tr', {}, ['Kategori', 'Skor', 'Hari', 'Status', ''].map((x) => h('th', { text: x })))),
-            h('tbody', {}, d.entries.map((e) =>
-              h('tr', {},
-                h('td', { text: e.category === 'net_worth' ? 'Paling Kaya' : 'Warisan' }),
-                h('td', { class: 'num', style: 'font-weight:700', text: e.category === 'net_worth' ? rp(e.score) : num(e.score) }),
-                h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
-                h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? '✓ Sah' : 'Belum' })),
-                h('td', { style: 'text-align:right' },
-                  h('button', {
-                    type: 'button', class: 'btn danger sm',
-                    onclick: async () => {
-                      const ok = await confirmDialog({ title: 'Hapus Entri Peringkat', message: 'Hapus entri skor ini dari papan peringkat?', confirmLabel: 'Hapus', danger: true });
-                      if (ok) runAct('delete_entry', { id: e.id }, 'Entri peringkat dihapus.');
-                    },
-                  }, 'Hapus')))))))
-      : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0', text: 'Belum ada entri peringkat.' }),
-
-    h('div', { class: 'mod-zone' },
-      h('small', { style: 'font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)', text: 'Zona Moderasi' }),
-      h('div', { class: 'row' },
-        h('button', {
-          type: 'button', class: 'btn ghost sm',
-          onclick: async () => {
-            const ok = await confirmDialog({ title: 'Hapus Semua Simpanan Cloud', message: `Semua cloud save milik "${p.username}" akan dihapus permanen. Lanjutkan?`, confirmLabel: 'Hapus Simpanan', danger: true });
-            if (ok) runAct('delete_saves', { userId: id }, 'Semua simpanan Cloud dihapus.');
-          },
-        }, '🗑 Hapus Simpanan'),
-        h('button', {
-          type: 'button', class: 'btn ghost sm',
-          onclick: async () => {
-            const ok = await confirmDialog({ title: 'Hapus Semua Skor Peringkat', message: `Semua skor milik "${p.username}" akan dihapus dari papan peringkat.`, confirmLabel: 'Hapus Skor', danger: true });
-            if (ok) runAct('delete_entry', { userId: id }, 'Semua entri peringkat dihapus.');
-          },
-        }, '🏆 Hapus Peringkat'),
-        d.ban
-          ? h('button', {
-              type: 'button', class: 'btn sm',
-              onclick: async () => {
-                const ok = await confirmDialog({ title: 'Buka Blokir Akun', message: `Izinkan "${p.username}" masuk dan bermain kembali?`, confirmLabel: 'Buka Blokir' });
-                if (ok) runAct('unban', { userId: id }, 'Blokir akun dibuka.');
-              },
-            }, '✓ Buka Blokir')
-          : h('button', {
-              type: 'button', class: 'btn danger sm',
-              onclick: async () => {
-                const reason = await confirmDialog({ title: 'Blokir Pemain', message: `Pemain "${p.username}" akan diblokir dari login & semua skornya dihapus.`, confirmLabel: 'Blokir Akun', danger: true, inputLabel: 'Alasan blokir (opsional)', inputPlaceholder: 'Mis. Manipulasi skor' });
-                if (reason !== null) runAct('ban', { userId: id, reason: typeof reason === 'string' ? reason : '' }, 'Akun berhasil diblokir.');
-              },
-            }, '🚫 Blokir'),
-        h('button', {
-          type: 'button', class: 'btn danger-solid sm',
-          onclick: async () => {
-            const typed = await confirmDialog({
-              title: '⚠️ Hapus Akun Permanen',
-              message: `Tindakan ini menghapus akun "${p.username}" beserta seluruh data secara permanen dan tidak bisa dibatalkan.`,
-              confirmLabel: 'Hapus Permanen',
-              danger: true,
-              inputLabel: `Ketik persis "${p.username}" untuk konfirmasi:`,
-              inputPlaceholder: p.username,
-              expectExact: p.username,
-            });
-            if (typed) runAct('delete_user', { userId: id, confirm: typed }, 'Akun berhasil dihapus permanen.');
-          },
-        }, '☠️ Hapus Akun')))
+    segBar,
+    bodySlot
   );
 
-  modal('Profil Pemain', content);
+  modal('Profil & Kontrol Pemain', content);
 }
 
 // ===== 3. PERINGKAT =====
@@ -1435,13 +1840,29 @@ async function peringkat() {
     const list = entries.filter((e) => !term || `${e.username} ${e.kost_name} ${e.city_id}`.toLowerCase().includes(term));
     setKids(box,
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: cat === 'net_worth' ? '💎 Papan Peringkat Paling Kaya' : '🏛️ Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri` })),
-        h('span', { class: 'tag', text: 'Top 100 Server' })),
+        h('div', {}, h('h3', { text: cat === 'net_worth' ? '💎 Papan Peringkat Paling Kaya' : '🏛️ Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri · Klik badge Verifikasi untuk mengubah status` })),
+        h('div', { class: 'row' },
+          cat === 'net_worth' ? h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const r = await api('leaderboard_dedupe', { body: {} });
+              if (r.ok) { toast(`Selesai! ${r.removed} duplikat dibersihkan.`); load(); }
+              else toast(r.error || 'Gagal.', 'err');
+            },
+          }, '🧹 Hapus Duplikat') : null,
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: () => downloadCsv(
+              `nge-kost-peringkat-${cat}.csv`,
+              ['Peringkat', 'Username', 'Kost', 'Kota', 'Skor', 'Hari', 'Level', 'Terverifikasi'],
+              list.map((e, idx) => [idx + 1, e.username, e.kost_name, CITY_NAME[e.city_id] || e.city_id || '', e.score, e.elapsed_days, e.level, e.verified ? 'Ya' : 'Belum'])
+            ),
+          }, '📥 CSV'))),
       list.length === 0
         ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏆' }), 'Tidak ada entri peringkat.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
-              h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Kost', 'Kota', 'Skor', 'Hari', 'Status', ''].map((x) => h('th', { text: x })))),
+              h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Kost', 'Kota', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
               h('tbody', {}, list.map((e, i) =>
                 h('tr', {},
                   h('td', { style: 'font-weight:800;width:44px', text: rankMedal(i) }),
@@ -1453,7 +1874,17 @@ async function peringkat() {
                   h('td', {}, h('span', { class: 'tag gray', text: CITY_NAME[e.city_id] || e.city_id || '—' })),
                   h('td', { class: 'num', style: 'font-weight:800;color:var(--brand)', text: cat === 'net_worth' ? rp(e.score) : num(e.score) }),
                   h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
-                  h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? '✓ Sah' : 'Belum' })),
+                  h('td', {},
+                    h('button', {
+                      type: 'button',
+                      class: 'tag tag-btn ' + (e.verified ? '' : 'gray'),
+                      title: 'Klik untuk ubah status verifikasi',
+                      onclick: async () => {
+                        const res = await api('leaderboard_verify', { body: { id: e.id, verified: !e.verified } });
+                        if (res.ok) { toast(e.verified ? 'Status verifikasi dicabut.' : 'Entri ditandai Terverifikasi!'); load(); }
+                        else toast(res.error || 'Gagal.', 'err');
+                      },
+                    }, e.verified ? '✓ Sah' : 'Belum')),
                   h('td', { style: 'text-align:right' },
                     h('button', {
                       type: 'button', class: 'btn danger sm',
@@ -1685,7 +2116,22 @@ async function laporan() {
   search.oninput = () => { q = search.value; drawList(); };
   drawSegs();
   wrap.append(
-    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'row' }, statusSeg, typeSeg), search)),
+    h('div', { class: 'card' },
+      h('div', { class: 'row between' },
+        h('div', { class: 'row' }, statusSeg, typeSeg),
+        h('div', { class: 'row grow' },
+          search,
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: () => downloadCsv(
+              `nge-kost-masukan-${status}.csv`,
+              ['Waktu', 'Pengirim', 'Kategori', 'Rating', 'Pesan', 'Status'],
+              items.map((x) => {
+                const p = parseFeedbackMessage(x.message);
+                return [x.created_at, x.username || 'Tamu', p.category, p.rating || '', p.body, x.status];
+              })
+            ),
+          }, '📥 CSV')))),
     listWrap
   );
   await load();

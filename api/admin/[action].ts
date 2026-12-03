@@ -18,6 +18,72 @@ const WINDOW = 10 * 60_000;
 
 const q1 = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] ?? '' : v ?? '');
 const uuid = (v: unknown): string => { const s = String(v ?? ''); return /^[0-9a-f-]{32,40}$/i.test(s) ? s : ''; };
+const LEVEL_XP = [0, 60, 150, 280, 450, 680, 950, 1300, 1700, 2200, 2800, 3500, 4300, 5200, 6200];
+const levelOfXp = (xp: number): number => {
+  let lv = 1;
+  for (let i = 0; i < LEVEL_XP.length; i++) if (xp >= LEVEL_XP[i]!) lv = i + 1;
+  return lv;
+};
+
+interface CloudSaveFullRow {
+  id: string;
+  user_id: string;
+  slot: string;
+  kost_name: string;
+  net_worth: number;
+  state_json: {
+    version?: number;
+    savedAt?: string;
+    label?: string;
+    savedBy?: string;
+    state?: Record<string, any>;
+  };
+}
+
+function pushAdminInbox(st: Record<string, any>, text: string): void {
+  const clean = cleanText(text, 500);
+  if (!clean) return;
+  if (!Array.isArray(st.inbox)) st.inbox = [];
+  const d = st.clock?.date ?? { y: 2026, m: 1, d: 1 };
+  st.inbox.push({
+    id: `adm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    date: { y: Number(d.y) || 2026, m: Number(d.m) || 1, d: Number(d.d) || 1 },
+    from: '👑 Admin Nge-Kost',
+    kind: 'info',
+    textKey: 'msg.admin',
+    params: { text: clean },
+    read: false,
+  });
+  if (st.inbox.length > 80) st.inbox = st.inbox.slice(-80);
+}
+
+function applyBless(st: Record<string, any>): void {
+  if (st.supplies && typeof st.supplies === 'object') {
+    st.supplies.token = 100;
+    st.supplies.galon = 100;
+    st.supplies.gas = 100;
+  }
+  if (st.warung && typeof st.warung === 'object' && st.warung.built) {
+    st.warung.stock = 100;
+  }
+  if (Array.isArray(st.holdings)) {
+    for (const h of st.holdings) {
+      if (h && typeof h === 'object' && h.building) h.stock = 100;
+    }
+  }
+  if (Array.isArray(st.properties)) {
+    for (const prop of st.properties) {
+      if (Array.isArray(prop?.rooms)) {
+        for (const r of prop.rooms) {
+          if (r && typeof r === 'object') {
+            r.cleanliness = 100;
+            r.condition = 100;
+          }
+        }
+      }
+    }
+  }
+}
 
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   res.setHeader?.('Cache-Control', 'no-store');
@@ -56,7 +122,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
 
       case 'stats': {
         const nowIso = (ms: number): string => new Date(ms).toISOString();
-        const [total, online2, online15, saves, entries, reportsOpen, annActive, banned] = await Promise.all([
+        const [total, online2, online15, saves, entries, reportsOpen, annActive, maintActive, banned] = await Promise.all([
           db.count('profiles'),
           db.count('presence', `last_seen=gte.${nowIso(now - 2 * 60_000)}`),
           db.count('presence', `last_seen=gte.${nowIso(now - 15 * 60_000)}`),
@@ -64,6 +130,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           db.count('leaderboard_entries'),
           db.count('reports', 'status=eq.open'),
           db.count('announcements', 'active=eq.true'),
+          db.count('announcements', 'kind=eq.maintenance&active=eq.true'),
           db.count('bans'),
         ]);
         const today = wibDay(now);
@@ -88,7 +155,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           saves: { total: saves, ...summarizeSaves(saveRows.rows) },
           leaderboard: { entries, top: top.rows },
           versions,
-          moderation: { reportsOpen, announcementsActive: annActive, banned },
+          moderation: { reportsOpen, announcementsActive: annActive, maintenanceActive: maintActive > 0, banned },
         });
         return;
       }
@@ -117,16 +184,26 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       case 'player': {
         const id = uuid(q1(req.query?.id));
         if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
-        const [prof, pres, saves, entries, ban, au] = await Promise.all([
+        const [prof, pres, saves, autoSave, entries, ban, au] = await Promise.all([
           db.select('profiles', `select=*&id=eq.${id}`),
           db.select('presence', `select=*&user_id=eq.${id}`),
           db.select('cloud_saves', `select=slot,kost_name,city_id,game_date,elapsed_days,net_worth,save_version,updated_at&user_id=eq.${id}`),
+          db.select<CloudSaveFullRow>('cloud_saves', `select=id,slot,kost_name,net_worth,state_json&user_id=eq.${id}&slot=eq.auto&limit=1`),
           db.select('leaderboard_entries', `select=id,category,scope_key,score,elapsed_days,level,verified,updated_at&user_id=eq.${id}`),
           db.select('bans', `select=*&user_id=eq.${id}`),
           db.authAdmin(`users/${id}`),
         ]);
+        const st = autoSave.rows[0]?.state_json?.state;
+        const autoSummary = st ? {
+          cash: Number(st.finance?.cash) || 0,
+          xp: Number(st.progress?.xp) || 0,
+          level: levelOfXp(Number(st.progress?.xp) || 0),
+          reputation: Number(st.reputation) || 0,
+          kostName: String(st.properties?.[0]?.name ?? autoSave.rows[0]?.kost_name ?? ''),
+          rooms: Array.isArray(st.properties?.[0]?.rooms) ? st.properties[0].rooms.length : 0,
+        } : null;
         const u = (au.data ?? {}) as { email?: string; created_at?: string; last_sign_in_at?: string; app_metadata?: { provider?: string } };
-        res.status(200).json({ ok: true, profile: prof.rows[0] ?? null, presence: pres.rows[0] ?? null, saves: saves.rows, entries: entries.rows, ban: ban.rows[0] ?? null, auth: { email: u.email ?? null, createdAt: u.created_at ?? null, lastSignIn: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? null } });
+        res.status(200).json({ ok: true, profile: prof.rows[0] ?? null, presence: pres.rows[0] ?? null, saves: saves.rows, autoSummary, entries: entries.rows, ban: ban.rows[0] ?? null, auth: { email: u.email ?? null, createdAt: u.created_at ?? null, lastSignIn: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? null } });
         return;
       }
 
@@ -224,6 +301,228 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
         const r = await db.remove('reports', `id=eq.${id}`);
         res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'player_edit_save': {
+        const id = uuid(body.userId);
+        const slot = ['auto', '1', '2', '3'].includes(String(body.slot ?? 'auto')) ? String(body.slot ?? 'auto') : 'auto';
+        if (!id) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
+        const sel = await db.select<CloudSaveFullRow>('cloud_saves', `select=id,user_id,slot,kost_name,net_worth,state_json&user_id=eq.${id}&slot=eq.${slot}&limit=1`);
+        const row = sel.rows[0];
+        if (!row || !row.state_json?.state) {
+          res.status(404).json({ ok: false, error: `Simpanan Cloud (slot ${slot}) tidak ditemukan untuk pemain ini.` });
+          return;
+        }
+        const wrapper = { ...row.state_json };
+        const st = structuredClone(wrapper.state!);
+        if (!st.finance || typeof st.finance !== 'object') st.finance = { cash: 0, ledger: [], reports: [] };
+        const prevCash = Number(st.finance.cash) || 0;
+        let nextCash = prevCash;
+        if (typeof body.cashSet === 'number' && Number.isFinite(body.cashSet)) {
+          nextCash = Math.max(-1_000_000_000, Math.min(999_000_000_000, Math.round(body.cashSet)));
+        } else if (typeof body.cashDelta === 'number' && Number.isFinite(body.cashDelta)) {
+          nextCash = Math.max(-1_000_000_000, Math.min(999_000_000_000, Math.round(prevCash + body.cashDelta)));
+        }
+        st.finance.cash = nextCash;
+        const cashDiff = nextCash - prevCash;
+
+        if (!st.progress || typeof st.progress !== 'object') st.progress = { xp: 0 };
+        const prevXp = Number(st.progress.xp) || 0;
+        if (typeof body.levelSet === 'number' && Number.isFinite(body.levelSet)) {
+          const lv = Math.max(1, Math.min(LEVEL_XP.length, Math.round(body.levelSet)));
+          st.progress.xp = LEVEL_XP[lv - 1]!;
+        } else if (typeof body.xpDelta === 'number' && Number.isFinite(body.xpDelta)) {
+          st.progress.xp = Math.max(0, Math.min(999_999, Math.round(prevXp + body.xpDelta)));
+        }
+
+        if (typeof body.reputationSet === 'number' && Number.isFinite(body.reputationSet)) {
+          st.reputation = Math.max(0, Math.min(100, Math.round(body.reputationSet)));
+        }
+
+        let nextKostName = row.kost_name;
+        const newKost = cleanText(body.kostName, 30);
+        if (newKost && Array.isArray(st.properties) && st.properties[0]) {
+          st.properties[0].name = newKost;
+          nextKostName = newKost;
+        }
+
+        if (body.bless === true) applyBless(st);
+        const inboxMsg = cleanText(body.inboxMessage, 500);
+        if (inboxMsg) pushAdminInbox(st, inboxMsg);
+
+        const nowIso = new Date().toISOString();
+        const nextNetWorth = Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDiff));
+        wrapper.state = st;
+        wrapper.savedAt = nowIso;
+        wrapper.savedBy = 'admin';
+
+        const upd = await db.update('cloud_saves', `id=eq.${row.id}`, {
+          kost_name: nextKostName,
+          net_worth: nextNetWorth,
+          state_json: wrapper,
+          updated_at: nowIso,
+        });
+        if (!upd.ok) { res.status(500).json({ ok: false, error: upd.error || 'Gagal memperbarui simpanan.' }); return; }
+        res.status(200).json({
+          ok: true,
+          cash: nextCash,
+          netWorth: nextNetWorth,
+          level: levelOfXp(Number(st.progress.xp) || 0),
+          xp: Number(st.progress.xp) || 0,
+          reputation: Number(st.reputation) || 0,
+          kostName: nextKostName,
+        });
+        return;
+      }
+
+      case 'player_rename': {
+        const id = uuid(body.userId);
+        const username = cleanText(body.username, 24);
+        const title = cleanText(body.title, 24);
+        if (!id) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
+        if (username.length < 2) { res.status(400).json({ ok: false, error: 'Username minimal 2 karakter.' }); return; }
+        const patch: Record<string, unknown> = { username, updated_at: new Date().toISOString() };
+        if (title) patch.title = title;
+        const pRes = await db.update('profiles', `id=eq.${id}`, patch);
+        if (!pRes.ok) { res.status(400).json({ ok: false, error: 'Username mungkin sudah dipakai akun lain.' }); return; }
+        await Promise.all([
+          db.update('leaderboard_entries', `user_id=eq.${id}`, { username }),
+          db.authAdmin(`users/${id}`, { method: 'PUT', body: { user_metadata: { username } } }),
+        ]);
+        res.status(200).json({ ok: true, username });
+        return;
+      }
+
+      case 'player_reset_password': {
+        const id = uuid(body.userId);
+        const newPassword = String(body.newPassword ?? '').trim();
+        if (!id) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
+        if (newPassword.length < 6 || newPassword.length > 72) {
+          res.status(400).json({ ok: false, error: 'Kata sandi baru minimal 6 karakter.' });
+          return;
+        }
+        const a = await db.authAdmin(`users/${id}`, { method: 'PUT', body: { password: newPassword } });
+        res.status(a.ok ? 200 : 500).json({ ok: a.ok, error: a.ok ? undefined : 'Gagal mengubah kata sandi di Auth.' });
+        return;
+      }
+
+      case 'player_export_save': {
+        const id = uuid(q1(req.query?.id));
+        const slot = ['auto', '1', '2', '3'].includes(q1(req.query?.slot) || 'auto') ? (q1(req.query?.slot) || 'auto') : 'auto';
+        if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
+        const sel = await db.select<CloudSaveFullRow>('cloud_saves', `select=slot,kost_name,state_json,updated_at&user_id=eq.${id}&slot=eq.${slot}&limit=1`);
+        if (!sel.rows[0]) { res.status(404).json({ ok: false, error: 'Save tidak ditemukan' }); return; }
+        res.status(200).json({ ok: true, save: sel.rows[0] });
+        return;
+      }
+
+      case 'airdrop_all': {
+        if (String(body.confirm ?? '') !== 'KIRIM SEMUA') {
+          res.status(400).json({ ok: false, error: 'Ketik persis "KIRIM SEMUA" untuk konfirmasi.' });
+          return;
+        }
+        const cashDelta = typeof body.cashDelta === 'number' && Number.isFinite(body.cashDelta)
+          ? Math.max(0, Math.min(1_000_000_000, Math.round(body.cashDelta)))
+          : 0;
+        const msg = cleanText(body.message, 500);
+        if (cashDelta <= 0 && !msg) {
+          res.status(400).json({ ok: false, error: 'Isi bonus kas atau pesan untuk dikirim.' });
+          return;
+        }
+        const sel = await db.select<CloudSaveFullRow>('cloud_saves', 'select=id,user_id,slot,kost_name,net_worth,state_json&slot=eq.auto&limit=500');
+        const nowIso = new Date().toISOString();
+        let updated = 0, failed = 0;
+        const BATCH = 15;
+        for (let i = 0; i < sel.rows.length; i += BATCH) {
+          const chunk = sel.rows.slice(i, i + BATCH);
+          const results = await Promise.all(chunk.map(async (row) => {
+            if (!row.state_json?.state) return false;
+            const wrapper = { ...row.state_json };
+            const st = structuredClone(wrapper.state!);
+            if (!st.finance || typeof st.finance !== 'object') st.finance = { cash: 0, ledger: [], reports: [] };
+            if (cashDelta > 0) st.finance.cash = Math.round((Number(st.finance.cash) || 0) + cashDelta);
+            if (msg) pushAdminInbox(st, msg);
+            wrapper.state = st;
+            wrapper.savedAt = nowIso;
+            wrapper.savedBy = 'admin';
+            const u = await db.update('cloud_saves', `id=eq.${row.id}`, {
+              net_worth: Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDelta)),
+              state_json: wrapper,
+              updated_at: nowIso,
+            });
+            return u.ok;
+          }));
+          for (const ok of results) if (ok) updated++; else failed++;
+        }
+        res.status(200).json({ ok: true, updated, failed, total: sel.rows.length });
+        return;
+      }
+
+      case 'leaderboard_verify': {
+        const id = uuid(body.id);
+        if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
+        const r = await db.update('leaderboard_entries', `id=eq.${id}`, { verified: Boolean(body.verified) });
+        res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'leaderboard_dedupe': {
+        const sel = await db.select<{ id: string; user_id: string; score: number }>('leaderboard_entries', 'select=id,user_id,score&category=eq.net_worth&order=score.desc&limit=1000');
+        const seen = new Set<string>();
+        const dupIds: string[] = [];
+        for (const r of sel.rows) {
+          if (seen.has(r.user_id)) dupIds.push(r.id);
+          else seen.add(r.user_id);
+        }
+        let removed = 0;
+        for (const id of dupIds) {
+          const d = await db.remove('leaderboard_entries', `id=eq.${id}`);
+          if (d.ok) removed++;
+        }
+        res.status(200).json({ ok: true, removed, scanned: sel.rows.length });
+        return;
+      }
+
+      case 'leaderboard_reset': {
+        if (String(body.confirm ?? '') !== 'RESET PERINGKAT') {
+          res.status(400).json({ ok: false, error: 'Ketik persis "RESET PERINGKAT" untuk konfirmasi.' });
+          return;
+        }
+        const cat = String(body.category ?? 'net_worth');
+        const filter = cat === 'all'
+          ? 'id=not.is.null'
+          : `category=eq.${cat === 'legacy_score' ? 'legacy_score' : 'net_worth'}`;
+        const r = await db.remove('leaderboard_entries', filter);
+        res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'maintenance_toggle': {
+        const active = Boolean(body.active);
+        const msg = cleanText(body.message, 400) || 'Server sedang dalam pemeliharaan singkat. Progresmu aman tersimpan di Cloud.';
+        // Nonaktifkan banner pemeliharaan lama terlebih dahulu
+        await db.update('announcements', 'kind=eq.maintenance&active=eq.true', { active: false });
+        if (active) {
+          const ins = await db.insert('announcements', { kind: 'maintenance', message: msg, active: true, expires_at: null });
+          res.status(ins.ok ? 200 : 500).json({ ok: ins.ok, active: true, error: ins.error });
+        } else {
+          res.status(200).json({ ok: true, active: false });
+        }
+        return;
+      }
+
+      case 'bans_list': {
+        const b = await db.select<{ user_id: string; reason: string; created_at: string }>('bans', 'select=user_id,reason,created_at&order=created_at.desc&limit=200');
+        const ids = b.rows.map((x) => x.user_id);
+        const profs = ids.length
+          ? await db.select<{ id: string; username: string }>('profiles', `select=id,username&id=in.(${ids.join(',')})`)
+          : { ok: true, rows: [] as { id: string; username: string }[] };
+        const pm = new Map(profs.rows.map((p) => [p.id, p.username]));
+        res.status(200).json({
+          ok: true,
+          items: b.rows.map((x) => ({ ...x, username: pm.get(x.user_id) ?? x.user_id })),
+        });
         return;
       }
 

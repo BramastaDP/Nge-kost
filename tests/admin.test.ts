@@ -103,6 +103,71 @@ describe('API admin dan kehadiran', () => {
     expect(calls.some((c) => c.startsWith('DELETE') && c.includes(`/auth/v1/admin/users/${id}`))).toBe(true);
   });
 
+  it('kekuasaan admin: edit save (kas, level, berkah, inbox), pengaman airdrop/reset, dan dedupe peringkat', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    const uid = '123e4567-e89b-12d3-a456-426614174000';
+    let savedPatch: any = null;
+    const deletedIds: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string; body?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/rest/v1/cloud_saves') && method === 'GET') {
+        return new Response(JSON.stringify([{
+          id: 'save-1', user_id: uid, slot: 'auto', kost_name: 'Kost Lama', net_worth: 20_000_000,
+          state_json: {
+            version: 15,
+            state: {
+              clock: { date: { y: 2026, m: 5, d: 10 }, elapsedDays: 40 },
+              finance: { cash: 10_000_000, ledger: [], reports: [] },
+              progress: { xp: 10 },
+              reputation: 50,
+              supplies: { token: 20, galon: 30, gas: 40 },
+              properties: [{ name: 'Kost Lama', rooms: [{ id: 'r1', cleanliness: 40, condition: 55 }] }],
+              inbox: [],
+            },
+          },
+        }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/cloud_saves') && method === 'PATCH') {
+        savedPatch = JSON.parse(init?.body ?? '{}');
+        return new Response('[]', { status: 200 });
+      }
+      if (url.includes('/rest/v1/leaderboard_entries') && method === 'GET') {
+        return new Response(JSON.stringify([
+          { id: 'lb1', user_id: uid, score: 50_000_000 },
+          { id: 'lb2', user_id: uid, score: 15_000_000 },
+        ]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/leaderboard_entries') && method === 'DELETE') {
+        deletedIds.push(url);
+        return new Response('[]', { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    }));
+
+    const h = { authorization: `Bearer ${TOKEN}`, 'x-forwarded-for': '6.6.6.6' };
+    const edit = await call(handler, {
+      method: 'POST', headers: h, query: { action: 'player_edit_save' },
+      body: { userId: uid, cashDelta: 5_000_000, levelSet: 5, reputationSet: 95, kostName: 'Kost Sultan', bless: true, inboxMessage: 'Bonus dari Admin!' },
+    });
+    expect(edit.status).toBe(200);
+    expect(edit.body).toMatchObject({ ok: true, cash: 15_000_000, netWorth: 25_000_000, level: 5, reputation: 95, kostName: 'Kost Sultan' });
+    expect(savedPatch.state_json.savedBy).toBe('admin');
+    expect(savedPatch.state_json.state.supplies).toEqual({ token: 100, galon: 100, gas: 100 });
+    expect(savedPatch.state_json.state.properties[0].rooms[0]).toMatchObject({ cleanliness: 100, condition: 100 });
+    expect(savedPatch.state_json.state.inbox[0]).toMatchObject({ from: '👑 Admin Nge-Kost', textKey: 'msg.admin', params: { text: 'Bonus dari Admin!' } });
+
+    // Pengaman konfirmasi wajib untuk airdrop & reset peringkat
+    expect((await call(handler, { method: 'POST', headers: h, query: { action: 'airdrop_all' }, body: { cashDelta: 1_000_000, confirm: 'SALAH' } })).status).toBe(400);
+    expect((await call(handler, { method: 'POST', headers: h, query: { action: 'leaderboard_reset' }, body: { category: 'net_worth', confirm: 'SALAH' } })).status).toBe(400);
+
+    // Dedupe peringkat menghapus entri ganda (lb2) dan menyisakan tertinggi (lb1)
+    const ded = await call(handler, { method: 'POST', headers: h, query: { action: 'leaderboard_dedupe' }, body: {} });
+    expect(ded.status).toBe(200);
+    expect(ded.body).toMatchObject({ ok: true, removed: 1 });
+    expect(deletedIds.some((u) => u.includes('id=eq.lb2'))).toBe(true);
+  });
+
   it('denyut kehadiran: tanpa token 401; token tak sah 401; konfigurasi kosong dilewati', async () => {
     expect((await call(ping, { method: 'GET' })).status).toBe(405);
     expect((await call(ping, { method: 'POST', headers: {} })).body).toMatchObject({ ok: false });
