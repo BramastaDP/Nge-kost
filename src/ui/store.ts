@@ -229,16 +229,20 @@ export class GameStore {
     })();
   }
 
-  /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman + event LiveOps (tiap 2 menit). */
+  /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman + event LiveOps live (tiap 20 detik). */
   private startTelemetry(): void {
     this.telemetryOn = true;
     const pull = async (): Promise<void> => {
+      if (document.visibilityState === 'hidden') return;
       const { announcements, liveEvent } = await fetchGameConfig();
       const nextEv = setLiveEvent(liveEvent);
       let changed = false;
       if (JSON.stringify(announcements) !== JSON.stringify(this.announcements)) {
+        const prevIds = new Set(this.announcements.map((a) => a.id));
+        const hasNew = announcements.some((a) => !prevIds.has(a.id));
         this.announcements = announcements;
         changed = true;
+        if (hasNew && this.state) this.audio.play('tingting');
       }
       if (JSON.stringify(nextEv) !== JSON.stringify(this.liveEvent)) {
         this.liveEvent = nextEv;
@@ -249,7 +253,7 @@ export class GameStore {
     void pull();
     this.pingPresence(true);
     window.setInterval(() => this.pingPresence(false), 45_000);
-    window.setInterval(() => void pull(), 120_000);
+    window.setInterval(() => void pull(), 20_000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.pingPresence(true);

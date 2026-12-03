@@ -3,9 +3,9 @@ import { Rest, readEnv } from './_lib/adminCore.js';
 interface ApiReq { method?: string }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void; setHeader?(k: string, v: string): void }
 
-/** Pengumuman, status pemeliharaan, dan Event Global LiveOps untuk game (publik, hanya-baca, di-cache singkat). */
+/** Pengumuman, status pemeliharaan, dan Event Global LiveOps untuk game (publik, hanya-baca, di-cache singkat agar live cepat). */
 export default async function handler(_req: ApiReq, res: ApiRes): Promise<void> {
-  res.setHeader?.('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
+  res.setHeader?.('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=10');
   const env = readEnv();
   if (!env.url || !env.key) { res.status(200).json({ announcements: [], liveEvent: null }); return; }
   try {

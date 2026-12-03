@@ -164,6 +164,7 @@ export function StartScreen() {
           </header>
           <OnlineSheet embedded />
         </main>
+        <AnnouncementBar />
         <Watermark variant="footer" onFeedback={() => setShowFeedback(true)} />
         {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
       </div>

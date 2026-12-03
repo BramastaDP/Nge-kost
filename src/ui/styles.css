@@ -1421,11 +1421,31 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world:not([data-near='1']) .tool-swing, .world[data-quality='low'] .tool-swing { animation: none; }
 .map-label[role='button'] { pointer-events: auto; cursor: pointer; }
 
-.ann-stack { position: absolute; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 4px); z-index: 30; display: grid; gap: 4px; pointer-events: none; }
-.ann { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; font-size: .78rem; font-weight: 700; color: #2b2b2b; background: #fffaf0f2; border: 2px solid var(--lampu); box-shadow: 0 3px 10px #0004; }
-.ann-warn { border-color: var(--senja); background: #fff0e8; } .ann-maintenance { border-color: #7f8c99; background: #eef2f5; }
-.ann-text { flex: 1; } .ann-x { background: transparent; border: 0; color: #777; cursor: pointer; padding: 0 4px; }
-.ann-stack.in-game { top: 176px; left: 64px; right: 64px; }
+.ann-stack { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 45; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.ann-stack.in-game { position: absolute; top: 158px; left: 12px; right: 12px; z-index: 28; }
+@media (min-width: 900px) and (min-height: 540px) { .ann-stack.in-game { top: 146px; left: 72px; right: 72px; } }
+@media (max-width: 599px) { .ann-stack.in-game { top: 174px; left: 8px; right: 8px; } }
+.ann { pointer-events: auto; width: min(680px, 100%); display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 7px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: #f8fafc; background: rgba(15, 23, 42, .9); border: 1.5px solid rgba(45, 212, 191, .6); box-shadow: 0 8px 24px rgba(2, 6, 23, .38); backdrop-filter: blur(8px); animation: annDrop .25s ease-out; overflow: hidden; }
+.ann-warn { border-color: rgba(251, 191, 36, .8); background: rgba(69, 26, 3, .92); }
+.ann-maintenance { border-color: rgba(248, 113, 113, .85); background: rgba(69, 10, 10, .94); }
+.ann-badge { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: rgba(20, 184, 166, .24); color: #99f6e4; font-size: .68rem; font-weight: 900; letter-spacing: .04em; white-space: nowrap; }
+.ann-warn .ann-badge { background: rgba(245, 158, 11, .28); color: #fde68a; }
+.ann-maintenance .ann-badge { background: rgba(239, 68, 68, .32); color: #fecaca; }
+.ann-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf; box-shadow: 0 0 0 3px rgba(45, 212, 191, .3); animation: annPulse 1.6s infinite; }
+.ann-warn .ann-live-dot { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, .3); }
+.ann-maintenance .ann-live-dot { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .35); }
+.ann-track { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.ann-marquee { display: inline-flex; align-items: center; gap: 28px; white-space: nowrap; padding-left: 20%; animation: annScroll var(--ann-dur, 14s) linear infinite; }
+.ann:hover .ann-marquee, .ann:focus-within .ann-marquee { animation-play-state: paused; }
+.ann-text { color: #ffffff; letter-spacing: .01em; }
+.ann-sep { opacity: .45; font-size: .7rem; }
+.ann-x { flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .12); border: 0; color: #e2e8f0; cursor: pointer; display: grid; place-items: center; padding: 0; font-size: .76rem; }
+.ann-x:hover { background: rgba(255, 255, 255, .25); color: #fff; }
+@keyframes annScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+@keyframes annDrop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes annPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ann-marquee { animation: none; padding-left: 0; } .ann-sep, .ann-marquee .ann-text:nth-of-type(2) { display: none; } .ann-track { overflow-x: auto; mask-image: none; -webkit-mask-image: none; } }
+:root[data-contrast='high'] .ann, :root[data-contrast='high'] .ann-text, :root[data-contrast='high'] .ann-badge, :root[data-contrast='high'] .ann-x { color: #fff; }
 .effects { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 1px; font-size: .8rem; color: var(--tosca-d); font-weight: 700; }
 
 /* Kontras tinggi: teks lebih gelap dan batas lebih tegas untuk keterbacaan di bawah sinar matahari atau penglihatan lemah. */

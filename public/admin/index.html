@@ -588,18 +588,27 @@ pre {
 
 /* ===== Announcement Live Preview ===== */
 .ann-preview {
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: .85rem;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: .84rem;
   font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 8px;
-  border: 1px solid var(--border);
+  gap: 10px;
+  border: 1.5px solid rgba(45, 212, 191, .55);
+  background: #0f172a;
+  color: #f8fafc;
+  overflow: hidden;
 }
-.ann-preview.info { background: var(--blue-soft); color: var(--blue); border-color: rgba(56, 189, 248, .35); }
-.ann-preview.warn { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, .35); }
-.ann-preview.maintenance { background: var(--red-soft); color: var(--red); border-color: rgba(244, 63, 94, .35); }
+.ann-preview.warn { background: #451a03; border-color: rgba(251, 191, 36, .75); }
+.ann-preview.maintenance { background: #450a0a; border-color: rgba(248, 113, 113, .8); }
+.ann-prev-badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 900; background: rgba(45, 212, 191, .22); color: #99f6e4; }
+.ann-preview.warn .ann-prev-badge { background: rgba(251, 191, 36, .26); color: #fde68a; }
+.ann-preview.maintenance .ann-prev-badge { background: rgba(248, 113, 113, .3); color: #fecaca; }
+.ann-prev-track { flex: 1; min-width: 0; overflow: hidden; }
+.ann-prev-run { display: inline-flex; gap: 28px; white-space: nowrap; animation: prevRun 13s linear infinite; }
+.ann-preview:hover .ann-prev-run { animation-play-state: paused; }
+@keyframes prevRun { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
 /* ===== System Table Grid ===== */
 .sys-tile {
@@ -2211,19 +2220,23 @@ async function pengumuman() {
   const msg = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tulis pengumuman yang akan tampil di atas layar game semua pemain…' });
   const exp = h('input', { type: 'datetime-local', style: 'max-width:240px' });
   const count = h('small', { style: 'color:var(--muted)', text: '0/400' });
-  const preview = h('div', { class: 'ann-preview info', text: 'ℹ️ Pratinjau banner pengumuman di dalam game akan tampil di sini…' });
+  const previewBadge = h('span', { class: 'ann-prev-badge', text: '📣 LIVE INFO' });
+  const previewRun = h('div', { class: 'ann-prev-run' });
+  const preview = h('div', { class: 'ann-preview info' }, previewBadge, h('div', { class: 'ann-prev-track' }, previewRun));
   const kindSeg = h('div', { class: 'seg' });
 
   const KIND_META = {
-    info: ['ℹ️ Info', 'ℹ️'],
-    warn: ['⚠️ Peringatan', '⚠️'],
-    maintenance: ['🔧 Pemeliharaan', '🔧'],
+    info: ['ℹ️ Info', '📣 LIVE INFO'],
+    warn: ['⚠️ Peringatan', '⚠️ PERINGATAN'],
+    maintenance: ['🔧 Pemeliharaan', '🛠️ MAINTENANCE'],
   };
 
   function updatePreview() {
     count.textContent = `${msg.value.length}/400`;
     preview.className = 'ann-preview ' + kindVal;
-    preview.textContent = `${KIND_META[kindVal][1]} ${msg.value.trim() || 'Pratinjau banner pengumuman di dalam game akan tampil di sini…'}`;
+    previewBadge.textContent = KIND_META[kindVal][1];
+    const txt = msg.value.trim() || 'Pratinjau teks pengumuman berjalan live di layar pemain…';
+    setKids(previewRun, h('span', { text: txt }), h('span', { style: 'opacity:.45', text: '✦' }), h('span', { text: txt }), h('span', { style: 'opacity:.45', text: '✦' }));
   }
 
   function drawKinds() {
@@ -2231,6 +2244,7 @@ async function pengumuman() {
       h('button', { type: 'button', class: kindVal === k ? 'on' : '', onclick: () => { kindVal = k; drawKinds(); updatePreview(); } }, lbl)));
   }
   drawKinds();
+  updatePreview();
   msg.oninput = updatePreview;
 
   const publishBtn = h('button', {
@@ -2248,7 +2262,7 @@ async function pengumuman() {
   wrap.append(
     h('div', { class: 'card', style: 'display:grid;gap:12px' },
       h('div', { class: 'card-head', style: 'margin-bottom:0' },
-        h('div', {}, h('h3', { text: '✍️ Buat Pengumuman Baru' }), h('small', { text: 'Muncul di game sekitar 30 detik – 5 menit setelah diterbitkan' })),
+        h('div', {}, h('h3', { text: '✍️ Buat Pengumuman Live Berjalan' }), h('small', { text: 'Muncul live sebagai teks berjalan di semua pemain dalam ±5–20 detik setelah diterbitkan' })),
         kindSeg),
       msg,
       h('div', { class: 'row between' }, h('small', { style: 'color:var(--muted)', text: 'Pratinjau Banner' }), count),
