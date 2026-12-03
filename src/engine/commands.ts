@@ -67,6 +67,7 @@ export type Command =
   | { type: 'negotiate_rent'; invoiceId: string; approach: NegotiationApproach }
   | { type: 'evict'; tenantId: string }
   | { type: 'set_rent'; roomId: string; rent: number }
+  | { type: 'set_auto_rent'; on: boolean }
   | { type: 'clean_room'; roomId: string }
   | { type: 'choose_event'; pendingId: string; choice: number }
   | { type: 'repair_room'; roomId: string }
@@ -162,6 +163,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'negotiate_rent': return negotiateInvoice(state, ctx, cmd.invoiceId, cmd.approach);
     case 'evict': return evictTenant(state, ctx, cmd.tenantId);
     case 'set_rent': return setRent(state, cmd.roomId, cmd.rent);
+    case 'set_auto_rent': state.autoRent = cmd.on; return OK;
     case 'clean_room': return cleanRoom(state, cmd.roomId);
     case 'choose_event': return chooseEvent(state, ctx, cmd.pendingId, cmd.choice);
     case 'repair_room': return repairRoom(state, cmd.roomId);

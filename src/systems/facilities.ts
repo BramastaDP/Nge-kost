@@ -7,6 +7,8 @@ import { COMMON, COMMON_BY_ID } from '../data/common';
 import { inflationFactor } from '../data/economy';
 import { ROOM_UPGRADES, UPGRADE_BY_ID, type RoomUpgrade } from '../data/upgrades';
 import { decorEffects } from './decor';
+import { buildingRentPremium } from './market';
+import { repriceAll, repriceForUpgrade, upgradeFactor } from './reprice';
 import type { System } from './types';
 
 const money = (state: GameState, base: number): number =>
@@ -44,7 +46,8 @@ export function buyUpgrade(state: GameState, roomId: string, upgradeId: string):
   const cost = upgradeCost(state, up);
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${room.name}: ${up.id}`, capex: true });
-  if (up.days <= 0) applyUpgrade(room, up);
+  const factor = upgradeFactor(room, up, buildingRentPremium(state));
+  if (up.days <= 0) { applyUpgrade(room, up); repriceForUpgrade(state, room, factor); }
   else {
     room.renovation = { id: up.id, untilDay: state.clock.elapsedDays + up.days };
     // Calon penghuni untuk kamar yang sedang dibongkar tidak bisa masuk: batalkan, jangan digantung.
@@ -61,7 +64,9 @@ export function buildCommon(state: GameState, id: string): CommandResult {
   const cost = commonCost(state, id);
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: id, capex: true });
+  const before = buildingRentPremium(state);
   prop.common.push(id);
+  repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
   return OK;
 }
 
@@ -114,7 +119,9 @@ export const facilitiesSystem: System = {
       if (day >= rn.untilDay) {
         const up = UPGRADE_BY_ID[rn.id];
         if (up) {
+          const factor = upgradeFactor(room, up, buildingRentPremium(state));
           applyUpgrade(room, up);
+          repriceForUpgrade(state, room, factor);
           // Renovasi yang memperbaiki kamar (cat, kamar mandi, total) menepati janji perbaikan ke penghuninya.
           if (up.kind !== 'facility') state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
         }

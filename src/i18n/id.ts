@@ -940,6 +940,8 @@ export const id: Record<string, string> = {
   'tier.maxed': 'Tingkat tertinggi tercapai',
   'tier.need': 'Butuh Level {n}',
   'err.max_tier': 'Bangunan sudah di tingkat tertinggi.',
+  'journal.reprice': 'Harga {room} naik otomatis dari {from|rp} jadi {to|rp} setelah upgrade.',
+  'journal.reprice_all': 'Harga {n} kamar naik sekitar {pct}% mengikuti peningkatan kualitas kost.',
   'journal.upgrade_building': 'Bangunan kost naik tingkat menjadi {tier|t}.',
   'theme.title': 'Tema kamar',
   'theme.hint': 'Wallpaper dan sprei. Penghuni yang sifatnya cocok lebih puas ({cost|rp} per kamar).',

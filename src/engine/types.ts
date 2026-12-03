@@ -463,6 +463,8 @@ export interface MonthlyReport {
 
 export interface GameState {
   version: number;
+  /** Harga kamar ikut naik otomatis setelah upgrade (kosong/true = aktif). */
+  autoRent?: boolean;
   meta: {
     seed: string;
     difficulty: Difficulty;

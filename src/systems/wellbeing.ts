@@ -6,6 +6,7 @@ import { ECONOMY, inflationFactor } from '../data/economy';
 import { REGION_BY_ID } from '../data/people';
 import { ruleLevel, totalStrictness } from '../data/rules';
 import { facilityPremium, FACILITY_VALUE } from '../data/upgrades';
+import { buildingRentPremium } from './market';
 import { commonSatisfaction } from './facilities';
 import { NORTH_RENT_MULT } from './expansion';
 import { habitConflicts } from './rules';
@@ -39,7 +40,8 @@ export function marketRentFor(state: GameState, sizeM2: number, inside: boolean,
     (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) *
     (1 + (sizeM2 - 9) * 0.04) *
     (inside ? 1.3 : 1) *
-    (1 + facilityPremium(facilities))
+    (1 + facilityPremium(facilities)) *
+    (1 + buildingRentPremium(state))
   );
 }
 

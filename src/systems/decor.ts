@@ -3,6 +3,8 @@ import type { GameState, Tenant } from '../engine/types';
 import { BUILDING_TIERS, DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, ROOM_THEME_BY_ID, ROOM_THEME_COST, SIGN_BY_ID, SIGN_COST, RENAME_KOST_COST, tierOf } from '../data/decor';
 import { levelOf } from '../data/progress';
 import { addJournal } from './journal';
+import { buildingRentPremium } from './market';
+import { repriceAll } from './reprice';
 import { inflationFactor } from '../data/economy';
 import { gateOpen } from '../data/progress';
 import { containsProfanity } from '../online/profanity';
@@ -110,7 +112,9 @@ export function upgradeBuilding(state: GameState): CommandResult {
   const cost = Math.round((def.cost * inflationFactor(state.clock.elapsedDays)) / 100_000) * 100_000;
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `tier_${def.id}`, capex: true });
+  const before = buildingRentPremium(state);
   prop.tier = next;
+  repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
   addJournal(state, { kind: 'bangunan', textKey: 'journal.upgrade_building', params: { tier: `tier.${def.id}` } });
   return OK;
 }
