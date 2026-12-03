@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { flagActive } from '../../engine/events/conditions';
 import { project } from '../../engine/iso';
@@ -25,15 +25,12 @@ import { TripManager, juraganWalker, kostDoor, staffWalkers } from './trips';
 import { isWeekend } from '../../engine/helpers';
 
 /** Batas geser kamera mengikuti ukuran dunia (piksel isometrik). */
-/**
- * Ukuran kanvas dunia (piksel isometrik). SVG digambar sekali pada ukuran ini dan digeser/diperbesar lewat transform CSS
- * (lapisan komposit GPU), bukan dengan mengubah transform di dalam SVG yang memaksa seluruh isinya digambar ulang tiap frame.
- */
-const SEA = 440; // tepi laut di luar pulau (lapisan lebih kecil = lebih ringan di HP; sisanya diisi gradien latar)
+const SEA = 640;
 const WX0 = -WORLD_H * 32 - 60 - SEA;
-const WY0 = -360;
 const WW = (WORLD_W + WORLD_H) * 32 + 120 + SEA * 2;
-const WH = (WORLD_W + WORLD_H) * 16 + 360 + 140 + SEA;
+const WH = (WORLD_W + WORLD_H) * 16 + 480 + 180 + SEA;
+/** Margin ekstra di sekeliling layar agar saat menggeser peta tidak terlihat tepi kosong sebelum viewBox disinkronkan. */
+const PAD = 180;
 
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
@@ -77,47 +74,57 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   }, [fp.x, fp.y, fp.w, fp.d]);
   const [cam, setCam] = useState<Camera>(() => savedCam ?? home);
   const camRef = useRef(cam);
-  // `camRef` selalu yang terbaru (digeser langsung lewat DOM); `cam` (state) menyusul beberapa kali per detik untuk label dan detail.
+  const baseCamRef = useRef(cam);
+  baseCamRef.current = cam;
+  // `camRef` selalu yang terbaru (geser/zoom instan lewat delta CSS); saat berhenti, `cam` menyinkronkan viewBox SVG agar selalu tajam penuh vektor.
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const svgRef = useRef<SVGSVGElement>(null);
   const commitTimer = useRef<number | null>(null);
   const settleTimer = useRef<number | null>(null);
-  const rasterZoom = useRef(0);
 
-  /** Transform CSS yang memetakan koordinat dunia ke layar untuk kamera `c`. */
-  const cssFor = (c: Camera): string => {
-    const z = c.zoom, sz = sizeRef.current;
-    return `translate(${(sz.w / 2 - c.x * z + WX0 * z).toFixed(2)}px, ${(sz.h / 2 - c.y * z + WY0 * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  /** Delta transform CSS dari kamera basis `base` (viewBox SVG) ke kamera live `c`. Saat sama, kosong (tanpa transform GPU → tajam maksimal). */
+  const cssDelta = (c: Camera, base: Camera): string => {
+    const sz = sizeRef.current;
+    const s = c.zoom / base.zoom;
+    const tx = (sz.w / 2 + PAD) * (1 - s) + (base.x - c.x) * c.zoom;
+    const ty = (sz.h / 2 + PAD) * (1 - s) + (base.y - c.y) * c.zoom;
+    if (Math.abs(s - 1) < 1e-4 && Math.abs(tx) < 0.05 && Math.abs(ty) < 0.05) return '';
+    return `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${s.toFixed(4)})`;
   };
-  /** Tandai peta sedang digeser/di-zoom: lapisan dipromosikan ke GPU dan label disembunyikan sementara. */
+  useLayoutEffect(() => {
+    if (svgRef.current) svgRef.current.style.transform = cssDelta(camRef.current, cam);
+  }, [cam, size.w, size.h]);
+
+  /** Tandai peta sedang digeser/di-zoom: pakai transform GPU halus, lalu setelah berhenti sinkronkan viewBox agar vektor kembali tajam. */
   const markMoving = (): void => {
     box.current?.classList.add('moving');
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(() => {
       settleTimer.current = null;
       box.current?.classList.remove('moving');
-      setCam(camRef.current); // sinkronkan label dan tingkat detail setelah berhenti
-      // Setelah zoom berubah banyak, minta peramban merasterisasi ulang lapisan peta pada skala baru (tajam lagi); geseran biasa tidak.
-      const z = camRef.current.zoom;
-      if (rasterZoom.current === 0) rasterZoom.current = z;
-      else if (z > rasterZoom.current * 1.35 || z < rasterZoom.current * 0.6) {
-        const el = svgRef.current;
-        if (el) { el.style.willChange = 'auto'; requestAnimationFrame(() => { el.style.willChange = ''; rasterZoom.current = z; }); }
-      }
-    }, 220);
+      setCam({ ...camRef.current }); // sinkronkan viewBox, label, dan tingkat detail (hapus scale CSS → tajam 100%)
+    }, 150);
   };
   const update = (c: Camera): void => {
     const n = clampCamera(c, BOUNDS);
     savedCam = n;
     camRef.current = n;
     setViewport(n.x, n.y, sizeRef.current.w, sizeRef.current.h, n.zoom);
-    const css = cssFor(n);
     if (box.current) box.current.dataset.near = n.zoom >= 0.72 ? '1' : '0'; // gerak kaki/tangan aktif sejak zoom sedang/normal
-    if (svgRef.current) svgRef.current.style.transform = css;
+    const base = baseCamRef.current;
+    const s = n.zoom / base.zoom;
+    const sz = sizeRef.current;
+    const tx = (sz.w / 2 + PAD) * (1 - s) + (base.x - n.x) * n.zoom;
+    const ty = (sz.h / 2 + PAD) * (1 - s) + (base.y - n.y) * n.zoom;
+    if (svgRef.current) svgRef.current.style.transform = cssDelta(n, base);
     markMoving();
-    if (commitTimer.current === null) {
-      commitTimer.current = window.setTimeout(() => { commitTimer.current = null; setCam(camRef.current); }, 160);
+    // Jika geseran mendekati batas margin PAD atau zoom berubah jauh, perbarui viewBox segera agar tidak pernah terlihat tepi kosong / buram.
+    if (Math.abs(tx) > PAD * 0.78 || Math.abs(ty) > PAD * 0.78 || s > 1.3 || s < 0.75) {
+      if (commitTimer.current !== null) { window.clearTimeout(commitTimer.current); commitTimer.current = null; }
+      setCam({ ...n });
+    } else if (commitTimer.current === null) {
+      commitTimer.current = window.setTimeout(() => { commitTimer.current = null; setCam({ ...camRef.current }); }, 160);
     }
   };
 
@@ -272,7 +279,12 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
-  const worldCss = cssFor(camRef.current);
+  const svgW = size.w + PAD * 2;
+  const svgH = size.h + PAD * 2;
+  const vbX = cam.x - (size.w / 2 + PAD) / cam.zoom;
+  const vbY = cam.y - (size.h / 2 + PAD) / cam.zoom;
+  const vbW = svgW / cam.zoom;
+  const vbH = svgH / cam.zoom;
   // Lapisan cahaya seukuran layar (bukan seukuran peta): hanya menggambar lampu yang tampak dan diperbarui saat kamera berhenti.
   const glowView = { x: cam.x - size.w / 2 / cam.zoom, y: cam.y - size.h / 2 / cam.zoom, w: size.w / cam.zoom, h: size.h / cam.zoom };
   const labels = worldLabels(g, unlockedNorth);
@@ -318,16 +330,16 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       <svg
         ref={svgRef}
         class="world-svg"
-        width={WW}
-        height={WH}
-        viewBox={`${WX0} ${WY0} ${WW} ${WH}`}
-        style={{ transform: worldCss }}
+        width={svgW}
+        height={svgH}
+        viewBox={`${vbX.toFixed(2)} ${vbY.toFixed(2)} ${vbW.toFixed(2)} ${vbH.toFixed(2)}`}
+        style={{ left: `${-PAD}px`, top: `${-PAD}px` }}
         role="img"
         aria-label={t('world.aria')}
       >
         <defs>{layers.defs}</defs>
         <g>
-          <rect x={WX0} y={-150} width={WW} height={WH + WY0 + 150} fill={GROUND.water} />
+          <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={GROUND.water} />
           {ground}
           <CloudShadows />
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
