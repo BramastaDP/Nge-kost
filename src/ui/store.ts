@@ -59,7 +59,7 @@ export const GAME_MINUTE_MS = 60_000 / 1440;
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
  * Membuka panel atau pesan, atau datangnya kejadian dan calon penghuni, TIDAK menghentikan waktu.
  */
-export type HoldReason = 'hidden';
+export type HoldReason = 'hidden' | 'modal';
 
 function safeStorage(): StorageLike {
   try {
@@ -262,8 +262,8 @@ export class GameStore {
     };
     void pull();
     this.pingPresence(true);
-    window.setInterval(() => this.pingPresence(false), 45_000);
-    window.setInterval(() => void pull(), 20_000);
+    window.setInterval(() => this.pingPresence(false), 60_000);
+    window.setInterval(() => void pull(), 30_000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.pingPresence(true);

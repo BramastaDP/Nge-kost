@@ -116,13 +116,7 @@ export function GameScreen() {
   const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));
   useEffect(() => { if (sheet === 'panduan') { setSheet(null); setGuide(true); } }, [sheet]);
 
-  // "Yang Baru": sekali per versi, hanya saat tidak ada panduan/panel lain yang terbuka.
   const [whatsNew, setWhatsNew] = useState(false);
-  useEffect(() => {
-    if (guide || sheet !== null) return;
-    const ls = (() => { try { return window.localStorage; } catch { return null; } })();
-    if (shouldShowWhatsNew(seenVersion(ls), g.clock.elapsedDays)) setWhatsNew(true);
-  }, [guide, sheet === null]);
 
   // Kejadian baru: buka percakapannya hanya bila pemain sedang tidak membuka apa pun. Kalau sedang di panel lain
   // (atau panduan), jangan merebut layarnya: kabar tetap menunggu di Pesan dan pemain diberi tahu lewat toast.
@@ -130,7 +124,7 @@ export function GameScreen() {
     if (!s.focusEvent) return;
     const id = s.focusEvent;
     s.focusEvent = null;
-    if (sheet === null && !guide) setSheet(`event:${id}`);
+    if (sheet === null && !guide && !whatsNew) setSheet(`event:${id}`);
     else store.pushToast(t('toast.new_event'), 'info');
   });
 
@@ -157,6 +151,21 @@ export function GameScreen() {
   // Layar tamat: sekali per kost (per perangkat) saat Juragan Legenda tercapai.
   const [endingSeen, setEndingSeen] = useState(() => { try { return window.localStorage.getItem(endingKey(g)) === '1'; } catch { return false; } });
   const showEnding = reachedLegend(g) && !endingSeen && !guide;
+
+  // "Yang Baru": sekali per versi, hanya bila tidak ada panduan, panel, atau modal lain (konflik Cloud, ending).
+  useEffect(() => {
+    if (guide || sheet !== null || s.cloudConflict || showEnding) return;
+    const ls = (() => { try { return window.localStorage; } catch { return null; } })();
+    if (shouldShowWhatsNew(seenVersion(ls), g.clock.elapsedDays)) setWhatsNew(true);
+  }, [guide, sheet === null, !!s.cloudConflict, showEnding]);
+
+  // Modal informasi menjeda waktu supaya pemain tidak kehilangan hari saat membaca atau mengetik kode.
+  const infoModal = whatsNew || sheet === 'whatsnew' || sheet === 'redeem' || sheet === 'hadiah';
+  useEffect(() => {
+    if (infoModal) store.hold('modal'); else store.release('modal');
+    return () => store.release('modal');
+  }, [infoModal]);
+
   const markEnding = (): void => { try { window.localStorage.setItem(endingKey(g), '1'); } catch { /* tak tersedia */ } setEndingSeen(true); };
   const hour = phaseToHour(s.phase());
   quality.fast = s.speed >= 2; // 2×, 8×, 24×: hari berganti ≤ 30 detik, beban gambar dikurangi
