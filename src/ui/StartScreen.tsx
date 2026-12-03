@@ -32,7 +32,6 @@ export function StartScreen() {
   const [cloudLoading, setCloudLoading] = useState(false);
   const [cloudErr, setCloudErr] = useState('');
   const [loadingSlot, setLoadingSlot] = useState<string | null>(null);
-  const slots = s.saves.list();
   const onlineUser = s.online.currentUser();
   const isLoggedIn = Boolean(onlineUser && !onlineUser.isGuest);
   const restoringAuth = Boolean(s.online.isRestoringAuth?.());
@@ -70,20 +69,6 @@ export function StartScreen() {
     store.loadState(r.data, { slot, updatedAt: cloudSaves.find((c) => c.slot === slot)?.updatedAt ?? '' });
   };
 
-  const migrateLocalToCloud = async (slot: string) => {
-    const st = store.saves.load(slot as 'auto' | '1' | '2' | '3');
-    if (!st) return;
-    setErr('');
-    setLoadingSlot(`migrate:${slot}`);
-    const r = await s.online.uploadCloudSave(slot, st);
-    setLoadingSlot(null);
-    if (!r.ok) {
-      setErr(t(r.error ?? 'err.network'));
-      return;
-    }
-    await refreshCloudSaves();
-  };
-
   const selectedCity = CITY_BY_ID[START_CITY];
   const titlePrefix = gender === 'ibu' ? 'Bu' : 'Pak';
   const displayKost = (kost.trim() || 'Kost Tanpa Nama').toUpperCase();
@@ -104,7 +89,7 @@ export function StartScreen() {
       return;
     }
     // Hanya ada satu slot Cloud otomatis: jangan menimpa kost yang sedang berjalan tanpa persetujuan.
-    if ((cloudSaves.length > 0 || slots.length > 0) && typeof window !== 'undefined' && !window.confirm(t('start.overwrite_cloud'))) return;
+    if (cloudSaves.length > 0 && typeof window !== 'undefined' && !window.confirm(t('start.overwrite_cloud'))) return;
     store.newGame({
       seed: randomSeed(),
       playerName: displayOwner,
@@ -268,23 +253,6 @@ export function StartScreen() {
                   </li>
                 ))}
               </ul>
-              {!cloudLoading && cloudSaves.length === 0 && slots.length > 0 && (
-                <div style="margin-top:8px;padding:10px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;display:grid;gap:6px;">
-                  <small class="hint" style="color:#334155;">Ditemukan simpanan lama di perangkat ini. Migrasikan ke Cloud agar tersimpan online:</small>
-                  <div class="row wrap" style="gap:6px;">
-                    {slots.map((ls) => (
-                      <button
-                        type="button"
-                        disabled={loadingSlot !== null}
-                        onClick={() => void migrateLocalToCloud(ls.slot)}
-                        style="font-size:0.78rem;padding:5px 10px;"
-                      >
-                        {loadingSlot === `migrate:${ls.slot}` ? 'Mengunggah...' : `☁️ Migrasikan ${ls.kostName} (${t(`slot.${ls.slot}`, { n: ls.slot })})`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               {err && <p class="error">{err}</p>}
             </section>
 

@@ -7,7 +7,7 @@ import { allRooms, type CommandResult } from '../engine/helpers';
 import { netWorth } from '../systems/invest';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
-import { SaveManager, type StorageLike } from '../save';
+import { SaveManager, SLOTS, type StorageLike } from '../save';
 import { LegacyStore, type LegacyArchive } from '../save/legacy';
 import { COMMAND_XP } from '../data/progress';
 import { t } from '../i18n';
@@ -273,8 +273,14 @@ export class GameStore {
             this.sessionExpired = true;
             this.saves.save('auto', this.state, 'auto'); // cadangan lokal selagi Cloud tak bisa dijangkau
             this.pushToast(t('toast.session_expired'), 'bad');
+          } else if (!this.state) {
+            // Keluar dari Lobby: bersihkan cache save lokal agar tidak bocor ke akun lain di perangkat sama.
+            for (const sl of SLOTS) this.saves.delete(sl);
           }
         } else {
+          if (this.lastHydratedUserId && this.lastHydratedUserId !== u.id && !this.state) {
+            for (const sl of SLOTS) this.saves.delete(sl);
+          }
           void this.hydratePlayerMeta();
           this.pingPresence(true);
           if (this.sessionExpired) {
