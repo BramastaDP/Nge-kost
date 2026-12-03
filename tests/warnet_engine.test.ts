@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../src/warnet/engine/state';
+import { advanceHour } from '../src/warnet/engine/sim';
+import { applyCommand, expandCost, gearCost, type Command } from '../src/warnet/engine/commands';
+import { topAlert } from '../src/warnet/engine/selectors';
+import type { WarnetState } from '../src/warnet/engine/types';
+
+const run = (s: WarnetState, days: number, bot?: (s: WarnetState) => void): void => {
+  for (let i = 0; i < days * 24; i++) {
+    if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: s.pendingEvent.type === 'razia' ? 'denda' : 'tunggu' });
+    bot?.(s);
+    advanceHour(s);
+  }
+};
+
+/** Pemain yang rajin: antar pesanan, bersihkan, perbaiki, restok, dan membeli upgrade murah. */
+const diligent = (s: WarnetState): void => {
+  for (const o of [...s.orders]) applyCommand(s, { type: 'deliver', orderId: o.id });
+  applyCommand(s, { type: 'clean_all' });
+  for (const st of s.stations) if (st.status === 'rusak') applyCommand(s, { type: 'repair', stationId: st.id });
+  if (s.hour === 8) {
+    applyCommand(s, { type: 'restock_all' });
+    if (s.promos.begadang === false) applyCommand(s, { type: 'toggle_promo', promo: 'begadang' });
+    const order: Command[] = [
+      { type: 'expand' }, { type: 'upgrade', key: 'monitor' }, { type: 'upgrade', key: 'chair' }, { type: 'buy_facility', id: 'cctv' },
+      { type: 'upgrade_wifi' }, { type: 'upgrade', key: 'pc' }, { type: 'upgrade', key: 'input' }, { type: 'upgrade', key: 'desk' },
+    ];
+    for (const c of order) if (s.cash > 900_000) applyCommand(s, c);
+  }
+};
+
+describe('Nge-Warnet: mesin inti', () => {
+  it('deterministik untuk seed yang sama', () => {
+    const a = newGame({ seed: 'X' }); const b = newGame({ seed: 'X' });
+    run(a, 5, diligent); run(b, 5, diligent);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const c = newGame({ seed: 'Y' }); run(c, 5, diligent);
+    expect(JSON.stringify(c)).not.toBe(JSON.stringify(a));
+  });
+
+  it('tidak ada angka rusak dan kas tidak pernah negatif (tanpa bangkrut), walau pemain diam saja', () => {
+    const s = newGame({ seed: 'IDLE' });
+    for (let d = 0; d < 40; d++) {
+      run(s, 1);
+      expect(Number.isFinite(s.cash) && s.cash >= 0).toBe(true);
+      expect(s.rating).toBeGreaterThanOrEqual(1); expect(s.rating).toBeLessThanOrEqual(5);
+      for (const st of s.stations) { expect(st.condition).toBeGreaterThanOrEqual(0); expect(st.cleanliness).toBeGreaterThanOrEqual(0); expect(st.cleanliness).toBeLessThanOrEqual(100); }
+    }
+    expect(s.day).toBe(41);
+  });
+
+  it('konsistensi bilik dan pelanggan: satu pelanggan per bilik, tak ada rujukan yatim', () => {
+    const s = newGame({ seed: 'CONS' });
+    for (let i = 0; i < 24 * 20; i++) {
+      if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: 'denda' });
+      diligent(s); advanceHour(s);
+      for (const st of s.stations) {
+        if (st.customerId) { const c = s.customers.find((x) => x.id === st.customerId); expect(c?.stationId).toBe(st.id); expect(st.status).toBe('dipakai'); }
+        else expect(st.status).not.toBe('dipakai');
+      }
+      for (const c of s.customers) if (c.state === 'main') expect(s.stations.find((x) => x.id === c.stationId)?.customerId).toBe(c.id);
+      for (const o of s.orders) expect(s.customers.some((c) => c.id === o.customerId)).toBe(true);
+      expect(s.customers.length).toBeLessThanOrEqual(s.stations.length + 3);
+    }
+  });
+
+  it('pemain rajin tumbuh: kas dan jumlah bilik naik, reputasi baik', () => {
+    const s = newGame({ seed: 'GROW' });
+    run(s, 14, diligent);
+    expect(s.stations.length).toBeGreaterThan(4);
+    expect(s.stats.pelanggan).toBeGreaterThan(100);
+    expect(s.rating).toBeGreaterThan(3.5);
+    const profit = s.reports.slice(0, 7).reduce((a, r) => a + r.profit, 0);
+    expect(profit).toBeGreaterThan(0);
+  });
+
+  it('pemain rajin menang atas pemain diam (kekayaan hari ke-14)', () => {
+    const a = newGame({ seed: 'CMP' }); const b = newGame({ seed: 'CMP' });
+    run(a, 14, diligent); run(b, 14);
+    const worth = (s: WarnetState) => s.cash + s.stations.length * 200_000;
+    expect(worth(a)).toBeGreaterThan(worth(b));
+  });
+
+  it('tarif: harga terlalu tinggi menurunkan pelanggan, harga murah menaikkan', () => {
+    const count = (tariff: number) => {
+      const s = newGame({ seed: 'PRICE' }); s.tariff = tariff;
+      run(s, 10, diligent); return s.stats.pelanggan;
+    };
+    expect(count(2500)).toBeGreaterThan(count(5000));
+    expect(count(5000)).toBeGreaterThan(count(11000));
+  });
+
+  it('kedatangan lebih banyak saat jam ramai malam dibanding dini hari', () => {
+    const s = newGame({ seed: 'PEAK' });
+    const seen = new Set<string>();
+    const byHour = new Array<number>(24).fill(0);
+    for (let i = 0; i < 24 * 30; i++) {
+      if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: 'denda' });
+      diligent(s);
+      const h = s.hour;
+      advanceHour(s);
+      for (const c of s.customers) if (!seen.has(c.id)) { seen.add(c.id); byHour[h]!++; }
+    }
+    expect(byHour[21]!).toBeGreaterThan(byHour[4]! * 2);
+  });
+
+  it('kantin: pesanan bisa diantar, stok berkurang, uang masuk; stok habis ditolak', () => {
+    const s = newGame({ seed: 'KANTIN' });
+    let delivered = false;
+    for (let i = 0; i < 24 * 5 && !delivered; i++) {
+      advanceHour(s);
+      const o = s.orders[0];
+      if (o) {
+        const stock = s.stock[o.item]; const cash = s.cash;
+        const r = applyCommand(s, { type: 'deliver', orderId: o.id });
+        if (r.ok) { expect(s.stock[o.item]).toBe(stock - 1); expect(s.cash).toBeGreaterThan(cash); delivered = true; }
+      }
+    }
+    expect(delivered).toBe(true);
+    s.stock.mie = 0;
+    s.orders.push({ id: 'zz', stationId: s.stations[0]!.id, customerId: 'x', item: 'mie', age: 0 });
+    expect(applyCommand(s, { type: 'deliver', orderId: 'zz' }).ok).toBe(false);
+  });
+
+  it('upgrade dan ekspansi: butuh uang, kunci reputasi, level bertambah', () => {
+    const s = newGame({ seed: 'UP' });
+    s.cash = 50_000;
+    expect(applyCommand(s, { type: 'upgrade', key: 'monitor' }).ok).toBe(false);
+    s.cash = 5_000_000;
+    const cost = gearCost(s, 'monitor')!;
+    expect(applyCommand(s, { type: 'upgrade', key: 'monitor' }).ok).toBe(true);
+    expect(s.gear.monitor).toBe(2); expect(s.cash).toBe(5_000_000 - cost);
+    expect(applyCommand(s, { type: 'buy_facility', id: 'ac' }).ok).toBe(false); // butuh 4,5★
+    s.rating = 4.6;
+    expect(applyCommand(s, { type: 'buy_facility', id: 'ac' }).ok).toBe(true);
+    const n = s.stations.length; const ec = expandCost(s);
+    expect(applyCommand(s, { type: 'expand' }).ok).toBe(true);
+    expect(s.stations.length).toBe(n + 1); expect(expandCost(s)).toBeGreaterThan(ec);
+    expect(applyCommand(s, { type: 'build_floor2' }).ok).toBe(false); // butuh 5,0★
+    s.rating = 5;
+    expect(applyCommand(s, { type: 'build_floor2' }).ok).toBe(true);
+    expect(s.stations.filter((x) => x.vip).length).toBe(2);
+  });
+
+  it('OP: rekrut, otomatis membersihkan, gaji dibayar harian', () => {
+    const s = newGame({ seed: 'OP' });
+    s.cash = 5_000_000;
+    const cand = s.candidates[0]!;
+    expect(applyCommand(s, { type: 'hire', candidateId: cand.id }).ok).toBe(true);
+    s.ops[0]!.shift = 'pagi'; s.hour = 8;
+    s.stations[0]!.cleanliness = 20;
+    advanceHour(s);
+    expect(s.stations[0]!.cleanliness).toBeGreaterThan(20);
+    run(s, 1);
+    expect(s.lastReport!.gaji).toBe(cand.wage);
+  });
+
+  it('kejadian: razia dan mati lampu menunggu keputusan, lalu menyelesaikan', () => {
+    const s = newGame({ seed: 'EVT' });
+    s.pendingEvent = { type: 'matilampu' };
+    expect(topAlert(s)!.kind).toBe('event');
+    s.cash = 1_000_000;
+    expect(applyCommand(s, { type: 'resolve_event', choice: 'genset' }).ok).toBe(true);
+    expect(s.cash).toBe(925_000); expect(s.pendingEvent).toBeNull();
+    s.pendingEvent = { type: 'razia', count: 2 };
+    expect(applyCommand(s, { type: 'resolve_event', choice: 'genset' }).ok).toBe(false);
+    expect(applyCommand(s, { type: 'resolve_event', choice: 'denda' }).ok).toBe(true);
+    expect(s.cash).toBe(775_000);
+  });
+
+  it('misi harian: klaim hanya bila selesai; peti setelah semua misi diklaim', () => {
+    const s = newGame({ seed: 'MIS' });
+    expect(applyCommand(s, { type: 'claim_mission', id: s.missions[0]!.id }).ok).toBe(false);
+    s.counters = { served: 99, begadang: 99, mie: 99, cleaned: 99, orders: 99, billing: 9_999_999 };
+    const before = s.cash;
+    for (const m of s.missions) expect(applyCommand(s, { type: 'claim_mission', id: m.id }).ok).toBe(true);
+    expect(s.cash).toBeGreaterThan(before);
+    expect(applyCommand(s, { type: 'claim_chest' }).ok).toBe(true);
+    expect(applyCommand(s, { type: 'claim_chest' }).ok).toBe(false);
+  });
+
+  it('turnamen: butuh 6 bilik siap dan biaya, memberi tiket dan trofi', () => {
+    const s = newGame({ seed: 'TUR' });
+    s.day = 8; s.hour = 10; s.cash = 5_000_000;
+    expect(applyCommand(s, { type: 'start_tournament', game: 'Valorant' }).ok).toBe(false); // baru 4 bilik
+    applyCommand(s, { type: 'expand' }); applyCommand(s, { type: 'expand' });
+    expect(applyCommand(s, { type: 'start_tournament', game: 'Valorant' }).ok).toBe(true);
+    const cash = s.cash;
+    while (s.tournament) advanceHour(s);
+    expect(s.stats.trofi).toBe(1); expect(s.cash).toBeGreaterThan(cash);
+  });
+});
