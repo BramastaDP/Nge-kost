@@ -1633,7 +1633,7 @@ export const id: Record<string, string> = {
   'cloud.uploaded': 'Tersimpan ke Cloud ({slot})!',
   'cloud.empty': 'Belum ada save tersimpan di Cloud.',
   'cloud.quick_sync': 'Sinkron ke Cloud',
-  'lb.cat.net_worth': 'Terkaya',
+  'lb.cat.net_worth': 'Paling Kaya',
   'lb.cat.legacy_score': 'Warisan',
   'lb.filter_city': 'Saring kota',
   'lb.all_cities': 'Semua kota',

@@ -5755,13 +5755,40 @@ function lotSatisfactionBonus(state) {
 	}
 	return Math.min(10, sum);
 }
-/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung) yang dihitung sebagai aset: sisanya dianggap susut. */
+/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung, landmark) yang dihitung sebagai aset: sisanya dianggap susut. */
 const CAPEX_BOOK_RATIO = .75;
-const capexValue = (state) => Math.round((state.finance.capex ?? 0) * CAPEX_BOOK_RATIO);
-const totalAssets = (state) => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state) + capexValue(state);
-/** Kekayaan bersih: kas + aset − utang. */
+/** Nilai dasar properti kost awal (tanah + 2 kamar awal warisan) yang ikut mengapresiasi bersama inflasi & harga sewa kota. */
+function kostBaseValue(state) {
+	const mult = cityOf(state).rentMult;
+	return roundK(125e5 * mult * inflationFactor(state.clock.elapsedDays) * (.9 + .2 * state.market.rentIndex));
+}
+/** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
+function assetBreakdown(state) {
+	const capex = state.finance.capex ?? 0;
+	const landmarkSpend = (hasLandmark(state, "bioskop") ? CITY_PROJECTS.bioskop.cost : 0) + (hasLandmark(state, "jembatan") ? CITY_PROJECTS.jembatan.cost : 0);
+	const landmarkCapex = Math.min(capex, landmarkSpend);
+	const landmarks = Math.round(landmarkCapex * CAPEX_BOOK_RATIO);
+	const kostCapex = Math.round(Math.max(0, capex - landmarkCapex) * CAPEX_BOOK_RATIO);
+	const kostProperty = kostBaseValue(state) + kostCapex;
+	const lots = state.holdings.reduce((a, h) => a + holdingValue(state, h), 0);
+	const branches = totalBranchValue(state);
+	const assets = kostProperty + lots + branches + landmarks;
+	const cash = state.finance.cash;
+	const debt = state.loans.reduce((a, l) => a + l.remaining, 0);
+	return {
+		kostProperty,
+		lots,
+		branches,
+		landmarks,
+		totalAssets: assets,
+		cash,
+		debt,
+		netWorth: cash + assets - debt
+	};
+}
+/** Kekayaan bersih: kas + total aset − utang (digunakan sebagai skor Peringkat Paling Kaya). */
 function netWorth(state) {
-	return state.finance.cash + totalAssets(state) - state.loans.reduce((a, l) => a + l.remaining, 0);
+	return assetBreakdown(state).netWorth;
 }
 function buyLot(state, lotId) {
 	if (!gateOpen(state.progress.xp, "investasi")) return fail("err.need_level");
@@ -8017,7 +8044,7 @@ const dictionaries = { id: {
 	"cloud.uploaded": "Tersimpan ke Cloud ({slot})!",
 	"cloud.empty": "Belum ada save tersimpan di Cloud.",
 	"cloud.quick_sync": "Sinkron ke Cloud",
-	"lb.cat.net_worth": "Terkaya",
+	"lb.cat.net_worth": "Paling Kaya",
 	"lb.cat.legacy_score": "Warisan",
 	"lb.filter_city": "Saring kota",
 	"lb.all_cities": "Semua kota",

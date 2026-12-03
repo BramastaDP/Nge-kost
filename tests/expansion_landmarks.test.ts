@@ -3,7 +3,7 @@ import { createNewGame } from '../src/engine/newGame';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { CITY_PROJECTS, hasLandmark, landmarkMultipliers } from '../src/systems/expansion';
-import { buildingIncome, holdingOf, lotLevelOf, lotSatisfactionBonus } from '../src/systems/invest';
+import { assetBreakdown, buildingIncome, holdingOf, lotLevelOf, lotSatisfactionBonus, netWorth, totalAssets } from '../src/systems/invest';
 import { validateSanity } from '../src/online/validator';
 import { BUILDINGS, buildGrid } from '../src/data/world';
 import { cityThemeOf } from '../src/data/cityThemes';
@@ -102,5 +102,26 @@ describe('proyek landmark kota, usaha kavling, tema kota & validator', () => {
       roomsCount: 25,
     });
     expect(res.ok).toBe(true);
+  });
+
+  it('rincian total aset menghitung kost utama, kavling, cabang, & landmark tanpa hitung ganda dan menentukan skor Paling Kaya', () => {
+    const g = createNewGame({ seed: 'ASET-1', cityId: 'jakarta', playerName: 'Budi', playerGender: 'bapak', kostName: 'Kost Aset', kostType: 'campur' });
+    const ab0 = assetBreakdown(g);
+    expect(ab0.kostProperty).toBeGreaterThan(10_000_000);
+    expect(ab0.totalAssets).toBe(totalAssets(g));
+    expect(ab0.netWorth).toBe(netWorth(g));
+    expect(ab0.netWorth).toBe(ab0.cash + ab0.totalAssets - ab0.debt);
+
+    g.progress.xp = 6000;
+    g.reputation = 85;
+    g.finance.cash = 600_000_000;
+    expect(applyCommand(g, { type: 'buy_lot', lotId: 'lot_c1' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'build_on_lot', lotId: 'lot_c1', kind: 'kafe' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'bioskop' }).ok).toBe(true);
+    const ab1 = assetBreakdown(g);
+    expect(ab1.lots).toBeGreaterThan(0);
+    expect(ab1.landmarks).toBeGreaterThan(0);
+    expect(ab1.totalAssets).toBe(ab1.kostProperty + ab1.lots + ab1.branches + ab1.landmarks);
+    expect(ab1.netWorth).toBe(ab1.cash + ab1.totalAssets - ab1.debt);
   });
 });

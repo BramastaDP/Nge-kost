@@ -133,6 +133,9 @@ body { background: #0e1620; }
 .hud-cash { font-weight: 800; font-size: .95rem; }
 .hud-cash.neg { color: var(--bad); }
 .hud-sub { color: #555; white-space: nowrap; }
+.hud-asset { background: #e8f8f5; color: #165e55; border: 1px solid #9bd8ce; border-radius: 99px; min-height: 22px; padding: 1px 8px; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.hud-asset:hover { background: #d5f2ec; border-color: var(--tosca); }
+.hud-asset b { color: #0f4c45; font-weight: 800; }
 .bell { position: relative; background: transparent; border: 0; font-size: 1.4rem; min-width: 40px; align-self: center; }
 .badge { position: absolute; top: -4px; right: -4px; background: var(--senja); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: .7rem; line-height: 18px; text-align: center; font-weight: 700; }
 .bell .badge { top: 0; right: 0; }

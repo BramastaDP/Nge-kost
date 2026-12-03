@@ -14,7 +14,7 @@ import { branchBlocker, branchCities, branchCost, branchOf } from '../../systems
 import { bulkLines, careSummary } from '../../systems/bulk';
 import { commonBlocker, commonCost, commonLevelOf, commonUpgradeCost, hasCommon } from '../../systems/facilities';
 import { COMMON_RENT_PREMIUM } from '../../systems/market';
-import { holdingOf, lotValue } from '../../systems/invest';
+import { assetBreakdown, holdingOf, lotValue } from '../../systems/invest';
 import { LotActions } from '../panels/LotActions';
 import { StaffPanel } from '../panels/StaffPanel';
 import { store, useStore } from '../store';
@@ -85,9 +85,29 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
   const owned = rows.filter((r) => r.state === 'owned').length;
   const shown = rows.filter((r) => filter === 'semua' || (filter === 'dibeli' ? r.state === 'owned' : r.state !== 'owned'));
   const groups: [Row['group'], string][] = [['gedung', `🏠 ${t('aset.group.gedung')}`], ['tanah', `📍 ${t('aset.group.tanah')}`], ['cabang', `🏙️ ${t('aset.group.cabang')}`]];
+  const ab = assetBreakdown(g);
 
   return (
     <section class="aset">
+      <div class="card active">
+        <div class="row between">
+          <b>💎 Total Kekayaan (Paling Kaya)</b>
+          <span class="tag gold">{formatRupiah(ab.netWorth)}</span>
+        </div>
+        <div class="kv">
+          <span>Kas: <b>{formatRupiah(ab.cash)}</b></span>
+          <span>Total Aset: <b>{formatRupiah(ab.totalAssets)}</b></span>
+          {ab.debt > 0 && <span class="neg">Utang: <b>−{formatRupiah(ab.debt)}</b></span>}
+        </div>
+        <div class="kv" style="font-size:.82rem;">
+          <span>🏠 Kost Utama: <b>{formatRupiah(ab.kostProperty)}</b></span>
+          <span>📍 Kavling: <b>{formatRupiah(ab.lots)}</b></span>
+          <span>🏙️ Cabang: <b>{formatRupiah(ab.branches)}</b></span>
+          {ab.landmarks > 0 && <span>🏛️ Landmark: <b>{formatRupiah(ab.landmarks)}</b></span>}
+        </div>
+        <small class="hint">Total kekayaan (Kas + Total Aset − Utang) menjadi skor resmi di Peringkat Paling Kaya.</small>
+        <button onClick={() => open('peringkat')}>🏆 Lihat Peringkat Paling Kaya</button>
+      </div>
       <h3 class="aset-h">{t('aset.section.bangunan')}</h3>
       <p class="hint">{t('aset.count', { owned, total: rows.length, lv })}</p>
       <div class="aset-seg" role="group">

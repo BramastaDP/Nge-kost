@@ -6,7 +6,7 @@ import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { levelOf } from '../../data/progress';
 import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
-import { capexValue, holdingOf, netWorth, totalAssets } from '../../systems/invest';
+import { assetBreakdown, capexValue, holdingOf } from '../../systems/invest';
 import { CITY_PROJECTS, hasLandmark } from '../../systems/expansion';
 import { monthlyBills, monthlyIncome } from '../Hud';
 import { totalDebt } from '../../systems/loans';
@@ -18,16 +18,24 @@ import { LotActions } from '../panels/LotActions';
 function Assets() {
   const s = useStore();
   const g = s.state!;
+  const ab = assetBreakdown(g);
   return (
     <section>
       <p class="hint">{t('invest.intro')}</p>
-      <div class="card">
-        <h3>{t('invest.networth')}: {formatRupiah(netWorth(g))}</h3>
+      <div class="card active">
+        <h3>💎 {t('invest.networth')}: {formatRupiah(ab.netWorth)}</h3>
         <div class="kv">
-          <span>{t('invest.cash')}: <b>{formatRupiah(g.finance.cash)}</b></span>
-          <span>{t('invest.assets')}: <b>{formatRupiah(totalAssets(g))}</b></span>
-          <span class={totalDebt(g) > 0 ? 'neg' : ''}>{t('invest.debt')}: <b>{formatRupiah(totalDebt(g))}</b></span>
+          <span>{t('invest.cash')}: <b>{formatRupiah(ab.cash)}</b></span>
+          <span>{t('invest.assets')}: <b>{formatRupiah(ab.totalAssets)}</b></span>
+          <span class={totalDebt(g) > 0 ? 'neg' : ''}>{t('invest.debt')}: <b>{formatRupiah(ab.debt)}</b></span>
         </div>
+        <div class="kv" style="font-size:.82rem;">
+          <span>🏠 Kost Utama: <b>{formatRupiah(ab.kostProperty)}</b></span>
+          <span>📍 Kavling: <b>{formatRupiah(ab.lots)}</b></span>
+          <span>🏙️ Cabang: <b>{formatRupiah(ab.branches)}</b></span>
+          {ab.landmarks > 0 && <span>🏛️ Landmark: <b>{formatRupiah(ab.landmarks)}</b></span>}
+        </div>
+        <small class="hint">Skor resmi yang menentukan posisi kamu di Peringkat Paling Kaya.</small>
       </div>
       {(g.finance.capex ?? 0) > 0 && (() => {
         const net = monthlyIncome(g) - monthlyBills(g);

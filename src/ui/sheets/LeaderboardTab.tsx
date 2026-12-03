@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { CITIES } from '../../data/cities';
+import { assetBreakdown } from '../../systems/invest';
 import type { LeaderboardCategory, LeaderboardEntry, LeaderboardPage } from '../../online';
 import { useStore } from '../store';
 
@@ -142,6 +143,24 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
           </select>
         </label>
       )}
+
+      {cat === 'net_worth' && s.state && (() => {
+        const ab = assetBreakdown(s.state);
+        return (
+          <div class="card" style="padding:.6rem .75rem;gap:.25rem;">
+            <div class="row between">
+              <b>💎 Kekayaan Saat Ini (Paling Kaya)</b>
+              <b>{formatRupiah(ab.netWorth)}</b>
+            </div>
+            <small class="hint">
+              Kas {formatRupiah(ab.cash)} + Total Aset {formatRupiah(ab.totalAssets)}{ab.debt > 0 ? ` − Utang ${formatRupiah(ab.debt)}` : ''}
+            </small>
+            <small class="hint">
+              🏠 Kost {formatRupiah(ab.kostProperty)} · 📍 Kavling {formatRupiah(ab.lots)} · 🏙️ Cabang {formatRupiah(ab.branches)}{ab.landmarks > 0 ? ` · 🏛️ Landmark ${formatRupiah(ab.landmarks)}` : ''}
+            </small>
+          </div>
+        );
+      })()}
 
       {/* Kartu posisi saya */}
       {loggedIn ? (

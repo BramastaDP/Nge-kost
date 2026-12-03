@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import { formatDateShort, formatPeriod, formatRupiah } from '../../i18n/format';
 import { periodOf } from '../../engine/calendar';
 import { buildReport } from '../../systems/finance';
+import { assetBreakdown } from '../../systems/invest';
 import { store, useStore } from '../store';
 import { NetBarChart } from './Charts';
 import { UtilitiesCard } from './UtilitiesCard';
@@ -19,11 +20,24 @@ function CashPanel() {
   const g = s.state!;
   const [negotiateInv, setNegotiateInv] = useState<string | null>(null);
   const cur = buildReport(g, periodOf(g.clock.date));
+  const ab = assetBreakdown(g);
   const open = g.invoices.filter((i) => i.status === 'open');
   const reports = [...g.finance.reports].reverse().slice(0, 12);
 
   return (
     <section>
+      <div class="card active">
+        <div class="row between">
+          <h3>💎 Total Aset & Kekayaan</h3>
+          <span class="tag gold">{formatRupiah(ab.netWorth)}</span>
+        </div>
+        <div class="kv">
+          <span>Kas: <b>{formatRupiah(ab.cash)}</b></span>
+          <span>Total Aset: <b>{formatRupiah(ab.totalAssets)}</b></span>
+          {ab.debt > 0 && <span class="neg">Utang: <b>−{formatRupiah(ab.debt)}</b></span>}
+        </div>
+        <small class="hint">🏠 Kost {formatRupiah(ab.kostProperty)} · 📍 Kavling {formatRupiah(ab.lots)} · 🏙️ Cabang {formatRupiah(ab.branches)}{ab.landmarks > 0 ? ` · 🏛️ Landmark ${formatRupiah(ab.landmarks)}` : ''}</small>
+      </div>
       <div class="card">
         <h3>{t('fin.this_month')}</h3>
         <div class="kv">

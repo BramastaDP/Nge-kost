@@ -2,6 +2,7 @@ import { prevPeriod } from '../engine/calendar';
 import { allRooms, book, clamp, fail, nextId, OK, type CommandResult } from '../engine/helpers';
 import type { BuildingKind, GameState, Holding } from '../engine/types';
 import { ECONOMY, inflationFactor } from '../data/economy';
+import { cityOf } from '../data/cities';
 import { BUILDING_BY_ID, BUILDING_RESALE, LOT_MAX_LEVEL, SELL_FEE } from '../data/invest';
 import { LOTS, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
@@ -72,15 +73,67 @@ export function lotSatisfactionBonus(state: GameState): number {
   return Math.min(10, sum);
 }
 
-/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung) yang dihitung sebagai aset: sisanya dianggap susut. */
+/** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung, landmark) yang dihitung sebagai aset: sisanya dianggap susut. */
 export const CAPEX_BOOK_RATIO = 0.75;
 export const capexValue = (state: GameState): number => Math.round((state.finance.capex ?? 0) * CAPEX_BOOK_RATIO);
 
-export const totalAssets = (state: GameState): number => state.holdings.reduce((a, h) => a + holdingValue(state, h), 0) + totalBranchValue(state) + capexValue(state);
+/** Nilai dasar properti kost awal (tanah + 2 kamar awal warisan) yang ikut mengapresiasi bersama inflasi & harga sewa kota. */
+export function kostBaseValue(state: GameState): number {
+  const mult = cityOf(state).rentMult;
+  return roundK(12_500_000 * mult * inflationFactor(state.clock.elapsedDays) * (0.9 + 0.2 * state.market.rentIndex));
+}
 
-/** Kekayaan bersih: kas + aset − utang. */
+export interface AssetBreakdown {
+  /** Nilai bangunan & kamar kost utama (properti dasar + modal kamar/lantai/fasilitas/warung/dekorasi). */
+  kostProperty: number;
+  /** Nilai seluruh kavling tanah & usaha kavling (termasuk upgrade Lv 1-3). */
+  lots: number;
+  /** Nilai seluruh kost cabang di kota lain. */
+  branches: number;
+  /** Nilai buku proyek landmark kota (Bioskop & Jembatan). */
+  landmarks: number;
+  /** Total aset non-kas (penentu utama kekayaan bersama kas). */
+  totalAssets: number;
+  /** Kas tunai di tangan. */
+  cash: number;
+  /** Total sisa utang pinjaman. */
+  debt: number;
+  /** Total Kekayaan Bersih = Kas + Total Aset − Utang (skor resmi Peringkat Paling Kaya). */
+  netWorth: number;
+}
+
+/** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
+export function assetBreakdown(state: GameState): AssetBreakdown {
+  const capex = state.finance.capex ?? 0;
+  const landmarkSpend =
+    (hasLandmark(state, 'bioskop') ? CITY_PROJECTS.bioskop.cost : 0) +
+    (hasLandmark(state, 'jembatan') ? CITY_PROJECTS.jembatan.cost : 0);
+  const landmarkCapex = Math.min(capex, landmarkSpend);
+  const landmarks = Math.round(landmarkCapex * CAPEX_BOOK_RATIO);
+  const kostCapex = Math.round(Math.max(0, capex - landmarkCapex) * CAPEX_BOOK_RATIO);
+  const kostProperty = kostBaseValue(state) + kostCapex;
+  const lots = state.holdings.reduce((a, h) => a + holdingValue(state, h), 0);
+  const branches = totalBranchValue(state);
+  const assets = kostProperty + lots + branches + landmarks;
+  const cash = state.finance.cash;
+  const debt = state.loans.reduce((a, l) => a + l.remaining, 0);
+  return {
+    kostProperty,
+    lots,
+    branches,
+    landmarks,
+    totalAssets: assets,
+    cash,
+    debt,
+    netWorth: cash + assets - debt,
+  };
+}
+
+export const totalAssets = (state: GameState): number => assetBreakdown(state).totalAssets;
+
+/** Kekayaan bersih: kas + total aset − utang (digunakan sebagai skor Peringkat Paling Kaya). */
 export function netWorth(state: GameState): number {
-  return state.finance.cash + totalAssets(state) - state.loans.reduce((a, l) => a + l.remaining, 0);
+  return assetBreakdown(state).netWorth;
 }
 
 export function buyLot(state: GameState, lotId: string): CommandResult {
