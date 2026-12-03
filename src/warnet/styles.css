@@ -170,3 +170,23 @@ html, body { margin: 0; background: var(--sky); }
 .wn-root.lite .room .st .bust img, .wn-root.lite .room .opfig, .wn-root.lite .room .bub, .wn-root.lite .room .rgb, .wn-root.lite .room .smoke i, .wn-root.lite .room .queue img, .wn-root.lite .alert.ev { animation: none !important; }
 .lnk { all: unset; cursor: pointer; text-decoration: underline; color: var(--cyan-deep); font-weight: 700; }
 textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
+
+/* Ruangan lebih hidup */
+.room .st .shadow { position: absolute; left: 6%; bottom: 3%; width: 88%; height: 16%; border-radius: 50%; background: radial-gradient(#0000002e, transparent 70%); pointer-events: none; }
+.room .st .bust { top: 8%; width: 42%; height: 46%; }
+.room .st .bust.v1 img, .room .queue img.v1, .walker img.v1 { filter: hue-rotate(14deg) saturate(1.08); }
+.room .st .bust.v2 img, .room .queue img.v2, .walker img.v2 { filter: hue-rotate(-16deg) saturate(1.05); }
+.room .st .bust.v3 img, .room .queue img.v3, .walker img.v3 { filter: brightness(.92) contrast(1.05); }
+.slot { position: absolute; border: 3px dashed #1e293b66; border-radius: 16px; background: #ffffff55; color: #1e293b99; display: grid; place-items: center; align-content: center; gap: 2px; font: 700 12px var(--f-display); padding: 0; }
+.slot .ic { font-size: 26px; } .slot:active { background: #ffffffaa; }
+.walker { position: absolute; left: -12%; z-index: 4; pointer-events: none; animation: lane linear infinite; }
+.walker img { width: 100%; display: block; animation: stride .55s ease-in-out infinite; filter: drop-shadow(0 3px 0 #0000001f); }
+.walker.rev { animation-direction: reverse; } .walker.rev img { transform: scaleX(-1); }
+@keyframes lane { from { left: -12%; } to { left: 104%; } }
+@keyframes stride { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+.walker.rev img { animation-name: strideR; } @keyframes strideR { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(1.5deg); } 50% { transform: scaleX(-1) translateY(-3px) rotate(-1.5deg); } }
+.pass { animation: passby 13s linear infinite; } .pass.p1 { animation-duration: 17s; animation-delay: -6s; } .pass.bike { animation: bikeby 9s linear infinite; animation-delay: -2s; }
+@keyframes passby { from { transform: translateX(-4px); } to { transform: translateX(70px); } }
+@keyframes bikeby { from { transform: translateX(72px); } to { transform: translateX(-30px); } }
+.room .opfig .nm { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font: 700 9px var(--f-display); background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 4px; white-space: nowrap; }
+.wn-root.lite .walker, .wn-root.lite .walker img, .wn-root.lite .pass { animation: none !important; } .wn-root.lite .walker { left: 40%; }

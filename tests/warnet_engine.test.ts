@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, normalize } from '../src/warnet/engine/state';
+import { normalize } from '../src/warnet/engine/state';
+import { startGame as newGame } from '../src/warnet/engine/sim';
 import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand, expandCost, gearCost, type Command } from '../src/warnet/engine/commands';
 import { topAlert } from '../src/warnet/engine/selectors';
@@ -163,9 +164,9 @@ describe('Nge-Warnet: mesin inti', () => {
     const cand = s.candidates[0]!;
     expect(applyCommand(s, { type: 'hire', candidateId: cand.id }).ok).toBe(true);
     s.ops[0]!.shift = 'pagi'; s.hour = 8;
-    s.stations[0]!.cleanliness = 20;
+    s.stations[3]!.cleanliness = 20;
     advanceHour(s);
-    expect(s.stations[0]!.cleanliness).toBeGreaterThan(20);
+    expect(s.stations[3]!.cleanliness).toBeGreaterThan(20);
     run(s, 1);
     expect(s.lastReport!.gaji).toBe(cand.wage);
   });

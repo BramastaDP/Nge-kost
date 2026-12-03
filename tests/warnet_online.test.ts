@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WarnetOnline, RANK_CATEGORY, RANK_SCOPE } from '../src/warnet/online/client';
-import { newGame } from '../src/warnet/engine/state';
+import { startGame as newGame } from '../src/warnet/engine/sim';
 import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand } from '../src/warnet/engine/commands';
 import submit from '../api/warnet/submit';

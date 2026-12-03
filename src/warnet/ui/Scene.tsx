@@ -6,18 +6,22 @@ import { store, type Pop } from './store';
 import type { Customer, Op, Station, WarnetState } from '../engine/types';
 import { stationLabel } from '../engine/state';
 import { ORDER_TTL, opOnShift } from '../engine/sim';
-import { ITEMS } from '../data/catalog';
+import { ITEMS, MAX_REGULAR } from '../data/catalog';
 
 const W = 390;
 const COLS = 3;
-const SW = 112; // lebar sprite bilik
-const PITCH_Y = 122;
+const SW = 118; // lebar sprite bilik
+const PITCH_Y = 124;
 const WALL = 178;
+const AISLE = 50; // lorong antara dinding dan baris bilik
+const Y0 = WALL + AISLE;
+const hash = (id: string): number => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return Math.abs(h); };
+const variant = (id: string): string => ['', ' v1', ' v2', ' v3'][hash(id) % 4]!;
 
 const KIND_IMG: Record<string, string> = { pelajar: 'cust_pelajar', mahasiswa: 'cust_mahasiswa', gamer: 'cust_gamer', bocil: 'cust_bocil' };
 
 export function roomHeight(count: number): number {
-  return WALL + Math.max(2, Math.ceil(count / COLS)) * PITCH_Y + 64;
+  return Y0 + Math.max(2, Math.ceil(count / COLS)) * PITCH_Y + 64;
 }
 
 function skyFor(h: number): { top: string; bot: string; night: boolean } {
@@ -27,12 +31,12 @@ function skyFor(h: number): { top: string; bot: string; night: boolean } {
   return { top: '#16224f', bot: '#35539a', night: true };
 }
 
-function OpFigure({ op, x, y }: { op: Op; x: number; y: number }) {
+function OpFigure({ op, x, y, boss }: { op: Pick<Op, 'name' | 'stamina'>; x: number; y: number; boss?: boolean }) {
   const tired = op.stamina < 15;
   return (
     <div class="opfig" style={`left:${(x / W) * 100}%;top:${y}px;width:${(30 / W) * 100}%`} aria-label={`${op.name} berjaga`}>
       <svg viewBox="0 0 30 46" aria-hidden="true">
-        <rect x={6} y={18} width={18} height={20} rx={5} fill="#22c55e" stroke="#1e293b" stroke-width={1.6} />
+        <rect x={6} y={18} width={18} height={20} rx={5} fill={boss ? '#f59e0b' : '#22c55e'} stroke="#1e293b" stroke-width={1.6} />
         <rect x={9} y={36} width={5} height={9} fill="#334155" /><rect x={16} y={36} width={5} height={9} fill="#334155" />
         <circle cx={15} cy={10} r={7.5} fill="#f2c9a0" stroke="#1e293b" stroke-width={1.6} />
         <path d="M7.5 9a7.5 7.5 0 0115 0c-3-3-12-3-15 0z" fill="#3b2a1f" />
@@ -41,6 +45,7 @@ function OpFigure({ op, x, y }: { op: Op; x: number; y: number }) {
         {tired ? <path d="M11 11h3M17 11h3" stroke="#1e293b" stroke-width={1.4} /> : <><circle cx={12} cy={11} r={1} fill="#1e293b" /><circle cx={18} cy={11} r={1} fill="#1e293b" /></>}
       </svg>
       {tired && <span class="zz">z<small>z</small></span>}
+      {boss && <span class="nm">Juragan</span>}
     </div>
   );
 }
@@ -90,6 +95,32 @@ function RoomBg({ s, H, vip }: { s: WarnetState; H: number; vip: boolean }) {
           {sk.night && <><circle cx={x + 50} cy={46} r={7} fill="#fde68a" />{stars.filter((p) => p[0]! > x && p[0]! < x + 66).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={1.4} fill="#fff" />)}</>}
         </g>
       ))}
+      {/* pemandangan jalan di jendela */}
+      <defs>{[124, 204].map((x, i) => <clipPath id={`wc${i}`} key={x}><rect x={x + 2} y={32} width={62} height={72} /></clipPath>)}</defs>
+      {[124, 204].map((x, i) => (
+        <g key={x} clip-path={`url(#wc${i})`}>
+          <g class={`pass p${i}`}>
+            <circle cx={x + 8} cy={92} r={3.2} fill={sk.night ? '#0b1230' : '#475569'} /><rect x={x + 5.5} y={95} width={5} height={9} rx={2} fill={sk.night ? '#0b1230' : '#64748b'} />
+          </g>
+          {i === 1 && <g class="pass bike"><rect x={x + 6} y={94} width={12} height={4} rx={2} fill={sk.night ? '#0b1230' : '#dc2626'} /><circle cx={x + 8} cy={100} r={3} fill="#1e293b" /><circle cx={x + 17} cy={100} r={3} fill="#1e293b" /></g>}
+        </g>
+      ))}
+      {/* lampu gantung */}
+      {[60, 206, 318].map((x) => (
+        <g key={x}>
+          <line x1={x} x2={x} y1={0} y2={11} stroke="#1e293b" stroke-width={1.5} />
+          <path d={`M${x - 11} 22 Q${x} 6 ${x + 11} 22z`} fill="#fbbf24" stroke="#1e293b" stroke-width={1.6} />
+          <ellipse cx={x} cy={30} rx={34} ry={22} fill="#fde68a" opacity={sk.night ? 0.28 : 0.1} />
+        </g>
+      ))}
+      {/* jam dinding */}
+      <circle cx={356} cy={30} r={12} fill="#fff" stroke="#1e293b" stroke-width={2} />
+      <line x1={356} y1={30} x2={356 + 6 * Math.sin(((s.hour % 12) * 30 * Math.PI) / 180)} y2={30 - 6 * Math.cos(((s.hour % 12) * 30 * Math.PI) / 180)} stroke="#1e293b" stroke-width={2} stroke-linecap="round" />
+      <line x1={356} y1={30} x2={356} y2={21.5} stroke="#dc2626" stroke-width={1.4} stroke-linecap="round" />
+      {/* karpet lorong */}
+      <rect x={0} y={WALL + 4} width={W} height={AISLE - 14} fill="#e0715f" opacity={0.3} />
+      <line x1={0} x2={W} y1={WALL + 6} y2={WALL + 6} stroke="#fff" stroke-width={1.4} stroke-dasharray="6 5" opacity={0.7} />
+      <line x1={0} x2={W} y1={WALL + AISLE - 12} y2={WALL + AISLE - 12} stroke="#fff" stroke-width={1.4} stroke-dasharray="6 5" opacity={0.7} />
       {/* pintu */}
       <rect x={330} y={52} width={50} height={WALL - 52} rx={3} fill="#a9642e" stroke="#1e293b" stroke-width={2.5} />
       <rect x={338} y={62} width={34} height={34} rx={3} fill="#bfe8ff" stroke="#1e293b" stroke-width={2} />
@@ -132,11 +163,12 @@ function StationView({ s, st, x, y, vipRoom, flip }: { s: WarnetState; st: Stati
   const mad = cust && cust.satisfaction < 40;
   return (
     <>
-      <button type="button" class={`st${flip ? ' flip' : ''}${st.status === 'rusak' ? ' broken' : ''}`} style={`left:${(x / W) * 100}%;top:${y}px;width:${(SW / W) * 100}%`} aria-label={`${stationLabel(s, st)} ${stationText(st, cust)}`} onClick={() => store.openSheet(`bilik:${st.id}`)}>
+      <button type="button" class={`st${flip ? ' flip' : ''}${st.status === 'rusak' ? ' broken' : ''}`} style={`left:${(x / W) * 100}%;top:${y}px;width:${(SW / W) * 100}%;z-index:${Math.round(y / 10)}`} aria-label={`${stationLabel(s, st)} ${stationText(st, cust)}`} onClick={() => store.openSheet(`bilik:${st.id}`)}>
+        <span class="shadow" />
         <img class="spr" src={img(tier)} alt="" draggable={false} />
         {!vipRoom && s.gear.input >= 2 && <i class="rgb" />}
         {!vipRoom && s.gear.chair >= 3 && <span class="gold"><Icon n="star" /></span>}
-        {cust && <span class={`bust${mad ? ' mad' : ''}`} key={cust.id}><img src={img(KIND_IMG[cust.kind]!)} alt="" draggable={false} /></span>}
+        {cust && <span class={`bust${mad ? ' mad' : ''}${variant(cust.id)}`} key={cust.id}><img src={img(KIND_IMG[cust.kind]!)} alt="" draggable={false} /></span>}
         {cust?.regular && <span class="reg"><Icon n="star" /></span>}
         <span class="tag num">{stationLabel(s, st).replace('Bilik ', '').replace('VIP ', 'V')}</span>
         {cust && <span class="left num">{cust.hoursLeft}j</span>}
@@ -158,8 +190,24 @@ function Queue({ list, H }: { list: Customer[]; H: number }) {
   return (
     <div class="queue" style={`top:${H - 74}px`}>
       <span class="chip">Antre {list.length}</span>
-      {list.slice(0, 4).map((c, i) => <img key={c.id} style={`animation-delay:${i * 0.2}s`} src={img(KIND_IMG[c.kind]!)} alt="" draggable={false} />)}
+      {list.slice(0, 4).map((c, i) => <img key={c.id} class={variant(c.id).trim()} style={`animation-delay:${i * 0.2}s`} src={img(KIND_IMG[c.kind]!)} alt="" draggable={false} />)}
     </div>
+  );
+}
+
+/** Orang berlalu-lalang di lorong supaya ruangan terasa hidup. */
+function Walkers({ s }: { s: WarnetState }) {
+  const present = s.customers.length + s.ops.length;
+  const n = Math.min(4, Math.max(1, Math.floor(present / 2) + (s.hour >= 15 && s.hour <= 22 ? 1 : 0)));
+  const kinds = ['pelajar', 'gamer', 'mahasiswa', 'bocil'];
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} class={`walker${i % 2 ? ' rev' : ''}`} style={`top:${WALL - 26 + (i % 2) * 7}px;width:${(34 / W) * 100}%;animation-duration:${19 + i * 6}s;animation-delay:-${i * 8}s`}>
+          <img class={`v${i % 4}`} src={img(`cust_${kinds[(i + s.day) % 4]}`)} alt="" draggable={false} />
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -167,11 +215,12 @@ interface Ghost { id: number; kind: string; x: number; y: number }
 
 export function Scene({ s, floor, pops }: { s: WarnetState; floor: 1 | 2; pops: Pop[] }) {
   const list = s.stations.filter((x) => (floor === 2 ? x.vip : !x.vip));
-  const H = roomHeight(list.length);
+  const canGrow = floor === 1 && list.length < MAX_REGULAR;
+  const H = roomHeight(list.length + (canGrow ? 1 : 0));
   const queued = s.customers.filter((c) => c.state === 'antre');
   const gx = (W - COLS * SW) / (COLS + 1);
   const pos = new Map<string, Pos>();
-  list.forEach((st, i) => pos.set(st.id, { x: gx + (i % COLS) * (SW + gx), y: WALL + 6 + Math.floor(i / COLS) * PITCH_Y }));
+  list.forEach((st, i) => pos.set(st.id, { x: gx + (i % COLS) * (SW + gx), y: Y0 + Math.floor(i / COLS) * PITCH_Y }));
 
   // Pelanggan yang baru pergi berjalan keluar menuju pintu (hantu sesaat).
   const prev = useRef(new Map<string, { kind: string; x: number; y: number }>());
@@ -190,19 +239,25 @@ export function Scene({ s, floor, pops }: { s: WarnetState; floor: 1 | 2; pops: 
   });
 
   const ops = floor === 1 ? s.ops.filter((o) => opOnShift(o, s.hour)) : [];
-  const opSpots: Pos[] = [{ x: 60, y: 84 }, { x: 122, y: WALL - 58 }, { x: 338, y: WALL - 62 }];
+  const opSpots: Pos[] = [{ x: 60, y: 84 }, { x: 118, y: WALL - 56 }, { x: 296, y: WALL - 54 }];
   return (
     <div class="room" style={`aspect-ratio:${W}/${H}`}>
       <RoomBg s={s} H={H} vip={floor === 2} />
       {floor === 1 && <button type="button" class="hit" aria-label="Buka kantin" style={`left:${(6 / W) * 100}%;top:16px;width:${(106 / W) * 100}%;height:86px`} onClick={() => store.openSheet('kantin')} />}
       {floor === 1 && s.decor.includes('arcade') && <img class="deco" src={img('item_arcade')} alt="" style={`left:${(292 / W) * 100}%;top:${WALL - 70}px;width:${(58 / W) * 100}%`} />}
       {floor === 1 && s.facilities.includes('ac') && <img class="deco" src={img('item_ac')} alt="" style={`left:${(212 / W) * 100}%;top:-6px;width:${(70 / W) * 100}%`} />}
+      {floor === 1 && <Walkers s={s} />}
+      {floor === 1 && !ops.length && <OpFigure op={{ name: 'Juragan', stamina: 100 }} boss x={60} y={84} />}
       {ops.map((o, i) => <OpFigure key={o.id} op={o} x={opSpots[i % 3]!.x} y={opSpots[i % 3]!.y} />)}
       {list.map((st, i) => {
         const p = pos.get(st.id)!;
         return <StationView key={st.id} s={s} st={st} x={p.x} y={p.y} vipRoom={floor === 2} flip={(i + Math.floor(i / COLS)) % 2 === 1} />;
       })}
       {ghosts.map((g) => <img key={g.id} class="ghost" src={img(KIND_IMG[g.kind]!)} alt="" style={`left:${((g.x + SW * 0.5) / W) * 100}%;top:${g.y + 8}px;width:${((SW * 0.36) / W) * 100}%`} />)}
+      {canGrow && (() => {
+        const i = list.length; const x = gx + (i % COLS) * (SW + gx); const y = Y0 + Math.floor(i / COLS) * PITCH_Y;
+        return <button type="button" class="slot" aria-label="Tambah bilik baru" style={`left:${(x / W) * 100}%;top:${y + 8}px;width:${(SW / W) * 100}%;height:${SW * 0.82}px`} onClick={() => store.openSheet('upgrade')}><Icon n="plus" />Tambah bilik</button>;
+      })()}
       {floor === 1 && <Queue list={queued} H={H} />}
       {pops.map((p) => {
         const at = p.stationId ? pos.get(p.stationId) : undefined;

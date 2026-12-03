@@ -1940,6 +1940,36 @@ const ORDER_P = {
 	gamer: .38,
 	bocil: .42
 };
+/** Memulai permainan baru: warnet dibuka sore hari dengan beberapa pelanggan sudah di dalam supaya ruangan tidak kosong. */
+function startGame(opts = {}) {
+	const s = newGame(opts);
+	s.hour = 15;
+	["pelajar", "mahasiswa"].forEach((kind, i) => {
+		const st = s.stations[i];
+		if (!st) return;
+		const c = {
+			id: nid(s, "c"),
+			name: pick(s, NAMES[kind]),
+			kind,
+			game: pickGame(s, kind),
+			state: "antre",
+			stationId: null,
+			pkg: "jam",
+			hoursLeft: 0,
+			hoursPlayed: 0,
+			waited: 0,
+			patience: PATIENCE[kind],
+			satisfaction: 62,
+			rate: 0,
+			prepaid: 0,
+			orders: 0
+		};
+		s.customers.push(c);
+		seat(s, c, st);
+		c.hoursLeft = 2 + i;
+	});
+	return s;
+}
 const opOnShift = (op, hour) => op.shift === "pagi" ? hour >= 6 && hour < 18 : hour >= 18 || hour < 6;
 const activeOps = (s) => s.ops.filter((o) => opOnShift(o, s.hour) && o.stamina >= 15);
 function review(s, c, stars, text) {
@@ -2978,7 +3008,7 @@ function runReplay(log) {
 		ok: false,
 		reason: "bonus tidak wajar"
 	};
-	const s = newGame({
+	const s = startGame({
 		seed: log.seed,
 		juragan: log.juragan,
 		name: log.name

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { advanceHour } from '../engine/sim';
-import { newGame, normalize } from '../engine/state';
+import { advanceHour, startGame } from '../engine/sim';
+import { normalize } from '../engine/state';
 import { applyCommand, type Command } from '../engine/commands';
 import type { DayReport, Fx, Result, WarnetState } from '../engine/types';
 import { sound } from './audio';
@@ -144,7 +144,7 @@ class Store {
   markTip(id: string): void { try { window.localStorage.setItem(TIPS_KEY, JSON.stringify([...new Set([...this.seenTips(), id])])); } catch { /* abaikan */ } this.emit(); }
 
   newGame(opts?: { juragan?: string; name?: string; seed?: string }): void {
-    this.state = newGame({ seed: opts?.seed ?? `W${Date.now()}`, ...opts });
+    this.state = startGame({ seed: opts?.seed ?? `W${Date.now()}`, ...opts });
     this.sheet = this.seenGuide() ? null : 'panduan';
     this.floor = 1; this.report = null; this.speed = 1; this.welcome = null; this.pops = [];
     this.state.speed = 1;

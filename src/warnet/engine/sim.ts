@@ -5,6 +5,7 @@ import {
 } from '../data/catalog';
 import { EVENTS } from '../data/events';
 import {
+  newGame,
   absHour, attractiveness, availableItems, comfort, dow, gearBonus, genMissions, hasFacility, isWeekend, level, makeCandidates,
   nid, priceFactor, pushFx, genWeekly, stationDraw, pushLog, regulars, stationLabel,
 } from './state';
@@ -37,6 +38,25 @@ function pickKind(s: WarnetState): CustomerKind {
 const SESSION: Record<CustomerKind, [number, number]> = { pelajar: [2, 3], mahasiswa: [2, 4], gamer: [3, 6], bocil: [2, 6] };
 const PATIENCE: Record<CustomerKind, number> = { pelajar: 2, mahasiswa: 2, gamer: 3, bocil: 2 };
 const ORDER_P: Record<CustomerKind, number> = { pelajar: 0.2, mahasiswa: 0.3, gamer: 0.38, bocil: 0.42 };
+
+/** Memulai permainan baru: warnet dibuka sore hari dengan beberapa pelanggan sudah di dalam supaya ruangan tidak kosong. */
+export function startGame(opts: { seed?: string; juragan?: string; name?: string } = {}): WarnetState {
+  const s = newGame(opts);
+  s.hour = 15;
+  const kinds: CustomerKind[] = ['pelajar', 'mahasiswa'];
+  kinds.forEach((kind, i) => {
+    const st = s.stations[i];
+    if (!st) return;
+    const c: Customer = {
+      id: nid(s, 'c'), name: pick(s, NAMES[kind]!), kind, game: pickGame(s, kind), state: 'antre', stationId: null, pkg: 'jam',
+      hoursLeft: 0, hoursPlayed: 0, waited: 0, patience: PATIENCE[kind], satisfaction: 62, rate: 0, prepaid: 0, orders: 0,
+    };
+    s.customers.push(c);
+    seat(s, c, st);
+    c.hoursLeft = 2 + i;
+  });
+  return s;
+}
 
 export const opOnShift = (op: Op, hour: number): boolean => (op.shift === 'pagi' ? hour >= 6 && hour < 18 : hour >= 18 || hour < 6);
 export const activeOps = (s: WarnetState): Op[] => s.ops.filter((o) => opOnShift(o, s.hour) && o.stamina >= 15);

@@ -1,6 +1,5 @@
 import { applyCommand, type Command } from './commands';
-import { advanceHour } from './sim';
-import { newGame } from './state';
+import { advanceHour, startGame } from './sim';
 import type { WarnetState } from './types';
 
 export interface ReplayLog {
@@ -28,7 +27,7 @@ export function runReplay(log: ReplayLog): { ok: true; state: WarnetState } | { 
   if (!Number.isInteger(log.hours) || log.hours < 0 || log.hours > MAX_HOURS) return { ok: false, reason: 'durasi tidak wajar' };
   if (!Array.isArray(log.entries) || log.entries.length > MAX_ENTRIES) return { ok: false, reason: 'terlalu banyak aksi' };
   if (!Number.isFinite(log.bonus) || log.bonus < 0 || log.bonus > MAX_BONUS) return { ok: false, reason: 'bonus tidak wajar' };
-  const s = newGame({ seed: log.seed, juragan: log.juragan, name: log.name });
+  const s = startGame({ seed: log.seed, juragan: log.juragan, name: log.name });
   s.cash += log.bonus; s.rp.bonus = log.bonus;
   let idx = 0;
   const applyDue = (hour: number): string | null => {
