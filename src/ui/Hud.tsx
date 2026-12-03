@@ -13,6 +13,7 @@ import { levelProgress } from '../data/progress';
 import { HudIcon, type HudIconName } from './icons';
 import { store, type Speed } from './store';
 import { PhoneMenu } from './PhoneMenu';
+import { Watermark } from './Watermark';
 
 const shortMoney = (n: number): string => {
   const a = Math.abs(n);
@@ -206,6 +207,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           );
         })}
       </nav>
+      <Watermark variant="hud" onFeedback={() => go('masukan')} />
     </>
   );
 }

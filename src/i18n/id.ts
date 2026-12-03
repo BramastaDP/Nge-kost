@@ -1541,6 +1541,7 @@ export const id: Record<string, string> = {
   'report.copied': 'Info masalah tersalin.',
   'report.privacy': 'Kebijakan privasi',
   'report.terms': 'Ketentuan',
+  'hp.feedback': 'Masukan',
   'ending.title': 'Kamu Juragan Legenda!',
   'ending.body': 'Dari kost kecil, {kost} tumbuh jadi legenda kawasan. Ini perjalananmu sejauh ini.',
   'ending.time': 'Waktu bermain',

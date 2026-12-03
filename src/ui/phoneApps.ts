@@ -31,6 +31,7 @@ export function phoneApps(g: GameState, dailyReady: boolean): PhoneApp[] {
     { id: 'absen', sheet: 'hadiah', icon: 'gift', label: 'hp.daily', badge: 0, dot: dailyReady },
     { id: 'pengaturan', sheet: 'pengaturan', icon: 'sound', label: 'hp.settings', badge: 0 },
     { id: 'panduan', sheet: 'panduan', icon: 'tips', label: 'hp.guide', badge: 0 },
+    { id: 'masukan', sheet: 'masukan', icon: 'pesan', label: 'hp.feedback', badge: 0 },
     { id: 'menu', sheet: 'menu', icon: 'menu', label: 'side.menu', badge: 0 },
   ];
 }

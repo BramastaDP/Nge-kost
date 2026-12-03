@@ -9,6 +9,7 @@ import { phoneApps, phoneBadge } from './phoneApps';
 import { store } from './store';
 import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
 import { applyContrast, applyTextSize, loadContrast, loadTextSize, type TextSize } from './textSize';
+import { Watermark } from './Watermark';
 
 interface Props {
   g: GameState;
@@ -125,6 +126,7 @@ export function PhoneMenu({ g, hour, open }: Props) {
               </div>
             )}
             <button class="hp-close" onClick={close} aria-label={t('hp.close')}>✕</button>
+            <Watermark variant="compact" />
             <div class="hp-home-bar" aria-hidden="true" />
           </div>
         </div>

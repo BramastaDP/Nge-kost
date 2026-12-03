@@ -8,6 +8,8 @@ import type { PlayerGender, RoomType } from '../engine/types';
 import type { CloudSaveMeta } from '../online';
 import { nameProblem } from '../online/profanity';
 import { OnlineSheet } from './sheets/OnlineSheet';
+import { FeedbackBox, FeedbackModal } from './FeedbackBox';
+import { Watermark } from './Watermark';
 import { store, useStore } from './store';
 
 function randomSeed(): string {
@@ -112,6 +114,7 @@ export function StartScreen() {
   const [type, setType] = useState<RoomType>('putri');
   const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [err, setErr] = useState('');
   const [cloudSaves, setCloudSaves] = useState<CloudSaveMeta[]>([]);
   const [cloudLoading, setCloudLoading] = useState(false);
@@ -231,6 +234,7 @@ export function StartScreen() {
             <p class="auth-hero-subtitle">Sedang menyambungkan akun online dan mengambil data juragan dari Supabase.</p>
           </div>
         </main>
+        <Watermark variant="footer" />
       </div>
     );
   }
@@ -248,6 +252,8 @@ export function StartScreen() {
           </header>
           <OnlineSheet embedded />
         </main>
+        <Watermark variant="footer" onFeedback={() => setShowFeedback(true)} />
+        {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
       </div>
     );
   }
@@ -425,14 +431,18 @@ export function StartScreen() {
                 )}
               </section>
             )}
+            <section class="card start-card">
+              <FeedbackBox compact />
+            </section>
           </div>
         </div>
       </main>
       <AnnouncementBar />
-      <footer class="start-legal"><a href="./privasi.html" target="_blank" rel="noopener">{t('report.privacy')}</a> · <a href="./ketentuan.html" target="_blank" rel="noopener">{t('report.terms')}</a></footer>
+      <Watermark variant="footer" onFeedback={() => setShowFeedback(true)} />
       {showOnline && (
         <OnlineSheet onClose={() => setShowOnline(false)} />
       )}
+      {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }

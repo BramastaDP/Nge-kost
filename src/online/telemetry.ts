@@ -32,12 +32,17 @@ export async function fetchAnnouncements(): Promise<Announcement[]> {
   } catch { return []; }
 }
 
-export async function sendReport(token: string | null, message: string, diagnostics: string): Promise<boolean> {
+export async function sendReport(
+  token: string | null,
+  message: string,
+  diagnostics: string,
+  senderName?: string,
+): Promise<boolean> {
   try {
     const r = await fetch(`${apiBase()}/report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ message, diagnostics }),
+      body: JSON.stringify({ message, diagnostics, ...(senderName ? { senderName } : {}) }),
     });
     return r.ok;
   } catch { return false; }

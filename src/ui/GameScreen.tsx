@@ -38,6 +38,7 @@ import { DailyRewardModal } from './modals/DailyRewardModal';
 import { UsahaSheet } from './sheets/UsahaSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
+import { FeedbackBox } from './FeedbackBox';
 
 function initialView(): 'dunia' | 'dalam' {
   try {
@@ -79,6 +80,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'pesan') { title = t('tab.pesan'); body = <InboxPanel onOpenEvent={(id) => setSheet(`event:${id}`)} />; }
   else if (sheet?.startsWith('event:')) { title = t('tab.pesan'); body = <EventSheet pendingId={sheet.slice(6)} onClose={close} />; }
   else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
+  else if (sheet === 'masukan') { title = '💬 Kotak Masukan'; body = <FeedbackBox />; }
   else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} open={setSheet} />; }
   // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
   else if (sheet === 'warung') { title = t('aset.title'); body = <AsetSheet initialTab="warung" open={setSheet} />; }

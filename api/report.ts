@@ -18,8 +18,9 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
   const message = cleanText(b.message, 2000);
   const diagnostics = cleanText(b.diagnostics, 6000);
+  const senderName = cleanText(b.senderName, 40);
   if (!message && !diagnostics) { res.status(400).json({ ok: false, error: 'empty' }); return; }
-  let userId: string | null = null, username = '';
+  let userId: string | null = null, username = senderName;
   const auth = String(req.headers?.authorization ?? req.headers?.Authorization ?? '');
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   try {
@@ -27,7 +28,9 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       const ur = await fetch(`${env.url}/auth/v1/user`, { headers: { apikey: env.key, Authorization: `Bearer ${token}` } });
       if (ur.ok) {
         const u = (await ur.json()) as { id?: string; user_metadata?: { username?: string } };
-        userId = u.id ?? null; username = cleanText(u.user_metadata?.username, 40);
+        userId = u.id ?? null;
+        const authName = cleanText(u.user_metadata?.username, 40);
+        if (authName) username = authName;
       }
     }
     const r = await new Rest(env).insert('reports', { user_id: userId, username, message, diagnostics });
