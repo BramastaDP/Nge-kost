@@ -3,11 +3,18 @@ import { newGame, normalize } from '../src/warnet/engine/state';
 import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand, expandCost, gearCost, type Command } from '../src/warnet/engine/commands';
 import { topAlert } from '../src/warnet/engine/selectors';
+import { EVENTS } from '../src/warnet/data/events';
 import type { WarnetState } from '../src/warnet/engine/types';
+
+/** Menyelesaikan kejadian apa pun dengan pilihan pertama yang berhasil. */
+const settle = (s: WarnetState): void => {
+  for (const choice of ['denda', 'tunggu', 'o0', 'o1', 'o2']) if (applyCommand(s, { type: 'resolve_event', choice }).ok) return;
+  s.pendingEvent = null;
+};
 
 const run = (s: WarnetState, days: number, bot?: (s: WarnetState) => void): void => {
   for (let i = 0; i < days * 24; i++) {
-    if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: s.pendingEvent.type === 'razia' ? 'denda' : 'tunggu' });
+    if (s.pendingEvent) settle(s);
     bot?.(s);
     advanceHour(s);
   }
@@ -52,7 +59,7 @@ describe('Nge-Warnet: mesin inti', () => {
   it('konsistensi bilik dan pelanggan: satu pelanggan per bilik, tak ada rujukan yatim', () => {
     const s = newGame({ seed: 'CONS' });
     for (let i = 0; i < 24 * 20; i++) {
-      if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: 'denda' });
+      if (s.pendingEvent) settle(s);
       diligent(s); advanceHour(s);
       for (const st of s.stations) {
         if (st.customerId) { const c = s.customers.find((x) => x.id === st.customerId); expect(c?.stationId).toBe(st.id); expect(st.status).toBe('dipakai'); }
@@ -83,8 +90,15 @@ describe('Nge-Warnet: mesin inti', () => {
 
   it('tarif: harga terlalu tinggi menurunkan pelanggan, harga murah menaikkan', () => {
     const count = (tariff: number) => {
-      const s = newGame({ seed: 'PRICE' }); s.tariff = tariff;
-      run(s, 10, diligent); return s.stats.pelanggan;
+      const s = newGame({ seed: 'PRICE' });
+      run(s, 10, (g) => {
+        g.tariff = tariff; g.cash = Math.min(g.cash, 600_000); // tanpa ekspansi: bandingkan harga saja
+        for (const o of [...g.orders]) applyCommand(g, { type: 'deliver', orderId: o.id });
+        if (g.stations.some((x) => x.cleanliness < 45)) applyCommand(g, { type: 'clean_all' });
+        for (const st of g.stations) if (st.status === 'rusak') applyCommand(g, { type: 'repair', stationId: st.id });
+        if (g.hour === 8) applyCommand(g, { type: 'restock_all' });
+      });
+      return s.stats.pelanggan;
     };
     expect(count(2500)).toBeGreaterThan(count(5000));
     expect(count(5000)).toBeGreaterThan(count(11000));
@@ -95,7 +109,7 @@ describe('Nge-Warnet: mesin inti', () => {
     const seen = new Set<string>();
     const byHour = new Array<number>(24).fill(0);
     for (let i = 0; i < 24 * 30; i++) {
-      if (s.pendingEvent) applyCommand(s, { type: 'resolve_event', choice: 'denda' });
+      if (s.pendingEvent) settle(s);
       diligent(s);
       const h = s.hour;
       advanceHour(s);
@@ -265,5 +279,36 @@ describe('Nge-Warnet: mesin inti', () => {
     });
     expect(s.rating).toBeGreaterThan(4.5);
     expect(s.floor2).toBe(true);
+  });
+
+  it('semua kejadian acak: data valid dan setiap pilihan bisa dijalankan tanpa merusak keadaan', () => {
+    expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
+    expect(EVENTS.length).toBeGreaterThanOrEqual(20);
+    for (const def of EVENTS) {
+      expect(def.options.length).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < def.options.length; i++) {
+        const s = newGame({ seed: `EV-${def.id}-${i}` });
+        run(s, 8, diligent);
+        s.cash = 5_000_000; s.pendingEvent = { type: 'misc', id: def.id };
+        expect(def.text(s).length).toBeGreaterThan(10);
+        expect(applyCommand(s, { type: 'resolve_event', choice: `o${i}` }).ok, `${def.id}/o${i}`).toBe(true);
+        expect(s.pendingEvent).toBeNull();
+        expect(Number.isFinite(s.cash) && s.cash >= 0).toBe(true);
+        expect(s.rating).toBeGreaterThanOrEqual(1); expect(s.rating).toBeLessThanOrEqual(5);
+        for (const st of s.stations) expect(st.condition).toBeGreaterThanOrEqual(0);
+        run(s, 2, diligent); // tetap berjalan normal sesudahnya
+      }
+    }
+  });
+
+  it('kejadian acak muncul dalam sebulan, dengan variasi dan jeda ulang', () => {
+    const s = newGame({ seed: 'EVSEEN' });
+    const seen = new Set<string>();
+    for (let i = 0; i < 24 * 40; i++) {
+      if (s.pendingEvent?.type === 'misc') { seen.add(s.pendingEvent.id); }
+      if (s.pendingEvent) settle(s);
+      diligent(s); advanceHour(s);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(6);
   });
 });

@@ -3,6 +3,7 @@ import type { Customer, CustomerKind, ItemId, Op, Order, Review, Station, Warnet
 import {
   DECOR, GAMES, GAME_REQ, GEAR, ITEM_BY_ID, NAMES, PKG, SEASONS, WIFI_LEVELS, MAX_OPS,
 } from '../data/catalog';
+import { EVENTS } from '../data/events';
 import {
   absHour, attractiveness, availableItems, comfort, dow, gearBonus, genMissions, hasFacility, isWeekend, level, makeCandidates,
   nid, priceFactor, pushFx, genWeekly, stationDraw, pushLog, regulars, stationLabel,
@@ -297,6 +298,15 @@ function incidents(s: WarnetState): void {
 
 function randomEvents(s: WarnetState): void {
   if (s.pendingEvent) return;
+  if (s.day >= 2 && chance(s, 0.018)) {
+    const ok = EVENTS.filter((e) => e.when(s) && s.day - (s.evLast[e.id] ?? -99) >= e.cooldown);
+    const total = ok.reduce((a, e) => a + e.weight, 0);
+    if (total > 0) {
+      let r = rand(s) * total; let chosen = ok[0]!;
+      for (const e of ok) { r -= e.weight; if (r <= 0) { chosen = e; break; } }
+      s.evLast[chosen.id] = s.day; s.pendingEvent = { type: 'misc', id: chosen.id }; return;
+    }
+  }
   const pel = s.customers.filter((c) => c.state === 'main' && c.kind === 'pelajar');
   if (!isWeekend(s.day) && s.hour >= 8 && s.hour <= 13 && pel.length && s.day - s.lastRaziaDay >= 3 && chance(s, 0.14)) {
     s.lastRaziaDay = s.day; s.pendingEvent = { type: 'razia', count: Math.max(1, Math.min(4, pel.length)) }; return;

@@ -112,7 +112,7 @@ export function newGame(opts: { seed?: string; juragan?: string; name?: string }
     missions: [], chestClaimed: false, achievements: [],
     stats: { totalCuan: 0, mie: 0, pelanggan: 0, raziaLolos: 0, begadang: 0, trofi: 0, pergi: 0 },
     pendingEvent: null, lastReport: null, reports: [], lockUntil: 0, tournament: null, lastTournamentDay: 0, lastRaziaDay: -9, nextId: 1, log: [],
-    speed: 1, cleanCd: 0, regulars: [], season: null, news: null, weekly: null, wk: { served: 0, billing: 0, mie: 0, orders: 0 }, titles: [], fx: [],
+    speed: 1, cleanCd: 0, regulars: [], season: null, news: null, weekly: null, wk: { served: 0, billing: 0, mie: 0, orders: 0 }, titles: [], fx: [], evLast: {}, journal: [], journalRead: 0, endingSeen: false,
   };
   for (let i = 0; i < START_STATIONS; i++) s.stations.push(newStation(s, false));
   s.candidates = makeCandidates(s);
@@ -133,7 +133,10 @@ export function normalize(raw: WarnetState): WarnetState {
 
 export const itemUnlocked = (s: WarnetState, id: ItemId): boolean => level(s) >= ITEM_BY_ID[id].unlockLevel;
 export const availableItems = (s: WarnetState): ItemId[] => ITEMS.filter((i) => itemUnlocked(s, i.id) && s.stock[i.id] > 0).map((i) => i.id);
-export const pushLog = (s: WarnetState, text: string): void => { s.log.unshift(text); if (s.log.length > 30) s.log.length = 30; };
+export const pushLog = (s: WarnetState, text: string): void => {
+  s.log.unshift(text); if (s.log.length > 30) s.log.length = 30;
+  s.journal.unshift({ id: s.nextId++, day: s.day, hour: s.hour, text }); if (s.journal.length > 80) s.journal.length = 80;
+};
 export const ratingOk = (s: WarnetState, req: number): boolean => s.rating >= req - 0.08;
 
 export { chance, pick, randInt, ACHIEVEMENTS, FACILITIES, ITEMS, PKG };

@@ -5,6 +5,7 @@ import {
 } from '../data/catalog';
 import { absHour, hasFacility, level, newStation, pushFx, pushLog, ratingOk, regulars, vips } from './state';
 import { deliverOrder } from './sim';
+import { EVENT_BY_ID } from '../data/events';
 import { fail, OK, type FacilityId, type GearKey, type ItemId, type Result, type WarnetState } from './types';
 
 const round = (n: number, to = 5000): number => Math.round(n / to) * to;
@@ -52,7 +53,7 @@ export type Command =
   | { type: 'claim_title'; id: string }
   | { type: 'set_speed'; value: number }
   | { type: 'claim_achievement'; id: string }
-  | { type: 'resolve_event'; choice: 'genset' | 'tunggu' | 'sembunyi' | 'denda' }
+  | { type: 'resolve_event'; choice: string }
   | { type: 'catch'; incidentId: string }
   | { type: 'scold'; incidentId: string }
   | { type: 'lock_door' }
@@ -243,7 +244,13 @@ export function applyCommand(s: WarnetState, c: Command): Result {
     case 'resolve_event': {
       const ev = s.pendingEvent;
       if (!ev) return fail('Tidak ada kejadian');
-      if (ev.type === 'razia') {
+      if (ev.type === 'misc') {
+        const def = EVENT_BY_ID[ev.id];
+        const opt = def?.options[Number(c.choice.replace('o', ''))];
+        if (!def || !opt) return fail('Pilihan tidak valid');
+        if (opt.cost) { const e = spend(s, opt.cost); if (e) return e; s.today.lain -= opt.cost; }
+        pushLog(s, `${def.title.charAt(0) + def.title.slice(1).toLowerCase()}: ${opt.apply(s)}`);
+      } else if (ev.type === 'razia') {
         if (c.choice === 'sembunyi') {
           if (chance(s, 0.7)) { s.stats.raziaLolos++; pushLog(s, 'Lolos razia lewat pintu belakang!'); }
           else { s.cash = Math.max(0, s.cash - 150_000); s.rating = Math.max(1, s.rating - 0.1); pushLog(s, 'Ketahuan! Denda Rp 150.000'); }

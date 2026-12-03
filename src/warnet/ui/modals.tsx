@@ -1,12 +1,29 @@
 import { Icon } from './Icon';
 import { rupiah } from './kit';
 import { store, useStore } from './store';
+import { EVENT_BY_ID } from '../data/events';
 
 /** Kejadian darurat: permainan berhenti sampai pemain memilih. */
 export function EventModal() {
   const s = useStore(); const g = s.state!;
   const ev = g.pendingEvent;
   if (!ev) return null;
+  if (ev.type === 'misc') {
+    const def = EVENT_BY_ID[ev.id];
+    if (!def) return null;
+    return (
+      <div class="scrim" style="align-items:center;padding:16px">
+        <section class="sheet" style="border-radius:22px;border-bottom:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);gap:14px" role="alertdialog" aria-label={def.title}>
+          <span class="chip red" style="align-self:flex-start;padding:4px 12px"><Icon n="alert" /> KEJADIAN!</span>
+          <div class="row" style="gap:12px"><div class="thumb" style="width:64px;height:64px;font-size:34px;background:#fee2e2"><Icon n={def.icon} /></div><h2 class="h2 fd" style="margin:0">{def.title}</h2></div>
+          <p style="margin:0;font-weight:500">{def.text(g)}</p>
+          <div class="col">
+            {def.options.map((o, i) => <button type="button" class={`btn block ${i === 0 ? 'cyan' : 'white'}`} disabled={!!o.cost && g.cash < o.cost} onClick={() => store.act({ type: 'resolve_event', choice: `o${i}` })}>{o.label}</button>)}
+          </div>
+        </section>
+      </div>
+    );
+  }
   const razia = ev.type === 'razia';
   return (
     <div class="scrim" style="align-items:center;padding:16px">

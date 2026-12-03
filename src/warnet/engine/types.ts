@@ -44,7 +44,8 @@ export interface Incident { id: string; type: 'kabur' | 'casing'; stationId: str
 
 export type GameEvent =
   | { type: 'razia'; count: number }
-  | { type: 'matilampu' };
+  | { type: 'matilampu' }
+  | { type: 'misc'; id: string };
 
 export interface DayReport { day: number; billing: number; kantin: number; listrik: number; wifi: number; gaji: number; lain: number; profit: number; customers: number }
 
@@ -114,6 +115,10 @@ export interface WarnetState {
   titles: string[];
   /** Efek sesaat untuk UI (angka melayang); tidak disimpan. */
   fx: Fx[];
+  evLast: Record<string, number>;
+  journal: { id: number; day: number; hour: number; text: string }[];
+  journalRead: number;
+  endingSeen: boolean;
 }
 
 export type Result = { ok: true } | { ok: false; err: string };
