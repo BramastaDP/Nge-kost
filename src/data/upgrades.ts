@@ -16,17 +16,17 @@ export interface RoomUpgrade {
 
 export const ROOM_UPGRADES: RoomUpgrade[] = [
   { id: 'kipas', icon: '🌀', cost: 150_000, days: 0, kind: 'facility', facility: 'kipas' },
-  { id: 'ac', icon: '❄️', cost: 3_200_000, days: 1, kind: 'facility', facility: 'ac' },
+  { id: 'ac', icon: '❄️', cost: 3_200_000, days: 0, kind: 'facility', facility: 'ac' },
   { id: 'meja', icon: '🪑', cost: 350_000, days: 0, kind: 'facility', facility: 'meja' },
   { id: 'lemari', icon: '🚪', cost: 600_000, days: 0, kind: 'facility', facility: 'lemari' },
-  { id: 'jendela', icon: '🪟', cost: 700_000, days: 2, kind: 'facility', facility: 'jendela' },
-  { id: 'ventilasi', icon: '💨', cost: 250_000, days: 1, kind: 'facility', facility: 'ventilasi' },
-  { id: 'water_heater', icon: '🚿', cost: 1_400_000, days: 1, kind: 'facility', facility: 'water_heater', requires: (r) => r.bathroom === 'dalam' },
+  { id: 'jendela', icon: '🪟', cost: 700_000, days: 0, kind: 'facility', facility: 'jendela' },
+  { id: 'ventilasi', icon: '💨', cost: 250_000, days: 0, kind: 'facility', facility: 'ventilasi' },
+  { id: 'water_heater', icon: '🚿', cost: 1_400_000, days: 0, kind: 'facility', facility: 'water_heater', requires: (r) => r.bathroom === 'dalam' },
   { id: 'led', icon: '💡', cost: 120_000, days: 0, kind: 'facility', facility: 'led' },
   { id: 'keran_hemat', icon: '🚰', cost: 400_000, days: 0, kind: 'facility', facility: 'keran_hemat' },
-  { id: 'kamar_mandi_dalam', icon: '🛁', cost: 7_500_000, days: 12, kind: 'bathroom', requires: (r) => r.bathroom === 'luar' },
-  { id: 'cat_ulang', icon: '🎨', cost: 600_000, days: 3, kind: 'paint' },
-  { id: 'renovasi_total', icon: '🏗️', cost: 4_000_000, days: 10, kind: 'overhaul' },
+  { id: 'kamar_mandi_dalam', icon: '🛁', cost: 7_500_000, days: 0, kind: 'bathroom', requires: (r) => r.bathroom === 'luar' },
+  { id: 'cat_ulang', icon: '🎨', cost: 600_000, days: 0, kind: 'paint' },
+  { id: 'renovasi_total', icon: '🏗️', cost: 4_000_000, days: 0, kind: 'overhaul' },
 ];
 
 export const UPGRADE_BY_ID = Object.fromEntries(ROOM_UPGRADES.map((u) => [u.id, u])) as Record<string, RoomUpgrade>;
@@ -36,9 +36,9 @@ export const FACILITY_VALUE: Record<string, number> = {
   ac: 6, kipas: 2, kasur: 3, lemari: 2, meja: 2, jendela: 2, ventilasi: 1, water_heater: 3, led: 1, keran_hemat: 0,
 };
 
-/** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan). */
+/** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan & menaikkan sewa otomatis saat upgrade). */
 export const FACILITY_PREMIUM: Record<string, number> = {
-  ac: 0.1, water_heater: 0.04, jendela: 0.02, meja: 0.02, ventilasi: 0.01, led: 0.005,
+  ac: 0.1, water_heater: 0.04, jendela: 0.025, meja: 0.02, lemari: 0.02, kipas: 0.015, ventilasi: 0.015, led: 0.01, keran_hemat: 0.01,
 };
 
 export const facilityPremium = (facilities: string[]): number =>

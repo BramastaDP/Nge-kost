@@ -1,4 +1,3 @@
-import { addDays } from '../engine/calendar';
 import { allRooms } from '../engine/helpers';
 import type { GameState, Room } from '../engine/types';
 import { inflationFactor } from '../data/economy';
@@ -14,6 +13,8 @@ export const roundRent = (n: number): number => Math.round(n / 10_000) * 10_000;
 /** Pengali harga wajar sebuah kamar bila peningkatan dipasang (1 = tak berpengaruh). */
 export function upgradeFactor(room: Pick<Room, 'facilities' | 'bathroom'>, up: Pick<RoomUpgrade, 'kind' | 'facility'>, buildingPremium = 0): number {
   if (up.kind === 'bathroom') return room.bathroom === 'luar' ? BATH_MULT : 1;
+  if (up.kind === 'paint') return 1.03;
+  if (up.kind === 'overhaul') return 1.08;
   if (up.kind === 'facility' && up.facility && !room.facilities.includes(up.facility)) {
     const before = facilityPremium(room.facilities);
     const after = facilityPremium([...room.facilities, up.facility]);
@@ -29,8 +30,8 @@ export function upgradeGain(room: Room, factor: number, cost: number): { gain: n
 }
 
 /**
- * Menaikkan harga pasang kamar sebesar `factor` (menjaga posisi harga terhadap pasar), dan memberi
- * pemberitahuan kenaikan 30 hari ke penghuni yang masih sanggup. Mengembalikan harga lama dan baru.
+ * Menaikkan harga pasang kamar sebesar `factor` secara otomatis saat fasilitas/gedung di-upgrade,
+ * sekaligus menyesuaikan tarif sewa penghuni aktif secara proporsional (dalam batas kemampuan wajar).
  */
 export function repriceRoom(state: GameState, room: Room, factor: number): { from: number; to: number } | null {
   if (!autoRentOn(state) || factor <= 1.0005) return null;
@@ -39,10 +40,14 @@ export function repriceRoom(state: GameState, room: Room, factor: number): { fro
   if (to <= from) return null;
   room.rent = to;
   const t = room.tenantId ? state.tenants[room.tenantId] : undefined;
-  if (t && t.status === 'tinggal' && !t.rentNotice && state.clock.elapsedDays - t.lastRaiseDay >= 60) {
+  if (t && t.status === 'tinggal') {
     const next = roundRent(t.rent * factor);
-    const limit = t.budget * inflationFactor(state.clock.elapsedDays) * 1.15;
-    if (next > t.rent && next <= limit) t.rentNotice = { rent: next, on: addDays(state.clock.date, 30) };
+    const limit = roundRent(t.budget * inflationFactor(state.clock.elapsedDays) * 1.25);
+    const capped = Math.min(to, limit);
+    if (next > t.rent && capped > t.rent) {
+      t.rent = Math.min(next, capped);
+      t.rentNotice = null;
+    }
   }
   return { from, to };
 }

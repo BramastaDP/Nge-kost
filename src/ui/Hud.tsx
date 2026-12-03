@@ -72,6 +72,8 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const assets = assetBreakdown(g);
   const cashShown = useCountUp(g.finance.cash);
   const nwShown = useCountUp(assets.netWorth);
+  const inc = monthlyIncome(g);
+  const bills = monthlyBills(g);
   const go = (id: string) => open(sheet === id ? null : id);
   const sp = (s: Speed, label: string) => (
     <button class={speed === s ? 'on' : ''} aria-pressed={speed === s} onClick={() => store.setSpeed(s)}>{label}</button>
@@ -88,26 +90,46 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
     <>
       <header class="hud-top">
         <div class="hud-id">
-          <b>{prop.name.toUpperCase()}</b>
-          <small>{g.player.name} · {prop.city}</small>
-          <div class="lvl" title={t('hud.level', { n: lv.level, into: lv.into, need: lv.need })}><b>Lv {lv.level}</b><div class="rep"><i style={{ width: `${Math.round(lv.pct * 100)}%` }} /></div></div>
-        </div>
-        <div class="hud-stats">
-          <div class="hud-time">
-            <span>{formatDateShort(g.clock.date)}</span>
-            <span class="row-i"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={13} /> {formatClock(hour)}</span>
+          <div class="hud-id-head">
+            <b>{prop.name.toUpperCase()}</b>
+            <span class="hud-lv-pill" title={t('hud.level', { n: lv.level, into: lv.into, need: lv.need })}>Lv {lv.level}</span>
           </div>
-          <div class={`hud-cash ${g.finance.cash < 0 ? 'neg' : ''}`}><HudIcon name="coin" size={16} /> {formatRupiah(cashShown)}</div>
+          <small>{g.player.name} · {prop.city}</small>
+          <div class="rep" title={t('hud.level', { n: lv.level, into: lv.into, need: lv.need })}><i style={{ width: `${Math.round(lv.pct * 100)}%` }} /></div>
+        </div>
+        <div class="hud-metrics">
+          <div class="hud-cell hud-date">
+            <span class="hud-k">WAKTU</span>
+            <b>{formatDateShort(g.clock.date)}</b>
+            <span class="hud-clock"><HudIcon name={hour >= 5.5 && hour < 18.5 ? 'sun' : 'moon'} size={12} /> {formatClock(hour)}</span>
+          </div>
+          <div class="hud-cell hud-cash-cell">
+            <span class="hud-k">KAS TUNAI</span>
+            <div class={`hud-cash ${g.finance.cash < 0 ? 'neg' : ''}`}>
+              <HudIcon name="coin" size={16} />
+              <span>{formatRupiah(cashShown)}</span>
+            </div>
+          </div>
           <button
             type="button"
-            class="hud-sub hud-asset"
+            class="hud-cell hud-asset-btn"
             onClick={() => go('peringkat')}
-            title={`Total Kekayaan Bersih: ${formatRupiah(assets.netWorth)} (Kas ${formatRupiah(assets.cash)} + Aset ${formatRupiah(assets.totalAssets)}${assets.debt > 0 ? ` − Utang ${formatRupiah(assets.debt)}` : ''}) · Penentu Peringkat Paling Kaya`}
+            title={`Total Kekayaan Bersih: ${formatRupiah(assets.netWorth)} (Kas ${formatRupiah(assets.cash)} + Aset ${formatRupiah(assets.totalAssets)}${assets.debt > 0 ? ` − Utang ${formatRupiah(assets.debt)}` : ''}) · Klik untuk lihat Peringkat Paling Kaya`}
           >
-            💎 Aset <b>{shortMoney(nwShown)}</b>
+            <span class="hud-k">TOTAL ASET</span>
+            <div class="hud-asset-val">
+              <span aria-hidden="true">💎</span>
+              <b>{shortMoney(nwShown)}</b>
+              <span class="hud-rank-go" aria-hidden="true">🏆</span>
+            </div>
           </button>
-          <div class="hud-sub"><HudIcon name="home" size={13} /> {t('hud.income', { v: shortMoney(monthlyIncome(g)) })}</div>
-          <div class="hud-sub"><HudIcon name="bill" size={13} /> {t('hud.bills', { v: shortMoney(monthlyBills(g)) })}</div>
+          <div class="hud-cell hud-flow" title={`Pemasukan sewa ${formatRupiah(inc)}/bln · Tagihan operasional ${formatRupiah(bills)}/bln`}>
+            <span class="hud-k">ARUS KAS / BLN</span>
+            <div class="hud-flow-vals">
+              <span class="hud-in">+{shortMoney(inc)}</span>
+              <span class="hud-out">−{shortMoney(bills)}</span>
+            </div>
+          </div>
         </div>
       </header>
 

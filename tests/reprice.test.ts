@@ -32,17 +32,16 @@ describe('harga sewa ikut naik saat upgrade', () => {
     expect(g.autoRent).toBe(true);
   });
 
-  it('renovasi (kamar mandi dalam): harga naik ×1,3 saat pekerjaan selesai, bukan saat dibayar', () => {
+  it('upgrade kamar mandi dalam langsung instan dan menaikkan harga ×1,3 seketika', () => {
     const g = game(); g.finance.cash = 99_000_000;
     const room = emptyRoom(g); room.bathroom = 'luar'; room.rent = 700_000;
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: room.id, upgrade: 'kamar_mandi_dalam' }).ok).toBe(true);
-    expect(room.rent).toBe(700_000);
-    for (let i = 0; i < UPGRADE_BY_ID.kamar_mandi_dalam!.days + 1; i++) advanceDay(g);
+    expect(room.renovation).toBeNull();
     expect(room.bathroom).toBe('dalam');
     expect(room.rent).toBe(910_000);
   });
 
-  it('kamar berpenghuni: penghuni mendapat pemberitahuan 30 hari, sewa lama tetap sampai tanggalnya', () => {
+  it('kamar berpenghuni: upgrade fasilitas langsung terpasang instan dan sewa penghuni otomatis ikut naik', () => {
     const g = game(); g.finance.cash = 99_000_000;
     for (let i = 0; i < 40 && !allRooms(g).some((r) => r.tenantId); i++) {
       advanceDay(g);
@@ -53,13 +52,9 @@ describe('harga sewa ikut naik saat upgrade', () => {
     t.budget = 9_000_000; t.lastRaiseDay = -999; t.rentNotice = null;
     const rent0 = t.rent; room.facilities = []; room.rent = rent0;
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: room.id, upgrade: 'jendela' }).ok).toBe(true);
-    for (let i = 0; i < 3; i++) advanceDay(g); // renovasi 2 hari
     expect(room.facilities).toContain('jendela');
-    expect(t.rentNotice).not.toBeNull();
-    expect(t.rentNotice!.rent).toBeGreaterThan(rent0);
-    expect(t.rent).toBe(rent0);
-    for (let i = 0; i < 33; i++) advanceDay(g);
-    expect(g.tenants[t.id]?.status === 'tinggal' ? g.tenants[t.id]!.rent : rent0 + 1).toBeGreaterThanOrEqual(rent0);
+    expect(room.rent).toBeGreaterThan(rent0);
+    expect(t.rent).toBeGreaterThan(rent0);
   });
 
   it('penghuni yang anggarannya tak cukup tidak diberi kenaikan', () => {
@@ -99,7 +94,7 @@ describe('harga sewa ikut naik saat upgrade', () => {
     for (let i = 0; i < 3; i++) advanceDay(g);
     expect(room.rent - 800_000).toBe(est.gain);
     expect(est.paybackMonths).toBe(Math.ceil(700_000 / est.gain));
-    expect(upgradeFactor(room, UPGRADE_BY_ID.cat_ulang!, 0)).toBe(1); // cat ulang tidak mengubah harga
+    expect(upgradeFactor(room, UPGRADE_BY_ID.cat_ulang!, 0)).toBeGreaterThan(1); // cat ulang ikut menaikkan harga wajar
     expect(ROOM_UPGRADES.length).toBeGreaterThan(5);
   });
 });

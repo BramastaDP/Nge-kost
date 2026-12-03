@@ -1344,7 +1344,7 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "ac",
 		icon: "❄️",
 		cost: 32e5,
-		days: 1,
+		days: 0,
 		kind: "facility",
 		facility: "ac"
 	},
@@ -1368,7 +1368,7 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "jendela",
 		icon: "🪟",
 		cost: 7e5,
-		days: 2,
+		days: 0,
 		kind: "facility",
 		facility: "jendela"
 	},
@@ -1376,7 +1376,7 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "ventilasi",
 		icon: "💨",
 		cost: 25e4,
-		days: 1,
+		days: 0,
 		kind: "facility",
 		facility: "ventilasi"
 	},
@@ -1384,7 +1384,7 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "water_heater",
 		icon: "🚿",
 		cost: 14e5,
-		days: 1,
+		days: 0,
 		kind: "facility",
 		facility: "water_heater",
 		requires: (r) => r.bathroom === "dalam"
@@ -1409,7 +1409,7 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "kamar_mandi_dalam",
 		icon: "🛁",
 		cost: 75e5,
-		days: 12,
+		days: 0,
 		kind: "bathroom",
 		requires: (r) => r.bathroom === "luar"
 	},
@@ -1417,14 +1417,14 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		id: "cat_ulang",
 		icon: "🎨",
 		cost: 6e5,
-		days: 3,
+		days: 0,
 		kind: "paint"
 	},
 	{
 		id: "renovasi_total",
 		icon: "🏗️",
 		cost: 4e6,
-		days: 10,
+		days: 0,
 		kind: "overhaul"
 	}
 ].map((u) => [u.id, u]));
@@ -1441,14 +1441,17 @@ const FACILITY_VALUE = {
 	led: 1,
 	keran_hemat: 0
 };
-/** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan). */
+/** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan & menaikkan sewa otomatis saat upgrade). */
 const FACILITY_PREMIUM = {
 	ac: .1,
 	water_heater: .04,
-	jendela: .02,
+	jendela: .025,
 	meja: .02,
-	ventilasi: .01,
-	led: .005
+	lemari: .02,
+	kipas: .015,
+	ventilasi: .015,
+	led: .01,
+	keran_hemat: .01
 };
 const facilityPremium = (facilities) => facilities.reduce((a, f) => a + (FACILITY_PREMIUM[f] ?? 0), 0);
 /** Pengali pemakaian listrik dan air dari fasilitas hemat. */
@@ -1919,6 +1922,8 @@ const roundRent = (n) => Math.round(n / 1e4) * 1e4;
 /** Pengali harga wajar sebuah kamar bila peningkatan dipasang (1 = tak berpengaruh). */
 function upgradeFactor(room, up, buildingPremium = 0) {
 	if (up.kind === "bathroom") return room.bathroom === "luar" ? BATH_MULT : 1;
+	if (up.kind === "paint") return 1.03;
+	if (up.kind === "overhaul") return 1.08;
 	if (up.kind === "facility" && up.facility && !room.facilities.includes(up.facility)) {
 		const before = facilityPremium(room.facilities);
 		return (1 + facilityPremium([...room.facilities, up.facility]) + buildingPremium) / (1 + before + buildingPremium);
@@ -1926,8 +1931,8 @@ function upgradeFactor(room, up, buildingPremium = 0) {
 	return 1;
 }
 /**
-* Menaikkan harga pasang kamar sebesar `factor` (menjaga posisi harga terhadap pasar), dan memberi
-* pemberitahuan kenaikan 30 hari ke penghuni yang masih sanggup. Mengembalikan harga lama dan baru.
+* Menaikkan harga pasang kamar sebesar `factor` secara otomatis saat fasilitas/gedung di-upgrade,
+* sekaligus menyesuaikan tarif sewa penghuni aktif secara proporsional (dalam batas kemampuan wajar).
 */
 function repriceRoom(state, room, factor) {
 	if (!autoRentOn(state) || factor <= 1.0005) return null;
@@ -1936,13 +1941,14 @@ function repriceRoom(state, room, factor) {
 	if (to <= from) return null;
 	room.rent = to;
 	const t = room.tenantId ? state.tenants[room.tenantId] : void 0;
-	if (t && t.status === "tinggal" && !t.rentNotice && state.clock.elapsedDays - t.lastRaiseDay >= 60) {
+	if (t && t.status === "tinggal") {
 		const next = roundRent(t.rent * factor);
-		const limit = t.budget * inflationFactor(state.clock.elapsedDays) * 1.15;
-		if (next > t.rent && next <= limit) t.rentNotice = {
-			rent: next,
-			on: addDays(state.clock.date, 30)
-		};
+		const limit = roundRent(t.budget * inflationFactor(state.clock.elapsedDays) * 1.25);
+		const capped = Math.min(to, limit);
+		if (next > t.rent && capped > t.rent) {
+			t.rent = Math.min(next, capped);
+			t.rentNotice = null;
+		}
 	}
 	return {
 		from,
@@ -2343,6 +2349,7 @@ function buyUpgrade(state, roomId, upgradeId) {
 	if (up.days <= 0) {
 		applyUpgrade(room, up);
 		repriceForUpgrade(state, room, factor);
+		if (up.kind !== "facility") state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
 	} else {
 		room.renovation = {
 			id: up.id,
@@ -6691,10 +6698,8 @@ const AUTOMATION_KEYS = [
 /** Aktifkan/matikan satu otomasi atau semua sekaligus. */
 function setAutomation(state, key, on) {
 	const cur = { ...state.automation ?? {} };
-	if (key === "all") {
-		for (const k of AUTOMATION_KEYS) cur[k] = on;
-		state.autoRent = on;
-	} else cur[key] = on;
+	if (key === "all") for (const k of AUTOMATION_KEYS) cur[k] = on;
+	else cur[key] = on;
 	state.automation = cur;
 	return OK;
 }

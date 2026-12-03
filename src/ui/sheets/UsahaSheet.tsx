@@ -16,7 +16,6 @@ import {
   lotLevelOf,
   lotUpgradeCost,
 } from '../../systems/invest';
-import { autoRentOn } from '../../systems/reprice';
 import { warungForecast, warungRestockCost, warungStock } from '../../systems/warung';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
@@ -31,7 +30,7 @@ function SemuaUsahaPanel() {
   const builtLots = g.holdings.filter((h) => !!h.building);
   const ownedLandmarks = (['bioskop', 'jembatan'] as const).filter((id) => hasLandmark(g, id));
 
-  const autoRows: { key: AutomationKey | 'autoRent'; icon: string; title: string; desc: string; on: boolean }[] = [
+  const autoRows: { key: AutomationKey; icon: string; title: string; desc: string; on: boolean }[] = [
     {
       key: 'autoSupply',
       icon: '⚡',
@@ -67,18 +66,10 @@ function SemuaUsahaPanel() {
       desc: 'Tagihan sewa yang jatuh tempo otomatis ditagih setiap hari.',
       on: isAutomationOn(g, 'autoCollect'),
     },
-    {
-      key: 'autoRent',
-      icon: '🏷️',
-      title: 'Auto Sesuaikan Harga Sewa',
-      desc: 'Tarif sewa kamar otomatis naik saat fasilitas kamar ditingkatkan.',
-      on: autoRentOn(g),
-    },
   ];
 
-  const toggleRow = (key: AutomationKey | 'autoRent', cur: boolean) => {
-    if (key === 'autoRent') store.dispatch({ type: 'set_auto_rent', on: !cur });
-    else store.dispatch({ type: 'set_automation', key, on: !cur });
+  const toggleRow = (key: AutomationKey, cur: boolean) => {
+    store.dispatch({ type: 'set_automation', key, on: !cur });
   };
 
   return (

@@ -51,17 +51,18 @@ describe('M6 — fasilitas kamar dan renovasi', () => {
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: dalam.id, upgrade: 'kamar_mandi_dalam' })).toMatchObject({ ok: false, error: 'err.upgrade_na' });
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: dalam.id, upgrade: 'water_heater' }).ok).toBe(true);
   });
-  it('renovasi berhari-hari: kamar terkunci, lalu selesai dan memberi pesan', () => {
+  it('upgrade kamar mandi dalam langsung terpasang instan dan menyelesaikan renovasi lama bila ada', () => {
     const g = rich(game());
     const r = allRooms(g).find((x) => !x.tenantId && x.bathroom === 'luar')!;
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'kamar_mandi_dalam' }).ok).toBe(true);
-    expect(r.renovation).not.toBeNull();
-    expect(r.bathroom).toBe('luar');
-    expect(applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'cat_ulang' })).toMatchObject({ ok: false, error: 'err.room_renovating' });
-    const msgs: string[] = [];
-    for (let i = 0; i < 14; i++) for (const m of advanceDay(g)) msgs.push(m.textKey);
     expect(r.renovation).toBeNull();
     expect(r.bathroom).toBe('dalam');
+    // Save lama yang masih membawa state renovation tetap diselesaikan sistem dengan pesan
+    r.renovation = { id: 'cat_ulang', untilDay: g.clock.elapsedDays + 2 };
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'cat_ulang' })).toMatchObject({ ok: false, error: 'err.room_renovating' });
+    const msgs: string[] = [];
+    for (let i = 0; i < 3; i++) for (const m of advanceDay(g)) msgs.push(m.textKey);
+    expect(r.renovation).toBeNull();
     expect(msgs).toContain('msg.renovation_done');
   });
   it('kamar yang direnovasi tak ditawarkan ke calon penghuni dan tak bisa diisi', () => {
@@ -77,11 +78,11 @@ describe('M6 — fasilitas kamar dan renovasi', () => {
     const t = livingTenants(g)[0]!;
     expect(applyCommand(g, { type: 'move_tenant', tenantId: t.id, roomId: r.id })).toMatchObject({ ok: false, error: 'err.room_renovating' });
   });
-  it('penghuni terganggu selama renovasi', () => {
+  it('penghuni terganggu selama renovasi (kompatibilitas save lama)', () => {
     const g = rich(game());
     const t = livingTenants(g)[0]!;
     const r = allRooms(g).find((x) => x.id === t.roomId)!;
-    applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'renovasi_total' });
+    r.renovation = { id: 'renovasi_total', untilDay: g.clock.elapsedDays + 5 };
     const sat = t.satisfaction, stress = t.stress;
     advanceDay(g);
     advanceDay(g);

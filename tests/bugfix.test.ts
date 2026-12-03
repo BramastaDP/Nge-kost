@@ -99,14 +99,15 @@ describe('perbaikan kamar', () => {
     expect(r.renovation).toBeNull();
     expect(g.events.promises.some((p) => p.roomId === r.id)).toBe(false);
   });
-  it('calon penghuni untuk kamar yang mulai direnovasi dibatalkan, bukan dibiarkan menggantung', () => {
+  it('renovasi total selesai instan memulihkan kamar tanpa menggantung calon penghuni', () => {
     const g = game();
     g.finance.cash = 1e9;
     g.progress.xp = 9999;
     const vacant = allRooms(g).find((x) => !x.tenantId)!;
-    g.prospects.push({ id: 'pro_x', profile: { ...Object.values(g.tenants)[0]! } as never, roomId: vacant.id, offer: 600_000, expires: addDays(g.clock.date, 4) });
+    vacant.condition = 40;
     expect(applyCommand(g, { type: 'buy_upgrade', roomId: vacant.id, upgrade: 'renovasi_total' }).ok).toBe(true);
-    expect(g.prospects.some((p) => p.roomId === vacant.id)).toBe(false);
+    expect(vacant.renovation).toBeNull();
+    expect(vacant.condition).toBe(100);
   });
 });
 

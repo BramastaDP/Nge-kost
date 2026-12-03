@@ -84,8 +84,11 @@ export function buyUpgrade(state: GameState, roomId: string, upgradeId: string):
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${room.name}: ${up.id}`, capex: true });
   const factor = upgradeFactor(room, up, buildingRentPremium(state));
-  if (up.days <= 0) { applyUpgrade(room, up); repriceForUpgrade(state, room, factor); }
-  else {
+  if (up.days <= 0) {
+    applyUpgrade(room, up);
+    repriceForUpgrade(state, room, factor);
+    if (up.kind !== 'facility') state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
+  } else {
     room.renovation = { id: up.id, untilDay: state.clock.elapsedDays + up.days };
     // Calon penghuni untuk kamar yang sedang dibongkar tidak bisa masuk: batalkan, jangan digantung.
     state.prospects = state.prospects.filter((p) => p.roomId !== room.id);
@@ -176,8 +179,10 @@ export const facilitiesSystem: System = {
   },
 };
 
-/** Paket perabot dasar: semua peningkatan fasilitas murah (tanpa pengerjaan) yang belum dimiliki kamar ini. */
+const BASIC_BUNDLE_IDS = new Set(['kipas', 'meja', 'lemari', 'led', 'keran_hemat']);
+
+/** Paket perabot dasar: semua peningkatan perabot dasar murah yang belum dimiliki kamar ini. */
 export function basicBundle(state: GameState, room: Room): { ups: RoomUpgrade[]; total: number } {
-  const ups = ROOM_UPGRADES.filter((u) => u.kind === 'facility' && u.days === 0 && upgradeBlocker(room, u) === null);
+  const ups = ROOM_UPGRADES.filter((u) => BASIC_BUNDLE_IDS.has(u.id) && upgradeBlocker(room, u) === null);
   return { ups, total: ups.reduce((a, u) => a + upgradeCost(state, u), 0) };
 }

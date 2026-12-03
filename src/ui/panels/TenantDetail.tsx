@@ -65,22 +65,6 @@ export function TenantDetail({ g, x }: { g: GameState; x: Tenant }) {
         </div>
       )}
 
-      {x.status === 'tinggal' && (
-        <div class="screen">
-          <h4>{t('tenants.raise')}</h4>
-          {x.rentNotice
-            ? <small class="hint">{t('tenants.raise_notice', { rent: x.rentNotice.rent, date: `${x.rentNotice.on.y}-${String(x.rentNotice.on.m).padStart(2, '0')}-${String(x.rentNotice.on.d).padStart(2, '0')}` })}</small>
-            : (
-              <div class="row">
-                {[5, 10, 15].map((p) => (
-                  <button onClick={() => store.dispatch({ type: 'raise_rent', tenantId: x.id, pct: p / 100 })}>{t('tenants.raise_pct', { pct: p })}</button>
-                ))}
-              </div>
-            )}
-          <small class="hint">{t('tenants.raise_hint')}</small>
-        </div>
-      )}
-
       <h4>{t('tenants.relations')}</h4>
       {rels.length === 0
         ? <small class="hint">{t('tenants.no_relations')}</small>

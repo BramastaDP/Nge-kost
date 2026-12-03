@@ -3,7 +3,7 @@ import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { findRoom } from '../../engine/helpers';
 import type { GameState, Room } from '../../engine/types';
-import { marketRentFor, priceMood } from '../../systems/wellbeing';
+import { marketRentFor } from '../../systems/wellbeing';
 import { ROOM_THEMES, ROOM_THEME_COST } from '../../data/decor';
 import { inflationFactor } from '../../data/economy';
 import { store, useStore } from '../store';
@@ -40,12 +40,9 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
         </div>
         <div class="row between">
           <span>{t('room.list_price')}: <b class="rent">{formatRupiah(r.rent)}</b></span>
-          <span class="row">
-            <button aria-label={t('room.rent_down')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent - 50_000 })}>−</button>
-            <button aria-label={t('room.rent_up')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent + 50_000 })}>+</button>
-          </span>
+          <span class="tag alt">Pasaran ~{formatRupiah(Math.round(marketRentFor(g, r.sizeM2, r.bathroom === 'dalam', r.facilities) / 10_000) * 10_000)}</span>
         </div>
-        <RentTools g={g} room={r} />
+        <small class="hint">✨ Harga sewa naik otomatis setiap kali fasilitas kamar, fasilitas bersama, atau tingkat bangunan di-upgrade.</small>
         <ThemePicker g={g} room={r} />
         <div class="row wrap">
           <button disabled={!!cleanBlock || g.finance.cash < cleanCost(g)} title={cleanBlock ? t(cleanBlock) : g.finance.cash < cleanCost(g) ? t('err.no_cash') : undefined} onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>
@@ -84,33 +81,6 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
         </div>
       ) : <p class="hint">{t('room.vacant_hint')}</p>}
       {negotiateInv && <RentNegotiationModal invoiceId={negotiateInv} onClose={() => setNegotiateInv(null)} />}
-    </div>
-  );
-}
-
-/** Alat harga sewa: pembanding pasaran, geser harga, dan tombol diskon beserta pengaruhnya ke mood penghuni. */
-function RentTools({ g, room }: { g: GameState; room: Room }) {
-  const market = Math.round(marketRentFor(g, room.sizeM2, room.bathroom === 'dalam', room.facilities) / 10_000) * 10_000;
-  const [draft, setDraft] = useState<number | null>(null);
-  const shown = draft ?? room.rent;
-  const ratio = shown / market;
-  const mood = priceMood(ratio);
-  const preset = (pct: number): void => { store.dispatch({ type: 'set_rent', roomId: room.id, rent: Math.round((market * pct) / 10_000) * 10_000 }); setDraft(null); };
-  const moodOf = (pct: number): string => { const m = Math.round(priceMood(pct)); return m > 0 ? `+${m}` : `${m}`; };
-  return (
-    <div class="rent-tools">
-      <small class="hint">{t('rent.market', { price: market })} · {t('rent.ratio', { pct: Math.round(ratio * 100) })} · {t('rent.mood', { n: `${mood > 0 ? '+' : ''}${Math.round(mood)}` })}</small>
-      <input
-        type="range" min={200_000} max={Math.max(market * 1.6, room.rent)} step={10_000} value={shown}
-        aria-label={t('room.list_price')}
-        onInput={(e) => setDraft(Number((e.target as HTMLInputElement).value))}
-        onChange={(e) => { store.dispatch({ type: 'set_rent', roomId: room.id, rent: Number((e.target as HTMLInputElement).value) }); setDraft(null); }}
-      />
-      <div class="row wrap">
-        <button onClick={() => preset(1)}>{t('rent.preset_market')}</button>
-        <button onClick={() => preset(0.9)}>{t('rent.preset_disc', { pct: 10, mood: moodOf(0.9) })}</button>
-        <button onClick={() => preset(0.8)}>{t('rent.preset_disc', { pct: 20, mood: moodOf(0.8) })}</button>
-      </div>
     </div>
   );
 }

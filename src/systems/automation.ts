@@ -21,7 +21,7 @@ export function isAutomationOn(state: GameState, key: AutomationKey): boolean {
 }
 
 export function allAutomationOn(state: GameState): boolean {
-  return AUTOMATION_KEYS.every((k) => isAutomationOn(state, k)) && state.autoRent !== false;
+  return AUTOMATION_KEYS.every((k) => isAutomationOn(state, k));
 }
 
 /** Aktifkan/matikan satu otomasi atau semua sekaligus. */
@@ -29,7 +29,6 @@ export function setAutomation(state: GameState, key: AutomationKey | 'all', on: 
   const cur = { ...(state.automation ?? {}) };
   if (key === 'all') {
     for (const k of AUTOMATION_KEYS) cur[k] = on;
-    state.autoRent = on;
   } else {
     cur[key] = on;
   }

@@ -8,7 +8,7 @@ import { allRooms, findRoom } from '../../engine/helpers';
 import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, nextFloorNumber, ROOM_BUILD_DAYS } from '../../systems/expansion';
 import { cityOf } from '../../data/cities';
 import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
-import { autoRentOn, upgradeFactor, upgradeGain } from '../../systems/reprice';
+import { upgradeFactor, upgradeGain } from '../../systems/reprice';
 import { buildingRentPremium, COMMON_RENT_PREMIUM } from '../../systems/market';
 import { BUILDING_TIERS, tierOf } from '../../data/decor';
 import { nextTierCost } from '../../systems/decor';
@@ -33,9 +33,8 @@ export function RoomsTab({ initialRoom }: { initialRoom?: string }) {
           {rooms.map((r) => <option value={r.id}>{r.name}{r.tenantId ? ` · ${g.tenants[r.tenantId]?.name ?? ''}` : ''}</option>)}
         </select>
       </label>
-      <div class="card">
-        <label class="check"><input type="checkbox" checked={autoRentOn(g)} onChange={() => store.dispatch({ type: 'set_auto_rent', on: !autoRentOn(g) })} /> {t('toko.auto_rent')}</label>
-        <small class="hint">{t('toko.auto_rent_hint')}</small>
+      <div class="card active">
+        <small class="pos">⚡ Semua upgrade fasilitas langsung terpasang instan &amp; tarif sewa kamar otomatis ikut naik!</small>
       </div>
       <div class="card">
         <b>{t('toko.facilities')}</b>
@@ -45,7 +44,6 @@ export function RoomsTab({ initialRoom }: { initialRoom?: string }) {
           <span class="tag">{t(`room.bath.${room.bathroom}`)}</span>
         </div>
         {room.renovation && <small class="neg">🚧 {t('toko.renovating', { what: `upgrade.${room.renovation.id}`, n: left })}</small>}
-        {room.tenantId && <small class="hint">{t('toko.occupied_warn')}</small>}
       </div>
       {bundle.ups.length >= 2 && (
         <div class="card active">
@@ -67,10 +65,10 @@ export function RoomsTab({ initialRoom }: { initialRoom?: string }) {
             <li class="card">
               <div class="row between">
                 <b>{u.icon} {t(`upgrade.${u.id}`)}</b>
-                {u.days > 0 && <span class="tag">{t('toko.days', { n: u.days })}</span>}
+                <span class="tag">⚡ Instan</span>
               </div>
               <small class="hint">{t(`upgradedesc.${u.id}`)}</small>
-              <small class={est.gain > 0 ? 'pos' : 'hint'}>{est.gain > 0 ? (autoRentOn(g) ? t('toko.gain', { gain: est.gain, n: est.paybackMonths ?? 0 }) : t('toko.gain_manual')) : t('toko.gain_none')}</small>
+              <small class={est.gain > 0 ? 'pos' : 'hint'}>{est.gain > 0 ? t('toko.gain', { gain: est.gain, n: est.paybackMonths ?? 0 }) : t('toko.gain_none')}</small>
               <button class="primary" disabled={!!blocked || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_upgrade', roomId: room.id, upgrade: u.id })}>
                 {t('toko.buy', { cost })}
               </button>
