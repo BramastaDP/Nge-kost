@@ -1,3 +1,4 @@
+import { maintenanceState } from '../_lib/adminCore.js';
 import { verifyClaim } from '../_lib/warnetReplay.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
@@ -28,6 +29,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!url || !serviceKey) { res.status(503).json({ error: 'online belum dikonfigurasi' }); return; }
+  const maint = await maintenanceState(url, serviceKey);
+  if (maint.on) { res.status(503).json({ error: maint.message || 'Server sedang dalam pemeliharaan.', maintenance: true }); return; }
 
   const authHeader = String(req.headers?.authorization ?? req.headers?.Authorization ?? '');
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';

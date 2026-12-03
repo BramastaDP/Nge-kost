@@ -1,3 +1,4 @@
+import { maintenanceState } from '../_lib/adminCore.js';
 interface ApiReq {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;
@@ -26,6 +27,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     res.status(503).json({ error: 'err.online_unconfigured' });
     return;
   }
+  const maint = await maintenanceState(url, serviceKey);
+  if (maint.on) { res.status(503).json({ error: maint.message || 'Server sedang dalam pemeliharaan.', maintenance: true }); return; }
 
   const authHeader = String(req.headers?.authorization ?? req.headers?.Authorization ?? '');
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';

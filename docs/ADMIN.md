@@ -4,7 +4,7 @@ Alamat: `https://<domain-game>/admin/` (tidak diindeks mesin pencari, tidak di-c
 
 ## Menyiapkan (sekali saja)
 
-1. **Jalankan SQL.** Buka Supabase Dashboard → SQL Editor → tempel bagian *"Dashboard admin"* di akhir `supabase/schema.sql` → Run.
+1. **Jalankan SQL.** Buka Supabase Dashboard → SQL Editor → tempel seluruh `supabase/setup.sql` → Run (lihat `docs/SETUP.md`).
    Tabel baru: `presence`, `activity_days`, `announcements`, `reports`, `bans` (RLS aktif tanpa kebijakan: hanya server yang bisa mengaksesnya).
 2. **Buat token admin** (rahasia, minimal 16 karakter), mis. di Terminal: `openssl rand -hex 24`.
 3. **Pasang di Vercel**: Project → Settings → Environment Variables → `ADMIN_TOKEN` = token tadi (Production) → Redeploy.

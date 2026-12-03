@@ -1,4 +1,5 @@
 import { validateSubmission } from '../_lib/validator.js';
+import { maintenanceState } from '../_lib/adminCore.js';
 import type { LeaderboardEntry, SubmitScoreRequest } from '../../src/online/types';
 import type { CityId } from '../../src/engine/types';
 
@@ -49,6 +50,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     res.status(503).json({ error: 'err.online_unconfigured' });
     return;
   }
+  const maint = await maintenanceState(url, serviceKey);
+  if (maint.on) { res.status(503).json({ error: maint.message || 'Server sedang dalam pemeliharaan.', maintenance: true }); return; }
 
   const authHeader = String(req.headers?.authorization ?? req.headers?.Authorization ?? '');
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';

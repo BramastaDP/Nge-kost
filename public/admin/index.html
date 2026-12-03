@@ -363,11 +363,11 @@ const $ = (s) => document.querySelector(s);
 
 const TABS = [
   ['ringkasan', 'Ringkasan', 'Statistik langsung, pertumbuhan pemain & 10 besar'],
-  ['kuasa', 'Kekuasaan Admin', 'Mode maintenance, airdrop live massal, kontrol peringkat & daftar blokir'],
+  ['kuasa', 'Kekuasaan Admin', 'Mode maintenance (memblokir game), airdrop live massal, kontrol peringkat & daftar blokir'],
   ['liveops', 'Kode & Event', 'Buat Kode Redeem / Voucher & atur Event Global (Bonus Sewa, XP, Diskon)'],
-  ['pemain', 'Pemain', 'Cari akun, kirim Live Gift, God Mode kost, intip kamar & moderasi'],
+  ['pemain', 'Pemain', 'Cari akun, kirim Hadiah Live, intip kamar & moderasi'],
   ['peringkat', 'Peringkat', 'Kelola papan peringkat, toggle verifikasi & bersihkan duplikat'],
-  ['pengumuman', 'Pengumuman', 'Kirim banner info, peringatan, atau pemeliharaan'],
+  ['pengumuman', 'Pengumuman', 'Kirim banner info atau peringatan ke semua pemain (pemeliharaan lewat Kekuasaan Admin)'],
   ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
   ['audit', 'Log Admin', 'Riwayat audit seluruh aksi admin (inject, airdrop, blokir, event, kode)'],
   ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan 13 tabel'],
@@ -870,8 +870,8 @@ async function kuasa() {
       const ok = await confirmDialog({
         title: next ? 'Aktifkan Mode Maintenance?' : 'Matikan Mode Maintenance?',
         message: next
-          ? 'Banner pemeliharaan merah yang tidak bisa ditutup akan tampil di layar semua pemain.'
-          : 'Banner pemeliharaan akan segera dimatikan untuk semua pemain.',
+          ? 'Semua pemain (Nge-Kost dan Nge-Warnet) langsung diblokir dengan layar pemeliharaan, waktu game dijeda, dan kiriman skor/klaim ditolak server. Saat dimatikan, pemain lanjut bermain otomatis tanpa memuat ulang.'
+          : 'Blokir dicabut: pemain bisa bermain lagi dalam hitungan detik tanpa memuat ulang.',
         confirmLabel: next ? 'Aktifkan Maintenance' : 'Matikan Maintenance',
         danger: next,
       });
@@ -938,11 +938,11 @@ async function kuasa() {
     h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
       h('div', { class: 'power-card ' + (maintOn ? 'danger-top' : 'brand-top') },
         h('div', { class: 'row between' },
-          h('div', {}, h('h3', { style: 'margin:0', text: 'Sakelar Mode Maintenance' }), h('small', { style: 'color:var(--muted)', text: 'Kendali darurat 1-klik untuk seluruh pemain' })),
+          h('div', {}, h('h3', { style: 'margin:0', text: 'Sakelar Mode Maintenance' }), h('small', { style: 'color:var(--muted)', text: 'Blokir seluruh pemain dengan 1 klik (dijeda, tidak ada yang hilang)' })),
           h('span', { class: 'tag ' + (maintOn ? 'red' : ''), text: maintOn ? 'AKTIF' : '● NORMAL' })),
         h('div', { class: 'field' }, h('label', { text: 'Pesan Pemeliharaan' }), maintMsg),
         h('div', { class: 'row between' },
-          h('small', { style: 'color:var(--muted)', text: maintOn ? 'Banner merah sedang tampil di game.' : 'Game berjalan normal tanpa banner maintenance.' }),
+          h('small', { style: 'color:var(--muted)', text: maintOn ? 'Game sedang DIBLOKIR: pemain melihat layar pemeliharaan.' : 'Game berjalan normal.' }),
           maintBtn)),
 
       h('div', { class: 'power-card gold' },
@@ -1265,7 +1265,6 @@ async function detail(id, initialTab = 'profil') {
     const r = await api(action, { body });
     if (r.ok) {
       toast(okMsg || 'Berhasil diperbarui.');
-      if (action === 'player_edit_save' && r.playerOnline) toast('Pemain sedang online: perubahan Cloud Save ini bisa memunculkan dialog konflik di perangkatnya dan bisa tertimpa autosave. Untuk kas/XP, lebih aman pakai Hadiah Live.', 'err');
       if (action === 'delete_user') { $('#modalRoot').replaceChildren(); render(true); }
       else { detail(id, nextTab); render(true); }
     } else {
@@ -1349,16 +1348,6 @@ async function detail(id, initialTab = 'profil') {
       if (r.ok) {
         toast(`${label} dikirim real-time! Masuk ke layar pemain sekitar 60 detik (saat sedang bermain).`);
         detail(id, 'kuasa');
-      } else if (auto && (payload.cash || payload.bless || payload.clearLoans || payload.message)) {
-        // Fallback otomatis ke edit save langsung bila tabel admin_gifts belum dibuat
-        runAct('player_edit_save', {
-          userId: id,
-          cashDelta: payload.cash || 0,
-          xpDelta: payload.xp || 0,
-          bless: Boolean(payload.bless),
-          clearLoans: Boolean(payload.clearLoans),
-          inboxMessage: payload.message || '',
-        }, `${label} diterapkan langsung ke Cloud Save.`, 'kuasa');
       } else {
         toast(r.error || 'Gagal mengirim hadiah.', 'err');
       }
@@ -1398,14 +1387,9 @@ async function detail(id, initialTab = 'profil') {
     ];
 
     if (!auto) {
-      blocks.push(h('div', { class: 'empty', style: 'padding:18px 10px' }, 'Belum ada Simpanan Cloud (slot auto) untuk edit langsung. Live Gift di atas akan otomatis masuk saat pemain mulai bermain.'));
+      blocks.push(h('div', { class: 'empty', style: 'padding:18px 10px' }, 'Belum ada Simpanan Cloud untuk pemain ini. Hadiah Live di atas akan masuk saat pemain mulai bermain.'));
       return h('div', { style: 'display:grid;gap:12px' }, blocks);
     }
-
-    const cashIn = h('input', { type: 'number', value: String(auto.cash), step: 100000 });
-    const lvIn = h('input', { type: 'number', min: 1, max: 15, value: String(auto.level) });
-    const repIn = h('input', { type: 'number', min: 0, max: 100, value: String(auto.reputation) });
-    const kostIn = h('input', { maxlength: 30, value: auto.kostName });
 
     blocks.push(
       h('div', { class: 'kv-grid', style: 'margin-bottom:0' },
@@ -1413,40 +1397,7 @@ async function detail(id, initialTab = 'profil') {
         kv('Level & XP', `Lv ${auto.level} (${num(auto.xp)} XP)`),
         kv('Reputasi', `${auto.reputation} / 100`),
         kv('Kamar & Utang', `${auto.rooms}/20 kmr · Utang ${shortRp(auto.totalDebt || 0)}`)),
-
-      h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: 'God Mode Properti & Edit Langsung Cloud Save' }),
-        h('div', { class: 'preset-row' },
-          h('button', {
-            type: 'button', class: 'btn ghost sm',
-            onclick: async () => {
-              const ok = await confirmDialog({ title: 'Buka Semua 4 Lantai (20 Kamar)?', message: `Membuka seluruh slot kamar terkunci di "${auto.kostName}" menjadi gedung penuh 4 lantai × 5 kamar (20 kamar)?`, confirmLabel: 'Buka 20 Kamar' });
-              if (ok) runAct('player_edit_save', { userId: id, unlockAllRooms: true, inboxMessage: 'God Mode Admin: Semua 4 lantai & 20 kamar kostmu kini telah terbuka!' }, 'Semua 4 lantai & 20 kamar dibuka!', 'kuasa');
-            },
-          }, 'Buka 4 Lantai (20 Kamar)'),
-          h('button', {
-            type: 'button', class: 'btn ghost sm',
-            onclick: async () => {
-              const ok = await confirmDialog({ title: 'Lunasi Semua Utang?', message: `Menghapus seluruh pinjaman/utang (${rp(auto.totalDebt || 0)}) pada "${auto.kostName}"?`, confirmLabel: 'Lunasi Utang' });
-              if (ok) runAct('player_edit_save', { userId: id, clearLoans: true, inboxMessage: 'Semua pinjaman/utang kostmu telah dilunasi oleh Admin!' }, 'Semua utang dilunasi!', 'kuasa');
-            },
-          }, 'Lunasi Utang di Save')),
-        h('div', { class: 'form-grid' },
-          h('div', { class: 'field' }, h('label', { text: 'Atur Kas Tunai (Rp)' }), cashIn),
-          h('div', { class: 'field' }, h('label', { text: 'Atur Level (1–15)' }), lvIn),
-          h('div', { class: 'field' }, h('label', { text: 'Reputasi (0–100)' }), repIn),
-          h('div', { class: 'field' }, h('label', { text: 'Nama Kost' }), kostIn)),
-        h('div', { class: 'row', style: 'justify-content:flex-end' },
-          h('button', {
-            type: 'button', class: 'btn sm',
-            onclick: () => runAct('player_edit_save', {
-              userId: id,
-              cashSet: Number(cashIn.value),
-              levelSet: Number(lvIn.value),
-              reputationSet: Number(repIn.value),
-              kostName: kostIn.value.trim(),
-            }, 'Progres Cloud Save berhasil diubah!', 'kuasa'),
-          }, 'Simpan Perubahan Save')))
+      h('small', { style: 'color:var(--muted)', text: 'Data di atas hanya dibaca dari Cloud Save terakhir. Untuk memberi kas, XP, berkah, atau melunasi utang gunakan Hadiah Live.' })
     );
     return h('div', { style: 'display:grid;gap:12px' }, blocks);
   }
@@ -1579,7 +1530,7 @@ async function detail(id, initialTab = 'profil') {
 
   function drawModalTab() {
     setKids(segBar,
-      [['profil', 'Profil'], ['kuasa', 'Hadiah & God Mode'], ['kost', 'Intip Kost'], ['mod', 'Moderasi']].map(([k, lbl]) =>
+      [['profil', 'Profil'], ['kuasa', 'Hadiah Live'], ['kost', 'Intip Kost'], ['mod', 'Moderasi']].map(([k, lbl]) =>
         h('button', { type: 'button', class: mTab === k ? 'on' : '', onclick: () => { mTab = k; drawModalTab(); } }, lbl)));
     bodySlot.replaceChildren(
       mTab === 'kuasa' ? renderPowerTab()
@@ -1734,7 +1685,7 @@ async function pengumuman() {
   }
 
   function drawKinds() {
-    setKids(kindSeg, Object.entries(KIND_META).map(([k, [lbl]]) =>
+    setKids(kindSeg, Object.entries(KIND_META).filter(([k]) => k !== 'maintenance').map(([k, [lbl]]) =>
       h('button', { type: 'button', class: kindVal === k ? 'on' : '', onclick: () => { kindVal = k; drawKinds(); updatePreview(); } }, lbl)));
   }
   drawKinds();

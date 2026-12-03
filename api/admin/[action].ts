@@ -40,101 +40,6 @@ interface CloudSaveFullRow {
   };
 }
 
-function pushAdminInbox(st: Record<string, any>, text: string): void {
-  const clean = cleanText(text, 500);
-  if (!clean) return;
-  if (!Array.isArray(st.inbox)) st.inbox = [];
-  const d = st.clock?.date ?? { y: 2026, m: 1, d: 1 };
-  st.inbox.push({
-    id: `adm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-    date: { y: Number(d.y) || 2026, m: Number(d.m) || 1, d: Number(d.d) || 1 },
-    from: '👑 Admin Nge-Kost',
-    kind: 'info',
-    textKey: 'msg.admin',
-    params: { text: clean },
-    read: false,
-  });
-  if (st.inbox.length > 80) st.inbox = st.inbox.slice(-80);
-}
-
-function applyBless(st: Record<string, any>): void {
-  if (st.supplies && typeof st.supplies === 'object') {
-    st.supplies.token = 100;
-    st.supplies.galon = 100;
-    st.supplies.gas = 100;
-  }
-  if (st.warung && typeof st.warung === 'object' && (Number(st.warung.level) > 0 || st.warung.built)) {
-    st.warung.stock = 100;
-  }
-  if (Array.isArray(st.holdings)) {
-    for (const h of st.holdings) {
-      if (h && typeof h === 'object' && h.building) h.stock = 100;
-    }
-  }
-  if (Array.isArray(st.properties)) {
-    for (const prop of st.properties) {
-      if (Array.isArray(prop?.rooms)) {
-        for (const r of prop.rooms) {
-          if (r && typeof r === 'object') {
-            r.cleanliness = 100;
-            r.condition = 100;
-          }
-        }
-      }
-    }
-  }
-}
-
-function applyUnlockAllRooms(st: Record<string, any>): number {
-  const prop = Array.isArray(st.properties) ? st.properties[0] : null;
-  if (!prop || !Array.isArray(prop.rooms)) return 0;
-  const kostType = prop.rooms[0]?.type ?? 'campur';
-  let maxNum = 0;
-  for (const r of prop.rooms) {
-    const m = /^room_(\d+)$/.exec(String(r?.id ?? ''));
-    if (m) maxNum = Math.max(maxNum, Number(m[1]));
-  }
-  let added = 0;
-  for (let floor = 1; floor <= 4; floor++) {
-    const existing = prop.rooms.filter((r: any) => (Number(r?.floor) || 1) === floor).length;
-    for (let s = existing; s < 5; s++) {
-      maxNum++;
-      const inside = s % 2 === 0;
-      prop.rooms.push({
-        id: `room_${maxNum}`,
-        name: `Kamar ${maxNum}`,
-        floor,
-        sizeM2: inside ? 12 : 9,
-        type: kostType,
-        rent: inside ? 950_000 : 650_000,
-        cleanliness: 100,
-        condition: 100,
-        bathroom: inside ? 'dalam' : 'luar',
-        facilities: inside ? ['kasur', 'lemari', 'ac', 'meja'] : ['kasur', 'lemari', 'kipas'],
-        tenantId: null,
-        neighbors: [],
-        kwhMonth: 0,
-        kwhLast: 0,
-        waterMonth: 0,
-        waterLast: 0,
-        renovation: null,
-      });
-      added++;
-    }
-  }
-  // Relink neighbors per lantai
-  for (let floor = 1; floor <= 4; floor++) {
-    const onFloor = prop.rooms.filter((r: any) => (Number(r?.floor) || 1) === floor);
-    for (let i = 0; i < onFloor.length; i++) {
-      const nb: string[] = [];
-      if (i > 0) nb.push(onFloor[i - 1].id);
-      if (i < onFloor.length - 1) nb.push(onFloor[i + 1].id);
-      onFloor[i].neighbors = nb;
-    }
-  }
-  return added;
-}
-
 /** Semua id profil, dibaca per halaman (PostgREST membatasi baris per permintaan). */
 async function allProfileIds(db: Rest): Promise<string[]> {
   const out: string[] = [];
@@ -189,6 +94,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           'profiles', 'cloud_saves', 'leaderboard_entries',
           'presence', 'activity_days', 'announcements', 'reports', 'bans',
           'admin_gifts', 'redeem_codes', 'redeem_claims', 'live_config', 'admin_logs',
+          'player_meta', 'warnet_saves',
         ];
         const counts: Record<string, number> = {};
         for (const t of tables) counts[t] = await db.count(t);
@@ -369,7 +275,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
 
       case 'announce_save': {
         const message = cleanText(body.message, 400);
-        const kind = ['info', 'warn', 'maintenance'].includes(String(body.kind)) ? String(body.kind) : 'info';
+        // Jenis "maintenance" hanya lewat sakelar maintenance_toggle (karena memblokir game); di sini jadi peringatan biasa.
+        const kind = body.kind === 'warn' || body.kind === 'maintenance' ? 'warn' : 'info';
         if (!message) { res.status(400).json({ ok: false, error: 'Pesan wajib diisi.' }); return; }
         const row: Record<string, unknown> = { kind, message, active: body.active !== false, expires_at: body.expiresAt ? new Date(String(body.expiresAt)).toISOString() : null };
         const id = uuid(body.id);
@@ -406,94 +313,6 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
         const r = await db.remove('reports', `id=eq.${id}`);
         res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
-        return;
-      }
-
-      case 'player_edit_save': {
-        const id = uuid(body.userId);
-        const slot = ['auto', '1', '2', '3'].includes(String(body.slot ?? 'auto')) ? String(body.slot ?? 'auto') : 'auto';
-        if (!id) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
-        const sel = await db.select<CloudSaveFullRow>('cloud_saves', `select=id,user_id,slot,kost_name,net_worth,state_json&user_id=eq.${id}&slot=eq.${slot}&limit=1`);
-        const row = sel.rows[0];
-        if (!row || !row.state_json?.state) {
-          res.status(404).json({ ok: false, error: `Simpanan Cloud (slot ${slot}) tidak ditemukan untuk pemain ini.` });
-          return;
-        }
-        const wrapper = { ...row.state_json };
-        const st = structuredClone(wrapper.state!);
-        if (!st.finance || typeof st.finance !== 'object') st.finance = { cash: 0, ledger: [], reports: [] };
-        const prevCash = Number(st.finance.cash) || 0;
-        let nextCash = prevCash;
-        if (typeof body.cashSet === 'number' && Number.isFinite(body.cashSet)) {
-          nextCash = Math.max(-1_000_000_000, Math.min(999_000_000_000, Math.round(body.cashSet)));
-        } else if (typeof body.cashDelta === 'number' && Number.isFinite(body.cashDelta)) {
-          nextCash = Math.max(-1_000_000_000, Math.min(999_000_000_000, Math.round(prevCash + body.cashDelta)));
-        }
-        st.finance.cash = nextCash;
-        const cashDiff = nextCash - prevCash;
-
-        if (!st.progress || typeof st.progress !== 'object') st.progress = { xp: 0 };
-        const prevXp = Number(st.progress.xp) || 0;
-        if (typeof body.levelSet === 'number' && Number.isFinite(body.levelSet)) {
-          const lv = Math.max(1, Math.min(LEVEL_XP.length, Math.round(body.levelSet)));
-          st.progress.xp = LEVEL_XP[lv - 1]!;
-        } else if (typeof body.xpDelta === 'number' && Number.isFinite(body.xpDelta)) {
-          st.progress.xp = Math.max(0, Math.min(999_999, Math.round(prevXp + body.xpDelta)));
-        }
-
-        if (typeof body.reputationSet === 'number' && Number.isFinite(body.reputationSet)) {
-          st.reputation = Math.max(0, Math.min(100, Math.round(body.reputationSet)));
-        }
-
-        let nextKostName = row.kost_name;
-        const newKost = cleanText(body.kostName, 30);
-        if (newKost && Array.isArray(st.properties) && st.properties[0]) {
-          st.properties[0].name = newKost;
-          nextKostName = newKost;
-        }
-
-        if (body.bless === true) applyBless(st);
-        let clearedDebt = 0;
-        if (body.clearLoans === true && Array.isArray(st.loans)) {
-          clearedDebt = st.loans.reduce((a: number, l: any) => a + (Number(l?.remaining) || 0), 0);
-          st.loans = [];
-        }
-        let roomsAdded = 0;
-        if (body.unlockAllRooms === true) {
-          roomsAdded = applyUnlockAllRooms(st);
-        }
-        const inboxMsg = cleanText(body.inboxMessage, 500);
-        if (inboxMsg) pushAdminInbox(st, inboxMsg);
-
-        const nowIso = new Date().toISOString();
-        const nextNetWorth = Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDiff + clearedDebt));
-        wrapper.state = st;
-        wrapper.savedAt = nowIso;
-        wrapper.savedBy = 'admin';
-
-        const upd = await db.update('cloud_saves', `id=eq.${row.id}`, {
-          kost_name: nextKostName,
-          net_worth: nextNetWorth,
-          state_json: wrapper,
-          updated_at: nowIso,
-        });
-        if (!upd.ok) { res.status(500).json({ ok: false, error: upd.error || 'Gagal memperbarui simpanan.' }); return; }
-        const presence = await db.select<{ last_seen: string }>('presence', `select=last_seen&user_id=eq.${id}&limit=1`);
-        const lastSeen = presence.rows[0]?.last_seen ? Date.parse(presence.rows[0].last_seen) : 0;
-        const playerOnline = Date.now() - lastSeen < 3 * 60_000;
-        await logAdmin(db, 'edit_save', id, `kost=${nextKostName} cashDiff=${cashDiff} lv=${levelOfXp(Number(st.progress.xp) || 0)} bless=${Boolean(body.bless)} clearLoans=${Boolean(body.clearLoans)} roomsAdded=${roomsAdded}`);
-        res.status(200).json({
-          ok: true,
-          cash: nextCash,
-          netWorth: nextNetWorth,
-          level: levelOfXp(Number(st.progress.xp) || 0),
-          xp: Number(st.progress.xp) || 0,
-          reputation: Number(st.reputation) || 0,
-          kostName: nextKostName,
-          roomsAdded,
-          clearedDebt,
-          playerOnline,
-        });
         return;
       }
 

@@ -133,3 +133,26 @@ export function cleanText(v: unknown, max: number): string {
   // eslint-disable-next-line no-control-regex
   return String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
 }
+
+// ---- Mode pemeliharaan: dibaca dari pengumuman aktif ber-jenis "maintenance" (di-cache singkat di memori instance) ----
+let maintCache: { at: number; on: boolean; message: string } | null = null;
+const MAINT_TTL = 5000;
+
+export function resetMaintenanceCache(): void { maintCache = null; }
+
+/** Apakah server sedang dalam pemeliharaan? Gagal baca (mis. tabel belum ada) dianggap tidak aktif agar game tidak terkunci keliru. */
+export async function maintenanceState(url: string, key: string): Promise<{ on: boolean; message: string }> {
+  const now = Date.now();
+  if (maintCache && now - maintCache.at < MAINT_TTL) return maintCache;
+  let on = false, message = '';
+  try {
+    const q = `select=kind,message&kind=eq.maintenance&active=eq.true&or=(expires_at.is.null,expires_at.gt.${new Date(now).toISOString()})&order=created_at.desc&limit=1`;
+    const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/announcements?${q}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (r.ok) {
+      const rows = (await r.json()) as { kind?: string; message?: string }[];
+      if (Array.isArray(rows) && rows[0]?.kind === 'maintenance') { on = true; message = String(rows[0].message ?? ''); }
+    }
+  } catch { /* abaikan */ }
+  maintCache = { at: now, on, message };
+  return maintCache;
+}

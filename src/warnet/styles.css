@@ -270,3 +270,11 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 .neon { filter: drop-shadow(0 0 4px #fbbf24); }
 .msign:hover rect { filter: brightness(1.08); }
 .wn-root.lite .mwalk, .wn-root.lite .mdrive, .wn-root.lite .mcloud, .wn-root.lite .mrain line, .wn-root.lite .mapsvg .gamer .head, .wn-root.lite .mapsvg .gamer .arm { animation: none !important; }
+
+/* Pemeliharaan (memblokir permainan) */
+.wn-maint { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .86); }
+.wn-maint-card { width: min(400px, 100%); display: grid; gap: 10px; justify-items: center; text-align: center; background: #fffdf7; color: #1e293b; border: 2px solid #1e293b; border-radius: 22px; padding: 24px 20px; box-shadow: 0 5px 0 #1e293b; }
+.wn-maint-card h2 { margin: 0; font-family: var(--f-display, inherit); font-size: 1.4rem; }
+.wn-maint-card p { margin: 0; line-height: 1.5; }
+.wn-maint-card small { color: #475569; }
+.wn-maint-card button { min-height: 44px; padding: 0 22px; border-radius: 14px; border: 2px solid #1e293b; background: #fbbf24; font-weight: 800; box-shadow: 0 4px 0 #1e293b; }

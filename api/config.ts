@@ -1,4 +1,4 @@
-import { Rest, readEnv } from './_lib/adminCore.js';
+import { Rest, maintenanceState, readEnv } from './_lib/adminCore.js';
 
 interface ApiReq { method?: string }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void; setHeader?(k: string, v: string): void }
@@ -7,7 +7,7 @@ interface ApiRes { status(code: number): ApiRes; json(body: unknown): void; setH
 export default async function handler(_req: ApiReq, res: ApiRes): Promise<void> {
   res.setHeader?.('Cache-Control', 'public, s-maxage=5, stale-while-revalidate=10');
   const env = readEnv();
-  if (!env.url || !env.key) { res.status(200).json({ announcements: [], liveEvent: null }); return; }
+  if (!env.url || !env.key) { res.status(200).json({ announcements: [], liveEvent: null, maintenance: { active: false, message: '' } }); return; }
   try {
     const db = new Rest(env);
     const nowIso = new Date().toISOString();
@@ -21,8 +21,9 @@ export default async function handler(_req: ApiReq, res: ApiRes): Promise<void> 
       const exp = typeof raw.expiresAt === 'string' && raw.expiresAt ? Date.parse(raw.expiresAt) : null;
       if (!exp || exp > Date.now()) liveEvent = raw;
     }
-    res.status(200).json({ announcements: ann.ok ? ann.rows : [], liveEvent });
+    const maint = await maintenanceState(env.url, env.key);
+    res.status(200).json({ announcements: ann.ok ? ann.rows : [], liveEvent, maintenance: { active: maint.on, message: maint.message } });
   } catch {
-    res.status(200).json({ announcements: [], liveEvent: null });
+    res.status(200).json({ announcements: [], liveEvent: null, maintenance: { active: false, message: '' } });
   }
 }

@@ -1,4 +1,4 @@
-import { Rest, cleanText, readEnv } from './_lib/adminCore.js';
+import { Rest, cleanText, maintenanceState, readEnv } from './_lib/adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }
@@ -20,6 +20,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'Method tidak diizinkan' }); return; }
   const env = readEnv();
   if (!env.url || !env.key) { res.status(503).json({ ok: false, error: 'Server online belum dikonfigurasi.' }); return; }
+  const maint = await maintenanceState(env.url, env.key);
+  if (maint.on) { res.status(503).json({ ok: false, error: maint.message || 'Server sedang dalam pemeliharaan.', maintenance: true }); return; }
 
   const auth = String(req.headers?.authorization ?? req.headers?.Authorization ?? '');
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';

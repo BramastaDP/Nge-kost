@@ -1,4 +1,4 @@
-import { fetchGameConfig, redeemPromoCode, sendPresence, type AdminGift, type Announcement, type RedeemReward } from '../online/telemetry';
+import { fetchGameConfig, NO_MAINTENANCE, redeemPromoCode, sendPresence, type AdminGift, type Announcement, type MaintenanceInfo, type RedeemReward } from '../online/telemetry';
 import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
@@ -59,7 +59,7 @@ export const GAME_MINUTE_MS = 60_000 / 1440;
  * Satu-satunya alasan waktu berhenti otomatis: tab/aplikasi tidak terlihat (agar permainan tidak jalan sendiri di latar belakang).
  * Membuka panel atau pesan, atau datangnya kejadian dan calon penghuni, TIDAK menghentikan waktu.
  */
-export type HoldReason = 'hidden' | 'modal';
+export type HoldReason = 'hidden' | 'modal' | 'maintenance';
 
 function safeStorage(): StorageLike {
   try {
@@ -119,6 +119,8 @@ export class GameStore {
   announcements: Announcement[] = [];
   /** Event Global LiveOps dari admin (Bonus Sewa, Bonus XP, Diskon Bangun). */
   liveEvent: LiveEventConfig = getLiveEvent();
+  /** Mode pemeliharaan dari admin: selama aktif, game diblokir dan waktu ditahan; setelah mati, pemain bisa lanjut. */
+  maintenance: MaintenanceInfo = NO_MAINTENANCE;
   private pendingGifts: AdminGift[] = [];
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
@@ -139,6 +141,33 @@ export class GameStore {
   private conflictSlot = 'auto';
 
   private telemetryOn = false;
+
+  /** Ambil pengumuman, Event LiveOps, dan status pemeliharaan dari server (juga dipanggil tombol "Cek lagi"). */
+  async pullConfig(force = false): Promise<void> {
+    if (!force && document.visibilityState === 'hidden') return;
+    const { announcements, liveEvent, maintenance } = await fetchGameConfig();
+    if (maintenance === null) return; // server tak terjangkau: biarkan keadaan terakhir
+    const nextEv = setLiveEvent(liveEvent);
+    let changed = false;
+    if (JSON.stringify(announcements) !== JSON.stringify(this.announcements)) {
+      const prevIds = new Set(this.announcements.map((a) => a.id));
+      const hasNew = announcements.some((a) => !prevIds.has(a.id));
+      this.announcements = announcements;
+      changed = true;
+      if (hasNew && this.state) this.audio.play('tingting');
+    }
+    if (JSON.stringify(nextEv) !== JSON.stringify(this.liveEvent)) {
+      this.liveEvent = nextEv;
+      changed = true;
+    }
+    if (maintenance.active !== this.maintenance.active || maintenance.message !== this.maintenance.message) {
+      this.maintenance = maintenance;
+      changed = true;
+    }
+    // Tahan waktu selama pemeliharaan (idempotent; pemain tidak kehilangan hari) dan lepas begitu selesai.
+    if (this.state) { if (maintenance.active) this.hold('maintenance'); else this.release('maintenance'); }
+    if (changed) this.emit();
+  }
 
   /** Terapkan hadiah real-time dari Admin (atau Kode Redeem) langsung ke state aktif tanpa bentrok save. */
   private applyRewardPayload(reward: { cash?: number; xp?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
@@ -249,24 +278,7 @@ export class GameStore {
   /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman + event LiveOps live (tiap 20 detik). */
   private startTelemetry(): void {
     this.telemetryOn = true;
-    const pull = async (): Promise<void> => {
-      if (document.visibilityState === 'hidden') return;
-      const { announcements, liveEvent } = await fetchGameConfig();
-      const nextEv = setLiveEvent(liveEvent);
-      let changed = false;
-      if (JSON.stringify(announcements) !== JSON.stringify(this.announcements)) {
-        const prevIds = new Set(this.announcements.map((a) => a.id));
-        const hasNew = announcements.some((a) => !prevIds.has(a.id));
-        this.announcements = announcements;
-        changed = true;
-        if (hasNew && this.state) this.audio.play('tingting');
-      }
-      if (JSON.stringify(nextEv) !== JSON.stringify(this.liveEvent)) {
-        this.liveEvent = nextEv;
-        changed = true;
-      }
-      if (changed) this.emit();
-    };
+    const pull = (): Promise<void> => this.pullConfig();
     void pull();
     this.pingPresence(true);
     window.setInterval(() => this.pingPresence(false), 60_000);
@@ -471,6 +483,7 @@ export class GameStore {
     this.emit();
     this.flushPendingGifts();
     this.pingPresence(true);
+    if (this.maintenance.active) this.hold('maintenance');
     void this.syncCloud('auto', true); // pemain sudah mengonfirmasi menimpa simpanan lama
   }
 
@@ -488,6 +501,7 @@ export class GameStore {
     this.emit();
     this.flushPendingGifts();
     this.pingPresence(true);
+    if (this.maintenance.active) this.hold('maintenance');
     if (!from) this.catchUp(this.awaySinceLastSeen(s)); // lanjut dari simpanan lokal: hitung waktu selama pemain pergi
   }
 

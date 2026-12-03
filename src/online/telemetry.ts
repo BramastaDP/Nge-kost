@@ -34,17 +34,22 @@ export async function sendPresence(token: string, day: number, inGame = false): 
 
 export interface Announcement { id: string; kind: 'info' | 'warn' | 'maintenance'; message: string }
 
-export async function fetchGameConfig(): Promise<{ announcements: Announcement[]; liveEvent: LiveEventConfig | null }> {
+export interface MaintenanceInfo { active: boolean; message: string }
+export const NO_MAINTENANCE: MaintenanceInfo = { active: false, message: '' };
+
+export async function fetchGameConfig(): Promise<{ announcements: Announcement[]; liveEvent: LiveEventConfig | null; maintenance: MaintenanceInfo | null }> {
   try {
     const r = await fetch(`${apiBase()}/config`);
-    if (!r.ok) return { announcements: [], liveEvent: null };
-    const b = (await r.json()) as { announcements?: Announcement[]; liveEvent?: LiveEventConfig | null };
+    if (!r.ok) return { announcements: [], liveEvent: null, maintenance: null };
+    const b = (await r.json()) as { announcements?: Announcement[]; liveEvent?: LiveEventConfig | null; maintenance?: Partial<MaintenanceInfo> };
     const announcements = Array.isArray(b.announcements)
       ? b.announcements.filter((a) => a && typeof a.message === 'string').slice(0, 3)
       : [];
-    return { announcements, liveEvent: b.liveEvent ?? null };
+    const maintenance: MaintenanceInfo = { active: Boolean(b.maintenance?.active), message: String(b.maintenance?.message ?? '') };
+    return { announcements, liveEvent: b.liveEvent ?? null, maintenance };
   } catch {
-    return { announcements: [], liveEvent: null };
+    // Gagal menjangkau server (null): jangan mengubah status pemeliharaan yang sudah diketahui.
+    return { announcements: [], liveEvent: null, maintenance: null };
   }
 }
 

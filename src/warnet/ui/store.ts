@@ -53,6 +53,8 @@ class Store {
   private acc = 0;
   private last = 0;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Mode pemeliharaan dari admin: selama aktif, game diblokir dan waktu dijeda. */
+  maintenance = { active: false, message: '' };
   private lastSave = 0;
   private popId = 1;
   private lastOrders = 0;
@@ -61,6 +63,11 @@ class Store {
     try { const raw = window.localStorage.getItem(SETTINGS_KEY); if (raw) this.settings = { ...this.settings, ...JSON.parse(raw) }; } catch { /* abaikan */ }
     sound.set(this.settings.sfx, this.settings.music);
     online.subscribe(() => this.emit());
+    if (import.meta.env.PROD) {
+      void this.pullMaintenance();
+      window.setInterval(() => void this.pullMaintenance(), 20_000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) void this.pullMaintenance(); });
+    }
     // Hemat otomatis saat baterai tinggal sedikit.
     try {
       const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener: (t: string, f: () => void) => void }> };
@@ -242,8 +249,20 @@ class Store {
     return r;
   }
 
+  /** Cek status pemeliharaan dari server (publik, di-cache singkat); gagal jangkau = biarkan keadaan terakhir. */
+  async pullMaintenance(force = false): Promise<void> {
+    if (!force && document.hidden) return;
+    try {
+      const r = await fetch('/api/config');
+      if (!r.ok) return;
+      const b = (await r.json()) as { maintenance?: { active?: boolean; message?: string } };
+      const next = { active: Boolean(b.maintenance?.active), message: String(b.maintenance?.message ?? '') };
+      if (next.active !== this.maintenance.active || next.message !== this.maintenance.message) { this.maintenance = next; this.emit(); }
+    } catch { /* offline: abaikan */ }
+  }
+
   /** Jeda: saat ada lembar, kejadian, laporan, atau konfirmasi terbuka. */
-  get paused(): boolean { return !!this.sheet || !!this.state?.pendingEvent || !!this.report || !!this.confirmBox || !!this.welcome || !!this.daily || this.ending; }
+  get paused(): boolean { return this.maintenance.active || !!this.sheet || !!this.state?.pendingEvent || !!this.report || !!this.confirmBox || !!this.welcome || !!this.daily || this.ending; }
 
   frac(): number { return this.paused ? 0 : Math.min(0.99, this.acc / HOUR_MS[this.speed]!); }
 
