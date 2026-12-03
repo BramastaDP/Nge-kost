@@ -51,7 +51,7 @@ function Assets() {
   );
 }
 
-function Cities() {
+export function Cities() {
   const s = useStore();
   const g = s.state!;
   const home = CITY_BY_ID[g.meta.cityId];

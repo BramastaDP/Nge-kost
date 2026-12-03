@@ -24,7 +24,6 @@ import { Sheet } from './Sheet';
 import { store, useStore } from './store';
 import { FinancePanel } from './panels/FinancePanel';
 import { InboxPanel } from './panels/InboxPanel';
-import { RoomsPanel } from './panels/RoomsPanel';
 import { SavePanel } from './panels/SavePanel';
 import { TenantsPanel } from './panels/TenantsPanel';
 import { JuraganSheet } from './sheets/JuraganSheet';
@@ -32,10 +31,10 @@ import { ProspectsSheet } from './sheets/ProspectsSheet';
 import { RoomSheet } from './sheets/RoomSheet';
 import { DecorSheet } from './sheets/DecorSheet';
 import { MissionsSheet } from './sheets/MissionsSheet';
+import { AsetSheet, type AsetTab } from './sheets/AsetSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
 import { UsahaSheet } from './sheets/UsahaSheet';
-import { TokoSheet } from './sheets/TokoSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
 
@@ -68,7 +67,8 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
   else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }
   else if (sheet === 'penghuni' || sheet === 'hubungan' || sheet === 'acara') { title = t('nav.penghuni'); body = <TenantsPanel initialTab={sheet === 'penghuni' ? 'daftar' : sheet} />; }
-  else if (sheet === 'fasilitas') { title = t('nav.fasilitas'); body = <RoomsPanel />; }
+  else if (sheet === 'aset' || sheet?.startsWith('aset:')) { title = t('aset.title'); body = <AsetSheet initialTab={(sheet.slice(5) || 'aset') as AsetTab} open={setSheet} />; }
+  else if (sheet === 'fasilitas') { title = t('aset.title'); body = <AsetSheet initialTab="rawat" open={setSheet} />; }
   else if (sheet === 'keuangan' || sheet === 'ringkasan' || sheet === 'pinjaman' || sheet === 'investasi' || sheet === 'pasar' || sheet === 'peringkat') {
     title = t('nav.keuangan');
     body = <FinancePanel initialTab={sheet === 'keuangan' ? 'kas' : (sheet as 'ringkasan' | 'pinjaman' | 'investasi' | 'pasar' | 'peringkat')} />;
@@ -78,16 +78,17 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'menu') { title = t('side.menu'); body = <SavePanel />; }
   else if (sheet === 'misi' || sheet === 'medali' || sheet === 'cerita') { title = t('side.misi'); body = <MissionsSheet initialTab={sheet} open={setSheet} />; }
   // Note: sheet === 'online' is rendered directly as a standalone modal overlay below
-  else if (sheet === 'stok' || sheet === 'warung') {
+  else if (sheet === 'warung') { title = t('aset.title'); body = <AsetSheet initialTab="warung" open={setSheet} />; }
+  else if (sheet === 'stok') {
     title = t('side.usaha');
-    body = <UsahaSheet initialTab={sheet === 'warung' ? 'warung' : 'stok'} />;
+    body = <UsahaSheet initialTab="stok" />;
   }
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
   else if (sheet === 'tagih') { title = t('collect.title'); body = <CollectSheet />; }
   else if (sheet === 'musim') { title = t('season.title'); body = <SeasonSheet />; }
-  else if (sheet === 'ekspansi') { title = t('side.toko'); body = <TokoSheet initialTab="ekspansi" />; }
-  else if (sheet === 'toko' || sheet === 'bersama') { title = t('side.toko'); body = <TokoSheet initialTab={sheet === 'bersama' ? 'bersama' : 'kamar'} />; }
-  else if (sheet?.startsWith('toko:')) { title = t('side.toko'); body = <TokoSheet roomId={sheet.slice(5)} />; }
+  else if (sheet === 'ekspansi') { title = t('aset.title'); body = <AsetSheet initialTab="aset" open={setSheet} />; }
+  else if (sheet === 'toko' || sheet === 'bersama') { title = t('aset.title'); body = <AsetSheet initialTab={sheet === 'bersama' ? 'fasilitas' : 'kamar'} open={setSheet} />; }
+  else if (sheet?.startsWith('toko:')) { title = t('aset.title'); body = <AsetSheet initialTab="kamar" roomId={sheet.slice(5)} open={setSheet} />; }
   else if (sheet === 'juragan' || sheet === 'karier' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
     title = t('side.juragan');
     body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
@@ -101,6 +102,7 @@ export function GameScreen() {
   const g = s.state!;
   const [sheet, setSheet] = useState<string | null>(initialSheet());
   const [view, setView] = useState<'dunia' | 'dalam'>(initialView());
+  useEffect(() => { if (s.wantView) { setView(s.wantView); s.wantView = null; } });
   const [, frame] = useState(0);
   // Panduan muncul otomatis di permainan baru (sekali per perangkat) dan bisa dibuka lagi dari HP → Panduan.
   const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));

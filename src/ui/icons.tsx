@@ -4,6 +4,7 @@ export type HudIconName =
   | 'hp'
   | 'misi'
   | 'toko'
+  | 'aset'
   | 'hias'
   | 'juragan'
   | 'menu'
@@ -66,6 +67,7 @@ function glyph(name: HudIconName): JSX.Element {
         </>
       );
     case 'toko':
+    case 'aset':
       return (
         <>
           <path d="M3 7h14l-1.2 9.5a1 1 0 0 1-1 .9H5.2a1 1 0 0 1-1-.9Z" fill={C_TOSCA} />

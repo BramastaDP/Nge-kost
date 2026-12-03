@@ -79,7 +79,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const season = seasonEffects(g.clock.date)[0];
   const nextIn = daysToNextIncome(g);
   const nav: [HudIconName, number?][] = [
-    ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['keuangan'],
+    ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['aset'], ['keuangan'],
   ];
   return (
     <>

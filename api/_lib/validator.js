@@ -1732,6 +1732,13 @@ const STRATEGY_RENT = {
 	mewah: 1.22
 };
 // src/data/common.ts
+/** Biaya naik ke level 2 dan 3 sebagai kelipatan biaya bangun. */
+const COMMON_LEVEL_COST = [
+	0,
+	1,
+	.9,
+	1.6
+];
 const has$1 = (t, h) => t.habits.includes(h);
 const COMMON = [
 	{
@@ -1808,6 +1815,65 @@ const COMMON = [
 		appeal: 2,
 		prospect: 1.04,
 		sat: () => 1.5
+	},
+	{
+		id: "ruang_tamu",
+		icon: "🛋️",
+		cost: 28e5,
+		upkeep: 0,
+		kwh: 8,
+		water: 0,
+		appeal: 1,
+		minLevel: 4,
+		sat: (t) => t.traits.includes("ramah") ? 3 : 1.5
+	},
+	{
+		id: "gym",
+		icon: "🏋️",
+		cost: 42e5,
+		upkeep: 5e4,
+		kwh: 15,
+		water: 0,
+		appeal: 1,
+		minLevel: 5,
+		sat: (t) => t.occupation === "mahasiswa" || t.occupation === "freelancer" ? 2.5 : 1.5
+	},
+	{
+		id: "mushola",
+		icon: "🕌",
+		cost: 56e5,
+		upkeep: 5e4,
+		kwh: 6,
+		water: 1,
+		appeal: 2,
+		minLevel: 6,
+		sat: (t) => t.traits.includes("religius") ? 3.5 : 1
+	},
+	{
+		id: "lift",
+		icon: "🛗",
+		cost: 12e6,
+		upkeep: 5e5,
+		kwh: 60,
+		water: 0,
+		appeal: 3,
+		prospect: 1.05,
+		minLevel: 8,
+		needsFloors: 2,
+		sat: (_t, _r, floor = 1) => floor >= 2 ? 3 : 1
+	},
+	{
+		id: "rooftop",
+		icon: "🌇",
+		cost: 7e6,
+		upkeep: 1e5,
+		kwh: 10,
+		water: 0,
+		appeal: 2,
+		prospect: 1.03,
+		minLevel: 10,
+		needsFloors: 2,
+		sat: (_t, rainy) => rainy ? 1 : 2.5
 	}
 ];
 const COMMON_BY_ID = Object.fromEntries(COMMON.map((c) => [c.id, c]));
@@ -2153,7 +2219,18 @@ const COMMON_RENT_PREMIUM = {
 	parkir: .015,
 	cctv: .01,
 	taman: .01,
-	jemuran: .005
+	jemuran: .005,
+	lift: .05,
+	rooftop: .015,
+	ruang_tamu: .01,
+	gym: .01,
+	mushola: .005
+};
+/** Pengali efek menurut level fasilitas (level 1 = 1, tiap level +50%). */
+const levelMult = (level) => 1 + .5 * (Math.max(1, level) - 1);
+const commonLevelOf = (state, id) => {
+	const prop = state.properties[0];
+	return prop?.common.includes(id) ? Math.max(1, prop.commonLevel?.[id] ?? 1) : 0;
 };
 /** Kenaikan harga wajar dari tingkat bangunan (Sederhana, Nyaman, Premium). */
 const TIER_RENT_PREMIUM = [
@@ -2165,7 +2242,7 @@ const TIER_RENT_PREMIUM = [
 function buildingRentPremium(state) {
 	const prop = state.properties[0];
 	if (!prop) return 0;
-	return (prop.common ?? []).reduce((a, id) => a + (COMMON_RENT_PREMIUM[id] ?? 0), 0) + (TIER_RENT_PREMIUM[Math.max(0, Math.min(TIER_RENT_PREMIUM.length - 1, prop.tier ?? 0))] ?? 0);
+	return (prop.common ?? []).reduce((a, id) => a + (COMMON_RENT_PREMIUM[id] ?? 0) * levelMult(prop.commonLevel?.[id] ?? 1), 0) + (TIER_RENT_PREMIUM[Math.max(0, Math.min(TIER_RENT_PREMIUM.length - 1, prop.tier ?? 0))] ?? 0);
 }
 // src/systems/reprice.ts
 /** Harga otomatis naik setelah upgrade (bawaan: aktif). */
@@ -2514,6 +2591,46 @@ const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.e
 const upgradeCost = (state, up) => money$3(state, up.cost);
 const commonCost = (state, id) => money$3(state, COMMON_BY_ID[id]?.cost ?? 0);
 const hasCommon = (state, id) => (state.properties[0]?.common ?? []).includes(id);
+/** Kunci galat bila fasilitas bersama belum boleh dibangun, atau null bila boleh. */
+function commonBlocker(state, id) {
+	const def = COMMON_BY_ID[id];
+	if (!def) return "err.bad_common";
+	if (hasCommon(state, id)) return "err.already_has";
+	if (def.minLevel && levelOf(state.progress.xp) < def.minLevel) return "err.need_level";
+	if (def.needsFloors) {
+		if (new Set((state.properties[0]?.rooms ?? []).map((r) => r.floor)).size < def.needsFloors) return "err.need_floors";
+	}
+	return null;
+}
+/** Biaya naik ke level berikutnya (null bila sudah maksimal atau belum dibangun). */
+function commonUpgradeCost(state, id) {
+	const def = COMMON_BY_ID[id];
+	const lv = commonLevelOf(state, id);
+	if (!def || lv === 0 || lv >= 3) return null;
+	return money$3(state, def.cost * (COMMON_LEVEL_COST[lv + 1] ?? 1));
+}
+function upgradeCommon(state, id) {
+	const prop = state.properties[0];
+	const def = COMMON_BY_ID[id];
+	if (!prop || !def || !prop.common.includes(id)) return fail("err.bad_common");
+	const cost = commonUpgradeCost(state, id);
+	if (cost === null) return fail("err.max_level");
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	const before = buildingRentPremium(state);
+	book(state, {
+		kind: "expense",
+		category: "renovasi",
+		amount: cost,
+		note: `${id}_lv${commonLevelOf(state, id) + 1}`,
+		capex: true
+	});
+	prop.commonLevel = {
+		...prop.commonLevel ?? {},
+		[id]: commonLevelOf(state, id) + 1
+	};
+	repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
+	return OK;
+}
 /** Kunci galat bila peningkatan tak bisa dipasang di kamar ini, atau null bila boleh. */
 function upgradeBlocker(room, up) {
 	if (room.renovation) return "err.room_renovating";
@@ -2572,7 +2689,8 @@ function buildCommon(state, id) {
 	const def = COMMON_BY_ID[id];
 	const prop = state.properties[0];
 	if (!def || !prop) return fail("err.bad_common");
-	if (prop.common.includes(id)) return fail("err.already_has");
+	const blocked = commonBlocker(state, id);
+	if (blocked) return fail(blocked);
 	const cost = commonCost(state, id);
 	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
@@ -2598,11 +2716,13 @@ function commonEffects(state) {
 		upkeep: 0
 	};
 	for (const c of built(state)) {
-		out.prospectMult *= c.prospect ?? 1;
-		out.securityMult *= c.security ?? 1;
-		out.kwh += c.kwh;
-		out.water += c.water + (c.waterPerTenant ?? 0) * tenants;
-		out.upkeep += money$3(state, c.upkeep);
+		const L = commonLevelOf(state, c.id);
+		const m = levelMult(L);
+		out.prospectMult *= 1 + ((c.prospect ?? 1) - 1) * m;
+		out.securityMult *= Math.max(.2, 1 - (1 - (c.security ?? 1)) * m);
+		out.kwh += c.kwh * (1 + .3 * (L - 1));
+		out.water += (c.water + (c.waterPerTenant ?? 0) * tenants) * (1 + .3 * (L - 1));
+		out.upkeep += money$3(state, c.upkeep) * (1 + .35 * (L - 1));
 	}
 	const d = decorEffects(state);
 	out.prospectMult *= d.prospectMult;
@@ -2613,9 +2733,10 @@ const isRainySeason$1 = (m) => m >= 11 || m <= 3;
 /** Kepuasan penghuni dari fasilitas bersama (maks +8). */
 function commonSatisfaction(state, t) {
 	const rainy = isRainySeason$1(state.clock.date.m);
-	return Math.min(8, built(state).reduce((a, c) => a + c.sat(t, rainy), 0));
+	const floor = t.roomId ? state.properties[0]?.rooms.find((r) => r.id === t.roomId)?.floor ?? 1 : 1;
+	return Math.min(10, built(state).reduce((a, c) => a + c.sat(t, rainy, floor) * levelMult(commonLevelOf(state, c.id)), 0));
 }
-const appealTotal = (state) => built(state).reduce((a, c) => a + c.appeal, 0) + decorEffects(state).appeal;
+const appealTotal = (state) => built(state).reduce((a, c) => a + c.appeal * levelMult(commonLevelOf(state, c.id)), 0) + decorEffects(state).appeal;
 const facilitiesSystem = {
 	id: "facilities",
 	onDay(state, ctx) {
@@ -5077,6 +5198,83 @@ const dictionaries = { id: {
 	"common.parkir": "Parkir kost",
 	"common.jemuran": "Jemuran atap",
 	"common.taman": "Taman kecil",
+	"nav.aset": "Aset",
+	"aset.title": "Aset & fasilitas",
+	"aset.tab.aset": "🏢 Aset",
+	"aset.tab.kamar": "🛏️ Kamar",
+	"aset.tab.rawat": "🧹 Rawat kamar",
+	"aset.tab.massal": "⬆️ Upgrade massal",
+	"aset.tab.warung": "🏪 Warung",
+	"aset.tab.fasilitas": "🛠️ Fasilitas bersama",
+	"aset.tab.pegawai": "👥 Pegawai",
+	"aset.section.bangunan": "Bangunan & tanah",
+	"aset.count": "{owned} dari {total} sudah dibeli. Kamu Level {lv}.",
+	"aset.filter.semua": "Semua",
+	"aset.filter.dibeli": "Sudah dibeli",
+	"aset.filter.belum": "Belum dibeli",
+	"aset.group.gedung": "Gedung utama",
+	"aset.group.tanah": "Tanah & lahan",
+	"aset.group.cabang": "Cabang kost",
+	"aset.owned": "Sudah dibeli",
+	"aset.available": "Bisa dibeli",
+	"aset.locked_level": "Terkunci · Buka di Level {n}",
+	"aset.locked_floor": "Terkunci · Beli Lantai {n} dulu",
+	"aset.locked_tier": "Terkunci · Naikkan tingkat sebelumnya dulu",
+	"aset.on_map": "Lihat di peta",
+	"aset.floor": "Lantai {n}",
+	"aset.tier": "Tingkat {name}",
+	"aset.empty": "Tidak ada yang cocok dengan filter ini.",
+	"aset.build": "Bangun",
+	"aset.buy": "Beli",
+	"aset.more": "Tambah kamar & detail pembangunan",
+	"aset.care.title": "Rawat semua kamar",
+	"aset.care.sub": "{n} kamar perlu dirawat · rata-rata kondisi {avg} · {cost|rp}",
+	"aset.care.btn": "Rawat semua",
+	"aset.care.none": "Semua kamar sudah prima. Tidak ada yang perlu dirawat.",
+	"aset.care.room": "Kebersihan {clean}% · Kondisi {cond}%",
+	"aset.care.clean": "Bersihkan",
+	"aset.care.repair": "Perbaiki",
+	"aset.common.title": "Fasilitas bersama",
+	"aset.bulk.title": "Upgrade perabot banyak kamar",
+	"aset.bulk.intro": "Pilih peningkatan, lalu pasang di semua kamar yang belum punya sekaligus. Harga sewa ikut naik otomatis.",
+	"aset.bulk.line": "{rooms} kamar · {cost|rp}",
+	"aset.bulk.all": "Pilih semua",
+	"aset.bulk.apply": "Pasang di semua kamar · {cost|rp}",
+	"aset.bulk.none": "Semua kamar sudah memiliki peningkatan yang bisa dipasang.",
+	"aset.common.lv": "Lv {n}",
+	"aset.common.buy": "Beli · {cost|rp}",
+	"aset.common.up": "Naik Lv {n} · {cost|rp}",
+	"aset.common.max": "Level maksimal",
+	"aset.common.locked_floors": "Terkunci · Butuh gedung minimal {n} lantai",
+	"aset.common.effect_new": "Pasang → sewa semua kamar +{rent}% · daya tarik +{appeal} · biaya {upkeep|rp}/bln",
+	"aset.common.effect_up": "Naik Lv {n} → sewa semua kamar +{rent}% · daya tarik +{appeal} · biaya tambahan {upkeep|rp}/bln",
+	"aset.common.where": "Nanti muncul di {where}",
+	"aset.common.where_built": "Ada di {where}",
+	"commonloc.dapur_bersama": "pendopo dapur di halaman kiri",
+	"commonloc.mesin_cuci": "pojok cuci di halaman kiri",
+	"commonloc.cctv": "tiang kamera di depan gedung",
+	"commonloc.wifi_cepat": "antena di atap gedung",
+	"commonloc.parkir": "lahan parkir di depan",
+	"commonloc.jemuran": "atap gedung",
+	"commonloc.taman": "taman di halaman kiri",
+	"commonloc.ruang_tamu": "taman nongkrong di halaman kiri",
+	"commonloc.gym": "pojok gym di halaman kiri",
+	"commonloc.mushola": "mushola di halaman kiri",
+	"commonloc.lift": "lift di tengah gedung utama",
+	"commonloc.rooftop": "atap gedung",
+	"err.need_floors": "Gedung belum cukup tinggi untuk fasilitas ini.",
+	"err.max_level": "Sudah level maksimal.",
+	"err.nothing_to_do": "Tidak ada yang perlu dikerjakan.",
+	"common.ruang_tamu": "Ruang tamu",
+	"common.gym": "Pojok gym",
+	"common.mushola": "Mushola",
+	"common.lift": "Lift",
+	"common.rooftop": "Rooftop",
+	"commondesc.ruang_tamu": "Tempat nongkrong bersama: penghuni yang ramah dapat bonus dan hubungan antarpenghuni lebih mudah akrab.",
+	"commondesc.gym": "Barbel dan treadmill di teras depan. Anak kost jadi rajin olahraga.",
+	"commondesc.mushola": "Tempat ibadah kecil di pojok parkiran. Penghuni religius sangat senang dan reputasi kost naik di mata orang tua.",
+	"commondesc.lift": "Penghuni lantai atas tidak capek naik tangga dan harga sewa semua kamar naik. Baru berguna bila gedung minimal 2 lantai.",
+	"commondesc.rooftop": "Atap gedung jadi tempat jemuran, taman, dan nongkrong sore. Butuh gedung minimal 2 lantai.",
 	"commondesc.dapur_bersama": "Yang masak di kamar jadi berkurang listrik dan berantakannya. Penghuni hemat suka.",
 	"commondesc.mesin_cuci": "Penghuni pekerja sangat terbantu. Menambah listrik dan air.",
 	"commondesc.cctv": "Kejadian keamanan lebih jarang, dan penghuni (terutama yang pulang malam) merasa aman.",
@@ -35183,6 +35381,67 @@ function advanceDay(state) {
 	sweepInbox(state);
 	return ctx.out;
 }
+// src/systems/bulk.ts
+/** Satu perbaikan menaikkan kondisi 25 poin; kamar rusak parah butuh beberapa kali. */
+const repairSteps = (r) => repairBlocker(r) === null ? Math.max(1, Math.ceil((90 - r.condition) / 25)) : 0;
+/** Kamar yang perlu dibersihkan atau diperbaiki beserta total biayanya. */
+function careSummary(state) {
+	const rooms = [];
+	let clean = 0;
+	let repair = 0;
+	let repairs = 0;
+	for (const r of allRooms(state)) {
+		const c = cleanBlocker(r) === null;
+		const p = repairBlocker(r) === null;
+		if (c || p) rooms.push(r);
+		if (c) clean++;
+		if (p) {
+			repair++;
+			repairs += repairSteps(r);
+		}
+	}
+	const all = allRooms(state);
+	return {
+		rooms,
+		clean,
+		repair,
+		repairs,
+		cost: clean * cleanCost(state) + repairs * repairCost(state),
+		avgCondition: all.length ? Math.round(all.reduce((a, r) => a + r.condition, 0) / all.length) : 100
+	};
+}
+/** Rawat semua kamar yang perlu: bersihkan dan perbaiki sekaligus (semua atau tidak sama sekali). */
+function careAll(state) {
+	const sum = careSummary(state);
+	if (sum.rooms.length === 0) return fail("err.nothing_to_do");
+	if (state.finance.cash < sum.cost) return fail("err.no_cash");
+	for (const r of sum.rooms) {
+		if (cleanBlocker(r) === null) cleanRoom(state, r.id);
+		for (let k = 0; k < 6 && repairBlocker(r) === null; k++) repairRoom(state, r.id);
+	}
+	return OK;
+}
+/** Pasang peningkatan terpilih di semua kamar yang memenuhi syarat; semua atau tidak sama sekali. */
+function bulkUpgrade(state, ids) {
+	const uniq = [...new Set(ids)].slice(0, 12);
+	if (uniq.length === 0 || uniq.some((id) => !UPGRADE_BY_ID[id])) return fail("err.bad_upgrade");
+	const jobs = [];
+	let total = 0;
+	for (const id of uniq) {
+		const up = UPGRADE_BY_ID[id];
+		for (const r of allRooms(state)) if (upgradeBlocker(r, up) === null) {
+			jobs.push({
+				roomId: r.id,
+				id
+			});
+			total += upgradeCost(state, up);
+		}
+	}
+	if (jobs.length === 0) return fail("err.nothing_to_do");
+	if (state.finance.cash < total) return fail("err.no_cash");
+	for (const j of jobs) buyUpgrade(state, j.roomId, j.id);
+	return OK;
+}
 // src/data/legacy.ts
 const LEGACY_GRADES = [
 	{
@@ -35337,6 +35596,9 @@ const STAT_OF = {
 	set_rent: "rentSet",
 	clean_room: "roomManaged",
 	repair_room: "roomManaged",
+	care_all: "roomManaged",
+	bulk_upgrade: "upgrades",
+	upgrade_common: "upgrades",
 	refill_supply: "suppliesRefilled",
 	add_room: "expansions",
 	add_floor: "expansions"
@@ -35429,6 +35691,9 @@ function run(state, ctx, cmd) {
 		case "clean_room": return cleanRoom(state, cmd.roomId);
 		case "choose_event": return chooseEvent(state, ctx, cmd.pendingId, cmd.choice);
 		case "repair_room": return repairRoom(state, cmd.roomId);
+		case "care_all": return careAll(state);
+		case "bulk_upgrade": return bulkUpgrade(state, cmd.upgrades);
+		case "upgrade_common": return upgradeCommon(state, cmd.id);
 		case "retire_kost": return retireKost(state, ctx);
 		case "read_message": {
 			const m = state.inbox.find((x) => x.id === cmd.id);

@@ -260,6 +260,10 @@ export class GameStore {
     return () => void this.listeners.delete(fn);
   }
 
+  /** Permintaan pindah tampilan dari lembar (mis. "Lihat di peta"); dibaca GameScreen. */
+  wantView: 'dunia' | 'dalam' | null = null;
+  showMap(): void { this.wantView = 'dunia'; this.emit(); }
+
   /** Naik tiap kali keadaan permainan berubah; dipakai peta untuk menggambar ulang hanya saat perlu (bukan tiap detak jam). */
   ver = 0;
 

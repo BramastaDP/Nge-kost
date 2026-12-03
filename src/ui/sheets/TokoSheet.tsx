@@ -14,7 +14,7 @@ import { nextTierCost } from '../../systems/decor';
 import { store, useStore } from '../store';
 import { Tabs } from '../Tabs';
 
-function RoomsTab({ initialRoom }: { initialRoom?: string }) {
+export function RoomsTab({ initialRoom }: { initialRoom?: string }) {
   const s = useStore();
   const g = s.state!;
   const rooms = allRooms(g);
@@ -113,7 +113,7 @@ function CommonTab() {
   );
 }
 
-function ExpandTab() {
+export function ExpandTab() {
   const s = useStore();
   const g = s.state!;
   const unlocked = gateOpen(g.progress.xp, 'ekspansi');
