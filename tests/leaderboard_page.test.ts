@@ -68,6 +68,24 @@ describe('halaman peringkat', () => {
     expect(r.ok && r.page.mine?.rank).toBe(2);
   });
 
+  it('menghapus duplikat akun lintas kota agar 1 akun hanya muncul sekali di Semua kota', async () => {
+    const u1 = '00000000-0000-0000-0000-000000000001';
+    const u2 = '00000000-0000-0000-0000-000000000002';
+    const rows = [
+      row(1, 40_000_000, { id: 'e1', user_id: u1, username: 'Bram', kost_name: 'Kost Jawa', scope_key: 'jakarta', city_id: 'jakarta' }),
+      row(2, 15_000_000, { id: 'e2', user_id: u2, username: 'MamBeys', kost_name: 'Kost Juragan', scope_key: 'bandung', city_id: 'bandung' }),
+      row(3, 13_000_000, { id: 'e3', user_id: u1, username: 'Bram', kost_name: 'Kost Melati', scope_key: 'bandung', city_id: 'bandung' }),
+    ];
+    const r = await queryLeaderboardPage(fakeRest(rows), 'https://x', {}, { category: 'net_worth', me: u1 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.page.entries).toHaveLength(2);
+    expect(r.page.entries.map((e) => e.userId)).toEqual([u1, u2]);
+    expect(r.page.total).toBe(2);
+    expect(r.page.mine?.rank).toBe(1);
+    expect(r.page.mine?.entry.kostName).toBe('Kost Jawa');
+  });
+
   it('kegagalan server dilaporkan, bukan melempar', async () => {
     const f = (async () => new Response('x', { status: 500 })) as unknown as typeof fetch;
     expect((await queryLeaderboardPage(f, 'https://x', {}, { category: 'net_worth' })).ok).toBe(false);

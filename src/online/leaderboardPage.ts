@@ -37,8 +37,18 @@ export async function queryLeaderboardPage(
   const url = (q: string) => `${base}/rest/v1/leaderboard_entries?${cat}${scope}${q}`;
   const main = await f(url(`&order=score.desc&limit=${limit}`), { headers: { ...headers, Prefer: 'count=exact' } });
   if (!main.ok) return { ok: false };
-  const entries = ((await main.json()) as Record<string, unknown>[]).map(mapRow);
-  const page: LeaderboardPage = { entries, total: totalOf(main.headers, entries.length) };
+  const rawEntries = ((await main.json()) as Record<string, unknown>[]).map(mapRow);
+  // Pastikan 1 akun hanya tampil 1x (mengambil skor tertinggi bila ada entri lama lintas kota saat scope = 'all').
+  const seenUsers = new Set<string>();
+  const entries: LeaderboardEntry[] = [];
+  for (const e of rawEntries) {
+    if (seenUsers.has(e.userId)) continue;
+    seenUsers.add(e.userId);
+    entries.push(e);
+  }
+  const dropped = rawEntries.length - entries.length;
+  const rawTotal = totalOf(main.headers, rawEntries.length);
+  const page: LeaderboardPage = { entries, total: Math.max(entries.length, rawTotal - dropped) };
   const me = p.me && /^[0-9a-f-]{8,40}$/i.test(p.me) ? p.me : '';
   if (me) {
     const idx = entries.findIndex((e) => e.userId === me);
@@ -55,8 +65,13 @@ export async function queryLeaderboardPage(
     if (entry && rank !== undefined) {
       page.mine = { entry, rank };
       if (rank > 1) {
-        const n = await f(url(`&score=gt.${entry.score}&order=score.asc&limit=1`), { headers });
-        if (n.ok) { const row = ((await n.json()) as Record<string, unknown>[])[0]; if (row) page.next = { score: Number(row.score), username: String(row.username), rank: rank - 1 }; }
+        if (idx > 0) {
+          const above = entries[idx - 1]!;
+          page.next = { score: above.score, username: above.username, rank: rank - 1 };
+        } else {
+          const n = await f(url(`&score=gt.${entry.score}&order=score.asc&limit=1`), { headers });
+          if (n.ok) { const row = ((await n.json()) as Record<string, unknown>[])[0]; if (row) page.next = { score: Number(row.score), username: String(row.username), rank: rank - 1 }; }
+        }
       }
     }
   }

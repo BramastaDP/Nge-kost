@@ -104,7 +104,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const profs = profRes.ok ? ((await profRes.json()) as { username: string }[]) : [];
     const username = profs[0]?.username ?? authUser.user_metadata?.username ?? 'Juragan';
 
-    // 3. Cek skor terbaik sebelumnya agar peringkat tidak turun oleh submit ulang
+    // 3. Cek entri sebelumnya untuk rate limit; untuk kategori Warisan pertahankan skor tertinggi,
+    //    sedangkan untuk Paling Kaya selalu perbarui ke kost aktif terkini agar nama & kekayaan selalu sinkron.
     const prevRes = await fetch(
       `${url}/rest/v1/leaderboard_entries?user_id=eq.${encodeURIComponent(authUser.id)}&category=eq.${encodeURIComponent(body.category)}&scope_key=eq.${encodeURIComponent(body.scopeKey)}&select=*`,
       { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
@@ -118,8 +119,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         return;
       }
       const prevScore = Number(prev.score);
-      const isBetter = finalScore >= prevScore;
-      if (!isBetter) {
+      if (body.category === 'legacy_score' && finalScore < prevScore) {
         const kept: LeaderboardEntry = {
           id: String(prev.id),
           userId: authUser.id,
@@ -138,6 +138,17 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         res.status(200).json({ entry: kept });
         return;
       }
+    }
+
+    // 3b. Untuk Paling Kaya, bersihkan entri kota lain milik akun yang sama agar 1 akun hanya muncul 1x di peringkat.
+    if (body.category === 'net_worth') {
+      await fetch(
+        `${url}/rest/v1/leaderboard_entries?user_id=eq.${encodeURIComponent(authUser.id)}&category=eq.net_worth&scope_key=neq.${encodeURIComponent(body.scopeKey)}`,
+        {
+          method: 'DELETE',
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        },
+      ).catch(() => undefined);
     }
 
     // 4. Simpan skor terverifikasi dengan service_role

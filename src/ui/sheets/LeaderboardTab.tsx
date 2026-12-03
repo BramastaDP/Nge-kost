@@ -12,10 +12,28 @@ const ago = (at: number): string => {
   if (!at) return 'belum pernah';
   const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
   if (s < 60) return 'baru saja';
-  if (s < 3600) return `${Math.floor(s / 60)} menit lalu`;
+  if (s < 3600) return `${Math.floor(s / 60)} mnt lalu`;
   if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
   return `${Math.floor(s / 86400)} hari lalu`;
 };
+
+const shortRp = (n: number): string => {
+  const a = Math.abs(n);
+  const sign = n < 0 ? '-' : '';
+  if (a >= 999_950_000) return `${sign}Rp ${(a / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (a >= 999_500) return `${sign}Rp ${(a / 1_000_000).toFixed(1).replace(/\.0$/, '')}jt`;
+  if (a >= 1_000) return `${sign}Rp ${Math.round(a / 1000)}rb`;
+  return `${sign}Rp ${a}`;
+};
+
+const initialsOf = (name: string): string => {
+  const clean = name.trim();
+  if (!clean) return 'J';
+  const parts = clean.split(/[\s_.-]+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+};
+
 const BASE_MS = 30 * 60_000;
 const baseKey = (cat: string, scope: string): string => `nge-kost:lb:base:${cat}:${scope}`;
 
@@ -33,7 +51,7 @@ const Stars = ({ rep }: { rep: number }) => {
 };
 
 const Trend = ({ delta }: { delta: number | null }) => {
-  if (delta === null || delta === 0) return <span class="lb2-trend flat" title="Tetap">–</span>;
+  if (delta === null || delta === 0) return null;
   return delta > 0
     ? <span class="lb2-trend up" title={`Naik ${delta} peringkat`}>▲{delta}</span>
     : <span class="lb2-trend down" title={`Turun ${-delta} peringkat`}>▼{-delta}</span>;
@@ -47,13 +65,14 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
   const [scope, setScope] = useState('all');
   const [page, setPage] = useState<LeaderboardPage | null>(null);
   const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [err, setErr] = useState('');
   const [fetchedAt, setFetchedAt] = useState(0);
   const [q, setQ] = useState('');
-  const [onlyVerified, setOnlyVerified] = useState(false);
   const [base, setBase] = useState<Baseline | null>(null);
   const eff = cat === 'legacy_score' ? 'all' : scope;
   const fmt = (v: number): string => (cat === 'net_worth' ? formatRupiah(v) : t('lb.pts', { n: v }));
+  const fmtShort = (v: number): string => (cat === 'net_worth' ? shortRp(v) : t('lb.pts', { n: v }));
 
   const load = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -67,7 +86,6 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
     const pg = r.data as LeaderboardPage;
     setPage(pg);
     setFetchedAt(Date.now());
-    // Baseline tren: dipertahankan 30 menit supaya panah naik/turun bermakna.
     const prev = loadBase(cat, eff);
     setBase(prev);
     if (!prev || Date.now() - prev.at > BASE_MS) {
@@ -80,125 +98,170 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
   useEffect(() => { void load(); }, [cat, eff, user?.id]);
   useEffect(() => { const id = setInterval(() => void load(true), 60_000); return () => clearInterval(id); }, [cat, eff, user?.id]);
 
-  const entries = page?.entries ?? [];
-  const top = entries[0]?.score ?? 1;
+  // Deduplikasi cadangan di sisi klien supaya 1 akun tidak pernah tampil ganda.
+  const entries = useMemo(() => {
+    const raw = page?.entries ?? [];
+    const seen = new Set<string>();
+    const out: LeaderboardEntry[] = [];
+    for (const e of raw) {
+      if (seen.has(e.userId)) continue;
+      seen.add(e.userId);
+      out.push(e);
+    }
+    return out;
+  }, [page]);
+
+  const top = Math.max(1, entries[0]?.score ?? 1);
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return entries
       .map((e, i) => ({ ...e, rank: i + 1 }))
-      .filter((e) => (!onlyVerified || e.verified) && (!needle || e.username.toLowerCase().includes(needle) || e.kostName.toLowerCase().includes(needle)));
-  }, [entries, q, onlyVerified]);
-  const podium = visible.filter((e) => e.rank <= 3 && !q && !onlyVerified);
-  const rest = visible.filter((e) => !(podium.length && e.rank <= 3));
+      .filter((e) => !needle || e.username.toLowerCase().includes(needle) || e.kostName.toLowerCase().includes(needle));
+  }, [entries, q]);
+
+  const podium = !q.trim() && visible.length >= 2 ? visible.slice(0, 3) : [];
+  const rest = podium.length > 0 ? visible.slice(podium.length) : visible;
   const mine = page?.mine;
   const mineInList = !!mine && entries.some((e) => e.userId === mine.entry.userId);
   const delta = (userId: string): number | null => (base?.ranks[userId] !== undefined ? base.ranks[userId]! - (entries.findIndex((e) => e.userId === userId) + 1) : null);
   const myDelta = mine && base?.mine ? base.mine.rank - mine.rank : null;
-  const pct = mine && page ? Math.max(1, Math.ceil((mine.rank / Math.max(1, page.total)) * 100)) : null;
-  const st = s.lbAuto;
-  const statusText = st.state === 'sending' ? 'Mengirim skor…'
-    : st.state === 'err' ? `Gagal mengirim otomatis (${t(st.msg ?? 'err.network')}). Akan dicoba lagi.`
-    : st.state === 'skip' ? `Skor belum berubah banyak sejak kiriman terakhir (${ago(st.at)}).`
-    : st.at ? `Terkirim otomatis · ${ago(st.at)}` : 'Skor dikirim otomatis begitu kost berjalan 7 hari.';
+  const ab = cat === 'net_worth' && s.state ? assetBreakdown(s.state) : null;
+  const activeKostName = s.state?.properties[0]?.name;
+  const needsSync = !!(
+    ab &&
+    mine &&
+    (mine.entry.kostName !== activeKostName || Math.abs(mine.entry.score - ab.netWorth) >= 50_000)
+  );
 
   const refreshMine = async () => {
-    setLoading(true);
+    setSyncing(true);
     await s.autoSubmitLeaderboard(cat, { force: true, quiet: true });
     await load(true);
-    setLoading(false);
+    setSyncing(false);
   };
+
+  const podiumOrder = podium.length === 3
+    ? [podium[1]!, podium[0]!, podium[2]!]
+    : podium.length === 2
+      ? [podium[0]!, podium[1]!]
+      : podium;
 
   const row = (e: Ranked) => {
     const isMine = !!user && e.userId === user.id;
     return (
-      <li class={`online-lb-row lb2-row ${isMine ? 'mine' : ''}`} onClick={() => onOpen(e)}>
-        <div class="row between" style="align-items:flex-start;gap:8px;">
-          <div class="row" style="gap:8px;min-width:0;">
-            <span class="online-lb-rank">#{e.rank}</span>
-            <div style="min-width:0;">
-              <b class="lb2-name">{e.username}{e.verified && <span title={t('lb.verified_hint')} class="lb2-ver"> ✓</span>}{isMine && <span class="tag-mine">Saya</span>} <Trend delta={delta(e.userId)} /></b>
-              <div class="lb2-sub">{e.kostName} · {t(`city.${e.cityId}`)} · Lv {e.level} · {e.elapsedDays}h · <Stars rep={e.reputation} /></div>
+      <li key={e.id} class={`online-lb-row lb2-row ${isMine ? 'mine' : ''}`} onClick={() => onOpen(e)}>
+        <div class="lb2-row-top">
+          <span class={`lb2-rank-badge r${e.rank <= 3 ? e.rank : 'n'}`}>#{e.rank}</span>
+          <span class={`lb2-av ${isMine ? 'mine' : ''}`}>{initialsOf(e.username)}</span>
+          <div class="lb2-meta">
+            <div class="lb2-name-line">
+              <b class="lb2-name">{e.username}</b>
+              {e.verified && <span title="Skor sah terverifikasi otomatis oleh server" class="lb2-ver">✓</span>}
+              {isMine && <span class="tag-mine">Saya</span>}
+              <Trend delta={delta(e.userId)} />
             </div>
+            <div class="lb2-sub">{e.kostName} · {t(`city.${e.cityId}`)} · Lv {e.level} · <Stars rep={e.reputation} /></div>
           </div>
-          <b class="lb2-score">{fmt(e.score)}</b>
+          <div class="lb2-right">
+            <b class="lb2-score">{fmtShort(e.score)}</b>
+          </div>
         </div>
-        <div class="lb2-bar" title={`${Math.round((e.score / top) * 100)}% dari juara 1`}><i style={{ width: `${Math.max(2, Math.min(100, (e.score / top) * 100))}%` }} /></div>
+        <div class="lb2-bar" title={`${Math.round((e.score / top) * 100)}% dari juara 1`}>
+          <i style={{ width: `${Math.max(4, Math.min(100, (e.score / top) * 100))}%` }} />
+        </div>
       </li>
     );
   };
 
   return (
     <section class="stack lb2" style="gap:10px;">
+      {/* Kategori: Paling Kaya / Warisan */}
       <div class="online-cat-seg">
         {(['net_worth', 'legacy_score'] as LeaderboardCategory[]).map((c) => (
-          <button type="button" class={cat === c ? 'active' : ''} onClick={() => { setCat(c); setScope('all'); setPage(null); }}>{t(`lb.cat.${c}`)}</button>
+          <button
+            key={c}
+            type="button"
+            class={cat === c ? 'active' : ''}
+            onClick={() => { setCat(c); setScope('all'); setPage(null); }}
+          >
+            {c === 'net_worth' ? '💎 ' : '🏛️ '}{t(`lb.cat.${c}`)}
+          </button>
         ))}
       </div>
+
+      {/* Filter kota berbentuk pil ringkas */}
       {cat === 'net_worth' && (
-        <label class="stack-label" style="font-size:.85rem;color:#475569;font-weight:600;">
-          {t('lb.filter_city')}
-          <select value={scope} onChange={(e) => { setScope((e.target as HTMLSelectElement).value); setPage(null); }} style="margin-top:3px;">
-            <option value="all">{t('lb.all_cities')}</option>
-            {CITIES.map((c) => <option value={c.id}>{t(`city.${c.id}`)}</option>)}
-          </select>
-        </label>
+        <div class="lb2-cities" role="group" aria-label={t('lb.filter_city')}>
+          <button type="button" class={scope === 'all' ? 'on' : ''} onClick={() => { setScope('all'); setPage(null); }}>Semua</button>
+          {CITIES.map((c) => (
+            <button key={c.id} type="button" class={scope === c.id ? 'on' : ''} onClick={() => { setScope(c.id); setPage(null); }}>
+              {t(`city.${c.id}`)}
+            </button>
+          ))}
+        </div>
       )}
 
-      {cat === 'net_worth' && s.state && (() => {
-        const ab = assetBreakdown(s.state);
-        return (
-          <div class="card" style="padding:.6rem .75rem;gap:.25rem;">
-            <div class="row between">
-              <b>💎 Kekayaan Saat Ini (Paling Kaya)</b>
-              <b>{formatRupiah(ab.netWorth)}</b>
-            </div>
-            <small class="hint">
-              Kas {formatRupiah(ab.cash)} + Total Aset {formatRupiah(ab.totalAssets)}{ab.debt > 0 ? ` − Utang ${formatRupiah(ab.debt)}` : ''}
-            </small>
-            <small class="hint">
-              🏠 Kost {formatRupiah(ab.kostProperty)} · 📍 Kavling {formatRupiah(ab.lots)} · 🏙️ Cabang {formatRupiah(ab.branches)}{ab.landmarks > 0 ? ` · 🏛️ Landmark ${formatRupiah(ab.landmarks)}` : ''}
-            </small>
-          </div>
-        );
-      })()}
-
-      {/* Kartu posisi saya */}
+      {/* Satu Hero Card terpadu: Peringkat + Kekayaan Aktif + Rincian Aset */}
       {loggedIn ? (
-        <div class="lb2-mine">
-          {mine ? (
-            <>
-              <div class="row between" style="align-items:flex-end;">
-                <div>
-                  <small>Peringkat kamu</small>
-                  <div class="lb2-rank-big">#{mine.rank}<small> dari {page?.total ?? 0}</small> <Trend delta={myDelta} /></div>
+        <div class="lb2-hero">
+          <div class="lb2-hero-top">
+            <div>
+              <span class="lb2-hero-k">{mine ? 'PERINGKAT KAMU' : 'STATUS PERINGKAT'}</span>
+              {mine ? (
+                <div class="lb2-hero-rank">
+                  <b>#{mine.rank}</b>
+                  <span>dari {Math.max(entries.length, page?.total ?? 0)}</span>
+                  <Trend delta={myDelta} />
                 </div>
-                <div style="text-align:right;">
-                  <small>Skor</small>
-                  <div class="lb2-score-big">{fmt(mine.entry.score)}</div>
-                </div>
+              ) : (
+                <div class="lb2-hero-rank"><b>—</b><span>belum terdaftar</span></div>
+              )}
+              <div class="lb2-hero-sub">
+                {activeKostName ?? mine?.entry.kostName ?? 'Kost Juragan'}
+                {mine ? ` · Lv ${mine.entry.level} · ${mine.entry.elapsedDays} hari` : ''}
+                {mine?.entry.verified && <span class="lb2-hero-ver" title="Skor sah terverifikasi otomatis oleh server"> ✓</span>}
               </div>
-              <div class="lb2-chips">
-                {pct !== null && <span class="chip-lb">Top {pct}%</span>}
-                {mine.entry.verified && <span class="chip-lb ok">✓ Terverifikasi</span>}
-                <span class="chip-lb">Lv {mine.entry.level} · {mine.entry.elapsedDays} hari</span>
-              </div>
-              {page?.next
-                ? <small class="lb2-gap">Tinggal <b>{fmt(cat === 'net_worth' ? Math.ceil((Math.max(0, page.next.score - mine.entry.score) + 1) / 1000) * 1000 : Math.max(0, page.next.score - mine.entry.score) + 1)}</b> lagi untuk menyalip <b>{page.next.username}</b> (#{page.next.rank}).</small>
-                : <small class="lb2-gap">👑 Kamu di puncak peringkat! Pertahankan.</small>}
-            </>
-          ) : (
-            <small>Kamu belum punya skor di peringkat ini. Skor dikirim otomatis begitu kost berjalan 7 hari, atau tekan tombol di bawah.</small>
-          )}
-          <div class="lb2-auto">
-            <small>🔄 {statusText}</small>
-            <button type="button" disabled={loading || !s.state} onClick={() => void refreshMine()}>Perbarui sekarang</button>
+            </div>
+            <div class="lb2-hero-score-col">
+              <span class="lb2-hero-k">{ab ? 'KEKAYAAN AKTIF' : 'SKOR TERCATAT'}</span>
+              <b class="lb2-hero-score">{fmt(ab ? ab.netWorth : (mine?.entry.score ?? 0))}</b>
+              <button type="button" class="lb2-sync-btn" disabled={loading || syncing || !s.state} onClick={() => void refreshMine()}>
+                {syncing ? 'Menyinkron…' : '⟳ Perbarui'}
+              </button>
+            </div>
           </div>
-          <small class="lb2-info">Dikirim otomatis tiap awal bulan, tiap pekan, saat kamu keluar dari game, dan saat naik level. Server memutar ulang seluruh permainanmu untuk memastikan skor sah.</small>
+
+          {ab && (
+            <div class="lb2-hero-assets">
+              <span>Kas <b>{shortRp(ab.cash)}</b></span>
+              <span>🏠 Kost <b>{shortRp(ab.kostProperty)}</b></span>
+              {ab.lots > 0 && <span>📍 Kavling <b>{shortRp(ab.lots)}</b></span>}
+              {ab.branches > 0 && <span>🏙️ Cabang <b>{shortRp(ab.branches)}</b></span>}
+              {ab.landmarks > 0 && <span>🏛️ Landmark <b>{shortRp(ab.landmarks)}</b></span>}
+              {ab.debt > 0 && <span class="debt">Utang <b>−{shortRp(ab.debt)}</b></span>}
+            </div>
+          )}
+
+          {needsSync && mine ? (
+            <div class="lb2-hero-note warn">
+              <span>🔄 Di papan tercatat <b>{mine.entry.kostName}</b> ({shortRp(mine.entry.score)}). Ketuk <b>Perbarui</b> untuk sinkronkan <b>{activeKostName}</b>!</span>
+            </div>
+          ) : mine ? (
+            <div class="lb2-hero-note">
+              {page?.next
+                ? <>🎯 Tinggal <b>{fmt(cat === 'net_worth' ? Math.ceil((Math.max(0, page.next.score - mine.entry.score) + 1) / 1000) * 1000 : Math.max(0, page.next.score - mine.entry.score) + 1)}</b> lagi untuk menyalip <b>{page.next.username}</b> (#{page.next.rank})</>
+                : <>👑 Kamu di puncak peringkat! Pertahankan posisi juara.</>}
+            </div>
+          ) : (
+            <div class="lb2-hero-note">
+              💡 Ketuk <b>Perbarui</b> atau main 7 hari agar kostmu langsung masuk papan peringkat.
+            </div>
+          )}
         </div>
       ) : (
-        <div class="lb2-mine">
-          <b>Ikut peringkat</b>
-          <small>Masuk dengan akun agar skor kostmu terkirim otomatis dan kamu bisa melihat posisimu di antara juragan lain.</small>
+        <div class="lb2-hero">
+          <b style="font-size:1rem;">🏆 Ikut Peringkat Nasional</b>
+          <div class="lb2-hero-sub" style="margin:4px 0 8px;">Masuk akun agar kekayaan kostmu tercatat otomatis di Peringkat Paling Kaya.</div>
           <button type="button" class="primary" onClick={onLogin}>Masuk / Daftar</button>
         </div>
       )}
@@ -207,44 +270,52 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
       {loading && !page && <div class="lb2-skel"><i /><i /><i /><i /></div>}
       {!loading && page && entries.length === 0 && <p style="text-align:center;color:#64748b;padding:1rem 0;">{t('lb.empty')}</p>}
 
-      {podium.length > 0 && (
-        <div class="lb2-podium">
-          {[podium[1], podium[0], podium[2]].map((e) => e && (
-            <button type="button" class={`pod p${e.rank} ${user && e.userId === user.id ? 'mine' : ''}`} onClick={() => onOpen(e)}>
-              <span class="medal">{e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : '🥉'}</span>
-              <b>{e.username}{e.verified ? ' ✓' : ''}</b>
-              <small>{e.kostName}</small>
-              <strong>{fmt(e.score)}</strong>
-            </button>
-          ))}
+      {/* Podium 3 Besar bertingkat */}
+      {podiumOrder.length > 0 && (
+        <div class={`lb2-podium c${podiumOrder.length}`}>
+          {podiumOrder.map((e) => {
+            const isMine = !!user && e.userId === user.id;
+            return (
+              <button key={e.id} type="button" class={`pod p${e.rank} ${isMine ? 'mine' : ''}`} onClick={() => onOpen(e)}>
+                <span class="pod-crown">{e.rank === 1 ? '👑' : e.rank === 2 ? '🥈' : '🥉'}</span>
+                <span class={`pod-av p${e.rank}`}>{initialsOf(e.username)}</span>
+                <b title={e.username}>{e.username}{e.verified ? ' ✓' : ''}</b>
+                <small title={e.kostName}>{e.kostName}</small>
+                <strong>{fmtShort(e.score)}</strong>
+                <span class="pod-meta">Lv {e.level} · {t(`city.${e.cityId}`)}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {entries.length > 0 && (
+      {/* Pencarian bersih (tanpa checkbox Terverifikasi yang membingungkan) */}
+      {entries.length > 3 && (
         <div class="lb2-tools">
-          <input type="search" placeholder="Cari juragan atau kost…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
-          <label class="check"><input type="checkbox" checked={onlyVerified} onChange={() => setOnlyVerified(!onlyVerified)} /> Terverifikasi</label>
+          <input type="search" placeholder="🔍 Cari nama juragan atau nama kost…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
         </div>
       )}
 
-      <ul class="plain" style="gap:8px;">
-        {rest.map(row)}
-        {mine && !mineInList && !q && !onlyVerified && (
-          <>
-            <li class="lb2-gapline">• • •</li>
-            {row({ ...mine.entry, rank: mine.rank })}
-          </>
-        )}
-      </ul>
+      {/* Daftar Peringkat */}
+      {rest.length > 0 && (
+        <ul class="plain" style="gap:7px;">
+          {rest.map(row)}
+          {mine && !mineInList && !q && (
+            <>
+              <li class="lb2-gapline">• • •</li>
+              {row({ ...mine.entry, rank: mine.rank })}
+            </>
+          )}
+        </ul>
+      )}
       {entries.length > 0 && visible.length === 0 && <p style="text-align:center;color:#64748b;">Tidak ada juragan yang cocok.</p>}
 
       <div class="row between lb2-foot">
-        <small>{page ? `${page.total} juragan · menampilkan ${entries.length} teratas` : ''}</small>
+        <small>{page ? `${Math.max(entries.length, page.total)} juragan · 👆 Ketuk profil untuk berkunjung` : ''}</small>
         <small>
-          Diperbarui {ago(fetchedAt)} <button type="button" class="lb2-refresh" disabled={loading} onClick={() => void load()} aria-label="Muat ulang peringkat">⟳</button>
+          {fetchedAt ? ago(fetchedAt) : ''} <button type="button" class="lb2-refresh" disabled={loading} onClick={() => void load()} aria-label="Muat ulang peringkat">⟳</button>
         </small>
       </div>
-      <small class="hint">👆 Ketuk baris untuk melihat profil kost. Panah ▲▼ membandingkan dengan posisi ±30 menit lalu.</small>
     </section>
   );
 }

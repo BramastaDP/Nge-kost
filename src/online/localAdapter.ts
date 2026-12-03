@@ -303,6 +303,15 @@ export class LocalOnlineAdapter implements OnlineAdapter {
       updatedAt: new Date().toISOString(),
     };
 
+    if (entry.category === 'net_worth') {
+      db.leaderboard = db.leaderboard.filter(
+        (e) => !(e.userId === entry.userId && e.category === 'net_worth'),
+      );
+      db.leaderboard.push(entry);
+      this.save(db);
+      return { ok: true, data: entry };
+    }
+
     const idx = db.leaderboard.findIndex(
       (e) => e.userId === entry.userId && e.category === entry.category && e.scopeKey === entry.scopeKey,
     );
