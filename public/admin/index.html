@@ -1,62 +1,64 @@
 <!doctype html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex,nofollow" />
 <title>Command Center — Admin Nge-Kost</title>
 <style>
+/* Nge-Kost Admin — konsol operasional: datar, padat, satu warna aksen, tanpa gradien/kilau. */
 :root {
-  --bg: #0b1116;
-  --bg2: #0f1720;
-  --surface: #131d27;
-  --surface2: #192634;
-  --surface-hover: #1e2d3d;
-  --border: #233345;
-  --border2: #2f455c;
-  --ink: #eef4f8;
-  --ink2: #b9c8d6;
-  --muted: #7f94a8;
-  --brand: #10b981;
-  --brand2: #2a9d8f;
-  --brand-soft: rgba(16, 185, 129, .14);
-  --brand-glow: rgba(16, 185, 129, .28);
-  --blue: #38bdf8;
-  --blue-soft: rgba(56, 189, 248, .14);
-  --amber: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, .16);
-  --red: #f43f5e;
-  --red-soft: rgba(244, 63, 94, .15);
-  --purple: #a78bfa;
-  --purple-soft: rgba(167, 139, 250, .14);
-  --shadow: 0 12px 32px rgba(0, 0, 0, .35);
-  --radius: 16px;
-  --radius-sm: 10px;
+  --bg: #f4f2ee;
+  --bg2: #ebe8e2;
+  --surface: #fffefb;
+  --surface2: #f7f5f0;
+  --surface-hover: #f0ede6;
+  --border: #e1ddd3;
+  --border2: #c9c3b5;
+  --ink: #1d1b16;
+  --ink2: #44413a;
+  --muted: #78746a;
+  --brand: #1f6f64;
+  --brand2: #17564d;
+  --brand-soft: #e1efec;
+  --brand-glow: #1f6f6440;
+  --blue: #2c5d99;
+  --blue-soft: #e4ecf6;
+  --amber: #9a6208;
+  --amber-soft: #f6ead0;
+  --red: #b3392f;
+  --red-soft: #f8e3e0;
+  --purple: #65508f;
+  --purple-soft: #ece7f4;
+  --shadow: 0 10px 30px rgba(29, 27, 22, .16);
+  --radius: 8px;
+  --radius-sm: 6px;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
-html[data-theme="light"] {
-  --bg: #f1f5f9;
-  --bg2: #e8eef4;
-  --surface: #ffffff;
-  --surface2: #f8fafc;
-  --surface-hover: #f1f5f9;
-  --border: #e2e8f0;
-  --border2: #cbd5e1;
-  --ink: #0f172a;
-  --ink2: #334155;
-  --muted: #64748b;
-  --brand: #059669;
-  --brand2: #1f7a70;
-  --brand-soft: rgba(5, 150, 105, .11);
-  --brand-glow: rgba(5, 150, 105, .2);
-  --blue: #0284c7;
-  --blue-soft: rgba(2, 132, 199, .11);
-  --amber: #d97706;
-  --amber-soft: rgba(217, 119, 6, .12);
-  --red: #e11d48;
-  --red-soft: rgba(225, 29, 72, .11);
-  --purple: #7c3aed;
-  --purple-soft: rgba(124, 58, 237, .11);
-  --shadow: 0 10px 28px rgba(15, 23, 42, .08);
+html[data-theme="dark"] {
+  --bg: #14130f;
+  --bg2: #1b1a15;
+  --surface: #1f1e19;
+  --surface2: #26241e;
+  --surface-hover: #2d2b24;
+  --border: #36332b;
+  --border2: #4a463b;
+  --ink: #f0ede4;
+  --ink2: #c9c4b6;
+  --muted: #948f80;
+  --brand: #5fb6a8;
+  --brand2: #4aa092;
+  --brand-soft: #1d3430;
+  --brand-glow: #5fb6a840;
+  --blue: #7fa8d8;
+  --blue-soft: #1e2b3c;
+  --amber: #d9a441;
+  --amber-soft: #3a2f16;
+  --red: #e0766b;
+  --red-soft: #3c1f1c;
+  --purple: #a898cf;
+  --purple-soft: #2b2538;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .5);
 }
 
 * { box-sizing: border-box; }
@@ -65,759 +67,244 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 14.5px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 14px/1.5 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; }
+.mono, code { font-family: var(--mono); font-size: .82rem; }
+code { background: var(--bg2); padding: 1px 5px; border-radius: 4px; }
 a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* ===== Login Screen ===== */
-#login {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background:
-    radial-gradient(600px 360px at 20% 10%, var(--brand-soft), transparent 70%),
-    radial-gradient(500px 360px at 85% 90%, var(--blue-soft), transparent 70%),
-    var(--bg);
+/* ===== Login ===== */
+#login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
+.login-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 26px 22px; }
+.login-logo, .brand-ico {
+  display: grid; place-items: center; flex: none;
+  background: var(--brand); color: #fff; font-weight: 800; letter-spacing: .02em;
 }
-.login-card {
-  width: min(420px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: 30px 26px 24px;
-  box-shadow: var(--shadow);
-}
-.login-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  font-size: 1.7rem;
-  background: linear-gradient(135deg, var(--brand), var(--brand2));
-  box-shadow: 0 10px 24px var(--brand-glow);
-  margin-bottom: 16px;
-}
-.login-card h1 { margin: 0 0 6px; font-size: 1.45rem; letter-spacing: -.02em; }
-.login-card p.sub { margin: 0 0 20px; color: var(--muted); font-size: .88rem; }
+.login-logo { width: 44px; height: 44px; border-radius: 8px; font-size: 1rem; margin-bottom: 16px; }
+.login-logo::before, .brand-ico::before { content: 'NK'; }
+.login-card h1 { margin: 0 0 6px; font-size: 1.25rem; letter-spacing: -.01em; }
+.login-card p.sub { margin: 0 0 18px; color: var(--muted); font-size: .86rem; }
 .field-wrap { position: relative; margin-bottom: 12px; }
-.field-wrap input { padding-right: 44px; height: 44px; font-size: .92rem; }
-.eye-btn {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-}
+.field-wrap input { padding-right: 64px; height: 42px; }
+.eye-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; color: var(--muted); cursor: pointer; height: 30px; padding: 0 8px; border-radius: 5px; font: inherit; font-size: .76rem; font-weight: 700; }
+.eye-btn::before { content: 'Lihat'; }
 .eye-btn:hover { color: var(--ink); background: var(--surface2); }
-.login-foot {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  text-align: center;
-  font-size: .75rem;
-  color: var(--muted);
-}
+.login-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: .74rem; color: var(--muted); }
 
-/* ===== App Shell ===== */
-#app {
-  display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
-  min-height: 100vh;
-}
-.sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  padding: 18px 14px 14px;
-  z-index: 30;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 4px 8px 16px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
-}
-.brand-ico {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-size: 1.15rem;
-  background: linear-gradient(135deg, var(--brand), var(--brand2));
-  box-shadow: 0 6px 16px var(--brand-glow);
-  flex: none;
-}
-.brand-txt b { display: block; font-size: .96rem; letter-spacing: -.01em; line-height: 1.15; }
-.brand-txt small { display: block; font-size: .72rem; color: var(--muted); font-weight: 600; }
-
-.nav-sec {
-  font-size: .68rem;
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 8px 10px 6px;
-}
-.nav-list { display: grid; gap: 4px; flex: 1; align-content: start; overflow-y: auto; }
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink2);
-  font: inherit;
-  font-weight: 600;
-  font-size: .88rem;
-  cursor: pointer;
-  text-align: left;
-  transition: background .12s, color .12s, border-color .12s;
-}
-.nav-item:hover { background: var(--surface2); color: var(--ink); }
-.nav-item.on {
-  background: var(--brand-soft);
-  color: var(--brand);
-  border-color: rgba(16, 185, 129, .24);
-  font-weight: 700;
-}
-.nav-item svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+/* ===== Kerangka ===== */
+#app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px 12px; z-index: 30; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 14px; margin-bottom: 8px; }
+.brand-ico { width: 32px; height: 32px; border-radius: 7px; font-size: .78rem; }
+.brand-txt b { display: block; font-size: .92rem; line-height: 1.15; }
+.brand-txt small { display: block; font-size: .72rem; color: var(--muted); }
+.nav-sec { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 8px 10px 6px; }
+.nav-list { display: grid; gap: 1px; flex: 1; align-content: start; overflow-y: auto; }
+.nav-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 6px; border: 0; background: transparent; color: var(--ink2); font: inherit; font-weight: 600; font-size: .86rem; cursor: pointer; text-align: left; }
+.nav-item:hover { background: var(--surface-hover); color: var(--ink); }
+.nav-item.on { background: var(--brand-soft); color: var(--brand2); font-weight: 700; }
+html[data-theme="dark"] .nav-item.on { color: var(--brand); }
+.nav-item.on::before { content: ''; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand); }
+.nav-item svg { width: 16px; height: 16px; flex: none; opacity: .75; stroke-width: 1.8; }
 .nav-item.on svg { opacity: 1; }
-.nav-badge {
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: .7rem;
-  font-weight: 800;
-  background: var(--amber-soft);
-  color: var(--amber);
-}
+.nav-badge { margin-left: auto; min-width: 20px; text-align: center; padding: 0 6px; border-radius: 4px; font-size: .7rem; font-weight: 700; background: var(--amber-soft); color: var(--amber); }
 .nav-badge.live { background: var(--brand-soft); color: var(--brand); }
-
-.side-foot {
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  display: grid;
-  gap: 6px;
-}
+.side-foot { padding-top: 10px; border-top: 1px solid var(--border); display: grid; gap: 6px; }
 .side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.side-wm {
-  text-align: center;
-  font-size: .68rem;
-  color: var(--muted);
-  padding-top: 6px;
-  line-height: 1.35;
-}
-
+.side-wm { text-align: center; font-size: .66rem; color: var(--muted); padding-top: 4px; line-height: 1.35; }
 .main-col { display: flex; flex-direction: column; min-width: 0; }
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 24px;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--bg); border-bottom: 1px solid var(--border); }
 .top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.burger {
-  display: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-  place-items: center;
-}
-.page-head h2 { margin: 0; font-size: 1.18rem; letter-spacing: -.015em; line-height: 1.2; }
+.burger { display: none; width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; place-items: center; }
+.page-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.01em; line-height: 1.25; }
 .page-head small { color: var(--muted); font-size: .78rem; display: block; }
-.top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: .76rem;
-  color: var(--ink2);
-  font-weight: 600;
-}
-.pulse-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 0 var(--brand-glow);
-  animation: pulse 2s infinite;
-}
-@keyframes pulse {
-  0% { box-shadow: 0 0 0 0 var(--brand-glow); }
-  70% { box-shadow: 0 0 0 7px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
+.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.live-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); font-size: .74rem; color: var(--ink2); font-weight: 600; }
+.pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+main#view { padding: 20px 24px 48px; max-width: 1240px; width: 100%; margin: 0 auto; }
 
-main#view {
-  padding: 20px 24px 48px;
-  max-width: 1260px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-/* ===== Cards, Grids & KPIs ===== */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  margin-bottom: 16px;
-}
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.card-head h3 { margin: 0; font-size: .96rem; letter-spacing: -.01em; }
-.card-head small { color: var(--muted); font-size: .78rem; }
-
-.hero-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.kpi {
-  position: relative;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px 16px 14px;
-  display: grid;
-  gap: 4px;
-  transition: border-color .14s, transform .14s;
-}
+/* ===== Kartu & KPI ===== */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.card-head h3 { margin: 0; font-size: .92rem; }
+.card-head small { color: var(--muted); font-size: .76rem; }
+.hero-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.kpi { background: transparent; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 -1px -1px 0; padding: 14px 16px; display: grid; gap: 3px; align-content: start; }
 .kpi.clickable { cursor: pointer; }
-.kpi.clickable:hover { border-color: var(--brand); transform: translateY(-1px); }
+.kpi.clickable:hover { background: var(--surface-hover); }
 .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.kpi-label { font-size: .76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.kpi-ico {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: .95rem;
-  background: var(--surface2);
-}
-.kpi-val { font-size: 1.75rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
-.kpi-sub { font-size: .76rem; color: var(--muted); }
-.kpi.accent-brand { border-top: 3px solid var(--brand); }
+.kpi-label { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.kpi-ico { display: none; }
+.kpi-val { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.kpi-sub { font-size: .75rem; color: var(--muted); }
 .kpi.accent-brand .kpi-val { color: var(--brand); }
-.kpi.accent-brand .kpi-ico { background: var(--brand-soft); }
-.kpi.accent-blue { border-top: 3px solid var(--blue); }
-.kpi.accent-blue .kpi-ico { background: var(--blue-soft); }
-.kpi.accent-amber { border-top: 3px solid var(--amber); }
 .kpi.accent-amber .kpi-val { color: var(--amber); }
-.kpi.accent-amber .kpi-ico { background: var(--amber-soft); }
-.kpi.accent-red { border-top: 3px solid var(--red); }
 .kpi.accent-red .kpi-val { color: var(--red); }
-.kpi.accent-red .kpi-ico { background: var(--red-soft); }
-.kpi.accent-purple { border-top: 3px solid var(--purple); }
-.kpi.accent-purple .kpi-ico { background: var(--purple-soft); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-
-/* ===== Buttons & Inputs ===== */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: linear-gradient(135deg, var(--brand), var(--brand2));
-  color: #fff;
-  border: 1px solid transparent;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font: inherit;
-  font-size: .84rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: opacity .12s, transform .1s, background .12s, border-color .12s;
-}
-.btn:hover:not(:disabled) { opacity: .92; }
-.btn:active:not(:disabled) { transform: translateY(1px); }
+/* ===== Tombol & input ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--brand); color: #fff; border: 1px solid var(--brand); padding: 7px 13px; border-radius: 6px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .1s, border-color .1s; }
+html[data-theme="dark"] .btn { color: #0f1a18; }
+.btn:hover:not(:disabled) { background: var(--brand2); border-color: var(--brand2); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.sm { padding: 6px 10px; font-size: .78rem; border-radius: 8px; }
-.btn.ghost { background: var(--surface2); color: var(--ink); border-color: var(--border); }
-.btn.ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border2); }
-.btn.danger { background: var(--red-soft); color: var(--red); border-color: rgba(244, 63, 94, .3); }
-.btn.danger:hover:not(:disabled) { background: var(--red); color: #fff; }
-.btn.danger-solid { background: var(--red); color: #fff; }
-
-input, select, textarea {
-  font: inherit;
-  font-size: .88rem;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border2);
-  background: var(--bg2);
-  color: var(--ink);
-  width: 100%;
-  outline: none;
-  transition: border-color .14s, box-shadow .14s;
-}
-input:focus, select:focus, textarea:focus {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-soft);
-}
+.btn.sm { padding: 4px 9px; font-size: .76rem; }
+.btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--border2); }
+html[data-theme="dark"] .btn.ghost { color: var(--ink); }
+.btn.ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--muted); }
+.btn.danger { background: var(--surface); color: var(--red); border-color: var(--red); }
+html[data-theme="dark"] .btn.danger { color: var(--red); }
+.btn.danger:hover:not(:disabled) { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.danger-solid, html[data-theme="dark"] .btn.danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
+input, select, textarea { font: inherit; font-size: .86rem; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border2); background: var(--surface); color: var(--ink); width: 100%; outline: none; transition: border-color .1s, box-shadow .1s; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--brand); }
 textarea { resize: vertical; }
-
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.between { justify-content: space-between; }
 .grow { flex: 1 1 200px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--bg2); border: 1px solid var(--border); gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 700; padding: 5px 12px; border-radius: 5px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border2); }
 
-.seg {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  gap: 4px;
-}
-.seg button {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: .82rem;
-  font-weight: 700;
-  padding: 6px 13px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.seg button.on {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .16);
-}
-
-/* ===== Tags, Badges, Avatars ===== */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: .73rem;
-  font-weight: 700;
-  background: var(--brand-soft);
-  color: var(--brand);
-  white-space: nowrap;
-}
+/* ===== Tag, avatar ===== */
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 4px; font-size: .72rem; font-weight: 700; background: var(--brand-soft); color: var(--brand2); white-space: nowrap; }
+html[data-theme="dark"] .tag { color: var(--brand); }
 .tag.blue { background: var(--blue-soft); color: var(--blue); }
 .tag.amber { background: var(--amber-soft); color: var(--amber); }
 .tag.red { background: var(--red-soft); color: var(--red); }
 .tag.purple { background: var(--purple-soft); color: var(--purple); }
 .tag.gray { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.av { width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: .74rem; color: var(--brand2); background: var(--brand-soft); flex: none; }
+html[data-theme="dark"] .av { color: var(--brand); }
+.av.lg { width: 44px; height: 44px; font-size: 1rem; border-radius: 8px; }
+.av.gold { background: var(--amber-soft); color: var(--amber); }
+.av.silver { background: var(--bg2); color: var(--ink2); }
+.av.bronze { background: var(--red-soft); color: var(--red); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--border2); margin-right: 6px; vertical-align: middle; }
+.dot.on { background: var(--brand); }
 
-.av {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: .78rem;
-  color: #fff;
-  flex: none;
-  background: linear-gradient(135deg, #2a9d8f, #0ea5e9);
-}
-.av.lg { width: 48px; height: 48px; font-size: 1.05rem; }
-.av.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
-.av.silver { background: linear-gradient(135deg, #94a3b8, #64748b); }
-.av.bronze { background: linear-gradient(135deg, #ea580c, #b45309); }
-
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
-.dot.on { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-
-/* ===== Tables ===== */
+/* ===== Tabel ===== */
 .tbl-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
-th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-th {
-  color: var(--muted);
-  font-weight: 700;
-  font-size: .72rem;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  white-space: nowrap;
-}
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { color: var(--muted); font-weight: 700; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; background: var(--surface2); position: sticky; top: 0; }
 tbody tr:last-child td { border-bottom: 0; }
-tr.click { cursor: pointer; transition: background .1s; }
-tr.click:hover { background: var(--surface-hover); }
+tbody tr:hover td { background: var(--surface2); }
+tr.click { cursor: pointer; }
 .user-cell { display: flex; align-items: center; gap: 10px; }
 .user-cell b { display: block; line-height: 1.2; }
 .user-cell small { display: block; color: var(--muted); font-size: .74rem; }
 
-/* ===== Charts ===== */
-.chart-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 132px;
-  padding-top: 18px;
-  border-bottom: 1px solid var(--border);
-}
-.bar-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  position: relative;
-}
-.bar-fill {
-  width: 100%;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--brand), var(--brand2));
-  min-height: 4px;
-  transition: filter .12s, height .3s;
-}
-.bar-fill.blue { background: linear-gradient(180deg, var(--blue), #2563eb); }
-.bar-col:hover .bar-fill { filter: brightness(1.18); }
-.bar-col:hover::after {
-  content: attr(data-t);
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  color: var(--bg);
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: .7rem;
-  font-weight: 700;
-  white-space: nowrap;
-  z-index: 4;
-  pointer-events: none;
-}
+/* ===== Grafik ===== */
+.chart-bars { display: flex; align-items: flex-end; gap: 4px; height: 128px; padding-top: 18px; border-bottom: 1px solid var(--border2); }
+.bar-col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
+.bar-fill { width: 100%; border-radius: 2px 2px 0 0; background: var(--brand); min-height: 3px; opacity: .85; }
+.bar-fill.blue { background: var(--blue); }
+.bar-col:hover .bar-fill { opacity: 1; }
+.bar-col:hover::after { content: attr(data-t); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 2px 7px; border-radius: 4px; font-size: .7rem; font-weight: 700; white-space: nowrap; z-index: 4; pointer-events: none; }
 .chart-axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: 6px; }
-
-.hbar { display: grid; grid-template-columns: 112px 1fr 48px; gap: 10px; align-items: center; font-size: .82rem; margin: 8px 0; }
-.hbar-track { height: 9px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
-.hbar-fill { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brand2), var(--brand)); }
+.hbar { display: grid; grid-template-columns: 112px 1fr 48px; gap: 10px; align-items: center; font-size: .8rem; margin: 7px 0; }
+.hbar-track { height: 6px; border-radius: 3px; background: var(--bg2); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; background: var(--brand); }
 .hbar-lbl { color: var(--ink2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hbar-val { text-align: right; font-weight: 700; color: var(--ink); }
+.hbar-val { text-align: right; font-weight: 700; }
 
-/* ===== Feedback / Reports Cards ===== */
-.fb-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-  margin-bottom: 12px;
-  display: grid;
-  gap: 10px;
-}
-.fb-card.is-feedback { border-left: 4px solid var(--brand); }
-.fb-card.is-bug { border-left: 4px solid var(--red); }
-.fb-stars { color: #f59e0b; font-size: .92rem; letter-spacing: 1px; font-weight: 800; }
-.fb-body {
-  margin: 0;
-  font-size: .94rem;
-  line-height: 1.55;
-  color: var(--ink);
-  white-space: pre-wrap;
-  background: var(--surface2);
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
+/* ===== Masukan & laporan ===== */
+.fb-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; }
+.fb-card.is-feedback { border-left: 3px solid var(--brand); }
+.fb-card.is-bug { border-left: 3px solid var(--red); }
+.fb-stars { color: var(--amber); font-size: .9rem; letter-spacing: 1px; }
+.fb-body { margin: 0; font-size: .9rem; line-height: 1.55; white-space: pre-wrap; background: var(--surface2); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); }
 details.diag { font-size: .8rem; color: var(--muted); }
 details.diag summary { cursor: pointer; font-weight: 700; user-select: none; }
-pre {
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: .76rem;
-  max-height: 240px;
-  overflow: auto;
-  color: var(--ink2);
-  margin: 8px 0 0;
-}
+pre { white-space: pre-wrap; word-break: break-word; background: var(--bg2); border: 1px solid var(--border); padding: 9px 11px; border-radius: 6px; font: .76rem/1.5 var(--mono); max-height: 240px; overflow: auto; color: var(--ink2); margin: 8px 0 0; }
 
-/* ===== Announcement Live Preview ===== */
-.ann-preview {
-  padding: 8px 12px;
-  border-radius: 999px;
-  font-size: .84rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1.5px solid rgba(45, 212, 191, .55);
-  background: #0f172a;
-  color: #f8fafc;
-  overflow: hidden;
-}
-.ann-preview.warn { background: #451a03; border-color: rgba(251, 191, 36, .75); }
-.ann-preview.maintenance { background: #450a0a; border-color: rgba(248, 113, 113, .8); }
-.ann-prev-badge { flex: none; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 900; background: rgba(45, 212, 191, .22); color: #99f6e4; }
-.ann-preview.warn .ann-prev-badge { background: rgba(251, 191, 36, .26); color: #fde68a; }
-.ann-preview.maintenance .ann-prev-badge { background: rgba(248, 113, 113, .3); color: #fecaca; }
+/* ===== Pratinjau pengumuman ===== */
+.ann-preview { padding: 7px 12px; border-radius: 6px; font-size: .82rem; font-weight: 600; display: flex; align-items: center; gap: 10px; border: 1px solid #14564e; background: #17352f; color: #eaf5f2; overflow: hidden; }
+.ann-preview.warn { background: #3a2a0c; border-color: #9a6208; color: #fbeccb; }
+.ann-preview.maintenance { background: #3d1814; border-color: #b3392f; color: #fbdcd8; }
+.ann-prev-badge { flex: none; padding: 1px 7px; border-radius: 3px; font-size: .66rem; font-weight: 800; letter-spacing: .04em; background: #ffffff22; }
 .ann-prev-track { flex: 1; min-width: 0; overflow: hidden; }
 .ann-prev-run { display: inline-flex; gap: 28px; white-space: nowrap; animation: prevRun 13s linear infinite; }
 .ann-preview:hover .ann-prev-run { animation-play-state: paused; }
 @keyframes prevRun { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
 
-/* ===== System Table Grid ===== */
-.sys-tile {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.sys-tile b { display: block; font-size: .86rem; }
+/* ===== Sistem, kekuasaan ===== */
+.sys-tile { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sys-tile b { display: block; font-size: .84rem; }
 .sys-tile small { color: var(--muted); font-size: .74rem; }
-
-/* ===== Admin Superpowers ===== */
-.power-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  display: grid;
-  gap: 12px;
-}
-.power-card.gold { border-top: 3px solid var(--amber); }
-.power-card.danger-top { border-top: 3px solid var(--red); }
-.power-card.brand-top { border-top: 3px solid var(--brand); }
-.power-card.blue-top { border-top: 3px solid var(--blue); }
+.power-card { align-content: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; }
+.power-card.gold { border-left: 3px solid var(--amber); }
+.power-card.danger-top { border-left: 3px solid var(--red); }
+.power-card.brand-top { border-left: 3px solid var(--brand); }
+.power-card.blue-top { border-left: 3px solid var(--blue); }
+.power-card h3 { font-size: .94rem; }
 .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.field { display: grid; gap: 5px; }
-.field label { font-size: .74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.tag-btn { cursor: pointer; border: 1px solid transparent; transition: transform .1s, filter .12s; }
-.tag-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-.maint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--red-soft);
-  border: 1px solid rgba(244, 63, 94, .45);
-  color: var(--red);
-  font-size: .74rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.sub-box {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px;
-  display: grid;
-  gap: 10px;
-}
+.field { display: grid; gap: 4px; }
+.field label { font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tag-btn { cursor: pointer; border: 1px solid transparent; }
+.tag-btn:hover { border-color: currentColor; }
+.maint-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 5px; background: var(--red-soft); border: 1px solid var(--red); color: var(--red); font-size: .72rem; font-weight: 800; letter-spacing: .03em; cursor: pointer; }
+.sub-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: grid; gap: 10px; }
 
-/* ===== Modal & Toast ===== */
-.modal-bg {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 6, 23, .68);
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  z-index: 60;
-  padding: 16px;
-}
-.modal {
-  background: var(--surface);
-  border: 1px solid var(--border2);
-  border-radius: 20px;
-  padding: 22px;
-  width: min(700px, 100%);
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: var(--shadow);
-}
-.modal.sm { width: min(440px, 100%); }
-.modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-.modal-head h2 { margin: 0; font-size: 1.12rem; }
-.kv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-.kv-box {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-.kv-box small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
-.kv-box b { display: block; font-size: .86rem; margin-top: 2px; word-break: break-word; }
-
-.mod-zone {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  display: grid;
-  gap: 8px;
-}
-
-.toast-stack {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 80;
-  display: grid;
-  gap: 8px;
-  max-width: min(360px, calc(100vw - 36px));
-}
-.toast {
-  background: var(--surface);
-  border: 1px solid var(--border2);
-  border-left: 4px solid var(--brand);
-  color: var(--ink);
-  padding: 11px 14px;
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  font-size: .84rem;
-  font-weight: 600;
-  animation: fadeUp .18s ease-out;
-}
+/* ===== Modal & toast ===== */
+.modal-bg { position: fixed; inset: 0; background: rgba(20, 19, 15, .55); display: grid; place-items: center; z-index: 60; padding: 16px; }
+.modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; padding: 20px; width: min(700px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow); }
+.modal.sm { width: min(430px, 100%); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.modal-head h2 { margin: 0; font-size: 1.05rem; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.kv-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 11px; }
+.kv-box small { display: block; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.kv-box b { display: block; font-size: .84rem; margin-top: 2px; word-break: break-word; }
+.mod-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+.toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
+.toast { background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 6px; box-shadow: var(--shadow); font-size: .83rem; font-weight: 600; border-left: 4px solid var(--brand); animation: fadeUp .15s ease-out; }
 .toast.err { border-left-color: var(--red); }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-.empty {
-  text-align: center;
-  padding: 36px 16px;
-  color: var(--muted);
-}
-.empty .emo { font-size: 2rem; display: block; margin-bottom: 6px; }
-.err-box {
-  background: var(--red-soft);
-  border: 1px solid rgba(244, 63, 94, .35);
-  color: var(--red);
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: .85rem;
-  margin-bottom: 12px;
-}
-
-.skel { display: grid; gap: 12px; }
-.skel i {
-  display: block;
-  height: 76px;
-  border-radius: var(--radius);
-  background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
-  background-size: 200% 100%;
-  animation: sh 1.2s linear infinite;
-}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); font-size: .86rem; }
+.empty .emo { display: none; }
+.err-box { background: var(--red-soft); border: 1px solid var(--red); color: var(--red); padding: 9px 12px; border-radius: 6px; font-weight: 600; font-size: .84rem; margin-bottom: 12px; }
+.skel { display: grid; gap: 10px; }
+.skel i { display: block; height: 64px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: sh 1.2s linear infinite; }
 @keyframes sh { to { background-position: -200% 0; } }
-
 .side-backdrop { display: none; }
-
-@media (max-width: 960px) {
-  .grid-2, .grid-3 { grid-template-columns: 1fr; }
-}
+@media (max-width: 960px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
 @media (max-width: 820px) {
   #app { grid-template-columns: 1fr; }
   .burger { display: grid; }
-  .sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 268px;
-    transform: translateX(-105%);
-    transition: transform .2s ease;
-    box-shadow: var(--shadow);
-  }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 256px; transform: translateX(-105%); transition: transform .18s ease; box-shadow: var(--shadow); }
   .sidebar.open { transform: translateX(0); }
-  .side-backdrop.open {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 23, .55);
-    z-index: 25;
-  }
-  .topbar { padding: 12px 14px; }
+  .side-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(20, 19, 15, .5); z-index: 25; }
+  .topbar { padding: 10px 14px; }
   main#view { padding: 14px 14px 40px; }
   .live-pill span.txt { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
 <div id="login" hidden>
   <div class="login-card">
-    <div class="login-logo" aria-hidden="true">🏠</div>
+    <div class="login-logo" aria-hidden="true"></div>
     <h1>Nge-Kost Command Center</h1>
     <p class="sub">Masuk menggunakan token rahasia <code>ADMIN_TOKEN</code> untuk memantau pemain, peringkat, pengumuman, dan masukan.</p>
     <form id="loginForm">
       <div class="field-wrap">
         <input id="tokenIn" type="password" autocomplete="current-password" placeholder="Masukkan ADMIN_TOKEN…" required />
-        <button type="button" id="toggleEye" class="eye-btn" aria-label="Tampilkan atau sembunyikan token">👁</button>
+        <button type="button" id="toggleEye" class="eye-btn" aria-label="Tampilkan atau sembunyikan token"></button>
       </div>
       <div id="loginErr" class="err-box" hidden></div>
-      <button id="loginBtn" class="btn" style="width:100%;height:44px;font-size:.92rem">🔐 Masuk ke Dashboard</button>
+      <button id="loginBtn" class="btn" style="width:100%;height:44px;font-size:.92rem">Masuk ke Dashboard</button>
     </form>
     <div class="login-foot">
       Developed by <b>Bramasta Dhuanda Prastiko</b> | 2026<br />
@@ -830,7 +317,7 @@ pre {
   <div id="sideBackdrop" class="side-backdrop"></div>
   <aside id="sidebar" class="sidebar">
     <div class="brand">
-      <div class="brand-ico" aria-hidden="true">🏠</div>
+      <div class="brand-ico" aria-hidden="true"></div>
       <div class="brand-txt">
         <b>Nge-Kost Admin</b>
         <small>Command Center</small>
@@ -841,7 +328,7 @@ pre {
     <div class="side-foot">
       <a href="/" target="_blank" rel="noopener" class="btn ghost sm" style="width:100%;text-decoration:none">↗ Buka Game Live</a>
       <div class="side-actions">
-        <button id="themeBtn" class="btn ghost sm" type="button">☀️ Terang</button>
+        <button id="themeBtn" class="btn ghost sm" type="button">Terang</button>
         <button id="logout" class="btn danger sm" type="button">Keluar</button>
       </div>
       <div class="side-wm">Developed by<br /><b>Bramasta Dhuanda Prastiko</b> | 2026</div>
@@ -858,7 +345,7 @@ pre {
         </div>
       </div>
       <div class="top-right">
-        <button id="maintBadge" type="button" class="maint-pill" hidden>🚨 MAINTENANCE AKTIF</button>
+        <button id="maintBadge" type="button" class="maint-pill" hidden>MAINTENANCE AKTIF</button>
         <span class="live-pill"><span class="pulse-dot"></span><span id="stamp" class="txt">Terhubung</span></span>
         <button id="refresh" class="btn ghost sm" type="button">↻ Segarkan</button>
       </div>
@@ -1042,11 +529,11 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   try { localStorage.setItem('nk-admin-theme', theme); } catch {}
   const btn = $('#themeBtn');
-  if (btn) btn.textContent = theme === 'dark' ? '☀️ Terang' : '🌙 Gelap';
+  if (btn) btn.textContent = theme === 'dark' ? 'Mode terang' : 'Mode gelap';
 }
-applyTheme((() => { try { return localStorage.getItem('nk-admin-theme') || 'dark'; } catch { return 'dark'; } })());
+applyTheme((() => { try { return localStorage.getItem('nk-admin-theme') || 'light'; } catch { return 'dark'; } })());
 $('#themeBtn').onclick = () => {
-  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
   applyTheme(cur === 'dark' ? 'light' : 'dark');
 };
 
@@ -1121,7 +608,7 @@ function ago(iso) {
 const online = (iso) => iso && Date.now() - Date.parse(iso) < 120000;
 
 function toast(msg, type = 'ok') {
-  const t = h('div', { class: 'toast ' + (type === 'err' ? 'err' : ''), text: (type === 'err' ? '⚠️ ' : '✅ ') + msg });
+  const t = h('div', { class: 'toast ' + (type === 'err' ? 'err' : ''), text: (type === 'err' ? '' : '') + msg });
   $('#toastStack').append(t);
   setTimeout(() => t.remove(), 3500);
 }
@@ -1157,7 +644,7 @@ $('#loginForm').onsubmit = async (e) => {
   const btn = $('#loginBtn');
   errEl.hidden = true;
   btn.disabled = true;
-  btn.textContent = '⏳ Memverifikasi…';
+  btn.textContent = 'Memverifikasi…';
   try {
     const j = await api('ping');
     if (j.ok) {
@@ -1172,7 +659,7 @@ $('#loginForm').onsubmit = async (e) => {
     errEl.hidden = false;
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔐 Masuk ke Dashboard';
+    btn.textContent = 'Masuk ke Dashboard';
   }
 };
 
@@ -1291,10 +778,7 @@ function hbars(obj, labelMap) {
 }
 
 function rankMedal(i) {
-  if (i === 0) return '🥇';
-  if (i === 1) return '🥈';
-  if (i === 2) return '🥉';
-  return '#' + (i + 1);
+    return '#' + (i + 1);
 }
 
 // ===== 1. RINGKASAN =====
@@ -1320,38 +804,38 @@ async function ringkasan() {
 
   return h('div', {},
     h('div', { class: 'hero-strip' },
-      kpi('Online Sekarang', num(s.online.now), `Aktif 15 mnt: ${num(s.online.last15m)} pemain`, '🟢', 'accent-brand'),
-      kpi('Aktif Harian (DAU)', num(s.active.dau), `WAU ${num(s.active.wau)} · MAU ${num(s.active.mau)}`, '⚡', 'accent-blue'),
-      kpi('Total Pemain', num(s.users.total), `+${num(s.users.new7)} (7 hr) · +${num(s.users.new30)} (30 hr)`, '👥', 'accent-purple', goTab('pemain')),
-      kpi('Cloud Save', num(s.saves.total), `Rata-rata ${s.saves.avgDays} hr · ${shortRp(s.saves.avgNetWorth)}`, '☁️', 'accent-blue'),
-      kpi('Masukan & Laporan', num(s.moderation.reportsOpen), s.moderation.reportsOpen > 0 ? 'Klik untuk baca sekarang →' : 'Semua sudah ditangani', '💬', s.moderation.reportsOpen > 0 ? 'accent-amber' : '', goTab('laporan')),
-      kpi('Peringkat & Moderasi', num(s.leaderboard.entries), `Pengumuman aktif: ${num(s.moderation.announcementsActive)} · Diblokir: ${num(s.moderation.banned)}`, '🏆', s.moderation.banned > 0 ? 'accent-red' : '', goTab('peringkat'))),
+      kpi('Online Sekarang', num(s.online.now), `Aktif 15 mnt: ${num(s.online.last15m)} pemain`, '', 'accent-brand'),
+      kpi('Aktif Harian (DAU)', num(s.active.dau), `WAU ${num(s.active.wau)} · MAU ${num(s.active.mau)}`, '', 'accent-blue'),
+      kpi('Total Pemain', num(s.users.total), `+${num(s.users.new7)} (7 hr) · +${num(s.users.new30)} (30 hr)`, '', 'accent-purple', goTab('pemain')),
+      kpi('Cloud Save', num(s.saves.total), `Rata-rata ${s.saves.avgDays} hr · ${shortRp(s.saves.avgNetWorth)}`, '', 'accent-blue'),
+      kpi('Masukan & Laporan', num(s.moderation.reportsOpen), s.moderation.reportsOpen > 0 ? 'Klik untuk baca sekarang →' : 'Semua sudah ditangani', '', s.moderation.reportsOpen > 0 ? 'accent-amber' : '', goTab('laporan')),
+      kpi('Peringkat & Moderasi', num(s.leaderboard.entries), `Pengumuman aktif: ${num(s.moderation.announcementsActive)} · Diblokir: ${num(s.moderation.banned)}`, '', s.moderation.banned > 0 ? 'accent-red' : '', goTab('peringkat'))),
 
     h('div', { class: 'grid-2' },
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', { text: '📈 Pemain Aktif Harian (14 Hari)' }), h('small', { text: 'WIB' })),
+        h('div', { class: 'card-head' }, h('h3', { text: 'Pemain Aktif Harian (14 Hari)' }), h('small', { text: 'WIB' })),
         chartBars(s.series.activity, 'aktif')),
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', { text: '🆕 Pendaftaran Baru (14 Hari)' }), h('small', { text: 'WIB' })),
+        h('div', { class: 'card-head' }, h('h3', { text: 'Pendaftaran Baru (14 Hari)' }), h('small', { text: 'WIB' })),
         chartBars(s.series.signups, 'baru', 'blue'))),
 
     h('div', { class: 'grid-3' },
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', { text: '⏳ Lama Bermain' }), h('small', { text: `Median ${s.saves.medianDays} hr` })),
+        h('div', { class: 'card-head' }, h('h3', { text: 'Lama Bermain' }), h('small', { text: `Median ${s.saves.medianDays} hr` })),
         hbars(s.saves.byAge)),
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', { text: '📍 Sebaran Kota' }), h('small', { text: 'Auto save' })),
+        h('div', { class: 'card-head' }, h('h3', { text: 'Sebaran Kota' }), h('small', { text: 'Auto save' })),
         hbars(s.saves.byCity, CITY_NAME)),
       h('div', { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', { text: '📱 Versi Game (7 Hr)' }), h('small', { text: 'Aktif' })),
+        h('div', { class: 'card-head' }, h('h3', { text: 'Versi Game (7 Hr)' }), h('small', { text: 'Aktif' })),
         hbars(Object.fromEntries(Object.entries(s.versions || {}).map(([k, v]) => [gv(k), v]))))),
 
     h('div', { class: 'card' },
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: '👑 10 Besar Juragan Paling Kaya' }), h('small', { text: 'Urutan kekayaan bersih tertinggi (Paling Kaya)' })),
+        h('div', {}, h('h3', { text: '10 Besar Juragan Paling Kaya' }), h('small', { text: 'Urutan kekayaan bersih tertinggi (Paling Kaya)' })),
         h('button', { type: 'button', class: 'btn ghost sm', onclick: goTab('peringkat') }, 'Kelola Semua →')),
       (s.leaderboard.top || []).length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏆' }), 'Belum ada skor peringkat.')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Belum ada skor peringkat.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Nama Kost', 'Kota', 'Kekayaan', 'Hari', 'Status'].map((x) => h('th', { text: x })))),
@@ -1384,7 +868,7 @@ async function kuasa() {
     onclick: async () => {
       const next = !maintOn;
       const ok = await confirmDialog({
-        title: next ? '🚨 Aktifkan Mode Maintenance?' : '✅ Matikan Mode Maintenance?',
+        title: next ? 'Aktifkan Mode Maintenance?' : 'Matikan Mode Maintenance?',
         message: next
           ? 'Banner pemeliharaan merah yang tidak bisa ditutup akan tampil di layar semua pemain.'
           : 'Banner pemeliharaan akan segera dimatikan untuk semua pemain.',
@@ -1404,13 +888,13 @@ async function kuasa() {
         toast(r.error || 'Gagal mengubah mode maintenance.', 'err');
       }
     },
-  }, maintOn ? '✅ Matikan Mode Maintenance' : '🚨 Aktifkan Mode Maintenance');
+  }, maintOn ? 'Matikan Mode Maintenance' : 'Aktifkan Mode Maintenance');
 
   const airCash = h('input', { type: 'number', min: 0, step: 500000, value: '5000000', placeholder: 'Nominal bonus kas (Rp)' });
   const airMsg = h('textarea', {
     rows: 2,
     maxlength: 500,
-    placeholder: 'Pesan resmi dari 👑 Admin Nge-Kost yang masuk ke Inbox semua pemain…',
+    placeholder: 'Pesan resmi dari Admin Nge-Kost yang masuk ke Inbox semua pemain…',
     value: 'Terima kasih sudah bermain Nge-Kost! Ini bonus kas spesial dari Admin untuk mengembangkan kostmu.',
   });
   const airBtn = h('button', {
@@ -1421,27 +905,27 @@ async function kuasa() {
       const text = airMsg.value.trim();
       if (amt <= 0 && !text) { toast('Isi bonus kas atau pesan terlebih dahulu.', 'err'); return; }
       const typed = await confirmDialog({
-        title: '🎁 Konfirmasi Airdrop Live Massal',
+        title: 'Konfirmasi Airdrop Live Massal',
         message: `Kamu akan mengirim ${amt > 0 ? rp(amt) : 'pesan'} ke SEMUA pemain terdaftar secara Real-Time (Live Gift tanpa bentrok save).`,
-        confirmLabel: '⚡ Kirim Live ke Semua',
+        confirmLabel: 'Kirim Live ke Semua',
         inputLabel: 'Ketik persis "KIRIM SEMUA" untuk melanjutkan:',
         inputPlaceholder: 'KIRIM SEMUA',
         expectExact: 'KIRIM SEMUA',
       });
       if (!typed) return;
       airBtn.disabled = true;
-      airBtn.textContent = '⏳ Mengirim ke semua pemain…';
+      airBtn.textContent = 'Mengirim ke semua pemain…';
       let r = await api('gift_send', { body: { userId: 'ALL', cash: amt, message: text, confirm: typed } });
       if (!r.ok) {
         // Fallback otomatis ke edit Cloud Save langsung jika tabel admin_gifts belum dibuat
         r = await api('airdrop_all', { body: { cashDelta: amt, message: text, confirm: typed } });
       }
       airBtn.disabled = false;
-      airBtn.textContent = '⚡ Kirim Hadiah Live ke Semua Pemain';
+      airBtn.textContent = 'Kirim Hadiah Live ke Semua Pemain';
       if (r.ok) toast(`Airdrop terkirim ke ${r.sent ?? r.updated} dari ${r.total} pemain!`);
       else toast(r.error || 'Airdrop gagal.', 'err');
     },
-  }, '⚡ Kirim Hadiah Live ke Semua Pemain');
+  }, 'Kirim Hadiah Live ke Semua Pemain');
 
   const resetCat = h('select', {},
     h('option', { value: 'net_worth' }, 'Kategori Paling Kaya saja'),
@@ -1454,8 +938,8 @@ async function kuasa() {
     h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
       h('div', { class: 'power-card ' + (maintOn ? 'danger-top' : 'brand-top') },
         h('div', { class: 'row between' },
-          h('div', {}, h('h3', { style: 'margin:0', text: '🚨 Sakelar Mode Maintenance' }), h('small', { style: 'color:var(--muted)', text: 'Kendali darurat 1-klik untuk seluruh pemain' })),
-          h('span', { class: 'tag ' + (maintOn ? 'red' : ''), text: maintOn ? '🚨 AKTIF' : '● NORMAL' })),
+          h('div', {}, h('h3', { style: 'margin:0', text: 'Sakelar Mode Maintenance' }), h('small', { style: 'color:var(--muted)', text: 'Kendali darurat 1-klik untuk seluruh pemain' })),
+          h('span', { class: 'tag ' + (maintOn ? 'red' : ''), text: maintOn ? 'AKTIF' : '● NORMAL' })),
         h('div', { class: 'field' }, h('label', { text: 'Pesan Pemeliharaan' }), maintMsg),
         h('div', { class: 'row between' },
           h('small', { style: 'color:var(--muted)', text: maintOn ? 'Banner merah sedang tampil di game.' : 'Game berjalan normal tanpa banner maintenance.' }),
@@ -1463,21 +947,21 @@ async function kuasa() {
 
       h('div', { class: 'power-card gold' },
         h('div', { class: 'row between' },
-          h('div', {}, h('h3', { style: 'margin:0', text: '🎁 Airdrop & Kompensasi Massal' }), h('small', { style: 'color:var(--muted)', text: 'Kirim bonus kas + pesan resmi ke semua pemain aktif' })),
+          h('div', {}, h('h3', { style: 'margin:0', text: 'Airdrop & Kompensasi Massal' }), h('small', { style: 'color:var(--muted)', text: 'Kirim bonus kas + pesan resmi ke semua pemain aktif' })),
           h('span', { class: 'tag amber', text: `${num(st.saves?.total || 0)} Cloud Save` })),
         h('div', { class: 'preset-row' },
           [[2000000, '+Rp 2jt'], [5000000, '+Rp 5jt'], [10000000, '+Rp 10jt'], [25000000, '+Rp 25jt'], [0, 'Pesan Saja']].map(([v, lbl]) =>
             h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { airCash.value = String(v); } }, lbl))),
         h('div', { class: 'field' }, h('label', { text: 'Bonus Kas (Rp)' }), airCash),
-        h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox Resmi (👑 Admin Nge-Kost)' }), airMsg),
+        h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox Resmi (Admin Nge-Kost)' }), airMsg),
         h('div', { class: 'row', style: 'justify-content:flex-end' }, airBtn))),
 
     h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
       h('div', { class: 'power-card blue-top' },
-        h('h3', { style: 'margin:0', text: '🏆 Kontrol Global Papan Peringkat' }),
+        h('h3', { style: 'margin:0', text: 'Kontrol Global Papan Peringkat' }),
         h('small', { style: 'color:var(--muted)', text: 'Rapikan entri ganda atau reset papan peringkat saat mulai musim baru.' }),
         h('div', { class: 'sub-box' },
-          h('b', { style: 'font-size:.86rem', text: '🧹 Bersihkan Duplikat Lintas Kota' }),
+          h('b', { style: 'font-size:.86rem', text: 'Bersihkan Duplikat Lintas Kota' }),
           h('small', { style: 'color:var(--muted)', text: 'Menghapus entri Paling Kaya ganda milik akun yang sama dan menyisakan 1 skor tertinggi.' }),
           h('button', {
             type: 'button', class: 'btn ghost sm', style: 'justify-self:start',
@@ -1488,15 +972,15 @@ async function kuasa() {
               if (r.ok) toast(`Selesai! ${r.removed} duplikat dihapus (dari ${r.scanned} baris).`);
               else toast(r.error || 'Gagal membersihkan duplikat.', 'err');
             },
-          }, '🧹 Jalankan Pembersihan Duplikat')),
+          }, 'Jalankan Pembersihan Duplikat')),
         h('div', { class: 'sub-box' },
-          h('b', { style: 'font-size:.86rem;color:var(--red)', text: '🔄 Reset Papan Peringkat (Zona Bahaya)' }),
+          h('b', { style: 'font-size:.86rem;color:var(--red)', text: 'Reset Papan Peringkat (Zona Bahaya)' }),
           resetCat,
           h('button', {
             type: 'button', class: 'btn danger sm', style: 'justify-self:start',
             onclick: async () => {
               const typed = await confirmDialog({
-                title: '⚠️ Reset Papan Peringkat',
+                title: 'Reset Papan Peringkat',
                 message: 'Semua entri skor pada kategori yang dipilih akan dihapus permanen. Pemain harus mengirim skor lagi dari dalam game.',
                 confirmLabel: 'Reset Permanen',
                 danger: true,
@@ -1509,14 +993,14 @@ async function kuasa() {
               if (r.ok) { toast('Papan peringkat berhasil direset.'); render(); }
               else toast(r.error || 'Gagal mereset peringkat.', 'err');
             },
-          }, '🔄 Reset Peringkat'))),
+          }, 'Reset Peringkat'))),
 
       h('div', { class: 'power-card danger-top' },
         h('div', { class: 'row between' },
-          h('div', {}, h('h3', { style: 'margin:0', text: `🚫 Daftar Akun Diblokir (${bans.length})` }), h('small', { style: 'color:var(--muted)', text: 'Kelola dan buka blokir akun dalam 1 klik' })),
+          h('div', {}, h('h3', { style: 'margin:0', text: `Daftar Akun Diblokir (${bans.length})` }), h('small', { style: 'color:var(--muted)', text: 'Kelola dan buka blokir akun dalam 1 klik' })),
           h('span', { class: 'tag ' + (bans.length ? 'red' : 'gray'), text: bans.length ? `${bans.length} akun` : 'Bersih' })),
         bans.length === 0
-          ? h('div', { class: 'empty', style: 'padding:22px 10px' }, h('span', { class: 'emo', text: '🛡️' }), 'Tidak ada akun yang sedang diblokir.')
+          ? h('div', { class: 'empty', style: 'padding:22px 10px' }, h('span', { class: 'emo', text: '' }), 'Tidak ada akun yang sedang diblokir.')
           : h('div', { class: 'tbl-wrap' },
               h('table', {},
                 h('thead', {}, h('tr', {}, ['Username', 'Alasan', 'Waktu', ''].map((x) => h('th', { text: x })))),
@@ -1577,7 +1061,7 @@ async function liveops() {
       },
     });
     if (r.ok) {
-      toast(nextActive ? '🔥 Event Global LiveOps AKTIF!' : 'Event Global dimatikan.');
+      toast(nextActive ? 'Event Global LiveOps AKTIF!' : 'Event Global dimatikan.');
       render();
     } else toast(r.error || 'Gagal menyimpan event.', 'err');
   };
@@ -1598,8 +1082,8 @@ async function liveops() {
 
     h('div', { class: 'power-card gold', style: 'margin-bottom:16px' },
       h('div', { class: 'row between' },
-        h('div', {}, h('h3', { style: 'margin:0', text: '🔥 Event Global LiveOps (Tanpa Deploy Ulang)' }), h('small', { style: 'color:var(--muted)', text: 'Berlaku otomatis untuk seluruh pemain aktif & tampil sebagai chip emas di HUD' })),
-        h('span', { class: 'tag ' + (evActive ? 'amber' : 'gray'), text: evActive ? '🔥 EVENT AKTIF' : 'Nonaktif' })),
+        h('div', {}, h('h3', { style: 'margin:0', text: 'Event Global LiveOps (Tanpa Deploy Ulang)' }), h('small', { style: 'color:var(--muted)', text: 'Berlaku otomatis untuk seluruh pemain aktif & tampil sebagai chip emas di HUD' })),
+        h('span', { class: 'tag ' + (evActive ? 'amber' : 'gray'), text: evActive ? 'EVENT AKTIF' : 'Nonaktif' })),
       h('div', { class: 'form-grid' },
         h('div', { class: 'field' }, h('label', { text: 'Nama Event' }), titleIn),
         h('div', { class: 'field' }, h('label', { text: 'Pengali Sewa' }), rentIn),
@@ -1607,16 +1091,16 @@ async function liveops() {
         h('div', { class: 'field' }, h('label', { text: 'Diskon Beli Kamar/Lantai' }), discIn),
         h('div', { class: 'field' }, h('label', { text: 'Berakhir Otomatis (Opsional)' }), evExp)),
       h('div', { class: 'row', style: 'justify-content:flex-end' },
-        evActive ? h('button', { type: 'button', class: 'btn danger sm', onclick: () => saveEv(false) }, '⏹ Matikan Event') : null,
-        h('button', { type: 'button', class: 'btn', onclick: () => saveEv(true) }, evActive ? '💾 Perbarui Event Aktif' : '🔥 Aktifkan Event Sekarang'))),
+        evActive ? h('button', { type: 'button', class: 'btn danger sm', onclick: () => saveEv(false) }, 'Matikan Event') : null,
+        h('button', { type: 'button', class: 'btn', onclick: () => saveEv(true) }, evActive ? 'Perbarui Event Aktif' : 'Aktifkan Event Sekarang'))),
 
     h('div', { class: 'power-card brand-top', style: 'margin-bottom:16px' },
       h('div', { class: 'row between' },
-        h('div', {}, h('h3', { style: 'margin:0', text: '🎟️ Buat Kode Redeem / Voucher Baru' }), h('small', { style: 'color:var(--muted)', text: 'Pemain bisa menukarnya di HP Juragan → Hadiah (🎁) → Kotak Kode Redeem' })),
+        h('div', {}, h('h3', { style: 'margin:0', text: 'Buat Kode Redeem / Voucher Baru' }), h('small', { style: 'color:var(--muted)', text: 'Pemain bisa menukarnya di HP Juragan → Hadiah → Kotak Kode Redeem' })),
         h('button', {
           type: 'button', class: 'btn ghost sm',
           onclick: () => { codeIn.value = 'KOST' + Math.random().toString(36).slice(2, 7).toUpperCase(); },
-        }, '🎲 Acak Kode')),
+        }, 'Acak Kode')),
       h('div', { class: 'form-grid' },
         h('div', { class: 'field' }, h('label', { text: 'Kode Voucher' }), codeIn),
         h('div', { class: 'field' }, h('label', { text: 'Hadiah Kas (Rp)' }), cashIn),
@@ -1625,7 +1109,7 @@ async function liveops() {
         h('div', { class: 'field' }, h('label', { text: 'Catatan / Promo' }), noteIn),
         h('div', { class: 'field' }, h('label', { text: 'Kedaluwarsa (Opsional)' }), expCodeIn)),
       h('div', { class: 'row between' },
-        h('label', { class: 'row', style: 'font-size:.84rem;font-weight:700;cursor:pointer' }, blessChk, '✨ Sertakan Berkah (Stok & Semua Kamar 100%)'),
+        h('label', { class: 'row', style: 'font-size:.84rem;font-weight:700;cursor:pointer' }, blessChk, 'Sertakan Berkah (Stok & Semua Kamar 100%)'),
         h('button', {
           type: 'button', class: 'btn',
           onclick: async () => {
@@ -1637,22 +1121,22 @@ async function liveops() {
             if (r.ok) { toast(`Kode ${r.code} berhasil dibuat!`); render(); }
             else toast(r.error || 'Gagal membuat kode.', 'err');
           },
-        }, '🎟️ Simpan & Aktifkan Kode'))),
+        }, 'Simpan & Aktifkan Kode'))),
 
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h3', { text: `🎫 Daftar Kode Redeem (${codes.length})` }), h('small', { text: 'Klik kode untuk menyalin cepat' })),
+      h('div', { class: 'card-head' }, h('h3', { text: `Daftar Kode Redeem (${codes.length})` }), h('small', { text: 'Klik kode untuk menyalin cepat' })),
       codes.length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🎟️' }), 'Belum ada kode redeem. Buat kode pertamamu di atas!')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Belum ada kode redeem. Buat kode pertamamu di atas!')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['Kode', 'Hadiah', 'Terpakai', 'Catatan', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
               h('tbody', {}, codes.map((c) => {
-                const rewards = [c.cash > 0 ? shortRp(c.cash) : '', c.xp > 0 ? `+${c.xp} XP` : '', c.bless ? '✨ Berkah' : ''].filter(Boolean).join(' · ');
+                const rewards = [c.cash > 0 ? shortRp(c.cash) : '', c.xp > 0 ? `+${c.xp} XP` : '', c.bless ? 'Berkah' : ''].filter(Boolean).join(' · ');
                 return h('tr', {},
                   h('td', {}, h('button', {
                     type: 'button', class: 'tag tag-btn blue mono',
                     onclick: async () => { try { await navigator.clipboard.writeText(c.code); toast(`Kode ${c.code} tersalin!`); } catch {} },
-                  }, '📋 ' + c.code)),
+                  }, '' + c.code)),
                   h('td', { style: 'font-weight:700', text: rewards || '—' }),
                   h('td', { class: 'num', text: `${num(c.used_count)} / ${num(c.max_uses)}` }),
                   h('td', { text: c.note || '—' }),
@@ -1692,7 +1176,7 @@ async function liveops() {
 // ===== 2. PEMAIN =====
 async function pemain() {
   const wrap = h('div', {});
-  const input = h('input', { placeholder: '🔍 Cari username pemain…', class: 'grow' });
+  const input = h('input', { placeholder: 'Cari username pemain…', class: 'grow' });
   const box = h('div', { class: 'card' });
   let page = 0;
   let filterMode = 'all';
@@ -1709,7 +1193,7 @@ async function pemain() {
         h('div', {}, h('h3', { text: `Daftar Pemain (${filtered.length} tampil)` }), h('small', { text: 'Klik baris mana saja untuk edit kas/level, kirim hadiah, pesan, & moderasi' })),
         h('div', { class: 'row' },
           h('div', { class: 'seg' },
-            [['all', 'Semua'], ['online', '🟢 Online'], ['banned', '🚫 Diblokir']].map(([m, lbl]) =>
+            [['all', 'Semua'], ['online', 'Online'], ['banned', 'Diblokir']].map(([m, lbl]) =>
               h('button', { type: 'button', class: filterMode === m ? 'on' : '', onclick: () => { filterMode = m; drawTable(); } }, lbl))),
           h('button', {
             type: 'button', class: 'btn ghost sm',
@@ -1718,9 +1202,9 @@ async function pemain() {
               ['Username', 'Kota', 'Status', 'Kost', 'Hari', 'Kekayaan', 'Versi', 'Terdaftar'],
               filtered.map((p) => [p.username, CITY_NAME[p.city_id] || p.city_id || '', p.banned ? 'Diblokir' : online(p.lastSeen) ? 'Online' : 'Offline', p.save?.kost_name || '', p.save?.elapsed_days ?? '', p.save?.net_worth ?? '', gv(p.version), p.created_at || ''])
             ),
-          }, '📥 CSV'))),
+          }, 'CSV'))),
       filtered.length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '👥' }), 'Tidak ada pemain yang cocok.')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Tidak ada pemain yang cocok.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['Juragan', 'Status', 'Kost & Progres', 'Kekayaan', 'Bergabung', 'Versi', ''].map((x) => h('th', { text: x })))),
@@ -1800,7 +1284,7 @@ async function detail(id, initialTab = 'profil') {
         kv('Terlihat Terakhir', d.presence ? `${ago(d.presence.last_seen)} · Hari ke-${d.presence.game_day}` : '—'),
         kv('Perangkat & Versi', d.presence ? `${d.presence.platform || 'web'} · ${gv(d.presence.client_version)}` : '—')),
 
-      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `☁️ Simpanan Cloud (${d.saves.length})` }),
+      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `Simpanan Cloud (${d.saves.length})` }),
       d.saves.length
         ? h('div', { class: 'tbl-wrap', style: 'margin-bottom:14px' },
             h('table', {},
@@ -1820,10 +1304,10 @@ async function detail(id, initialTab = 'profil') {
                         if (r.ok && r.save) downloadJson(`save-${p.username || id}-${s.slot}.json`, r.save.state_json);
                         else toast(r.error || 'Gagal mengunduh save.', 'err');
                       },
-                    }, '⬇️ JSON')))))))
+                    }, 'JSON')))))))
         : h('p', { style: 'color:var(--muted);font-size:.84rem;margin:0 0 14px', text: 'Belum ada simpanan Cloud.' }),
 
-      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `🏆 Entri Peringkat (${d.entries.length})` }),
+      h('h3', { style: 'margin:12px 0 8px;font-size:.9rem', text: `Entri Peringkat (${d.entries.length})` }),
       d.entries.length
         ? h('div', { class: 'tbl-wrap' },
             h('table', {},
@@ -1862,7 +1346,7 @@ async function detail(id, initialTab = 'profil') {
     const sendLiveGift = async (payload, label) => {
       const r = await api('gift_send', { body: { userId: id, ...payload } });
       if (r.ok) {
-        toast(`⚡ ${label} dikirim real-time! Masuk ke layar pemain ≤ 45 detik.`);
+        toast(`${label} dikirim real-time! Masuk ke layar pemain ≤ 45 detik.`);
         detail(id, 'kuasa');
       } else if (auto && (payload.cash || payload.bless || payload.clearLoans || payload.message)) {
         // Fallback otomatis ke edit save langsung bila tabel admin_gifts belum dibuat
@@ -1882,24 +1366,24 @@ async function detail(id, initialTab = 'profil') {
     const blocks = [
       h('div', { class: 'sub-box', style: 'border-color:rgba(16,185,129,.4)' },
         h('div', { class: 'row between' },
-          h('b', { style: 'font-size:.88rem;color:var(--brand)', text: '⚡ Kirim Hadiah Real-Time (Live Gift · Tanpa Bentrok Save)' }),
+          h('b', { style: 'font-size:.88rem;color:var(--brand)', text: 'Kirim Hadiah Real-Time (Live Gift · Tanpa Bentrok Save)' }),
           pendingGifts.length ? h('span', { class: 'tag amber', text: `${pendingGifts.length} menunggu diklaim` }) : null),
         h('small', { style: 'color:var(--muted)', text: 'Langsung muncul di layar pemain yang sedang main + toast hadiah tanpa perlu reload.' }),
         h('div', { class: 'preset-row' },
-          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 5_000_000, message: '🎁 Bonus Rp 5.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 5jt') }, '🎁 +Rp 5jt'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 25_000_000, message: '💎 Bonus Rp 25.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 25jt') }, '💎 +Rp 25jt'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 100_000_000, message: '👑 Bonus Sultan Rp 100.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 100jt') }, '👑 +Rp 100jt'),
-          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ xp: 500, message: '⭐ Bonus +500 XP dari Admin Nge-Kost!' }, '+500 XP') }, '⭐ +500 XP'),
-          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ bless: true, message: '✨ Berkah Admin! Semua stok & kondisi kamar 100%.' }, 'Berkah 100%') }, '✨ Berkah 100%'),
-          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ clearLoans: true, message: '💳 Semua pinjaman/utangmu telah dilunasi oleh Admin!' }, 'Lunasi Utang') }, '💳 Lunasi Utang')),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 5_000_000, message: 'Bonus Rp 5.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 5jt') }, '+Rp 5jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 25_000_000, message: 'Bonus Rp 25.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 25jt') }, '+Rp 25jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 100_000_000, message: 'Bonus Sultan Rp 100.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 100jt') }, '+Rp 100jt'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ xp: 500, message: 'Bonus +500 XP dari Admin Nge-Kost!' }, '+500 XP') }, '+500 XP'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ bless: true, message: 'Berkah Admin! Semua stok & kondisi kamar 100%.' }, 'Berkah 100%') }, 'Berkah 100%'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ clearLoans: true, message: 'Semua pinjaman/utangmu telah dilunasi oleh Admin!' }, 'Lunasi Utang') }, 'Lunasi Utang')),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field' }, h('label', { text: 'Kas Custom (Rp)' }), liveCashIn),
           h('div', { class: 'field' }, h('label', { text: 'XP Custom' }), liveXpIn),
           h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox' }), liveMsgIn)),
         h('div', { class: 'row between' },
           h('div', { class: 'row' },
-            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveBlessChk, '✨ Berkah'),
-            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveLoanChk, '💳 Lunasi Utang')),
+            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveBlessChk, 'Berkah'),
+            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveLoanChk, 'Lunasi Utang')),
           h('button', {
             type: 'button', class: 'btn sm',
             onclick: () => sendLiveGift({
@@ -1909,7 +1393,7 @@ async function detail(id, initialTab = 'profil') {
               clearLoans: liveLoanChk.checked,
               message: liveMsgIn.value.trim(),
             }, 'Hadiah Custom'),
-          }, '⚡ Kirim Live Gift'))),
+          }, 'Kirim Live Gift'))),
     ];
 
     if (!auto) {
@@ -1930,22 +1414,22 @@ async function detail(id, initialTab = 'profil') {
         kv('Kamar & Utang', `${auto.rooms}/20 kmr · Utang ${shortRp(auto.totalDebt || 0)}`)),
 
       h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '🏗️ God Mode Properti & Edit Langsung Cloud Save' }),
+        h('b', { style: 'font-size:.86rem', text: 'God Mode Properti & Edit Langsung Cloud Save' }),
         h('div', { class: 'preset-row' },
           h('button', {
             type: 'button', class: 'btn ghost sm',
             onclick: async () => {
-              const ok = await confirmDialog({ title: '🏗️ Buka Semua 4 Lantai (20 Kamar)?', message: `Membuka seluruh slot kamar terkunci di "${auto.kostName}" menjadi gedung penuh 4 lantai × 5 kamar (20 kamar)?`, confirmLabel: 'Buka 20 Kamar' });
-              if (ok) runAct('player_edit_save', { userId: id, unlockAllRooms: true, inboxMessage: '🏗️ God Mode Admin: Semua 4 lantai & 20 kamar kostmu kini telah terbuka!' }, 'Semua 4 lantai & 20 kamar dibuka!', 'kuasa');
+              const ok = await confirmDialog({ title: 'Buka Semua 4 Lantai (20 Kamar)?', message: `Membuka seluruh slot kamar terkunci di "${auto.kostName}" menjadi gedung penuh 4 lantai × 5 kamar (20 kamar)?`, confirmLabel: 'Buka 20 Kamar' });
+              if (ok) runAct('player_edit_save', { userId: id, unlockAllRooms: true, inboxMessage: 'God Mode Admin: Semua 4 lantai & 20 kamar kostmu kini telah terbuka!' }, 'Semua 4 lantai & 20 kamar dibuka!', 'kuasa');
             },
-          }, '🏗️ Buka 4 Lantai (20 Kamar)'),
+          }, 'Buka 4 Lantai (20 Kamar)'),
           h('button', {
             type: 'button', class: 'btn ghost sm',
             onclick: async () => {
-              const ok = await confirmDialog({ title: '💳 Lunasi Semua Utang?', message: `Menghapus seluruh pinjaman/utang (${rp(auto.totalDebt || 0)}) pada "${auto.kostName}"?`, confirmLabel: 'Lunasi Utang' });
-              if (ok) runAct('player_edit_save', { userId: id, clearLoans: true, inboxMessage: '💳 Semua pinjaman/utang kostmu telah dilunasi oleh Admin!' }, 'Semua utang dilunasi!', 'kuasa');
+              const ok = await confirmDialog({ title: 'Lunasi Semua Utang?', message: `Menghapus seluruh pinjaman/utang (${rp(auto.totalDebt || 0)}) pada "${auto.kostName}"?`, confirmLabel: 'Lunasi Utang' });
+              if (ok) runAct('player_edit_save', { userId: id, clearLoans: true, inboxMessage: 'Semua pinjaman/utang kostmu telah dilunasi oleh Admin!' }, 'Semua utang dilunasi!', 'kuasa');
             },
-          }, '💳 Lunasi Utang di Save')),
+          }, 'Lunasi Utang di Save')),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field' }, h('label', { text: 'Atur Kas Tunai (Rp)' }), cashIn),
           h('div', { class: 'field' }, h('label', { text: 'Atur Level (1–15)' }), lvIn),
@@ -1961,14 +1445,14 @@ async function detail(id, initialTab = 'profil') {
               reputationSet: Number(repIn.value),
               kostName: kostIn.value.trim(),
             }, 'Progres Cloud Save berhasil diubah!', 'kuasa'),
-          }, '💾 Simpan Perubahan Save')))
+          }, 'Simpan Perubahan Save')))
     );
     return h('div', { style: 'display:grid;gap:12px' }, blocks);
   }
 
   function renderInspectTab() {
     if (!kostDetail) {
-      return h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏠' }), 'Belum ada data kost di Cloud Save.');
+      return h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Belum ada data kost di Cloud Save.');
     }
     const occ = kostDetail.rooms.filter((r) => r.tenant).length;
     return h('div', { style: 'display:grid;gap:12px' },
@@ -1976,9 +1460,9 @@ async function detail(id, initialTab = 'profil') {
         kv('Hunian Kamar', `${occ} / ${kostDetail.rooms.length} terisi`),
         kv('Fasilitas Bersama', kostDetail.common.length ? kostDetail.common.join(', ') : 'Belum ada'),
         kv('Warung & Karyawan', `${kostDetail.warung ? `Warung Lv ${kostDetail.warung.level} (stok ${kostDetail.warung.stock}%)` : 'Belum ada warung'} · ${kostDetail.staffCount} karyawan`),
-        kv('Stok Harian', kostDetail.supplies ? `⚡${Math.round(kostDetail.supplies.token)}% · 💧${Math.round(kostDetail.supplies.galon)}% · 🔥${Math.round(kostDetail.supplies.gas)}%` : '—')),
+        kv('Stok Harian', kostDetail.supplies ? `${Math.round(kostDetail.supplies.token)}% · ${Math.round(kostDetail.supplies.galon)}% · ${Math.round(kostDetail.supplies.gas)}%` : '—')),
 
-      h('h3', { style: 'margin:4px 0 0;font-size:.88rem', text: `🚪 Daftar Kamar (${kostDetail.rooms.length})` }),
+      h('h3', { style: 'margin:4px 0 0;font-size:.88rem', text: `Daftar Kamar (${kostDetail.rooms.length})` }),
       h('div', { class: 'tbl-wrap' },
         h('table', {},
           h('thead', {}, h('tr', {}, ['Kamar', 'Lt', 'KM', 'Sewa/bln', 'Penghuni', 'Bersih/Kondisi'].map((x) => h('th', { text: x })))),
@@ -1993,7 +1477,7 @@ async function detail(id, initialTab = 'profil') {
 
       kostDetail.loans.length
         ? h('div', {},
-            h('h3', { style: 'margin:6px 0;font-size:.88rem;color:var(--red)', text: `💳 Pinjaman Aktif (${kostDetail.loans.length})` }),
+            h('h3', { style: 'margin:6px 0;font-size:.88rem;color:var(--red)', text: `Pinjaman Aktif (${kostDetail.loans.length})` }),
             h('div', { class: 'tbl-wrap' },
               h('table', {},
                 h('thead', {}, h('tr', {}, ['Jenis', 'Sisa Pokok', 'Cicilan/bln', 'Sisa Bulan'].map((x) => h('th', { text: x })))),
@@ -2003,7 +1487,7 @@ async function detail(id, initialTab = 'profil') {
 
       kostDetail.holdings.length
         ? h('div', {},
-            h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `📍 Kavling & Usaha (${kostDetail.holdings.length})` }),
+            h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `Kavling & Usaha (${kostDetail.holdings.length})` }),
             h('div', { class: 'row' }, kostDetail.holdings.map((x) => h('span', { class: 'tag blue', text: `${x.lotId}: ${x.building}${x.level ? ' Lv ' + x.level : ''}` }))))
         : null
     );
@@ -2016,7 +1500,7 @@ async function detail(id, initialTab = 'profil') {
 
     return h('div', { style: 'display:grid;gap:12px' },
       h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '✏️ Ganti Username & Gelar Profil' }),
+        h('b', { style: 'font-size:.86rem', text: 'Ganti Username & Gelar Profil' }),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field' }, h('label', { text: 'Username (2–24 huruf)' }), userIn),
           h('div', { class: 'field' }, h('label', { text: 'Gelar' }), titleIn)),
@@ -2024,10 +1508,10 @@ async function detail(id, initialTab = 'profil') {
           h('button', {
             type: 'button', class: 'btn sm',
             onclick: () => runAct('player_rename', { userId: id, username: userIn.value.trim(), title: titleIn.value.trim() }, 'Profil & papan peringkat berhasil diganti nama.', 'mod'),
-          }, '💾 Simpan Profil'))),
+          }, 'Simpan Profil'))),
 
       h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '🔑 Atur Ulang Kata Sandi Akun' }),
+        h('b', { style: 'font-size:.86rem', text: 'Atur Ulang Kata Sandi Akun' }),
         h('small', { style: 'color:var(--muted)', text: 'Langsung mengganti kata sandi login email pemain di Supabase Auth.' }),
         h('div', { class: 'row' },
           h('div', { class: 'grow' }, passIn),
@@ -2040,10 +1524,10 @@ async function detail(id, initialTab = 'profil') {
               if (!ok) return;
               runAct('player_reset_password', { userId: id, newPassword: pw }, 'Kata sandi pemain berhasil diubah!', 'mod');
             },
-          }, '🔑 Terapkan Sandi Baru'))),
+          }, 'Terapkan Sandi Baru'))),
 
       h('div', { class: 'mod-zone', style: 'margin-top:4px' },
-        h('small', { style: 'font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--red)', text: '⚠️ Zona Moderasi & Bahaya' }),
+        h('small', { style: 'font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--red)', text: 'Zona Moderasi & Bahaya' }),
         h('div', { class: 'row' },
           h('button', {
             type: 'button', class: 'btn ghost sm',
@@ -2051,14 +1535,14 @@ async function detail(id, initialTab = 'profil') {
               const ok = await confirmDialog({ title: 'Hapus Semua Simpanan Cloud', message: `Semua cloud save milik "${p.username}" akan dihapus permanen. Lanjutkan?`, confirmLabel: 'Hapus Simpanan', danger: true });
               if (ok) runAct('delete_saves', { userId: id }, 'Semua simpanan Cloud dihapus.', 'mod');
             },
-          }, '🗑 Hapus Simpanan'),
+          }, 'Hapus Simpanan'),
           h('button', {
             type: 'button', class: 'btn ghost sm',
             onclick: async () => {
               const ok = await confirmDialog({ title: 'Hapus Semua Skor Peringkat', message: `Semua skor milik "${p.username}" akan dihapus dari papan peringkat.`, confirmLabel: 'Hapus Skor', danger: true });
               if (ok) runAct('delete_entry', { userId: id }, 'Semua entri peringkat dihapus.', 'mod');
             },
-          }, '🏆 Hapus Peringkat'),
+          }, 'Hapus Peringkat'),
           d.ban
             ? h('button', {
                 type: 'button', class: 'btn sm',
@@ -2073,12 +1557,12 @@ async function detail(id, initialTab = 'profil') {
                   const reason = await confirmDialog({ title: 'Blokir Pemain', message: `Pemain "${p.username}" akan diblokir dari login & semua skornya dihapus.`, confirmLabel: 'Blokir Akun', danger: true, inputLabel: 'Alasan blokir (opsional)', inputPlaceholder: 'Mis. Manipulasi skor' });
                   if (reason !== null) runAct('ban', { userId: id, reason: typeof reason === 'string' ? reason : '' }, 'Akun berhasil diblokir.', 'mod');
                 },
-              }, '🚫 Blokir'),
+              }, 'Blokir'),
           h('button', {
             type: 'button', class: 'btn danger-solid sm',
             onclick: async () => {
               const typed = await confirmDialog({
-                title: '⚠️ Hapus Akun Permanen',
+                title: 'Hapus Akun Permanen',
                 message: `Tindakan ini menghapus akun "${p.username}" beserta seluruh data secara permanen dan tidak bisa dibatalkan.`,
                 confirmLabel: 'Hapus Permanen',
                 danger: true,
@@ -2088,13 +1572,13 @@ async function detail(id, initialTab = 'profil') {
               });
               if (typed) runAct('delete_user', { userId: id, confirm: typed }, 'Akun berhasil dihapus permanen.');
             },
-          }, '☠️ Hapus Akun')))
+          }, 'Hapus Akun')))
     );
   }
 
   function drawModalTab() {
     setKids(segBar,
-      [['profil', '📋 Profil'], ['kuasa', '👑 Hadiah & God Mode'], ['kost', '🏠 Intip Kost'], ['mod', '🛡️ Moderasi']].map(([k, lbl]) =>
+      [['profil', 'Profil'], ['kuasa', 'Hadiah & God Mode'], ['kost', 'Intip Kost'], ['mod', 'Moderasi']].map(([k, lbl]) =>
         h('button', { type: 'button', class: mTab === k ? 'on' : '', onclick: () => { mTab = k; drawModalTab(); } }, lbl)));
     bodySlot.replaceChildren(
       mTab === 'kuasa' ? renderPowerTab()
@@ -2113,7 +1597,7 @@ async function detail(id, initialTab = 'profil') {
           h('b', { style: 'font-size:1.05rem', text: p.username || id }),
           h('small', { text: d.auth.email || 'Tanpa email' }))),
       h('div', { class: 'row' },
-        d.ban ? h('span', { class: 'tag red', text: '🚫 DIBLOKIR' }) : isOn ? h('span', { class: 'tag', text: '🟢 Online' }) : h('span', { class: 'tag gray', text: 'Offline' }),
+        d.ban ? h('span', { class: 'tag red', text: 'DIBLOKIR' }) : isOn ? h('span', { class: 'tag', text: 'Online' }) : h('span', { class: 'tag gray', text: 'Offline' }),
         h('span', { class: 'tag blue', text: (d.auth.provider || 'email').toUpperCase() }))),
     d.ban ? h('div', { class: 'err-box', text: 'Alasan blokir: ' + (d.ban.reason || 'Tidak dicantumkan') }) : null,
     segBar,
@@ -2131,14 +1615,14 @@ async function peringkat() {
   let q = '';
 
   const box = h('div', { class: 'card' });
-  const search = h('input', { placeholder: '🔍 Saring nama juragan, kost, atau kota…', class: 'grow' });
+  const search = h('input', { placeholder: 'Saring nama juragan, kost, atau kota…', class: 'grow' });
 
   function draw() {
     const term = q.trim().toLowerCase();
     const list = entries.filter((e) => !term || `${e.username} ${e.kost_name} ${e.city_id}`.toLowerCase().includes(term));
     setKids(box,
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: cat === 'net_worth' ? '💎 Papan Peringkat Paling Kaya' : '🏛️ Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri · Klik badge Verifikasi untuk mengubah status` })),
+        h('div', {}, h('h3', { text: cat === 'net_worth' ? 'Papan Peringkat Paling Kaya' : 'Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri · Klik badge Verifikasi untuk mengubah status` })),
         h('div', { class: 'row' },
           cat === 'net_worth' ? h('button', {
             type: 'button', class: 'btn ghost sm',
@@ -2147,7 +1631,7 @@ async function peringkat() {
               if (r.ok) { toast(`Selesai! ${r.removed} duplikat dibersihkan.`); load(); }
               else toast(r.error || 'Gagal.', 'err');
             },
-          }, '🧹 Hapus Duplikat') : null,
+          }, 'Hapus Duplikat') : null,
           h('button', {
             type: 'button', class: 'btn ghost sm',
             onclick: () => downloadCsv(
@@ -2155,9 +1639,9 @@ async function peringkat() {
               ['Peringkat', 'Username', 'Kost', 'Kota', 'Skor', 'Hari', 'Level', 'Terverifikasi'],
               list.map((e, idx) => [idx + 1, e.username, e.kost_name, CITY_NAME[e.city_id] || e.city_id || '', e.score, e.elapsed_days, e.level, e.verified ? 'Ya' : 'Belum'])
             ),
-          }, '📥 CSV'))),
+          }, 'CSV'))),
       list.length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏆' }), 'Tidak ada entri peringkat.')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Tidak ada entri peringkat.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Kost', 'Kota', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
@@ -2208,8 +1692,8 @@ async function peringkat() {
   const segWrap = h('div', { class: 'seg' });
   function drawSeg() {
     setKids(segWrap,
-      h('button', { type: 'button', class: cat === 'net_worth' ? 'on' : '', onclick: () => { cat = 'net_worth'; drawSeg(); load(); } }, '💎 Paling Kaya'),
-      h('button', { type: 'button', class: cat === 'legacy_score' ? 'on' : '', onclick: () => { cat = 'legacy_score'; drawSeg(); load(); } }, '🏛️ Warisan'));
+      h('button', { type: 'button', class: cat === 'net_worth' ? 'on' : '', onclick: () => { cat = 'net_worth'; drawSeg(); load(); } }, 'Paling Kaya'),
+      h('button', { type: 'button', class: cat === 'legacy_score' ? 'on' : '', onclick: () => { cat = 'legacy_score'; drawSeg(); load(); } }, 'Warisan'));
   }
   drawSeg();
 
@@ -2229,15 +1713,15 @@ async function pengumuman() {
   const msg = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tulis pengumuman yang akan tampil di atas layar game semua pemain…' });
   const exp = h('input', { type: 'datetime-local', style: 'max-width:240px' });
   const count = h('small', { style: 'color:var(--muted)', text: '0/400' });
-  const previewBadge = h('span', { class: 'ann-prev-badge', text: '📣 LIVE INFO' });
+  const previewBadge = h('span', { class: 'ann-prev-badge', text: 'LIVE INFO' });
   const previewRun = h('div', { class: 'ann-prev-run' });
   const preview = h('div', { class: 'ann-preview info' }, previewBadge, h('div', { class: 'ann-prev-track' }, previewRun));
   const kindSeg = h('div', { class: 'seg' });
 
   const KIND_META = {
-    info: ['ℹ️ Info', '📣 LIVE INFO'],
-    warn: ['⚠️ Peringatan', '⚠️ PERINGATAN'],
-    maintenance: ['🔧 Pemeliharaan', '🛠️ MAINTENANCE'],
+    info: ['ℹ Info', 'LIVE INFO'],
+    warn: ['Peringatan', 'PERINGATAN'],
+    maintenance: ['Pemeliharaan', 'MAINTENANCE'],
   };
 
   function updatePreview() {
@@ -2266,12 +1750,12 @@ async function pengumuman() {
       if (j.ok) { toast('Pengumuman diterbitkan!'); render(); }
       else toast(j.error || 'Gagal menerbitkan pengumuman.', 'err');
     },
-  }, '📢 Terbitkan Pengumuman');
+  }, 'Terbitkan Pengumuman');
 
   wrap.append(
     h('div', { class: 'card', style: 'display:grid;gap:12px' },
       h('div', { class: 'card-head', style: 'margin-bottom:0' },
-        h('div', {}, h('h3', { text: '✍️ Buat Pengumuman Live Berjalan' }), h('small', { text: 'Muncul live sebagai teks berjalan di semua pemain dalam ±5–20 detik setelah diterbitkan' })),
+        h('div', {}, h('h3', { text: 'Buat Pengumuman Live Berjalan' }), h('small', { text: 'Muncul live sebagai teks berjalan di semua pemain dalam ±5–20 detik setelah diterbitkan' })),
         kindSeg),
       msg,
       h('div', { class: 'row between' }, h('small', { style: 'color:var(--muted)', text: 'Pratinjau Banner' }), count),
@@ -2288,9 +1772,9 @@ async function pengumuman() {
   const items = r.items || [];
   wrap.append(
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h3', { text: `📋 Riwayat Pengumuman (${items.length})` })),
+      h('div', { class: 'card-head' }, h('h3', { text: `Riwayat Pengumuman (${items.length})` })),
       items.length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '📢' }), 'Belum ada pengumuman.')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Belum ada pengumuman.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['Jenis', 'Pesan', 'Dibuat', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
@@ -2339,16 +1823,16 @@ async function laporan() {
   let missing = false;
 
   const listWrap = h('div', {});
-  const search = h('input', { placeholder: '🔍 Cari isi masukan atau nama pemain…', class: 'grow' });
+  const search = h('input', { placeholder: 'Cari isi masukan atau nama pemain…', class: 'grow' });
   const statusSeg = h('div', { class: 'seg' });
   const typeSeg = h('div', { class: 'seg' });
 
   function drawSegs() {
     setKids(statusSeg,
-      h('button', { type: 'button', class: status === 'open' ? 'on' : '', onclick: () => { status = 'open'; drawSegs(); load(); } }, '📥 Terbuka'),
-      h('button', { type: 'button', class: status === 'resolved' ? 'on' : '', onclick: () => { status = 'resolved'; drawSegs(); load(); } }, '✅ Selesai'));
+      h('button', { type: 'button', class: status === 'open' ? 'on' : '', onclick: () => { status = 'open'; drawSegs(); load(); } }, 'Terbuka'),
+      h('button', { type: 'button', class: status === 'resolved' ? 'on' : '', onclick: () => { status = 'resolved'; drawSegs(); load(); } }, 'Selesai'));
     setKids(typeSeg,
-      [['all', 'Semua'], ['feedback', '💬 Masukan'], ['bug', '🐞 Bug']].map(([k, lbl]) =>
+      [['all', 'Semua'], ['feedback', 'Masukan'], ['bug', 'Bug']].map(([k, lbl]) =>
         h('button', { type: 'button', class: typeFilter === k ? 'on' : '', onclick: () => { typeFilter = k; drawSegs(); drawList(); } }, lbl)));
   }
 
@@ -2367,7 +1851,7 @@ async function laporan() {
     });
 
     if (!filtered.length) {
-      setKids(listWrap, h('div', { class: 'card empty' }, h('span', { class: 'emo', text: status === 'open' ? '🎉' : '🗂️' }), status === 'open' ? 'Belum ada masukan atau laporan yang terbuka.' : 'Belum ada riwayat yang ditandai selesai.'));
+      setKids(listWrap, h('div', { class: 'card empty' }, h('span', { class: 'emo', text: status === 'open' ? '' : '' }), status === 'open' ? 'Belum ada masukan atau laporan yang terbuka.' : 'Belum ada riwayat yang ditandai selesai.'));
       return;
     }
 
@@ -2403,7 +1887,7 @@ async function laporan() {
               },
             }, 'Hapus'))),
         p.body ? h('p', { class: 'fb-body', text: p.body }) : null,
-        x.diagnostics ? h('details', { class: 'diag' }, h('summary', { text: '🔧 Lihat info perangkat & diagnostik' }), h('pre', { text: x.diagnostics })) : null);
+        x.diagnostics ? h('details', { class: 'diag' }, h('summary', { text: 'Lihat info perangkat & diagnostik' }), h('pre', { text: x.diagnostics })) : null);
     }));
   }
 
@@ -2434,7 +1918,7 @@ async function laporan() {
                 return [x.created_at, x.username || 'Tamu', p.category, p.rating || '', p.body, x.status];
               })
             ),
-          }, '📥 CSV')))),
+          }, 'CSV')))),
     listWrap
   );
   await load();
@@ -2447,7 +1931,7 @@ async function audit() {
   const wrap = h('div', {});
   const items = r.items || [];
   let q = '';
-  const search = h('input', { placeholder: '🔍 Cari aksi, target, atau detail log…', class: 'grow' });
+  const search = h('input', { placeholder: 'Cari aksi, target, atau detail log…', class: 'grow' });
   const box = h('div', { class: 'card' });
 
   function draw() {
@@ -2459,7 +1943,7 @@ async function audit() {
     const list = items.filter((x) => !term || `${x.action} ${x.target} ${x.detail}`.toLowerCase().includes(term));
     setKids(box,
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: `📜 Riwayat Aksi Admin (${list.length})` }), h('small', { text: 'Tercatat otomatis untuk setiap aksi inject, hadiah, event, kode, & moderasi' })),
+        h('div', {}, h('h3', { text: `Riwayat Aksi Admin (${list.length})` }), h('small', { text: 'Tercatat otomatis untuk setiap aksi inject, hadiah, event, kode, & moderasi' })),
         h('button', {
           type: 'button', class: 'btn ghost sm',
           onclick: () => downloadCsv(
@@ -2467,9 +1951,9 @@ async function audit() {
             ['Waktu', 'Aksi', 'Target', 'Detail'],
             list.map((x) => [x.created_at, x.action, x.target, x.detail])
           ),
-        }, '📥 CSV')),
+        }, 'CSV')),
       list.length === 0
-        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '📜' }), 'Belum ada riwayat aksi admin.')
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '' }), 'Belum ada riwayat aksi admin.')
         : h('div', { class: 'tbl-wrap' },
             h('table', {},
               h('thead', {}, h('tr', {}, ['Waktu', 'Aksi', 'Target', 'Detail'].map((x) => h('th', { text: x })))),
@@ -2498,20 +1982,20 @@ async function sistem() {
   return h('div', {},
     h('div', { class: 'hero-strip' },
       h('div', { class: 'kpi ' + (r.supabase ? 'accent-brand' : 'accent-red') },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Koneksi Supabase' }), h('span', { class: 'kpi-ico', text: r.supabase ? '🟢' : '🔴' })),
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Koneksi Supabase' }), h('span', { class: 'kpi-ico', text: r.supabase ? '' : '' })),
         h('div', { class: 'kpi-val', style: 'font-size:1.35rem', text: r.supabase ? 'Terhubung' : 'Belum Siap' }),
         h('div', { class: 'kpi-sub', text: 'Service Role API aktif di server Vercel' })),
       h('div', { class: 'kpi ' + (missing.length ? 'accent-amber' : 'accent-blue') },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Kelengkapan Tabel' }), h('span', { class: 'kpi-ico', text: '🗄️' })),
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Kelengkapan Tabel' }), h('span', { class: 'kpi-ico', text: '' })),
         h('div', { class: 'kpi-val num', text: `${Object.keys(tables).length - missing.length}/${Object.keys(tables).length}` }),
         h('div', { class: 'kpi-sub', text: missing.length ? `${missing.length} tabel perlu dibuat` : 'Semua tabel siap dipakai' })),
       h('div', { class: 'kpi accent-purple' },
-        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Total Rekaman DB' }), h('span', { class: 'kpi-ico', text: '📊' })),
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Total Rekaman DB' }), h('span', { class: 'kpi-ico', text: '' })),
         h('div', { class: 'kpi-val num', text: num(totalRows) }),
         h('div', { class: 'kpi-sub', text: 'Gabungan seluruh tabel aktif' }))),
 
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h3', { text: '🗄️ Status Tabel Database' }), h('small', { text: 'Schema public Supabase' })),
+      h('div', { class: 'card-head' }, h('h3', { text: 'Status Tabel Database' }), h('small', { text: 'Schema public Supabase' })),
       h('div', { class: 'grid-auto' },
         Object.entries(tables).map(([k, v]) =>
           h('div', { class: 'sys-tile' },
@@ -2521,19 +2005,19 @@ async function sistem() {
     missing.length
       ? h('div', { class: 'card' },
           h('div', { class: 'card-head' },
-            h('div', {}, h('h3', { text: '🛠️ SQL Siap Tempel untuk Supabase' }), h('small', { text: 'Tempel di Supabase Dashboard → SQL Editor → Run' })),
+            h('div', {}, h('h3', { text: 'SQL Siap Tempel untuk Supabase' }), h('small', { text: 'Tempel di Supabase Dashboard → SQL Editor → Run' })),
             h('button', {
               type: 'button', class: 'btn sm',
               onclick: async () => {
                 try { await navigator.clipboard.writeText(ADMIN_SQL); toast('SQL tersalin ke clipboard!'); }
                 catch { toast('Gagal menyalin otomatis, pilih teks secara manual.', 'err'); }
               },
-            }, '📋 Salin SQL')),
+            }, 'Salin SQL')),
           h('pre', { text: ADMIN_SQL }))
       : null,
 
     h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h3', { text: '📘 Catatan Operasional' })),
+      h('div', { class: 'card-head' }, h('h3', { text: 'Catatan Operasional' })),
       h('ul', { style: 'margin:0;padding-left:18px;color:var(--ink2);display:grid;gap:6px;font-size:.86rem' },
         h('li', { text: '“Online Sekarang” menghitung pemain yang mengirim denyut dalam 2 menit terakhir (game mengirim ping otomatis tiap 60 detik saat tab aktif).' }),
         h('li', { text: 'Semua kiriman dari Kotak Masukan Game di halaman depan maupun dalam game masuk ke tab Masukan & Laporan lengkap dengan kategori & rating bintang.' }),
