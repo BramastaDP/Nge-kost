@@ -1,0 +1,11 @@
+/* Layar mulai */
+.start { max-width: 640px; margin: 0 auto; min-height: 100dvh; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.start-main { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.logo { background: var(--ink); border: 2px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 var(--ink); padding: 6px 22px; }
+.logo h1 { margin: 0; font-size: clamp(32px, 9vw, 44px); line-height: 1.1; letter-spacing: -.5px; color: #fff; text-transform: uppercase; }
+.logo h1 b { color: var(--amber); }
+.hero { padding: 0; overflow: hidden; } .hero img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+.card.cream { background: var(--cream); padding: 18px; }
+
+.inp { font: 700 15px var(--f-display); padding: 8px 12px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; min-width: 0; }
+.wn-root h3 { font-family: var(--f-display); }

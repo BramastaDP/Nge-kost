@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { authHashTarget, gameFromPath } from '../src/route';
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 
 describe('pemisahan game', () => {
-  it('Nge-Warnet tidak mengimpor kode khusus Nge-Kost', () => {
-    const banned = /from\s+['"](\.\.\/)+(ui|systems|data|i18n|kost|hub)(\/|['"])/;
+  it('Nge-Warnet hanya mengimpor dari src/warnet (atau src/shared), tidak dari kode Nge-Kost', () => {
     for (const f of walk('src/warnet').filter((x) => /\.tsx?$/.test(x))) {
-      expect(readFileSync(f, 'utf8'), f).not.toMatch(banned);
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/from\s+['"](\.[^'"]*)['"]/g)) {
+        const target = join(dirname(f), m[1]!).replace(/\\/g, '/');
+        expect(target.startsWith('src/warnet') || target.startsWith('src/shared'), `${f} -> ${m[1]}`).toBe(true);
+      }
     }
   });
 
