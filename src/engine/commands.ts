@@ -11,7 +11,7 @@ import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
-import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
+import { buildOnLot, buyLot, lotById, sellLot, upgradeLotBuilding } from '../systems/invest';
 import { addJournal } from '../systems/journal';
 import { retireKost } from '../systems/legacy';
 import { repayLoan, takeLoan } from '../systems/loans';
@@ -52,6 +52,7 @@ export type Command =
   | { type: 'buy_lot'; lotId: string }
   | { type: 'sell_lot'; lotId: string }
   | { type: 'build_on_lot'; lotId: string; kind: BuildingKind }
+  | { type: 'upgrade_lot'; lotId: string }
   | { type: 'open_branch'; cityId: CityId }
   | { type: 'upgrade_branch'; cityId: CityId }
   | { type: 'branch_manager'; cityId: CityId; hire: boolean }
@@ -150,6 +151,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'upgrade_branch': return upgradeBranch(state, cmd.cityId);
     case 'branch_manager': return setBranchManager(state, cmd.cityId, cmd.hire);
     case 'build_on_lot': return buildOnLot(state, cmd.lotId, cmd.kind);
+    case 'upgrade_lot': return upgradeLotBuilding(state, cmd.lotId);
     case 'buy_upgrade': return buyUpgrade(state, cmd.roomId, cmd.upgrade);
     case 'build_common': return buildCommon(state, cmd.id);
     case 'hire_staff': return hireStaff(state, cmd.candidateId);

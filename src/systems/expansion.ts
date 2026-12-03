@@ -245,7 +245,7 @@ export function acquireLandmark(state: GameState, ctx: Ctx, id: LandmarkProjectI
   book(state, { kind: 'expense', category: 'ekspansi', amount: def.cost, note: `landmark_${id}`, capex: true });
   state.world.landmarks = { ...(state.world.landmarks ?? {}), [id]: true };
   state.reputation = clamp(state.reputation + def.repBonus, 0, 100);
-  addJournal(state, { kind: 'bangunan', textKey: 'journal.buy_lot', params: { lot: def.name } });
-  pushMessage(state, ctx, { from: 'Pemerintah Kota', kind: 'info', textKey: 'msg.north_unlocked', params: {} });
+  addJournal(state, { kind: 'bangunan', textKey: 'journal.landmark_acquired', params: { name: def.name } });
+  pushMessage(state, ctx, { from: 'Pemerintah Kota', kind: 'info', textKey: 'msg.landmark_acquired', params: { name: def.name, income: def.monthlyIncome } });
   return OK;
 }

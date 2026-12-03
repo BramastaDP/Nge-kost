@@ -3,11 +3,15 @@ import { createNewGame } from '../src/engine/newGame';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { CITY_PROJECTS, hasLandmark, landmarkMultipliers } from '../src/systems/expansion';
+import { buildingIncome, holdingOf, lotLevelOf, lotSatisfactionBonus } from '../src/systems/invest';
+import { validateSanity } from '../src/online/validator';
 import { BUILDINGS, buildGrid } from '../src/data/world';
+import { cityThemeOf } from '../src/data/cityThemes';
+import { worldLabels } from '../src/ui/world/labels';
 import { doorTile, findPath } from '../src/ui/world/pathfind';
 import { kostDoor, tripBlocked } from '../src/ui/world/trips';
 
-describe('proyek landmark kota & jembatan pejalan kaki', () => {
+describe('proyek landmark kota, usaha kavling, tema kota & validator', () => {
   it('akuisisi Bioskop membutuhkan level & kas yang cukup, lalu menaikkan reputasi dan pendapatan bulanan', () => {
     const g = createNewGame({ seed: 'lm-1', playerName: 'Budi', playerGender: 'bapak', kostName: 'Kost Melati', kostType: 'campur' });
     // Level masih 1 → ditolak
@@ -49,5 +53,54 @@ describe('proyek landmark kota & jembatan pejalan kaki', () => {
     expect(toTebet).not.toBeNull();
     expect(toScbd).not.toBeNull();
     expect(intoWater).toBeNull();
+  });
+
+  it('usaha kavling baru (laundry/minimarket/kafe) bisa dibangun, di-upgrade Lv 1→3, dan menaikkan kepuasan + pendapatan', () => {
+    const g = createNewGame({ seed: 'lot-biz', playerName: 'Siti', playerGender: 'ibu', kostName: 'Kost Mawar', kostType: 'campur' });
+    g.progress.xp = 1000; // buka investasi
+    g.reputation = 75;
+    g.finance.cash = 500_000_000;
+
+    expect(applyCommand(g, { type: 'buy_lot', lotId: 'lot_c1' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'build_on_lot', lotId: 'lot_c1', kind: 'kafe' }).ok).toBe(true);
+
+    const h = holdingOf(g, 'lot_c1')!;
+    expect(lotLevelOf(h)).toBe(1);
+    const inc1 = buildingIncome(g, 'kafe', 0, 1).revenue;
+    expect(lotSatisfactionBonus(g)).toBeGreaterThanOrEqual(5);
+
+    expect(applyCommand(g, { type: 'upgrade_lot', lotId: 'lot_c1' }).ok).toBe(true);
+    expect(lotLevelOf(h)).toBe(2);
+    expect(buildingIncome(g, 'kafe', 0, 2).revenue).toBeGreaterThan(inc1);
+
+    expect(applyCommand(g, { type: 'upgrade_lot', lotId: 'lot_c1' }).ok).toBe(true);
+    expect(lotLevelOf(h)).toBe(3);
+    // Mentok Lv 3
+    expect(applyCommand(g, { type: 'upgrade_lot', lotId: 'lot_c1' }).ok).toBe(false);
+  });
+
+  it('tema peta adaptif menyesuaikan label jalan dan landmark sesuai kota pilihan', () => {
+    const gBdg = createNewGame({ seed: 'bdg', cityId: 'bandung', playerName: 'Asep', playerGender: 'bapak', kostName: 'Kost Dago', kostType: 'campur' });
+    const labelsBdg = worldLabels(gBdg, false);
+    expect(labelsBdg.some((l) => l.text === 'SIMPANG DAGO')).toBe(true);
+    expect(labelsBdg.some((l) => l.text === 'Tugu Gedung Sate')).toBe(true);
+    expect(cityThemeOf('yogyakarta').landmarks.sudirman).toBe('JL. MALIOBORO');
+    expect(cityThemeOf('surabaya').landmarks.ecopark).toBe('TAMAN BUNGKUL');
+  });
+
+  it('validator leaderboard menerima kost penuh 25 kamar (5 lantai × 5 kamar)', () => {
+    const res = validateSanity({
+      category: 'net_worth',
+      scopeKey: 'all',
+      score: 450_000_000,
+      kostName: 'Kost Sultan',
+      cityId: 'jakarta',
+      seed: 'SULTAN-1',
+      elapsedDays: 200,
+      level: 14,
+      reputation: 92,
+      roomsCount: 25,
+    });
+    expect(res.ok).toBe(true);
   });
 });

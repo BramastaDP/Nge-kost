@@ -3,6 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatDateShort, formatRupiah } from '../../i18n/format';
 import { CITIES } from '../../data/cities';
+import { FACADE_BY_ID } from '../../data/decor';
+import { allRooms } from '../../engine/helpers';
 import { parseIso } from '../../engine/calendar';
 import type { CityId } from '../../engine/types';
 import { containsProfanity } from '../../online/profanity';
@@ -39,23 +41,53 @@ function GoogleIcon() {
 
 const VISIT_WALLS = ['#b9e6da', '#f3d9b1', '#d6e3f0', '#f2cfc2', '#e4d4ea', '#d4e6c9'] as const;
 
-function VisitKostPreview({ entry }: { entry: LeaderboardEntry & { rank: number } }) {
+interface SocialProfileData {
+  snapshot: {
+    facade?: string;
+    floors: number;
+    rooms: number;
+    tier: number;
+    commonCount: number;
+    hasWarung: boolean;
+    landmarks: string[];
+  } | null;
+  hasWarnet: boolean;
+  kudosCount: number;
+  communityBadges: string[];
+  monthKey?: string;
+}
+
+function readAccessToken(): string | null {
+  try {
+    const raw = window.localStorage?.getItem('nge-kost:supabase:session');
+    if (!raw) return null;
+    const s = JSON.parse(raw) as { access_token?: string };
+    return s.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function VisitKostPreview({ entry, social }: { entry: LeaderboardEntry & { rank: number }; social: SocialProfileData | null }) {
   const hash = [...entry.kostName].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const wall = VISIT_WALLS[hash % VISIT_WALLS.length]!;
-  const floors = Math.min(5, Math.max(2, Math.floor(entry.level / 4) + 2));
-  const cols = Math.min(4, Math.max(3, Math.floor(entry.level / 6) + 3));
-  const premium = entry.reputation >= 80 || entry.rank <= 3;
-  const w = 180;
-  const h = 112;
-  const bW = cols * 30 + 16;
+  const snap = social?.snapshot;
+  const facadeWall = snap?.facade ? FACADE_BY_ID[snap.facade]?.wall : undefined;
+  const wall = facadeWall ?? VISIT_WALLS[hash % VISIT_WALLS.length]!;
+  const floors = snap ? Math.min(5, Math.max(1, snap.floors)) : Math.min(5, Math.max(2, Math.floor(entry.level / 4) + 2));
+  const cols = snap ? Math.min(5, Math.max(2, Math.ceil(snap.rooms / floors))) : Math.min(4, Math.max(3, Math.floor(entry.level / 6) + 3));
+  const premium = (snap?.tier ?? 0) >= 2 || entry.reputation >= 80 || entry.rank <= 3;
+  const w = 196;
+  const h = 118;
+  const bW = Math.min(168, cols * 28 + 16);
   const bH = floors * 15 + 14;
   const x0 = (w - bW) / 2;
   const y0 = h - 18 - bH;
+  const stepX = (bW - 18) / Math.max(1, cols);
   return (
     <div style="margin:10px auto 6px;border-radius:14px;overflow:hidden;border:1.5px solid #e2e8f0;background:linear-gradient(180deg,#8ec5e8 0%,#d7eff9 70%,#93cb72 70%,#86be66 100%);">
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style="display:block;max-height:118px;" role="img" aria-label={`Pratinjau ${entry.kostName}`}>
-        <circle cx={26} cy={22} r={9} fill="#ffe485" opacity={0.9} />
-        <ellipse cx={146} cy={22} rx={16} ry={6} fill="#ffffff" opacity={0.75} />
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style="display:block;max-height:122px;" role="img" aria-label={`Pratinjau ${entry.kostName}`}>
+        <circle cx={24} cy={22} r={9} fill="#ffe485" opacity={0.9} />
+        <ellipse cx={162} cy={22} rx={16} ry={6} fill="#ffffff" opacity={0.75} />
         <rect x={x0 - 4} y={y0 - 4} width={bW + 8} height={6} rx={1.5} fill={premium ? '#eab308' : '#5b7c99'} />
         <rect x={x0} y={y0 + 2} width={bW} height={bH} rx={2} fill={wall} stroke="#1f7a70" stroke-width={1.2} />
         <rect x={x0 + bW - 14} y={y0 - 12} width={8} height={8} rx={1} fill="#7da0b8" />
@@ -67,9 +99,9 @@ function VisitKostPreview({ entry }: { entry: LeaderboardEntry & { rank: number 
             return (
               <rect
                 key={`${fl}_${ci}`}
-                x={x0 + 10 + ci * 30}
+                x={x0 + 10 + ci * stepX}
                 y={y0 + 8 + fl * 15}
-                width={18}
+                width={Math.min(18, stepX - 6)}
                 height={9}
                 rx={1.5}
                 fill={lit ? '#ffe08a' : '#cfe9f5'}
@@ -79,13 +111,26 @@ function VisitKostPreview({ entry }: { entry: LeaderboardEntry & { rank: number 
             );
           }),
         )}
-        <rect x={w / 2 - 44} y={h - 27} width={88} height={12} rx={3} fill="#fffaf0" stroke="#8a5a3c" stroke-width={1} />
+        {snap?.hasWarung && (
+          <g transform={`translate(${x0 + bW + 3},${h - 32})`}>
+            <rect width={16} height={16} rx={1} fill="#f6efe0" stroke="#8a5a3c" stroke-width={0.8} />
+            <rect x={-1} y={0} width={18} height={4} fill="#e76f51" />
+          </g>
+        )}
+        <rect x={w / 2 - 48} y={h - 27} width={96} height={12} rx={3} fill="#fffaf0" stroke="#8a5a3c" stroke-width={1} />
         <text x={w / 2} y={h - 19} text-anchor="middle" font-size={6.2} font-weight={800} fill="#1f7a70">
           {entry.kostName.slice(0, 18).toUpperCase()}
         </text>
         <rect x={0} y={h - 16} width={w} height={6} fill="#ebe6d8" />
         <rect x={0} y={h - 10} width={w} height={10} fill="#4b4f58" />
       </svg>
+      {(snap || social?.hasWarnet || (social?.kudosCount ?? 0) > 0) && (
+        <div class="row wrap" style="justify-content:center;gap:5px;padding:5px 8px;background:#fffaf0;border-top:1px solid #e2e8f0;font-size:0.72rem;font-weight:700;color:#475569;">
+          {snap && <span>🏠 {snap.floors} Lantai · {snap.rooms} Kamar · {snap.commonCount} Fasilitas</span>}
+          {social?.hasWarnet && <span style="color:#0f766e;">🖥️ Juragan Multi-Usaha</span>}
+          {(social?.kudosCount ?? 0) > 0 && <span style="color:#b45309;">👍 {social!.kudosCount} Jempol</span>}
+        </div>
+      )}
     </div>
   );
 }
@@ -126,7 +171,35 @@ export function OnlineSheet({
   const [editCityId, setEditCityId] = useState<CityId>(user?.cityId ?? 'bandung');
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
+  const [visitSocial, setVisitSocial] = useState<SocialProfileData | null>(null);
+  const [mySocial, setMySocial] = useState<SocialProfileData | null>(null);
   const [kudosTick, setKudosTick] = useState(0);
+
+  // Muat snapshot bangunan asli + jumlah jempol saat mengunjungi profil juragan lain
+  useEffect(() => {
+    if (!selectedEntry) { setVisitSocial(null); return; }
+    let live = true;
+    fetch(`/api/social/profile?userId=${encodeURIComponent(selectedEntry.userId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: SocialProfileData | null) => { if (live && d) setVisitSocial(d); })
+      .catch(() => { /* fallback visual tetap jalan */ });
+    return () => { live = false; };
+  }, [selectedEntry?.userId]);
+
+  // Muat status sosial milik sendiri (total jempol diterima, lencana komunitas, sinergi Warnet cloud)
+  useEffect(() => {
+    const token = readAccessToken();
+    if (!token || !user || user.isGuest) return;
+    let live = true;
+    fetch('/api/social/profile?me=1', { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: SocialProfileData | null) => {
+        if (!live || !d) return;
+        setMySocial(d);
+        try { window.localStorage?.setItem('nge-kost:warnet-cloud', d.hasWarnet ? '1' : '0'); } catch { /* abaikan */ }
+      })
+      .catch(() => { /* abaikan */ });
+  }, [user?.id, tab]);
 
   // Tutup dengan tombol Escape
   useEffect(() => {
@@ -804,6 +877,64 @@ export function OnlineSheet({
                   </form>
                 )}
 
+                {/* Event Komunitas Online Bulanan & Apresiasi Diterima */}
+                {(() => {
+                  const monthKey = mySocial?.monthKey ?? new Date().toISOString().slice(0, 7);
+                  const rooms = g ? allRooms(g) : [];
+                  const occPct = rooms.length ? Math.round((rooms.filter((r) => r.tenantId).length / rooms.length) * 100) : 0;
+                  const rep = Math.round(g?.reputation ?? 0);
+                  const eligible = rep >= 70 && occPct >= 80;
+                  const badges = mySocial?.communityBadges ?? [];
+                  const claimed = badges.includes(monthKey);
+                  const claimCommunity = async () => {
+                    const token = readAccessToken();
+                    if (!token) return;
+                    const r = await fetch('/api/social/profile', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                      body: JSON.stringify({ action: 'claim_community', badgeKey: monthKey }),
+                    });
+                    if (r.ok) {
+                      const d = (await r.json()) as { communityBadges?: string[] };
+                      setMySocial((prev) => ({
+                        snapshot: prev?.snapshot ?? null,
+                        hasWarnet: prev?.hasWarnet ?? false,
+                        kudosCount: prev?.kudosCount ?? 0,
+                        monthKey,
+                        communityBadges: d.communityBadges ?? [...badges, monthKey],
+                      }));
+                      setMsg('🎖️ Lencana Event Komunitas bulan ini resmi disimpan di akunmu!');
+                    }
+                  };
+                  return (
+                    <div class="online-card stack" style="text-align:left;margin-top:12px;">
+                      <div class="row between">
+                        <b style="color:#0f172a;">🌟 Event Komunitas ({monthKey})</b>
+                        <span class="tag gold">👍 {mySocial?.kudosCount ?? 0} Jempol</span>
+                      </div>
+                      <small style="color:#475569;">
+                        Tantangan bersama bulan ini: pertahankan <b>Reputasi ≥ 70</b> ({rep}/70) dan <b>Hunian ≥ 80%</b> ({occPct}%/80%) untuk lencana profil eksklusif di cloud.
+                      </small>
+                      {badges.length > 0 && (
+                        <div class="row wrap" style="gap:4px;">
+                          {badges.map((b) => <span key={b} class="online-badge-pill">🎖️ Juara Komunitas {b}</span>)}
+                        </div>
+                      )}
+                      {mySocial?.hasWarnet && (
+                        <span class="online-badge-pill verified">🖥️ Juragan Multi-Usaha (Terkoneksi dengan Warnet)</span>
+                      )}
+                      <button
+                        type="button"
+                        class="primary"
+                        disabled={claimed || !eligible}
+                        onClick={() => void claimCommunity()}
+                      >
+                        {claimed ? '✓ Lencana Bulan Ini Sudah Diklaim' : eligible ? '🎖️ Klaim Lencana Komunitas' : 'Capai Reputasi 70 & Hunian 80% dulu'}
+                      </button>
+                    </div>
+                  );
+                })()}
+
                 <div style="margin-top:1.2rem;border-top:1px solid #e2e8f0;padding-top:1.2rem;">
                   <button
                     type="button"
@@ -881,8 +1012,8 @@ export function OnlineSheet({
                   🏠 <b>{selectedEntry.kostName}</b> · 📍 {t(`city.${selectedEntry.cityId}`)}
                 </div>
 
-                {/* Mode Kunjungi: Pratinjau Visual Bangunan Kost */}
-                <VisitKostPreview entry={selectedEntry} />
+                {/* Mode Kunjungi: Pratinjau Visual Bangunan Kost Asli */}
+                <VisitKostPreview entry={selectedEntry} social={visitSocial} />
 
                 {/* Badges Prestasi */}
                 <div class="row wrap" style="justify-content:center;gap:6px;margin-top:10px;">
@@ -960,9 +1091,22 @@ export function OnlineSheet({
                   let praised = false;
                   void kudosTick;
                   try { praised = !!window.localStorage?.getItem(key); } catch { praised = false; }
-                  const giveKudos = () => {
+                  const giveKudos = async () => {
                     try { window.localStorage?.setItem(key, '1'); } catch { /* abaikan */ }
                     setKudosTick((v) => v + 1);
+                    const token = readAccessToken();
+                    if (!token) return;
+                    try {
+                      const r = await fetch('/api/social/profile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify({ action: 'kudos', targetUserId: selectedEntry.userId }),
+                      });
+                      if (r.ok) {
+                        const d = (await r.json()) as { kudosCount?: number };
+                        setVisitSocial((prev) => prev ? { ...prev, kudosCount: d.kudosCount ?? prev.kudosCount + 1 } : { snapshot: null, hasWarnet: false, kudosCount: d.kudosCount ?? 1, communityBadges: [] });
+                      }
+                    } catch { /* fallback lokal tetap aktif */ }
                   };
                   return (
                     <div class="stack" style="gap:8px;">
@@ -971,9 +1115,9 @@ export function OnlineSheet({
                         class="primary"
                         disabled={praised}
                         style="width:100%;min-height:44px;font-weight:700;"
-                        onClick={giveKudos}
+                        onClick={() => void giveKudos()}
                       >
-                        {praised ? '👍 Apresiasi Hari Ini Terkirim!' : `👍 Beri Jempol ke ${selectedEntry.kostName}`}
+                        {praised ? `👍 Apresiasi Terkirim (${visitSocial?.kudosCount ?? 1})` : `👍 Beri Jempol ke ${selectedEntry.kostName}`}
                       </button>
                       <button
                         type="button"

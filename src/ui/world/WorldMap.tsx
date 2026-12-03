@@ -6,6 +6,7 @@ import type { GameState } from '../../engine/types';
 import type { Walker, WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
 import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
+import { cityThemeOf } from '../../data/cityThemes';
 import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
 import { quality, watchQuality, watchBattery, loadQualitySetting, applyQualitySetting, QUALITY_EVENT } from './quality';
@@ -15,7 +16,7 @@ import { HeroRing, ParkingLot } from './progressDeco';
 import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
-import { GROUND, Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
+import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
@@ -258,9 +259,12 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
 
   // Lahan milik pemain, promo saingan, & koneksi Warnet ikut menentukan gambar peta.
   const promoIds = g.rivals.filter((r) => r.promoUntilDay > g.clock.elapsedDays).map((r) => r.id);
-  const warnetLinked = (() => { try { return !!window.localStorage?.getItem('warnet:save:v1'); } catch { return false; } })();
-  const ownKey = `${g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}:${h.lastIncome}`).join(',')}|${promoIds.join(',')}|${warnetLinked ? 1 : 0}`;
+  const warnetLinked = (() => {
+    try { return !!window.localStorage?.getItem('warnet:save:v1') || window.localStorage?.getItem('nge-kost:warnet-cloud') === '1'; } catch { return false; }
+  })();
+  const ownKey = `${g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}:${h.level ?? 1}:${h.lastIncome}`).join(',')}|${promoIds.join(',')}|${warnetLinked ? 1 : 0}`;
   ownership.byLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.building]));
+  ownership.levelByLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.level ?? 1]));
   ownership.incomeByLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.lastIncome]));
   ownership.promoRivals = new Set(promoIds);
   ownership.warnetLinked = warnetLinked;
@@ -270,7 +274,8 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
   const staffKey = `${g.staff.map((s) => `${s.role}:${s.id}`).join(',')}|${g.projects.length > 0 ? 1 : 0}`;
   const layers = useMemo(() => standingItems(fp, zoomBucket, unlockedNorth, rainingNow, [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: g.staff.some((s) => s.role === 'satpam'), building: g.projects.length > 0 }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey]);
-  const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} />, [unlockedNorth]);
+  const cityTheme = cityThemeOf(g.meta.cityId);
+  const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} cityId={g.meta.cityId} />, [unlockedNorth, g.meta.cityId]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
   const weather = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') });
@@ -318,7 +323,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       class={`world ${weather.blackout ? 'blackout' : ''}`}
       ref={box}
       style={{
-        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 38%, #7fb0a6 46%, #5c8f87 100%)`,
+        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 38%, ${cityTheme.water} 46%, ${cityTheme.seaBot} 100%)`,
         '--night': night.toFixed(2),
         '--shx': sun.dx.toFixed(1),
         '--shy': sun.dy.toFixed(1),
@@ -345,7 +350,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       >
         <defs>{layers.defs}</defs>
         <g>
-          <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={GROUND.water} />
+          <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={cityTheme.water} />
           {ground}
           <CloudShadows />
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
@@ -462,9 +467,27 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           );
         })()}
         <div class="district-jumps">
-          <button type="button" onClick={() => glideTo(home)}>🏠 Kost</button>
-          <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ SCBD</button>
-          <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 Tebet</button>
+          <button type="button" onClick={() => glideTo(home)}>🏠 <span>Kost</span></button>
+          <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ <span>{cityTheme.jumps.east}</span></button>
+          <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 <span>{cityTheme.jumps.south}</span></button>
+          {promoIds.length > 0 && (() => {
+            const rvB = BUILDINGS.find((b) => b.id === promoIds[0]);
+            if (!rvB) return null;
+            return (
+              <button
+                type="button"
+                class="promo-jump"
+                title="Lihat saingan yang sedang promo"
+                onClick={() => {
+                  const p = project(rvB.x + rvB.w / 2, rvB.y + rvB.d / 2, rvB.h / 2);
+                  glideTo({ x: p.sx, y: p.sy, zoom: 1.25 });
+                  onBuilding(rvB);
+                }}
+              >
+                🔥 <span>Promo!</span>
+              </button>
+            );
+          })()}
           <button type="button" class={showMini ? 'on' : ''} aria-label="Buka peta mini" onClick={() => setShowMini((v) => !v)}>🗺️</button>
         </div>
       </div>

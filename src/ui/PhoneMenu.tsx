@@ -94,7 +94,7 @@ export function PhoneMenu({ g, hour, open }: Props) {
                   <HudIcon name={ambOn ? 'ambience' : 'ambience_off'} size={20} /> <span>{t('hp.ambience')}</span><b>{ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
                 </button>
                 <button class={`hp-toggle ${musicOn && ambOn && !muted ? 'on' : ''}`} role="switch" aria-checked={musicOn && ambOn && !muted} onClick={() => setMusicOn(store.audio.toggleMusic())}>
-                  <span>🎵 Musik Lo-fi Santai</span><b>{musicOn && ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
+                  <span>{t('hp.music_lofi')}</span><b>{musicOn && ambOn && !muted ? t('hp.on') : t('hp.off')}</b>
                 </button>
                 <label class="hp-vol">
                   <span>{t('hp.vol_amb')}</span>

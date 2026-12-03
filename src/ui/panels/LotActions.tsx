@@ -1,9 +1,9 @@
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
-import { BUILDINGS_INVEST } from '../../data/invest';
+import { BUILDINGS_INVEST, LOT_MAX_LEVEL } from '../../data/invest';
 import type { Lot } from '../../data/world';
 import type { GameState } from '../../engine/types';
-import { buildingCost, buildingIncome, holdingOf, holdingValue, lotValue } from '../../systems/invest';
+import { buildingCost, buildingIncome, holdingOf, holdingValue, lotLevelOf, lotUpgradeCost, lotValue } from '../../systems/invest';
 import { store } from '../store';
 
 /** Beli, jual, dan bangun di satu lahan. Dipakai di peta dan di lembar Investasi. */
@@ -31,14 +31,27 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
         <span>{t('world.lot_value')}: <b>{formatRupiah(value)}</b></span>
         <span>{t('invest.paid', { n: h.paid })}</span>
       </div>
-      {h.building ? (
-        <>
-          <b>{t(`building.${h.building}`)}</b>
-          <small class="hint">{t(`buildingdesc.${h.building}`)}</small>
-          <small>{t('invest.income', { n: h.lastIncome })}</small>
-          <small class="hint">{(() => { const e = buildingIncome(g, h.building); return t('invest.est', { n: e.revenue - e.cost }); })()}</small>
-        </>
-      ) : (
+      {h.building ? (() => {
+        const lv = lotLevelOf(h);
+        const est = buildingIncome(g, h.building, 0, lv);
+        const upCost = lotUpgradeCost(g, h);
+        return (
+          <>
+            <div class="row between">
+              <b>{t(`building.${h.building}`)}</b>
+              <span class="tag gold">{t('invest.lot_level', { n: lv, max: LOT_MAX_LEVEL })}</span>
+            </div>
+            <small class="hint">{t(`buildingdesc.${h.building}`)}</small>
+            <small>{t('invest.income', { n: h.lastIncome })}</small>
+            <small class="hint">{t('invest.est', { n: est.revenue - est.cost })}</small>
+            {lv < LOT_MAX_LEVEL && (
+              <button class="primary" disabled={g.finance.cash < upCost} onClick={() => store.dispatch({ type: 'upgrade_lot', lotId: lot.id })}>
+                {t('invest.upgrade_lot', { next: lv + 1, n: upCost })}
+              </button>
+            )}
+          </>
+        );
+      })() : (
         <>
           <small class="hint">{t('invest.empty')}</small>
           {BUILDINGS_INVEST.map((b) => {

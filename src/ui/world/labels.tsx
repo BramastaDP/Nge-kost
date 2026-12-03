@@ -2,6 +2,7 @@ import { t } from '../../i18n';
 import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
 import { BUILDINGS, GUARD_POST, LANDMARKS, type WorldBuilding } from '../../data/world';
+import { cityThemeOf } from '../../data/cityThemes';
 import type { Camera } from './camera';
 import { FLOOR_PX, kostFootprint } from './KostBuilding';
 import { addFloorCost, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
@@ -39,10 +40,11 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
   if (!g.staff.some((s) => s.role === 'satpam')) {
     out.push({ id: 'post', x: GUARD_POST.x + 0.5, y: GUARD_POST.y + 0.5, z: 22, text: t('world.guard_empty'), sub: t('world.guard_hint'), tone: 'lock', priority: 45, action: 'karyawan' });
   }
+  const theme = cityThemeOf(g.meta.cityId);
   for (const l of LANDMARKS) {
     out.push({
       id: l.id, x: l.x, y: l.y, z: l.z,
-      text: l.id === 'baru' && unlockedNorth ? t('world.north_open_pill') : l.text,
+      text: l.id === 'baru' && unlockedNorth ? t('world.north_open_pill') : (theme.landmarks[l.id] ?? l.text),
       tone: l.id === 'baru' && unlockedNorth ? 'green' : l.tone,
       priority: LANDMARK_PRIORITY[l.id] ?? 30,
     });
@@ -60,7 +62,7 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     const ownedLandmark = (b.id === 'bioskop' || b.id === 'jembatan') && !!g.world?.landmarks?.[b.id];
     const sub = promo ? t('world.rival_promo') : ownedLandmark ? '✓ Milik Juragan' : b.sub;
     const finalTone: LabelTone = ownedLandmark ? 'green' : tone;
-    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
+    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: theme.buildings[b.id] ?? b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
   }
   return out;
 }

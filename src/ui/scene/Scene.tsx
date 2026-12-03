@@ -455,6 +455,80 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
           );
         })}
 
+        {/* karyawan kost yang sedang bertugas di halaman/teras (konsisten dengan peta luar) */}
+        {g.staff.map((st, idx) => {
+          const sx =
+            st.role === 'satpam' ? bx - 14
+            : st.role === 'kebersihan' ? bx + kostW * 0.34
+            : st.role === 'pengelola' ? bx + kostW * 0.68
+            : bx + kostW + 8;
+          const sy = yGround + 8;
+          const shirt =
+            st.role === 'satpam' ? '#243a54'
+            : st.role === 'kebersihan' ? '#2a9d8f'
+            : st.role === 'pengelola' ? '#4a5568'
+            : '#e67e22';
+          return (
+            <g key={`st_${st.id}`} transform={`translate(${sx},${sy})`} pointer-events="none">
+              <ellipse cx={0} cy={0.6} rx={6.4} ry={1.8} fill="#00000026" />
+              <g class="bob" style={{ animationDelay: `${idx * 0.45}s` }}>
+                {/* celana & sepatu */}
+                <path d="M-3.8 -10 H-0.6 L-0.8 -1.2 H-3.5 Z" fill="#1f2937" />
+                <path d="M0.6 -10 H3.8 L3.5 -1.2 H0.8 Z" fill="#1f2937" />
+                <rect x={-4.1} y={-1.4} width={3.6} height={1.4} rx={0.5} fill="#111827" />
+                <rect x={0.5} y={-1.4} width={3.6} height={1.4} rx={0.5} fill="#111827" />
+                {/* badan seragam */}
+                <path d="M-5.2 -20.5 Q-5 -22.5 0 -22.5 Q5 -22.5 5.2 -20.5 L4.6 -10 H-4.6 Z" fill={shirt} />
+                {st.role === 'satpam' && <rect x={-3.4} y={-19.2} width={2.2} height={1.6} rx={0.3} fill="#f4c95d" />}
+                {st.role === 'tukang' && <rect x={-4.8} y={-16.5} width={9.6} height={1.8} fill="#fef08a" opacity={0.9} />}
+                {st.role === 'pengelola' && <path d="M-2 -22.4 L0 -19.2 L2 -22.4" fill="none" stroke="#ffffffdd" stroke-width={0.9} />}
+                {/* kepala & ekspresi */}
+                <rect x={-1.4} y={-24.2} width={2.8} height={2.1} rx={0.7} fill="#e4b082" />
+                <ellipse cx={0} cy={-27.6} rx={4.2} ry={4.6} fill="#e4b082" />
+                <g class="eye-blink">
+                  <circle cx={-1.5} cy={-27.8} r={0.65} fill="#1f1c1a" />
+                  <circle cx={1.5} cy={-27.8} r={0.65} fill="#1f1c1a" />
+                </g>
+                <path d="M-1.2 -25.4 q1.2 0.9 2.4 0" fill="none" stroke="#8a523c" stroke-width={0.65} stroke-linecap="round" />
+                {/* topi & alat kerja beranimasi */}
+                {st.role === 'satpam' && (
+                  <>
+                    <path d="M-4.6 -29.2 q4.6 -4.6 9.2 0 l2 0.7 h-11.2 Z" fill="#1e2f44" />
+                    <rect x={-0.9} y={-30.6} width={1.8} height={1.2} fill="#f4c95d" />
+                    <line class="tool-swing" x1={5.2} y1={-16.5} x2={9.4} y2={-11.2} stroke="#1c1c1c" stroke-width={1.6} stroke-linecap="round" />
+                  </>
+                )}
+                {st.role === 'kebersihan' && (
+                  <>
+                    <path d="M-4.4 -29.4 q4.4 -4 8.8 0 v1.2 h-8.8 Z" fill="#f6efe0" stroke="#0002" stroke-width={0.4} />
+                    <g class="tool-swing sweep">
+                      <line x1={5.4} y1={-21} x2={9.4} y2={-2} stroke="#8a5a3c" stroke-width={1.4} stroke-linecap="round" />
+                      <path d="M7 -3.4 L12.4 -3.4 L13.4 -0.4 L6 -0.4 Z" fill="#d9b24c" stroke="#8a6a1c" stroke-width={0.4} />
+                    </g>
+                  </>
+                )}
+                {st.role === 'tukang' && (
+                  <>
+                    <path d="M-4.8 -29.2 q4.8 -5.4 9.6 0 v1.3 h-9.6 Z" fill="#facc15" stroke="#a16207" stroke-width={0.5} />
+                    <g class="tool-swing hammer">
+                      <line x1={5.2} y1={-16.5} x2={9.5} y2={-21.5} stroke="#6b4a33" stroke-width={1.4} stroke-linecap="round" />
+                      <rect x={7.8} y={-23.8} width={4.6} height={2.4} rx={0.4} fill="#64748b" transform="rotate(-40 10 -22.6)" />
+                    </g>
+                  </>
+                )}
+                {st.role === 'pengelola' && (
+                  <>
+                    <path d="M-4.4 -29.2 q4.4 -5 8.8 0 q-4.4 -1.4 -8.8 0 Z" fill="#241a13" />
+                    <rect x={4.6} y={-18.2} width={5.2} height={6.6} rx={0.6} fill="#fffaf0" stroke="#7a5233" stroke-width={0.6} />
+                    <line x1={5.6} y1={-16.4} x2={8.8} y2={-16.4} stroke="#94a3b8" stroke-width={0.6} />
+                    <line x1={5.6} y1={-14.6} x2={8.8} y2={-14.6} stroke="#94a3b8" stroke-width={0.6} />
+                  </>
+                )}
+              </g>
+            </g>
+          );
+        })}
+
         {/* motor parkir di depan kost */}
         {occupied.slice(0, 6).map((r, i) => (
           <Motor key={r.id} x={bx + 10 + i * 44} y={yGround + 12} color={C.baju[hashStr(r.tenantId ?? '') % C.baju.length]!} />

@@ -2,7 +2,7 @@ import { prevPeriod } from '../engine/calendar';
 import { allRooms, book, clamp, fail, nextId, OK, type CommandResult } from '../engine/helpers';
 import type { BuildingKind, GameState, Holding } from '../engine/types';
 import { ECONOMY, inflationFactor } from '../data/economy';
-import { BUILDING_BY_ID, BUILDING_RESALE, SELL_FEE } from '../data/invest';
+import { BUILDING_BY_ID, BUILDING_RESALE, LOT_MAX_LEVEL, SELL_FEE } from '../data/invest';
 import { LOTS, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
 import { competitionMult, playerAvgRent } from './economy';
@@ -24,13 +24,52 @@ export function lotValue(state: GameState, lot: Lot): number {
 export const buildingCost = (state: GameState, kind: BuildingKind): number =>
   roundK(BUILDING_BY_ID[kind].cost * inflationFactor(state.clock.elapsedDays));
 
-export const buildingBookValue = (state: GameState, kind: BuildingKind): number =>
-  roundK(buildingCost(state, kind) * BUILDING_RESALE);
+export const lotLevelOf = (h: Pick<Holding, 'level'>): number =>
+  Math.max(1, Math.min(LOT_MAX_LEVEL, h.level ?? 1));
 
-/** Nilai satu aset (lahan + bangunan bila ada). */
+export const buildingBookValue = (state: GameState, kind: BuildingKind, level = 1): number =>
+  roundK(buildingCost(state, kind) * (1 + 0.45 * (Math.max(1, level) - 1)) * BUILDING_RESALE);
+
+/** Nilai satu aset (lahan + bangunan + tingkatnya bila ada). */
 export function holdingValue(state: GameState, h: Holding): number {
   const lot = lotById(h.lotId);
-  return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building) : 0);
+  return (lot ? lotValue(state, lot) : 0) + (h.building ? buildingBookValue(state, h.building, lotLevelOf(h)) : 0);
+}
+
+export function lotUpgradeCost(state: GameState, h: Holding): number {
+  if (!h.building) return 0;
+  const lv = lotLevelOf(h);
+  const factor = lv === 1 ? 0.55 : 0.9;
+  return roundK(buildingCost(state, h.building) * factor);
+}
+
+export function upgradeLotBuilding(state: GameState, lotId: string): CommandResult {
+  const h = holdingOf(state, lotId);
+  if (!h) return fail('err.not_owned');
+  if (!h.building) return fail('err.bad_building');
+  const lv = lotLevelOf(h);
+  if (lv >= LOT_MAX_LEVEL) return fail('err.maxed');
+  const cost = lotUpgradeCost(state, h);
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  state.finance.cash -= cost;
+  h.level = lv + 1;
+  return OK;
+}
+
+/** Bonus kepuasan penghuni dari usaha kavling sekitar (laundry, minimarket, kafe), maksimal +10. */
+export function lotSatisfactionBonus(state: GameState): number {
+  let sum = 0;
+  const seen = new Set<BuildingKind>();
+  for (const h of state.holdings) {
+    if (!h.building) continue;
+    const bonus = BUILDING_BY_ID[h.building]?.satBonus ?? 0;
+    if (bonus <= 0) continue;
+    const lvBonus = (lotLevelOf(h) - 1) * 1;
+    // Jenis usaha pertama memberi bonus penuh; duplikat jenis sama memberi separuh
+    sum += (seen.has(h.building) ? Math.round(bonus * 0.5) : bonus) + lvBonus;
+    seen.add(h.building);
+  }
+  return Math.min(10, sum);
 }
 
 /** Porsi modal kost (kamar, lantai, perabot, fasilitas, warung) yang dihitung sebagai aset: sisanya dianggap susut. */
@@ -80,24 +119,27 @@ export function buildOnLot(state: GameState, lotId: string, kind: BuildingKind):
   if (state.finance.cash < cost) return fail('err.no_cash');
   state.finance.cash -= cost;
   h.building = kind;
+  h.level = 1;
   h.builtDay = state.clock.elapsedDays;
   return OK;
 }
 
-/** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian). */
-export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0): { revenue: number; cost: number } {
+/** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian; level 1–3 meningkatkan hasil). */
+export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0, level = 1): { revenue: number; cost: number } {
   const def = BUILDING_BY_ID[kind];
   const f = inflationFactor(state.clock.elapsedDays);
   const demand = state.market.demandIndex;
-  if (kind === 'kontrakan') {
-    const occ = clamp(0.8 * demand + noise, 0.5, 1);
-    return { revenue: roundK(def.income * f * state.market.rentIndex * occ), cost: roundK(def.upkeep * f) };
+  const lvMult = 1 + 0.45 * (Math.max(1, level) - 1);
+  const upkeepMult = 1 + 0.25 * (Math.max(1, level) - 1);
+  if (kind !== 'cabang') {
+    const occ = clamp(0.8 * demand + noise, 0.5, 1.05);
+    return { revenue: roundK(def.income * f * state.market.rentIndex * occ * lvMult), cost: roundK(def.upkeep * f * upkeepMult) };
   }
   const occ = clamp(0.5 + (competitionMult(state) - 0.6) * 0.35 + (demand - 1) * 0.3 + noise, 0.35, 0.95);
   const manager = hasStaff(state, 'pengelola') ? 1 : 0.6;
   const rooms = allRooms(state).length || 6;
-  const revenue = roundK(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * 0.95 * occ * manager);
-  return { revenue, cost: roundK(revenue * 0.3 + def.upkeep * f) };
+  const revenue = roundK(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * 0.95 * occ * manager * lvMult);
+  return { revenue, cost: roundK(revenue * 0.3 + def.upkeep * f * upkeepMult) };
 }
 
 export const investSystem: System = {
@@ -107,7 +149,7 @@ export const investSystem: System = {
     const prev = prevPeriod(state.clock.date);
     for (const h of state.holdings) {
       if (!h.building) { h.lastIncome = 0; continue; }
-      const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-0.05, 0.08));
+      const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-0.05, 0.08), lotLevelOf(h));
       book(state, { kind: 'income', category: 'sewa_investasi', amount: revenue, period: prev, note: h.building });
       book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, period: prev, note: h.building });
       h.lastIncome = revenue - cost;

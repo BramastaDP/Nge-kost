@@ -30,7 +30,7 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
   if (!Number.isFinite(req.score) || !Number.isFinite(req.elapsedDays) || req.elapsedDays < 0) {
     return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
   }
-  if (!Number.isFinite(req.roomsCount) || req.roomsCount < 1 || req.roomsCount > 15) {
+  if (!Number.isFinite(req.roomsCount) || req.roomsCount < 1 || req.roomsCount > 25) {
     return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
   }
   if (req.reputation < 0 || req.reputation > 100 || req.level < 1 || req.level > MAX_LEVEL) {
@@ -39,8 +39,8 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
 
   switch (req.category) {
     case 'net_worth': {
-      // Plafon kekayaan logis: modal + pinjaman/warisan + apresiasi lahan/cabang wajar per hari-kamar.
-      const maxPlausible = 45_000_000 + req.elapsedDays * req.roomsCount * 400_000;
+      // Plafon kekayaan logis: modal + pinjaman/warisan + apresiasi lahan/cabang/proyek landmark wajar per hari-kamar.
+      const maxPlausible = 150_000_000 + req.elapsedDays * req.roomsCount * 650_000;
       if (req.score < -50_000_000 || req.score > maxPlausible) {
         return { ok: false, verified: false, reason: 'err.cheat_sanity' };
       }

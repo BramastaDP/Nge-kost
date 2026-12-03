@@ -241,7 +241,7 @@ export interface Loan {
   missed: number;
 }
 
-export type BuildingKind = 'kontrakan' | 'cabang';
+export type BuildingKind = 'kontrakan' | 'cabang' | 'laundry' | 'minimarket' | 'kafe';
 
 /** Lahan milik pemain di peta, dengan bangunan bila sudah dibangun. */
 export interface Holding {
@@ -251,6 +251,8 @@ export interface Holding {
   paid: number;
   building: BuildingKind | null;
   builtDay: number | null;
+  /** Tingkat bangunan kavling (1–3). Kosong = 1. */
+  level?: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
   lastIncome: number;
 }

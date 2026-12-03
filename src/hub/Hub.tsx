@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'preact/hooks';
+
 /** Halaman pilih game: satu jalan, dua bangunan. Gaya gambar sama dengan layar awal Nge-Kost (datar, garis cokelat, krem). */
 
 function KostBuilding() {
@@ -93,8 +95,23 @@ function Street() {
   );
 }
 
-function readCrossGameProfile(): { kost?: { name: string; days: number }; warnet?: { days: number } } {
-  const out: { kost?: { name: string; days: number }; warnet?: { days: number } } = {};
+interface CrossGameProfile {
+  accountName?: string;
+  kost?: { name: string; days: number };
+  warnet?: { days: number };
+  kudos?: number;
+}
+
+function readLocalCrossGame(): CrossGameProfile {
+  const out: CrossGameProfile = {};
+  try {
+    const rawAuth = window.localStorage?.getItem('nge-kost:supabase:session');
+    if (rawAuth) {
+      const s = JSON.parse(rawAuth) as { user?: { user_metadata?: { username?: string; full_name?: string }; email?: string } };
+      const name = s.user?.user_metadata?.username || s.user?.user_metadata?.full_name || s.user?.email?.split('@')[0];
+      if (name) out.accountName = name;
+    }
+  } catch { /* abaikan */ }
   try {
     const rawK = window.localStorage?.getItem('nge-kost:slot:auto');
     if (rawK) {
@@ -110,13 +127,39 @@ function readCrossGameProfile(): { kost?: { name: string; days: number }; warnet
       const parsed = JSON.parse(rawW) as { day?: number; clock?: { day?: number } };
       const days = typeof parsed.day === 'number' ? parsed.day : typeof parsed.clock?.day === 'number' ? parsed.clock.day : 1;
       out.warnet = { days };
+    } else if (window.localStorage?.getItem('nge-kost:warnet-cloud') === '1') {
+      out.warnet = { days: 1 };
     }
   } catch { /* abaikan */ }
   return out;
 }
 
 export function Hub() {
-  const prof = readCrossGameProfile();
+  const [prof, setProf] = useState<CrossGameProfile>(() => readLocalCrossGame());
+  useEffect(() => {
+    let token: string | null = null;
+    try {
+      const raw = window.localStorage?.getItem('nge-kost:supabase:session');
+      if (raw) token = (JSON.parse(raw) as { access_token?: string }).access_token ?? null;
+    } catch { token = null; }
+    if (!token) return;
+    let live = true;
+    fetch('/api/social/profile?me=1', { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { kostName?: string | null; kostDays?: number; hasWarnet?: boolean; warnetDay?: number; kudosCount?: number } | null) => {
+        if (!live || !d) return;
+        try { window.localStorage?.setItem('nge-kost:warnet-cloud', d.hasWarnet ? '1' : '0'); } catch { /* abaikan */ }
+        setProf((prev) => ({
+          ...prev,
+          kost: d.kostName ? { name: d.kostName, days: d.kostDays ?? prev.kost?.days ?? 0 } : prev.kost,
+          warnet: d.hasWarnet ? { days: d.warnetDay ?? prev.warnet?.days ?? 1 } : prev.warnet,
+          kudos: d.kudosCount ?? prev.kudos,
+        }));
+      })
+      .catch(() => { /* fallback lokal */ });
+    return () => { live = false; };
+  }, []);
+
   const both = !!prof.kost && !!prof.warnet;
   return (
     <div class="hub">
@@ -131,11 +174,12 @@ export function Hub() {
 
       <header class="hub-head">
         <div class="hub-plate">
-          <h1>Mau ngurus apa hari ini?</h1>
-          {(prof.kost || prof.warnet) && (
+          <h1>{prof.accountName ? `Halo, ${prof.accountName}!` : 'Mau ngurus apa hari ini?'}</h1>
+          {(prof.kost || prof.warnet || (prof.kudos ?? 0) > 0) && (
             <div class="hub-synergy">
               {prof.kost && <span>🏠 {prof.kost.name} · Hari {prof.kost.days}</span>}
               {prof.warnet && <span>🖥️ Warnet · Hari {prof.warnet.days}</span>}
+              {(prof.kudos ?? 0) > 0 && <span>👍 {prof.kudos} Jempol</span>}
               {both && <strong class="syn-badge">✨ Juragan Multi-Usaha (Cabang Warnet Aktif di Peta Kost!)</strong>}
             </div>
           )}

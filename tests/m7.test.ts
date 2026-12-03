@@ -323,7 +323,7 @@ describe('M7 — investasi lahan', () => {
   it('tak bisa membangun di lahan yang bukan milik sendiri', () => {
     const g = rich(game());
     expect(applyCommand(g, { type: 'build_on_lot', lotId: lot.id, kind: 'kontrakan' })).toMatchObject({ ok: false, error: 'err.not_owned' });
-    expect(BUILDINGS_INVEST.length).toBe(2);
+    expect(BUILDINGS_INVEST.length).toBe(5);
     expect(lotById('nope')).toBeUndefined();
   });
 });

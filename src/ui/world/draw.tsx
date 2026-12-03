@@ -5,6 +5,8 @@ import {
   type Landmark, type Prop, type Walker, type WorldBuilding,
 } from '../../data/world';
 import { hashStr } from '../scene/activity';
+import { cityThemeOf } from '../../data/cityThemes';
+import type { CityId } from '../../engine/types';
 import { walkerItems } from './walkers';
 import { registerSignal } from './vehicles';
 import { registerStall, registerTower } from './ambient';
@@ -26,10 +28,11 @@ export const interaction = {
 /** Lahan milik pemain & status kawasan live (diisi WorldMap). */
 export const ownership: {
   byLot: Record<string, string | null>;
+  levelByLot: Record<string, number>;
   incomeByLot: Record<string, number>;
   promoRivals: Set<string>;
   warnetLinked: boolean;
-} = { byLot: {}, incomeByLot: {}, promoRivals: new Set(), warnetLinked: false };
+} = { byLot: {}, levelByLot: {}, incomeByLot: {}, promoRivals: new Set(), warnetLinked: false };
 
 const tap = (fn: () => void) => () => {
   if (!interaction.moved) fn();
@@ -40,7 +43,8 @@ const tap = (fn: () => void) => () => {
  * (marka jalan, tepi trotoar, rumput). Dulu ±3.000 elemen terpisah; kini puluhan, sehingga penataan gaya dan penggambaran
  * di HP jauh lebih ringan.
  */
-export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
+export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: boolean; cityId?: CityId }) {
+  const theme = cityThemeOf(cityId);
   const g = buildGrid();
   const solid = solidFootprints();
   const th = 16;
@@ -97,7 +101,7 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
           break;
         }
         case '~': {
-          tile(x, y, GROUND.water);
+          tile(x, y, theme.water);
           if (g[y - 1]?.[x] === 's') line([x, y + 0.06], [x + 1, y + 0.06], 0.52, 1.5, '#dff3fc');
           if (g[y + 1]?.[x] === 's') line([x, y + 0.94], [x + 1, y + 0.94], 0.42, 1.3, '#cfe8f5');
           if (g[y]?.[x - 1] === 's') line([x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb');
@@ -120,7 +124,7 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
           break;
         }
         case 's': tile(x, y, GROUND.sand); break;
-        case 'c': tile(x, y, GROUND.paving[alt]!); break;
+        case 'c': tile(x, y, theme.paving[alt]!); break;
         case 'b': {
           // jalur Transjakarta: aspal merah bata bergaris putih, terpisah dari lajur umum
           tile(x, y, GROUND.busway);
@@ -130,7 +134,7 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
         }
         case 'd': tile(x, y, GROUND.dirt); break;
         case 'p': {
-          tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100));
+          tile(x, y, shade(theme.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100));
           const ph = hashStr(`pf${x}_${y}`);
           if (ph % 3 === 0 && !solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) {
             const fp = project(x + 0.35 + ((ph >> 2) % 3) * 0.14, y + 0.35 + ((ph >> 5) % 3) * 0.14);
@@ -144,7 +148,7 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
         case 'x': tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked); break;
         default: {
           // Nada rumput sedikit berbeda tiap petak supaya tidak tampak seperti papan catur.
-          tile(x, y, shade(GROUND.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100));
+          tile(x, y, shade(theme.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100));
           const hh = hashStr(`gd${x}_${y}`);
           if (hh % 4 === 0 && !solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) {
             const gp = project(x + 0.25 + ((hh >> 3) % 5) / 10, y + 0.3 + ((hh >> 6) % 4) / 10);
@@ -754,21 +758,43 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
   const compact = zoom < 0.95;
   if (id in ownership.byLot) {
     const building = ownership.byLot[id];
+    const lv = ownership.levelByLot[id] ?? 1;
     const inc = ownership.incomeByLot[id] ?? 0;
     const incLabel = inc >= 1_000_000 ? `+${(inc / 1_000_000).toFixed(1).replace(/\.0$/, '')}jt` : inc >= 1000 ? `+${Math.round(inc / 1000)}rb` : '';
+    const stars = lv > 1 ? ` ${'★'.repeat(lv)}` : '';
+    const shortTag = building === 'cabang' ? 'CABANG' : building === 'kontrakan' ? 'KONTRAKAN' : building === 'laundry' ? 'LAUNDRY' : building === 'minimarket' ? 'MART 24J' : building === 'kafe' ? 'KAFE' : 'MILIKMU';
     return (
       <g class="tap" onClick={tap(() => interaction.onLot(id))}>
         <polygon points={points([[l.x, l.y, 0.4], [l.x + l.w, l.y, 0.4], [l.x + l.w, l.y + l.d, 0.4], [l.x, l.y + l.d, 0.4]])} fill="#6fb36a66" stroke="#2f7d4f" stroke-width={2} />
         {building === 'cabang' && (
           <>
-            <Box b={{ id: `own_${id}`, type: 'flat', x: l.x + 0.2, y: l.y + 0.2, w: l.w - 0.4, d: l.d - 0.4, h: 40, wall: '#bfe3d0' }} />
-            <polygon points={points([[l.x + 0.2, l.y + l.d - 0.18, 36], [l.x + l.w - 0.2, l.y + l.d - 0.18, 36], [l.x + l.w - 0.2, l.y + l.d - 0.18, 40], [l.x + 0.2, l.y + l.d - 0.18, 40]])} fill="#2a7f77" pointer-events="none" />
+            <Box b={{ id: `own_${id}`, type: 'flat', x: l.x + 0.2, y: l.y + 0.2, w: l.w - 0.4, d: l.d - 0.4, h: 36 + lv * 6, wall: '#bfe3d0' }} />
+            <polygon points={points([[l.x + 0.2, l.y + l.d - 0.18, 32 + lv * 6], [l.x + l.w - 0.2, l.y + l.d - 0.18, 32 + lv * 6], [l.x + l.w - 0.2, l.y + l.d - 0.18, 36 + lv * 6], [l.x + 0.2, l.y + l.d - 0.18, 36 + lv * 6]])} fill="#2a7f77" pointer-events="none" />
           </>
         )}
         {building === 'kontrakan' && (
           <>
-            <Box b={{ id: `own_${id}_a`, type: 'house', x: l.x + 0.2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 17, wall: '#f0dcb0', roof: '#c0392b', tin: true }} />
-            <Box b={{ id: `own_${id}_b`, type: 'house', x: l.x + 0.3 + (l.w - 0.5) / 2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 17, wall: '#d9e8c9', roof: '#e67e22', tin: true }} />
+            <Box b={{ id: `own_${id}_a`, type: 'house', x: l.x + 0.2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 15 + lv * 3, wall: '#f0dcb0', roof: '#c0392b', tin: true }} />
+            <Box b={{ id: `own_${id}_b`, type: 'house', x: l.x + 0.3 + (l.w - 0.5) / 2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 15 + lv * 3, wall: '#d9e8c9', roof: '#e67e22', tin: true }} />
+          </>
+        )}
+        {building === 'laundry' && (
+          <>
+            <Box b={{ id: `own_${id}`, type: 'shop', x: l.x + 0.2, y: l.y + 0.2, w: l.w - 0.4, d: l.d - 0.4, h: 18 + lv * 4, wall: '#d5f1f8', roof: '#2c82c9' }} />
+            <polygon points={points([[l.x + 0.25, l.y + l.d - 0.18, 12 + lv * 4], [l.x + l.w - 0.25, l.y + l.d - 0.18, 12 + lv * 4], [l.x + l.w - 0.25, l.y + l.d - 0.18, 16 + lv * 4], [l.x + 0.25, l.y + l.d - 0.18, 16 + lv * 4]])} fill="#38bdf8" pointer-events="none" />
+          </>
+        )}
+        {building === 'minimarket' && (
+          <>
+            <Box b={{ id: `own_${id}`, type: 'shop', x: l.x + 0.18, y: l.y + 0.18, w: l.w - 0.36, d: l.d - 0.36, h: 20 + lv * 4, wall: '#f8fafc' }} />
+            <polygon points={points([[l.x + 0.18, l.y + l.d - 0.17, 17 + lv * 4], [l.x + l.w - 0.18, l.y + l.d - 0.17, 17 + lv * 4], [l.x + l.w - 0.18, l.y + l.d - 0.17, 20 + lv * 4], [l.x + 0.18, l.y + l.d - 0.17, 20 + lv * 4]])} fill="#dc2626" pointer-events="none" />
+            <polygon points={points([[l.x + 0.18, l.y + l.d - 0.17, 15 + lv * 4], [l.x + l.w - 0.18, l.y + l.d - 0.17, 15 + lv * 4], [l.x + l.w - 0.18, l.y + l.d - 0.17, 17 + lv * 4], [l.x + 0.18, l.y + l.d - 0.17, 17 + lv * 4]])} fill="#2563eb" pointer-events="none" />
+          </>
+        )}
+        {building === 'kafe' && (
+          <>
+            <Box b={{ id: `own_${id}`, type: 'ruko', x: l.x + 0.2, y: l.y + 0.2, w: l.w - 0.4, d: l.d - 0.4, h: 22 + lv * 5, wall: '#f3d7b3' }} />
+            <polygon points={points([[l.x + 0.2, l.y + l.d - 0.17, 16 + lv * 5], [l.x + l.w - 0.2, l.y + l.d - 0.17, 16 + lv * 5], [l.x + l.w - 0.2, l.y + l.d - 0.17, 20 + lv * 5], [l.x + 0.2, l.y + l.d - 0.17, 20 + lv * 5]])} fill="#6b3f23" pointer-events="none" />
           </>
         )}
         {building && incLabel && (
@@ -779,15 +805,15 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
         )}
         {compact ? (
           <g transform={`translate(${c.sx},${c.sy - (building ? 38 : 16)})`}>
-            <rect x={-24} y={-7} width={48} height={13} rx={6.5} fill="#2f7d4f" stroke="#fff" stroke-width={0.9} />
-            <text y={2} text-anchor="middle" font-size={6} font-weight={800} fill="#fff">
-              {building === 'cabang' ? 'CABANG' : building === 'kontrakan' ? 'KONTRAKAN' : 'MILIKMU'}
+            <rect x={-26} y={-7} width={52} height={13} rx={6.5} fill="#2f7d4f" stroke="#fff" stroke-width={0.9} />
+            <text y={2} text-anchor="middle" font-size={5.8} font-weight={800} fill="#fff">
+              {shortTag}{stars}
             </text>
           </g>
         ) : (
           <g transform={`translate(${c.sx},${c.sy - (building ? 48 : 30)})`}>
-            <rect x={-34} y={-10} width={68} height={20} rx={3} fill="#2f7d4f" stroke="#fff" stroke-width={1} />
-            <text y={-1} text-anchor="middle" font-size={6.5} font-weight={800} fill="#fff">{building === 'cabang' ? 'KOST CABANG' : building === 'kontrakan' ? 'KONTRAKAN' : 'MILIK KAMU'}</text>
+            <rect x={-36} y={-10} width={72} height={20} rx={3} fill="#2f7d4f" stroke="#fff" stroke-width={1} />
+            <text y={-1} text-anchor="middle" font-size={6.3} font-weight={800} fill="#fff">{shortTag}{stars}</text>
             <text y={6.5} text-anchor="middle" font-size={5.4} fill="#d4f0dd">{l.name}</text>
           </g>
         )}

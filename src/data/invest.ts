@@ -11,10 +11,17 @@ export interface BuildingDef {
   upkeep: number;
   minRep: number;
   needsManager: boolean;
+  /** Tambahan kepuasan penghuni kost sekitar (opsional). */
+  satBonus?: number;
 }
+
+export const LOT_MAX_LEVEL = 3;
 
 export const BUILDINGS_INVEST: BuildingDef[] = [
   { id: 'kontrakan', icon: '🏘️', cost: 60_000_000, income: 1_100_000, upkeep: 100_000, minRep: 0, needsManager: false },
+  { id: 'laundry', icon: '🧺', cost: 45_000_000, income: 1_450_000, upkeep: 250_000, minRep: 25, needsManager: false, satBonus: 3 },
+  { id: 'minimarket', icon: '🏪', cost: 85_000_000, income: 2_800_000, upkeep: 550_000, minRep: 45, needsManager: false, satBonus: 4 },
+  { id: 'kafe', icon: '☕', cost: 105_000_000, income: 3_500_000, upkeep: 700_000, minRep: 55, needsManager: false, satBonus: 5 },
   { id: 'cabang', icon: '🏠', cost: 120_000_000, income: 0, upkeep: 600_000, minRep: 60, needsManager: true },
 ];
 

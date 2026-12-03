@@ -13,7 +13,7 @@ import { store, useStore } from '../store';
 
 function hasWarnetSave(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && !!localStorage.getItem('warnet:save:v1');
+    return typeof localStorage !== 'undefined' && (!!localStorage.getItem('warnet:save:v1') || localStorage.getItem('nge-kost:warnet-cloud') === '1');
   } catch {
     return false;
   }
@@ -76,7 +76,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
         <div class={`card ${owned ? 'active' : ''}`}>
           <div class="row between">
             <h3>{def.name}</h3>
-            <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? 'Dimiliki Juragan' : `Target Lv ${def.minLevel}`}</span>
+            <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? t('world.landmark_owned') : `Target Lv ${def.minLevel}`}</span>
           </div>
           <p>{t(`world.type.${b.type}`)}</p>
           <ul class="plain">
@@ -93,7 +93,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
                 disabled={!okLv || !okCash}
                 onClick={() => store.dispatch({ type: 'acquire_landmark', id: b.id as 'bioskop' | 'jembatan' })}
               >
-                {b.id === 'bioskop' ? 'Akuisisi Bioskop' : 'Danai Revitalisasi Jembatan'} · {formatRupiah(def.cost)}
+                {t(`world.landmark_btn_${b.id}`)} · {formatRupiah(def.cost)}
               </button>
             </>
           )}

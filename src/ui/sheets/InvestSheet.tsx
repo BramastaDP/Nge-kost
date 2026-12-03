@@ -7,6 +7,7 @@ import { levelOf } from '../../data/progress';
 import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
 import { capexValue, holdingOf, netWorth, totalAssets } from '../../systems/invest';
+import { CITY_PROJECTS, hasLandmark } from '../../systems/expansion';
 import { monthlyBills, monthlyIncome } from '../Hud';
 import { totalDebt } from '../../systems/loans';
 import { useStore } from '../store';
@@ -39,6 +40,32 @@ function Assets() {
           </div>
         );
       })()}
+      <div class="card">
+        <h3>🏛️ {t('invest.landmarks_title')}</h3>
+        <small class="hint">{t('invest.landmarks_intro')}</small>
+        <ul class="plain" style="margin-top:8px;">
+          {(['bioskop', 'jembatan'] as const).map((id) => {
+            const def = CITY_PROJECTS[id];
+            const owned = hasLandmark(g, id);
+            const lv = levelOf(g.progress.xp);
+            const ok = !owned && lv >= def.minLevel && g.finance.cash >= def.cost;
+            return (
+              <li key={id} class={`card ${owned ? 'active' : ''}`}>
+                <div class="row between">
+                  <b>{id === 'bioskop' ? '🎬' : '🌉'} {def.name}</b>
+                  <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? t('world.landmark_owned') : `Lv ${def.minLevel}`}</span>
+                </div>
+                <small class="hint">Pasif ~{formatRupiah(def.monthlyIncome)}/bln · {def.perks[1]}</small>
+                {!owned && (
+                  <button class="primary" disabled={!ok} onClick={() => s.dispatch({ type: 'acquire_landmark', id })}>
+                    {t(`world.landmark_btn_${id}`)} · {formatRupiah(def.cost)}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <ul class="plain">
         {LOTS.map((lot) => (
           <li class={`card ${holdingOf(g, lot.id) ? 'active' : ''}`}>

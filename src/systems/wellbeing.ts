@@ -13,6 +13,7 @@ import { habitConflicts } from './rules';
 import { staffSatisfaction } from './staff';
 import { decorSatisfaction, themeSatisfaction } from './decor';
 import { warungSatisfaction } from './warung';
+import { lotSatisfactionBonus } from './invest';
 import { socialFactor } from './social';
 import { supplySatisfaction } from './supplies';
 import type { System } from './types';
@@ -78,6 +79,8 @@ export function satisfactionFactors(state: GameState, t: Tenant): { target: numb
   f.push({ key: 'sat.common', value: commonSatisfaction(state, t) });
   f.push({ key: 'sat.staff', value: staffSatisfaction(state) });
   f.push({ key: 'sat.warung', value: warungSatisfaction(state, t) });
+  const lotBonus = lotSatisfactionBonus(state);
+  if (lotBonus > 0) f.push({ key: 'sat.lot_business', value: lotBonus });
   f.push({ key: 'sat.decor', value: decorSatisfaction(state, t) });
   f.push({ key: 'sat.social', value: socialFactor(state, t) });
   f.push({ key: 'sat.supplies', value: supplySatisfaction(state) });
