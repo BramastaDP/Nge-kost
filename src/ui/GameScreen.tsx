@@ -114,12 +114,14 @@ export function GameScreen() {
   const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));
   useEffect(() => { if (sheet === 'panduan') { setSheet(null); setGuide(true); } }, [sheet]);
 
-  // Kejadian baru: langsung buka percakapannya.
+  // Kejadian baru: buka percakapannya hanya bila pemain sedang tidak membuka apa pun. Kalau sedang di panel lain
+  // (atau panduan), jangan merebut layarnya: kabar tetap menunggu di Pesan dan pemain diberi tahu lewat toast.
   useEffect(() => {
-    if (s.focusEvent) {
-      setSheet(`event:${s.focusEvent}`);
-      s.focusEvent = null;
-    }
+    if (!s.focusEvent) return;
+    const id = s.focusEvent;
+    s.focusEvent = null;
+    if (sheet === null && !guide) setSheet(`event:${id}`);
+    else store.pushToast(t('toast.new_event'), 'info');
   });
 
   // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
