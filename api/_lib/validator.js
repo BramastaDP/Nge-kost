@@ -32787,6 +32787,51 @@ const LOTS = [
 		d: 2,
 		name: "Kavling Blok C4",
 		price: 58e6
+	},
+	{
+		id: "lot_d1",
+		x: 45,
+		y: 1,
+		w: 2,
+		d: 2,
+		name: "Kavling Rasuna 1",
+		price: 85e6
+	},
+	{
+		id: "lot_d2",
+		x: 48,
+		y: 1,
+		w: 2,
+		d: 2,
+		name: "Kavling Rasuna 2",
+		price: 95e6
+	},
+	{
+		id: "lot_tebet1",
+		x: 11,
+		y: 37,
+		w: 2,
+		d: 2,
+		name: "Kavling Tebet Barat",
+		price: 7e7
+	},
+	{
+		id: "lot_tebet2",
+		x: 14,
+		y: 37,
+		w: 2,
+		d: 2,
+		name: "Kavling Tebet Tengah",
+		price: 78e6
+	},
+	{
+		id: "lot_tebet3",
+		x: 45,
+		y: 37,
+		w: 2,
+		d: 2,
+		name: "Kavling Mega Kuningan",
+		price: 115e6
 	}
 ];
 /** Lahan parkir milik kost (belum dibangun). */
@@ -33314,11 +33359,322 @@ const BUILDINGS = [
 		x: 20,
 		y: 26,
 		w: 2,
-		d: 4,
+		d: 5,
 		h: 6,
 		wall: "#c9b79a",
 		label: "Jembatan",
 		sub: "Level 50 • Rp 15M"
+	},
+	{
+		id: "jembatan_timur",
+		type: "bridge",
+		x: 42,
+		y: 26,
+		w: 2,
+		d: 5,
+		h: 6,
+		wall: "#c9b79a",
+		label: "Jembatan Rasuna"
+	},
+	{
+		id: "tw8",
+		type: "tower",
+		x: 51,
+		y: 0,
+		w: 3,
+		d: 3,
+		h: 158,
+		wall: "#56758f",
+		label: "Menara SCBD"
+	},
+	{
+		id: "tw9",
+		type: "tower",
+		x: 45,
+		y: 7,
+		w: 3,
+		d: 3,
+		h: 138,
+		wall: "#6687a1",
+		label: "Menara Rasuna"
+	},
+	{
+		id: "tw10",
+		type: "tower",
+		x: 49,
+		y: 7,
+		w: 3,
+		d: 3,
+		h: 164,
+		wall: "#4d6b82",
+		label: "Wisma Nusantara"
+	},
+	{
+		id: "flat2",
+		type: "flat",
+		x: 50,
+		y: 11,
+		w: 3,
+		d: 2,
+		h: 68,
+		wall: "#e8d2be",
+		label: "Apartemen Rasuna"
+	},
+	{
+		id: "halte3",
+		type: "halte",
+		x: 45,
+		y: 17,
+		w: 3,
+		d: 1,
+		h: 10,
+		wall: "#bfe0ee",
+		label: "Halte Rasuna Said"
+	},
+	{
+		id: "jpo3",
+		type: "jpo",
+		x: 49,
+		y: 13,
+		w: 1,
+		d: 5,
+		h: 18,
+		wall: "#d9dde2",
+		label: "JPO Rasuna"
+	},
+	{
+		id: "bb4",
+		type: "billboard",
+		x: 45,
+		y: 13,
+		w: 1,
+		d: 1,
+		h: 48,
+		wall: "#e76f51"
+	},
+	{
+		id: "mall2",
+		type: "mall",
+		x: 45,
+		y: 18,
+		w: 4,
+		d: 3,
+		h: 40,
+		wall: "#d3dce3",
+		label: "SCBD Gallery",
+		sub: "Mal"
+	},
+	{
+		id: "tw11",
+		type: "tower",
+		x: 50,
+		y: 18,
+		w: 3,
+		d: 3,
+		h: 122,
+		wall: "#6f8ea6",
+		label: "Menara Mega"
+	},
+	{
+		id: "ruko3",
+		type: "ruko",
+		x: 45,
+		y: 21,
+		w: 2,
+		d: 2,
+		h: 36,
+		wall: "#f3d1b0",
+		label: "Kafe Rasuna"
+	},
+	{
+		id: "ruko4",
+		type: "ruko",
+		x: 48,
+		y: 21,
+		w: 2,
+		d: 2,
+		h: 36,
+		wall: "#c7e3da"
+	},
+	{
+		id: "kolonial2",
+		type: "kolonial",
+		x: 51,
+		y: 21,
+		w: 3,
+		d: 2,
+		h: 32,
+		wall: "#f0e6cc",
+		label: "Balai Budaya",
+		sub: "Bangunan kolonial"
+	},
+	{
+		id: "ruko5",
+		type: "ruko",
+		x: 1,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#f4c7a1",
+		label: "Kuliner Tebet"
+	},
+	{
+		id: "ruko6",
+		type: "ruko",
+		x: 4,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#cfe8dd"
+	},
+	{
+		id: "shop_tebet",
+		type: "shop",
+		x: 7,
+		y: 32,
+		w: 3,
+		d: 2,
+		h: 14,
+		wall: "#f6e7c8",
+		roof: "#e8794f",
+		label: "Pasar Tebet"
+	},
+	{
+		id: "h9",
+		type: "house",
+		x: 11,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#e8c58c",
+		roof: "#c0392b",
+		tin: true
+	},
+	{
+		id: "h10",
+		type: "house",
+		x: 14,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 18,
+		wall: "#c9d9e8",
+		roof: "#2e8b6a"
+	},
+	{
+		id: "h11",
+		type: "house",
+		x: 17,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#d35400"
+	},
+	{
+		id: "flat3",
+		type: "flat",
+		x: 34,
+		y: 32,
+		w: 3,
+		d: 2,
+		h: 52,
+		wall: "#d9e4ec",
+		label: "Apartemen Tebet"
+	},
+	{
+		id: "ruko7",
+		type: "ruko",
+		x: 38,
+		y: 32,
+		w: 2,
+		d: 2,
+		h: 36,
+		wall: "#e5d4f0",
+		label: "Ruko Tebet Timur"
+	},
+	{
+		id: "tw12",
+		type: "tower",
+		x: 45,
+		y: 32,
+		w: 3,
+		d: 2,
+		h: 96,
+		wall: "#6c8ca3",
+		label: "Menara Selatan"
+	},
+	{
+		id: "flat4",
+		type: "flat",
+		x: 49,
+		y: 32,
+		w: 3,
+		d: 2,
+		h: 60,
+		wall: "#f2d3c2",
+		label: "Rusun Rasuna"
+	},
+	{
+		id: "sd2",
+		type: "school",
+		x: 6,
+		y: 37,
+		w: 3,
+		d: 2,
+		h: 24,
+		wall: "#d7c8e6",
+		roof: "#3b6ea5",
+		label: "SMA Negeri 26"
+	},
+	{
+		id: "h12",
+		type: "house",
+		x: 17,
+		y: 37,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#d9e8c9",
+		roof: "#2e8b6a"
+	},
+	{
+		id: "masjid2",
+		type: "masjid",
+		x: 35,
+		y: 37,
+		w: 4,
+		d: 2,
+		h: 22,
+		wall: "#f3efe2",
+		label: "Masjid Agung Tebet"
+	},
+	{
+		id: "kolonial3",
+		type: "kolonial",
+		x: 48,
+		y: 37,
+		w: 3,
+		d: 2,
+		h: 30,
+		wall: "#efe4c8",
+		label: "Museum Menteng",
+		sub: "Bangunan kolonial"
+	},
+	{
+		id: "h13",
+		type: "house",
+		x: 52,
+		y: 37,
+		w: 2,
+		d: 2,
+		h: 18,
+		wall: "#f0d6c0",
+		roof: "#c0392b"
 	}
 ];
 const TREES = [
@@ -33359,10 +33715,39 @@ const TREES = [
 	[34, 13],
 	[5, 17],
 	[24, 17],
-	[37, 17]
+	[37, 17],
+	[46, 11],
+	[48, 10],
+	[48, 12],
+	[49, 11],
+	[47, 3],
+	[50, 3],
+	[53, 10],
+	[53, 12],
+	[47, 13],
+	[52, 13],
+	[51, 17],
+	[24, 32],
+	[26, 33],
+	[29, 32],
+	[31, 33],
+	[24, 38],
+	[27, 37],
+	[29, 38],
+	[32, 37],
+	[33, 39],
+	[10, 32],
+	[16, 33],
+	[39, 38],
+	[40, 32],
+	[48, 33],
+	[52, 32],
+	[10, 38],
+	[16, 39],
+	[47, 39]
 ];
 function buildGrid() {
-	const g = Array.from({ length: 30 }, () => Array(40).fill("."));
+	const g = Array.from({ length: 40 }, () => Array(54).fill("."));
 	const fill = (x, y, w, d, c) => {
 		for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) if (g[yy]?.[xx] !== void 0) g[yy][xx] = c;
 	};
@@ -33376,7 +33761,7 @@ function buildGrid() {
 		[
 			32,
 			0,
-			8,
+			9,
 			4
 		],
 		[
@@ -33388,7 +33773,7 @@ function buildGrid() {
 		[
 			32,
 			7,
-			8,
+			9,
 			6
 		],
 		[
@@ -33400,7 +33785,25 @@ function buildGrid() {
 		[
 			32,
 			18,
-			8,
+			9,
+			5
+		],
+		[
+			45,
+			0,
+			9,
+			4
+		],
+		[
+			45,
+			7,
+			9,
+			6
+		],
+		[
+			45,
+			18,
+			9,
 			5
 		]
 	]) fill(x, y, w, d, "c");
@@ -33411,34 +33814,54 @@ function buildGrid() {
 		13,
 		17,
 		23,
-		25
-	]) fill(0, y, 40, 1, "=");
+		25,
+		31,
+		34,
+		36
+	]) fill(0, y, 54, 1, "=");
 	fill(8, 7, 1, 16, "=");
 	fill(10, 7, 1, 16, "=");
 	fill(19, 0, 1, 26, "=");
 	fill(22, 0, 1, 26, "=");
+	fill(19, 31, 1, 9, "=");
+	fill(22, 31, 1, 9, "=");
 	fill(29, 0, 1, 26, "=");
 	fill(31, 0, 1, 26, "=");
+	fill(41, 0, 1, 26, "=");
+	fill(44, 0, 1, 26, "=");
+	fill(41, 31, 1, 9, "=");
+	fill(44, 31, 1, 9, "=");
 	for (const y of [
 		5,
 		14,
 		16,
-		24
-	]) fill(0, y, 40, 1, "#");
-	fill(0, 15, 40, 1, "b");
+		24,
+		35
+	]) fill(0, y, 54, 1, "#");
+	fill(0, 15, 54, 1, "b");
 	fill(20, 0, 2, 26, "#");
+	fill(20, 31, 2, 9, "#");
 	fill(9, 5, 1, 20, "#");
 	fill(30, 0, 1, 26, "#");
+	fill(42, 0, 2, 26, "#");
+	fill(42, 31, 2, 9, "#");
 	for (const x of [
 		9,
 		20,
 		21,
-		30
+		30,
+		42,
+		43
 	]) g[15][x] = "#";
-	fill(0, 26, 40, 1, "s");
-	fill(0, 27, 40, 3, "~");
+	fill(0, 26, 54, 1, "s");
+	fill(0, 27, 54, 3, "~");
+	fill(0, 30, 54, 1, "s");
 	fill(23, 9, 6, 3, "p");
+	fill(45, 10, 4, 3, "p");
+	fill(23, 32, 10, 2, "p");
+	fill(23, 37, 11, 3, "p");
 	fill(0, 19, 4, 4, "g");
+	fill(0, 37, 5, 3, "g");
 	for (const l of LOTS) fill(l.x, l.y, l.w, l.d, "d");
 	fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, "d");
 	return g;
@@ -33551,6 +33974,46 @@ const SIGNALS = [
 		x: 10,
 		y: 17,
 		phase: 0
+	},
+	{
+		x: 41,
+		y: 13,
+		phase: 0
+	},
+	{
+		x: 44,
+		y: 17,
+		phase: 0
+	},
+	{
+		x: 44,
+		y: 13,
+		phase: 1
+	},
+	{
+		x: 41,
+		y: 17,
+		phase: 1
+	},
+	{
+		x: 19,
+		y: 34,
+		phase: 0
+	},
+	{
+		x: 22,
+		y: 36,
+		phase: 0
+	},
+	{
+		x: 41,
+		y: 34,
+		phase: 0
+	},
+	{
+		x: 44,
+		y: 36,
+		phase: 0
 	}
 ];
 /** Kios/tenda kaki lima di pinggir jalan (angkringan, kopi keliling, warung tenda). */
@@ -33575,6 +34038,27 @@ const STALLS = [
 		color: "#d9534f",
 		label: "Sate malam",
 		hours: [[17, 24], [0, 1]]
+	},
+	{
+		x: 47.5,
+		y: 12.5,
+		color: "#e8794f",
+		label: "Es kopi SCBD",
+		hours: [[7, 21]]
+	},
+	{
+		x: 25.5,
+		y: 31.5,
+		color: "#2a9d8f",
+		label: "Es kelapa Tebet",
+		hours: [[8, 19]]
+	},
+	{
+		x: 10.5,
+		y: 34.5,
+		color: "#f4a261",
+		label: "Angkringan Tebet",
+		hours: [[17, 24], [0, 2]]
 	}
 ];
 /** Petak yang tak boleh dilewati pejalan kaki: bangunan/lahan, pohon, tiang listrik, dan kios. */
@@ -33594,8 +34078,8 @@ function sidewalkRuns() {
 	const ok = (x, y) => g[y]?.[x] === "=" && !blocked.has(`${x},${y}`);
 	const runs = [];
 	for (const axis of ["x", "y"]) {
-		const outer = axis === "x" ? 30 : 40;
-		const inner = axis === "x" ? 40 : 30;
+		const outer = axis === "x" ? 40 : 54;
+		const inner = axis === "x" ? 54 : 40;
 		for (let fixed = 0; fixed < outer; fixed++) {
 			let start = -1;
 			for (let i = 0; i <= inner; i++) {
@@ -33772,6 +34256,16 @@ function buildAmbient() {
 		crowd: .2,
 		shirt: "#2f7d4f"
 	}));
+	out.push(idle("ojol4", "ojol", 46.4, 10.6, -1, {
+		hours: [[7, 22]],
+		crowd: .2,
+		shirt: "#1f8f4f"
+	}));
+	out.push(idle("ojol5", "ojol", 22.6, 33.4, 1, {
+		hours: [[7, 22]],
+		crowd: .25,
+		shirt: "#2f7d4f"
+	}));
 	out.push(idle("asongan1", "asongan", 22.7, 12.7, -1, {
 		hours: [[7, 21]],
 		crowd: .45,
@@ -33781,6 +34275,11 @@ function buildAmbient() {
 		hours: [[7, 21]],
 		crowd: .5,
 		shirt: "#5b9bd5"
+	}));
+	out.push(idle("asongan3", "asongan", 44.5, 12.6, -1, {
+		hours: [[8, 20]],
+		crowd: .35,
+		shirt: "#e8794f"
 	}));
 	return out;
 }

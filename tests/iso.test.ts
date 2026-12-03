@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxFaces, depthKey, project, shade, unproject } from '../src/engine/iso';
-import { clampCamera, panBy, screenToWorld, zoomAt } from '../src/ui/world/camera';
+import { clampCamera, MAX_ZOOM, MIN_ZOOM, panBy, screenToWorld, zoomAt } from '../src/ui/world/camera';
 
 describe('isometrik', () => {
   it('proyeksi 2:1 dan kembalinya', () => {
@@ -43,8 +43,8 @@ describe('kamera', () => {
     expect(after.y).toBeCloseTo(before.y);
   });
   it('zoom dibatasi', () => {
-    expect(zoomAt({ x: 0, y: 0, zoom: 1 }, 100, 0, 0, vw, vh).zoom).toBeLessThanOrEqual(2.6);
-    expect(zoomAt({ x: 0, y: 0, zoom: 1 }, 0.001, 0, 0, vw, vh).zoom).toBeGreaterThanOrEqual(0.45);
+    expect(zoomAt({ x: 0, y: 0, zoom: 1 }, 100, 0, 0, vw, vh).zoom).toBeLessThanOrEqual(MAX_ZOOM);
+    expect(zoomAt({ x: 0, y: 0, zoom: 1 }, 0.001, 0, 0, vw, vh).zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
   });
   it('geser mengikuti jari dan memperhitungkan zoom', () => {
     expect(panBy({ x: 0, y: 0, zoom: 2 }, 40, -20)).toEqual({ x: -20, y: 10, zoom: 2 });

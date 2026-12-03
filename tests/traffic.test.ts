@@ -120,6 +120,6 @@ describe('simulasi lalu lintas', () => {
       expect(r.to).toBeGreaterThan(r.from);
       expect(CROSSINGS[r.axis].length).toBeGreaterThan(0);
     }
-    expect(BUS_STOPS).toHaveLength(2);
+    expect(BUS_STOPS.length).toBeGreaterThanOrEqual(3);
   });
 });

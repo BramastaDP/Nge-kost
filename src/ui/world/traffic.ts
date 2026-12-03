@@ -15,15 +15,15 @@ export function signalAt(tSec: number): { a: Lamp; b: Lamp } {
 
 /** Rentang jalan yang berpotongan dengan tiap sumbu (petak): jalan tegak untuk lajur mendatar, dan sebaliknya. */
 export const CROSSINGS: Record<'x' | 'y', [number, number][]> = {
-  x: [[9, 10], [20, 22], [30, 31]],
-  y: [[5, 6], [14, 17], [24, 25]],
+  x: [[9, 10], [20, 22], [30, 31], [42, 44]],
+  y: [[5, 6], [14, 17], [24, 25], [35, 36]],
 };
 
 /** Panjang tubuh kendaraan (petak) menurut jenisnya. */
 export const LENGTH: Record<VehicleKind, number> = { sedan: 0.82, mpv: 0.86, angkot: 0.92, motor: 0.42, bajaj: 0.6, bus: 1.5 };
 
 /** Posisi berhenti bus di halte (koordinat x di lajur busway). */
-export const BUS_STOPS = [15.5, 25.5];
+export const BUS_STOPS = [15.5, 25.5, 46.5];
 
 const ACC = 1.3, DEC = 2.6, DWELL = 3.2;
 

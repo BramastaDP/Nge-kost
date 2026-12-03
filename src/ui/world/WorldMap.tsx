@@ -19,7 +19,7 @@ import { GROUND, Ground, LampGlows, ParkingSign, UtilityWires, interaction, owne
 import { MapLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
-import { Clouds } from './life';
+import { Birds, CloudShadows, Clouds } from './life';
 import { setWorldClock, tickWalkers, walkerGesture, walkerHandlers } from './walkers';
 import { TripManager, juraganWalker, kostDoor, staffWalkers } from './trips';
 import { isWeekend } from '../../engine/helpers';
@@ -113,7 +113,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     camRef.current = n;
     setViewport(n.x, n.y, sizeRef.current.w, sizeRef.current.h, n.zoom);
     const css = cssFor(n);
-    if (box.current) box.current.dataset.near = n.zoom >= 1.15 ? '1' : '0'; // gerak kaki/tangan hanya saat didekati
+    if (box.current) box.current.dataset.near = n.zoom >= 0.72 ? '1' : '0'; // gerak kaki/tangan aktif sejak zoom sedang/normal
     if (svgRef.current) svgRef.current.style.transform = css;
     markMoving();
     if (commitTimer.current === null) {
@@ -237,7 +237,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 1.15 ? '1' : '0'; } };
+    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 0.72 ? '1' : '0'; } };
     let ls: Storage | null = null;
     try { ls = window.localStorage; } catch { ls = null; }
     applyQualitySetting(loadQualitySetting(ls));
@@ -314,6 +314,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       onPointerLeave={onUp}
     >
       <Clouds night={night} />
+      <Birds night={night} rain={weather.rain} />
       <svg
         ref={svgRef}
         class="world-svg"
@@ -328,6 +329,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
         <g>
           <rect x={WX0} y={-150} width={WW} height={WH + WY0 + 150} fill={GROUND.water} />
           {ground}
+          <CloudShadows />
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}
           <HeroRing fp={fp} />

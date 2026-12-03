@@ -128,8 +128,9 @@ export function StreetBunting() {
   );
 }
 
-/** Kedalaman genangan menurut letak: makin ke selatan (dekat kanal) makin dalam dan banjir lebih dulu. */
+/** Kedalaman genangan menurut letak: makin dekat Kanal Banjir (utara maupun selatan) makin dalam. */
 export function floodDepth(y: number): number {
+  if (y >= 30) return Math.max(0, Math.min(1, (40 - y) / 12));
   return Math.max(0, Math.min(1, (y - 9) / 16));
 }
 

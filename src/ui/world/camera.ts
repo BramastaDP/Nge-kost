@@ -12,7 +12,7 @@ export interface Bounds {
   maxY: number;
 }
 
-export const MIN_ZOOM = 0.45;
+export const MIN_ZOOM = 0.32;
 export const MAX_ZOOM = 2.6;
 
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));

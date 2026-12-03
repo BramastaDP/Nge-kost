@@ -5,9 +5,9 @@
  * Kode petak: . rumput/halaman  = trotoar  # jalan  b jalur busway  c paving kawasan bisnis  ~ air kanal
  *             s tanggul  d tanah kosong  p taman  g lapangan  x kawasan terkunci
  */
-export const WORLD_W = 40;
-export const WORLD_H = 30;
-export const DISTRICT_NAME = 'Setiabudi, Jakarta Selatan';
+export const WORLD_W = 54;
+export const WORLD_H = 40;
+export const DISTRICT_NAME = 'Setiabudi – SCBD – Tebet, Jakarta Selatan';
 
 export type WorldType =
   | 'house' | 'campus' | 'school' | 'cinema' | 'shop' | 'locked' | 'rival' | 'bridge'
@@ -59,6 +59,12 @@ export const LOTS: Lot[] = [
   { id: 'lot_c2', x: 26, y: 1, w: 2, d: 2, name: 'Kavling Blok C2', price: 48_000_000 },
   { id: 'lot_c3', x: 33, y: 1, w: 2, d: 2, name: 'Kavling Blok C3', price: 52_000_000 },
   { id: 'lot_c4', x: 36, y: 1, w: 2, d: 2, name: 'Kavling Blok C4', price: 58_000_000 },
+  // Kawasan SCBD Timur & Tebet Selatan
+  { id: 'lot_d1', x: 45, y: 1, w: 2, d: 2, name: 'Kavling Rasuna 1', price: 85_000_000 },
+  { id: 'lot_d2', x: 48, y: 1, w: 2, d: 2, name: 'Kavling Rasuna 2', price: 95_000_000 },
+  { id: 'lot_tebet1', x: 11, y: 37, w: 2, d: 2, name: 'Kavling Tebet Barat', price: 70_000_000 },
+  { id: 'lot_tebet2', x: 14, y: 37, w: 2, d: 2, name: 'Kavling Tebet Tengah', price: 78_000_000 },
+  { id: 'lot_tebet3', x: 45, y: 37, w: 2, d: 2, name: 'Kavling Mega Kuningan', price: 115_000_000 },
 ];
 
 /** Lahan parkir milik kost (belum dibangun). */
@@ -117,7 +123,37 @@ export const BUILDINGS: WorldBuilding[] = [
   { id: 'tw5', type: 'tower', x: 32, y: 18, w: 3, d: 2, h: 112, wall: '#6a8aa4' },
   { id: 'tw6', type: 'tower', x: 36, y: 18, w: 3, d: 2, h: 100, wall: '#7f97ab' },
   { id: 'arsip', type: 'kolonial', x: 38, y: 0, w: 2, d: 3, h: 34, wall: '#efe4c8', label: 'Gedung Arsip Tua', sub: 'Bangunan kolonial' },
-  { id: 'jembatan', type: 'bridge', x: 20, y: 26, w: 2, d: 4, h: 6, wall: '#c9b79a', label: 'Jembatan', sub: 'Level 50 • Rp 15M' },
+  { id: 'jembatan', type: 'bridge', x: 20, y: 26, w: 2, d: 5, h: 6, wall: '#c9b79a', label: 'Jembatan', sub: 'Level 50 • Rp 15M' },
+  { id: 'jembatan_timur', type: 'bridge', x: 42, y: 26, w: 2, d: 5, h: 6, wall: '#c9b79a', label: 'Jembatan Rasuna' },
+  // Kawasan SCBD Timur & Jl. H.R. Rasuna Said
+  { id: 'tw8', type: 'tower', x: 51, y: 0, w: 3, d: 3, h: 158, wall: '#56758f', label: 'Menara SCBD' },
+  { id: 'tw9', type: 'tower', x: 45, y: 7, w: 3, d: 3, h: 138, wall: '#6687a1', label: 'Menara Rasuna' },
+  { id: 'tw10', type: 'tower', x: 49, y: 7, w: 3, d: 3, h: 164, wall: '#4d6b82', label: 'Wisma Nusantara' },
+  { id: 'flat2', type: 'flat', x: 50, y: 11, w: 3, d: 2, h: 68, wall: '#e8d2be', label: 'Apartemen Rasuna' },
+  { id: 'halte3', type: 'halte', x: 45, y: 17, w: 3, d: 1, h: 10, wall: '#bfe0ee', label: 'Halte Rasuna Said' },
+  { id: 'jpo3', type: 'jpo', x: 49, y: 13, w: 1, d: 5, h: 18, wall: '#d9dde2', label: 'JPO Rasuna' },
+  { id: 'bb4', type: 'billboard', x: 45, y: 13, w: 1, d: 1, h: 48, wall: '#e76f51' },
+  { id: 'mall2', type: 'mall', x: 45, y: 18, w: 4, d: 3, h: 40, wall: '#d3dce3', label: 'SCBD Gallery', sub: 'Mal' },
+  { id: 'tw11', type: 'tower', x: 50, y: 18, w: 3, d: 3, h: 122, wall: '#6f8ea6', label: 'Menara Mega' },
+  { id: 'ruko3', type: 'ruko', x: 45, y: 21, w: 2, d: 2, h: 36, wall: '#f3d1b0', label: 'Kafe Rasuna' },
+  { id: 'ruko4', type: 'ruko', x: 48, y: 21, w: 2, d: 2, h: 36, wall: '#c7e3da' },
+  { id: 'kolonial2', type: 'kolonial', x: 51, y: 21, w: 3, d: 2, h: 32, wall: '#f0e6cc', label: 'Balai Budaya', sub: 'Bangunan kolonial' },
+  // Seberang Kanal Banjir: Tebet & Menteng Selatan
+  { id: 'ruko5', type: 'ruko', x: 1, y: 32, w: 2, d: 2, h: 34, wall: '#f4c7a1', label: 'Kuliner Tebet' },
+  { id: 'ruko6', type: 'ruko', x: 4, y: 32, w: 2, d: 2, h: 34, wall: '#cfe8dd' },
+  { id: 'shop_tebet', type: 'shop', x: 7, y: 32, w: 3, d: 2, h: 14, wall: '#f6e7c8', roof: '#e8794f', label: 'Pasar Tebet' },
+  { id: 'h9', type: 'house', x: 11, y: 32, w: 2, d: 2, h: 16, wall: '#e8c58c', roof: '#c0392b', tin: true },
+  { id: 'h10', type: 'house', x: 14, y: 32, w: 2, d: 2, h: 18, wall: '#c9d9e8', roof: '#2e8b6a' },
+  { id: 'h11', type: 'house', x: 17, y: 32, w: 2, d: 2, h: 16, wall: '#f0d6c0', roof: '#d35400' },
+  { id: 'flat3', type: 'flat', x: 34, y: 32, w: 3, d: 2, h: 52, wall: '#d9e4ec', label: 'Apartemen Tebet' },
+  { id: 'ruko7', type: 'ruko', x: 38, y: 32, w: 2, d: 2, h: 36, wall: '#e5d4f0', label: 'Ruko Tebet Timur' },
+  { id: 'tw12', type: 'tower', x: 45, y: 32, w: 3, d: 2, h: 96, wall: '#6c8ca3', label: 'Menara Selatan' },
+  { id: 'flat4', type: 'flat', x: 49, y: 32, w: 3, d: 2, h: 60, wall: '#f2d3c2', label: 'Rusun Rasuna' },
+  { id: 'sd2', type: 'school', x: 6, y: 37, w: 3, d: 2, h: 24, wall: '#d7c8e6', roof: '#3b6ea5', label: 'SMA Negeri 26' },
+  { id: 'h12', type: 'house', x: 17, y: 37, w: 2, d: 2, h: 16, wall: '#d9e8c9', roof: '#2e8b6a' },
+  { id: 'masjid2', type: 'masjid', x: 35, y: 37, w: 4, d: 2, h: 22, wall: '#f3efe2', label: 'Masjid Agung Tebet' },
+  { id: 'kolonial3', type: 'kolonial', x: 48, y: 37, w: 3, d: 2, h: 30, wall: '#efe4c8', label: 'Museum Menteng', sub: 'Bangunan kolonial' },
+  { id: 'h13', type: 'house', x: 52, y: 37, w: 2, d: 2, h: 18, wall: '#f0d6c0', roof: '#c0392b' },
 ];
 
 export const TREES: [number, number][] = [
@@ -131,6 +167,11 @@ export const TREES: [number, number][] = [
   [25, 3], [28, 3], [35, 3], [39, 3], [31, 2], [24, 12], [39, 12], [39, 20],
   // trembesi di trotoar Sudirman
   [3, 13], [16, 13], [23, 13], [34, 13], [5, 17], [24, 17], [37, 17],
+  // SCBD Timur & Taman Kota Rasuna
+  [46, 11], [48, 10], [48, 12], [49, 11], [47, 3], [50, 3], [53, 10], [53, 12], [47, 13], [52, 13], [51, 17],
+  // Taman Tebet Eco Park & seberang kanal
+  [24, 32], [26, 33], [29, 32], [31, 33], [24, 38], [27, 37], [29, 38], [32, 37], [33, 39],
+  [10, 32], [16, 33], [39, 38], [40, 32], [48, 33], [52, 32], [10, 38], [16, 39], [47, 39],
 ];
 
 export const LANDMARKS: Landmark[] = [
@@ -143,6 +184,10 @@ export const LANDMARKS: Landmark[] = [
   { id: 'lapangan', x: 2, y: 20.5, z: 4, text: 'LAPANGAN', tone: 'green' },
   { id: 'blokc', x: 30.5, y: 1.2, z: 20, text: 'BLOK C', tone: 'red' },
   { id: 'baru', x: 9, y: 2, z: 100, text: 'KAWASAN BARU • SEGERA HADIR', tone: 'lock' },
+  { id: 'rasuna', x: 43, y: 15.5, z: 6, text: 'JL. H.R. RASUNA SAID', tone: 'dark' },
+  { id: 'scbd', x: 49, y: 11.2, z: 8, text: 'DISTRIK SCBD TIMUR', tone: 'red' },
+  { id: 'tebet', x: 12, y: 35.5, z: 6, text: 'JL. TEBET RAYA', tone: 'dark' },
+  { id: 'ecopark', x: 28, y: 37.8, z: 6, text: 'TAMAN TEBET ECO PARK', tone: 'green' },
 ];
 
 export const WORLD_TEXT_KEYS = {
@@ -157,25 +202,40 @@ export function buildGrid(): string[][] {
   const fill = (x: number, y: number, w: number, d: number, c: string): void => {
     for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) if (g[yy]?.[xx] !== undefined) g[yy]![xx] = c;
   };
-  // paving kawasan bisnis
-  for (const [x, y, w, d] of [[23, 0, 6, 4], [32, 0, 8, 4], [23, 7, 6, 6], [32, 7, 8, 6], [23, 18, 6, 5], [32, 18, 8, 5]] as const) fill(x, y, w, d, 'c');
+  // paving kawasan bisnis & SCBD Timur
+  for (const [x, y, w, d] of [
+    [23, 0, 6, 4], [32, 0, 9, 4], [23, 7, 6, 6], [32, 7, 9, 6], [23, 18, 6, 5], [32, 18, 9, 5],
+    [45, 0, 9, 4], [45, 7, 9, 6], [45, 18, 9, 5],
+  ] as const) fill(x, y, w, d, 'c');
   fill(0, 0, 19, 4, 'x');
-  // trotoar: ruas mendatar, gang, dan jalan raya
-  for (const y of [4, 6, 13, 17, 23, 25]) fill(0, y, WORLD_W, 1, '=');
+  // trotoar: ruas mendatar, gang, dan jalan raya (utara & selatan kanal)
+  for (const y of [4, 6, 13, 17, 23, 25, 31, 34, 36]) fill(0, y, WORLD_W, 1, '=');
   fill(8, 7, 1, 16, '='); fill(10, 7, 1, 16, '=');
   fill(19, 0, 1, 26, '='); fill(22, 0, 1, 26, '=');
+  fill(19, 31, 1, 9, '='); fill(22, 31, 1, 9, '=');
   fill(29, 0, 1, 26, '='); fill(31, 0, 1, 26, '=');
+  fill(41, 0, 1, 26, '='); fill(44, 0, 1, 26, '=');
+  fill(41, 31, 1, 9, '='); fill(44, 31, 1, 9, '=');
   // aspal
-  for (const y of [5, 14, 16, 24]) fill(0, y, WORLD_W, 1, '#');
+  for (const y of [5, 14, 16, 24, 35]) fill(0, y, WORLD_W, 1, '#');
   fill(0, 15, WORLD_W, 1, 'b'); // jalur Transjakarta di tengah Sudirman
-  fill(20, 0, 2, 26, '#'); fill(9, 5, 1, 20, '#'); fill(30, 0, 1, 26, '#');
+  fill(20, 0, 2, 26, '#'); fill(20, 31, 2, 9, '#');
+  fill(9, 5, 1, 20, '#');
+  fill(30, 0, 1, 26, '#');
+  fill(42, 0, 2, 26, '#'); fill(42, 31, 2, 9, '#');
   // persimpangan memotong busway
-  for (const x of [9, 20, 21, 30]) g[15]![x] = '#';
-  // kanal banjir dan tanggul
+  for (const x of [9, 20, 21, 30, 42, 43]) g[15]![x] = '#';
+  // kanal banjir dan tanggul utara-selatan
   fill(0, 26, WORLD_W, 1, 's');
   fill(0, 27, WORLD_W, 3, '~');
+  fill(0, 30, WORLD_W, 1, 's');
+  // taman & lapangan
   fill(23, 9, 6, 3, 'p'); // taman tugu
-  fill(0, 19, 4, 4, 'g'); // lapangan
+  fill(45, 10, 4, 3, 'p'); // taman kota Rasuna
+  fill(23, 32, 10, 2, 'p'); // Taman Tebet Eco Park utara
+  fill(23, 37, 11, 3, 'p'); // Taman Tebet Eco Park selatan
+  fill(0, 19, 4, 4, 'g'); // lapangan Gang Mawar
+  fill(0, 37, 5, 3, 'g'); // lapangan Tebet Selatan
   for (const l of LOTS) fill(l.x, l.y, l.w, l.d, 'd');
   fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, 'd');
   return g;
@@ -252,6 +312,7 @@ export const WIRES: [number, number][][] = [
 /** Umbul-umbul 17-an: bentang melintang di atas jalan. */
 export const BUNTING_SPANS: [[number, number], [number, number]][] = [
   [[19.5, 9.5], [22.5, 9.5]], [[19.5, 20.5], [22.5, 20.5]], [[29.5, 9.5], [31.5, 9.5]],
+  [[41.5, 9.5], [44.5, 9.5]], [[19.5, 32.5], [22.5, 32.5]],
 ];
 
 /** Lampu lalu lintas di sudut persimpangan (tiang di trotoar, menghadap perempatan). */
@@ -259,6 +320,9 @@ export const SIGNALS: { x: number; y: number; phase: number }[] = [
   { x: 19, y: 13, phase: 0 }, { x: 22, y: 17, phase: 0 }, { x: 22, y: 13, phase: 1 }, { x: 19, y: 17, phase: 1 },
   { x: 29, y: 13, phase: 1 }, { x: 31, y: 17, phase: 1 }, { x: 31, y: 13, phase: 0 }, { x: 29, y: 17, phase: 0 },
   { x: 8, y: 13, phase: 0 }, { x: 10, y: 17, phase: 0 },
+  { x: 41, y: 13, phase: 0 }, { x: 44, y: 17, phase: 0 }, { x: 44, y: 13, phase: 1 }, { x: 41, y: 17, phase: 1 },
+  { x: 19, y: 34, phase: 0 }, { x: 22, y: 36, phase: 0 },
+  { x: 41, y: 34, phase: 0 }, { x: 44, y: 36, phase: 0 },
 ];
 
 /** Motor terparkir di halaman kampung dan sekitar kost (ciri khas Jakarta: motor di mana-mana). */
@@ -267,6 +331,9 @@ export const PARKED: { x: number; y: number; color: string; flip?: boolean }[] =
   { x: 6.4, y: 9.4, color: '#f6d36b' }, { x: 13.5, y: 11.6, color: '#8e6bbf' }, { x: 16.5, y: 11.6, color: '#d9534f', flip: true },
   { x: 18.5, y: 9.55, color: '#2a9d8f' }, { x: 4.5, y: 20.55, color: '#e8794f' }, { x: 6.5, y: 20.5, color: '#3b9585', flip: true },
   { x: 17.5, y: 20.55, color: '#5b7c99' }, { x: 35.5, y: 12.5, color: '#f6d36b' }, { x: 26.5, y: 12.5, color: '#d9534f' },
+  { x: 45.5, y: 12.5, color: '#2a9d8f' }, { x: 47.5, y: 22.5, color: '#e8794f', flip: true },
+  { x: 3.5, y: 33.5, color: '#5b7c99' }, { x: 13.5, y: 33.5, color: '#d9534f', flip: true },
+  { x: 37.5, y: 33.5, color: '#f6d36b' }, { x: 52.5, y: 33.5, color: '#8e6bbf' },
 ];
 
 /** Kios/tenda kaki lima di pinggir jalan (angkringan, kopi keliling, warung tenda). */
@@ -274,6 +341,9 @@ export const STALLS: { x: number; y: number; color: string; label?: string; hour
   { x: 11.5, y: 6.0, color: '#e8794f', label: 'Nasi uduk', hours: [[5, 11]] },
   { x: 28.5, y: 12.5, color: '#2a9d8f', label: 'Kopi', hours: [[6, 23]] },
   { x: 22.5, y: 22.5, color: '#d9534f', label: 'Sate malam', hours: [[17, 24], [0, 1]] },
+  { x: 47.5, y: 12.5, color: '#e8794f', label: 'Es kopi SCBD', hours: [[7, 21]] },
+  { x: 25.5, y: 31.5, color: '#2a9d8f', label: 'Es kelapa Tebet', hours: [[8, 19]] },
+  { x: 10.5, y: 34.5, color: '#f4a261', label: 'Angkringan Tebet', hours: [[17, 24], [0, 2]] },
 ];
 
 /** Lampu jalan di pinggir trotoar: tiap 3 petak sepanjang jalan, tidak di persimpangan dan tidak menimpa tiang listrik. */
@@ -455,12 +525,15 @@ function buildAmbient(): Walker[] {
   const idle = (id: string, kind: NonNullable<Walker['kind']>, x: number, y: number, face: 1 | -1, over: Partial<Walker> = {}): Walker => ({
     id, kind, from: [x, y], to: [x, y], dur: 100, delay: 0, shirt: '#2a9d8f', idle: true, face, ...over,
   });
-  // pangkalan ojol dekat stasiun MRT dan mal, serta pedagang asongan di sudut lampu merah
+  // pangkalan ojol dekat stasiun MRT, mal, SCBD, dan Tebet, serta pedagang asongan di sudut lampu merah
   out.push(idle('ojol1', 'ojol', 27.6, 9.7, -1, { hours: [[6, 23]], crowd: 0.1 }));
   out.push(idle('ojol2', 'ojol', 27.4, 11.4, -1, { hours: [[7, 22]], crowd: 0.3 }));
   out.push(idle('ojol3', 'ojol', 27.3, 17.7, 1, { hours: [[6, 23]], crowd: 0.2, shirt: '#2f7d4f' }));
+  out.push(idle('ojol4', 'ojol', 46.4, 10.6, -1, { hours: [[7, 22]], crowd: 0.2, shirt: '#1f8f4f' }));
+  out.push(idle('ojol5', 'ojol', 22.6, 33.4, 1, { hours: [[7, 22]], crowd: 0.25, shirt: '#2f7d4f' }));
   out.push(idle('asongan1', 'asongan', 22.7, 12.7, -1, { hours: [[7, 21]], crowd: 0.45, shirt: '#e76f51' }));
   out.push(idle('asongan2', 'asongan', 19.5, 18.4, 1, { hours: [[7, 21]], crowd: 0.5, shirt: '#5b9bd5' }));
+  out.push(idle('asongan3', 'asongan', 44.5, 12.6, -1, { hours: [[8, 20]], crowd: 0.35, shirt: '#e8794f' }));
   return out;
 }
 
@@ -489,27 +562,37 @@ export interface Route {
 /** Lalu lintas Jakarta: mobil, angkot, bajaj oranye, ojol, dan bus Transjakarta di jalur khususnya. */
 export const TRAFFIC: Route[] = [
   // Jl. Sudirman (dua arah) + busway di tengah
-  { id: 't1', kind: 'mpv', axis: 'x', lane: 16.6, from: 0, to: 40, dur: 38, delay: 0, color: '#e8794f' },
-  { id: 't2', kind: 'angkot', axis: 'x', lane: 16.3, from: 0, to: 40, dur: 46, delay: -22, color: '#2a9d8f' },
-  { id: 't3', kind: 'sedan', axis: 'x', lane: 14.4, from: 0, to: 40, dur: 34, delay: -8, color: '#d9534f', reverse: true },
-  { id: 't4', kind: 'bajaj', axis: 'x', lane: 14.7, from: 0, to: 40, dur: 52, delay: -30, color: '#f08a24', reverse: true },
-  { id: 't5', kind: 'bus', axis: 'x', lane: 15.3, from: 0, to: 40, dur: 44, delay: -12, color: '#2d6fb3' },
-  { id: 't6', kind: 'bus', axis: 'x', lane: 15.7, from: 0, to: 40, dur: 50, delay: -34, color: '#2d6fb3', reverse: true },
-  { id: 't7', kind: 'motor', axis: 'x', lane: 16.8, from: 0, to: 40, dur: 28, delay: -16, color: '#1f8f4f', reverse: true },
+  { id: 't1', kind: 'mpv', axis: 'x', lane: 16.6, from: 0, to: 54, dur: 50, delay: 0, color: '#e8794f' },
+  { id: 't2', kind: 'angkot', axis: 'x', lane: 16.3, from: 0, to: 54, dur: 60, delay: -28, color: '#2a9d8f' },
+  { id: 't3', kind: 'sedan', axis: 'x', lane: 14.4, from: 0, to: 54, dur: 45, delay: -10, color: '#d9534f', reverse: true },
+  { id: 't4', kind: 'bajaj', axis: 'x', lane: 14.7, from: 0, to: 54, dur: 68, delay: -36, color: '#f08a24', reverse: true },
+  { id: 't5', kind: 'bus', axis: 'x', lane: 15.3, from: 0, to: 54, dur: 58, delay: -14, color: '#2d6fb3' },
+  { id: 't6', kind: 'bus', axis: 'x', lane: 15.7, from: 0, to: 54, dur: 64, delay: -40, color: '#2d6fb3', reverse: true },
+  { id: 't7', kind: 'motor', axis: 'x', lane: 16.8, from: 0, to: 54, dur: 36, delay: -18, color: '#1f8f4f', reverse: true },
   // Jl. Kuningan Raya (utara) dan jalan inspeksi kanal (selatan)
-  { id: 't8', kind: 'sedan', axis: 'x', lane: 5.3, from: 0, to: 40, dur: 40, delay: -5, color: '#5b7c99' },
-  { id: 't9', kind: 'motor', axis: 'x', lane: 5.7, from: 0, to: 40, dur: 26, delay: -11, color: '#266d5c', reverse: true },
-  { id: 't10', kind: 'bajaj', axis: 'x', lane: 24.3, from: 0, to: 40, dur: 58, delay: -18, color: '#f08a24' },
-  { id: 't11', kind: 'mpv', axis: 'x', lane: 24.7, from: 0, to: 40, dur: 42, delay: -27, color: '#f6d36b', reverse: true },
-  // Jl. Setiabudi Raya (tegak)
-  { id: 't12', kind: 'sedan', axis: 'y', lane: 20.35, from: 0, to: 30, dur: 34, delay: -4, color: '#d9534f' },
-  { id: 't13', kind: 'angkot', axis: 'y', lane: 20.4, from: 0, to: 30, dur: 44, delay: -20, color: '#e76f51' },
-  { id: 't14', kind: 'mpv', axis: 'y', lane: 21.6, from: 0, to: 30, dur: 36, delay: -14, color: '#3b9585', reverse: true },
-  { id: 't15', kind: 'motor', axis: 'y', lane: 21.7, from: 0, to: 30, dur: 24, delay: -9, color: '#1f8f4f', reverse: true },
+  { id: 't8', kind: 'sedan', axis: 'x', lane: 5.3, from: 0, to: 54, dur: 52, delay: -5, color: '#5b7c99' },
+  { id: 't9', kind: 'motor', axis: 'x', lane: 5.7, from: 0, to: 54, dur: 34, delay: -14, color: '#266d5c', reverse: true },
+  { id: 't10', kind: 'bajaj', axis: 'x', lane: 24.3, from: 0, to: 54, dur: 74, delay: -22, color: '#f08a24' },
+  { id: 't11', kind: 'mpv', axis: 'x', lane: 24.7, from: 0, to: 54, dur: 54, delay: -32, color: '#f6d36b', reverse: true },
+  // Jl. Setiabudi Raya (tegak, menyeberang Jembatan Kanal)
+  { id: 't12', kind: 'sedan', axis: 'y', lane: 20.35, from: 0, to: 40, dur: 44, delay: -4, color: '#d9534f' },
+  { id: 't13', kind: 'angkot', axis: 'y', lane: 20.4, from: 0, to: 40, dur: 56, delay: -26, color: '#e76f51' },
+  { id: 't14', kind: 'mpv', axis: 'y', lane: 21.6, from: 0, to: 40, dur: 46, delay: -14, color: '#3b9585', reverse: true },
+  { id: 't15', kind: 'motor', axis: 'y', lane: 21.7, from: 0, to: 40, dur: 32, delay: -9, color: '#1f8f4f', reverse: true },
   // Jl. Kuningan Timur dan Gang Mawar
   { id: 't16', kind: 'sedan', axis: 'y', lane: 30.35, from: 0, to: 26, dur: 32, delay: -7, color: '#5b7c99' },
   { id: 't17', kind: 'motor', axis: 'y', lane: 30.65, from: 0, to: 26, dur: 22, delay: -13, color: '#f6d36b', reverse: true },
   { id: 't18', kind: 'motor', axis: 'y', lane: 9.4, from: 5, to: 25, dur: 30, delay: -3, color: '#1f8f4f' },
   { id: 't19', kind: 'bajaj', axis: 'y', lane: 9.65, from: 5, to: 25, dur: 46, delay: -21, color: '#f08a24', reverse: true },
+  // Jl. H.R. Rasuna Said (koridor SCBD Timur, menyeberang Jembatan Rasuna)
+  { id: 't20', kind: 'sedan', axis: 'y', lane: 42.35, from: 0, to: 40, dur: 42, delay: -3, color: '#3b6ea5' },
+  { id: 't21', kind: 'mpv', axis: 'y', lane: 42.4, from: 0, to: 40, dur: 52, delay: -25, color: '#e8794f' },
+  { id: 't22', kind: 'sedan', axis: 'y', lane: 43.6, from: 0, to: 40, dur: 44, delay: -11, color: '#2a9d8f', reverse: true },
+  { id: 't23', kind: 'motor', axis: 'y', lane: 43.7, from: 0, to: 40, dur: 30, delay: -22, color: '#1f8f4f', reverse: true },
+  // Jl. Tebet Raya (selatan Kanal Banjir)
+  { id: 't24', kind: 'angkot', axis: 'x', lane: 35.3, from: 0, to: 54, dur: 58, delay: -6, color: '#2a9d8f' },
+  { id: 't25', kind: 'sedan', axis: 'x', lane: 35.7, from: 0, to: 54, dur: 46, delay: -19, color: '#d9534f', reverse: true },
+  { id: 't26', kind: 'bajaj', axis: 'x', lane: 35.35, from: 0, to: 54, dur: 68, delay: -34, color: '#f08a24' },
+  { id: 't27', kind: 'motor', axis: 'x', lane: 35.75, from: 0, to: 54, dur: 34, delay: -28, color: '#f6d36b', reverse: true },
 ];
 

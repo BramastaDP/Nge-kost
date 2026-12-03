@@ -28,39 +28,60 @@ function VehicleSprite({ w, d, color, kind, reverse, lit }: { w: number; d: numb
   const tail = project(horiz ? -beamSign * w * 0.5 : d * 0.1, horiz ? d * 0.1 : beamSign * d * 0.5 * 0 + -(-beamSign) * (kind === 'bus' ? w : d) * 0.5, 3.5);
   return (
     <g>
-      <ellipse cx={0} cy={1.5} rx={kind === 'motor' ? 6 : kind === 'bus' ? 15 : 11} ry={kind === 'motor' ? 3 : 5.5} fill="#0000002e" />
+      <ellipse cx={0} cy={1.5} rx={kind === 'motor' ? 6.4 : kind === 'bus' ? 16 : 11.5} ry={kind === 'motor' ? 3 : 5.6} fill="#00000030" />
       {lit && <polygon points={beamP} fill="#ffe9a0" opacity={0.28} />}
-      {kind === 'motor' ? (
-        <>
-          <polygon points={f.left} fill={color} />
-          <polygon points={f.right} fill={color} opacity={0.82} />
-          <polygon points={f.top} fill="#3a4350" />
-          <circle cx={0} cy={-7} r={2.3} fill="#2a9d8f" />
-          <rect x={-1.5} y={-5.2} width={3} height={3} rx={0.8} fill="#3b9585" />
-        </>
-      ) : (
-        <>
-          <polygon points={f.left} fill={color} />
-          <polygon points={f.right} fill={color} opacity={0.8} />
-          <polygon points={f.top} fill="#ffffff48" stroke="#0002" stroke-width={0.5} />
-          {wPos.map((wp, idx) => {
-            const p = horiz ? project(wp, d * 0.52, 0.8) : project(w * 0.52, wp, 0.8);
-            return (
-              <g key={idx}>
-                <circle cx={p.sx} cy={p.sy} r={2.2} fill="#1f2329" />
-                <circle cx={p.sx} cy={p.sy} r={0.9} fill="#cfd8df" />
-              </g>
-            );
-          })}
-          <polygon points={cabin.left} fill="#a8d5ea" opacity={0.95} />
-          <polygon points={cabin.right} fill="#84b8d1" opacity={0.95} />
-          <polygon points={cabin.top} fill={kind === 'angkot' || kind === 'bus' ? '#fffaf0' : kind === 'bajaj' ? '#2b2f36' : color} stroke="#0002" stroke-width={0.4} />
-          {kind === 'angkot' && <circle cx={0} cy={-h - ch * 0.3} r={1.1} fill="#e76f51" />}
-          {kind === 'bus' && <polygon points={f.left} fill="none" stroke="#ffffff" stroke-width={2.2} opacity={0.85} />}
-          {lit && <circle cx={horiz ? beamSign * 6.5 : -beamSign * 6.5} cy={beamSign * 2} r={2} fill="#ffe9a0" opacity={0.95} />}
-          <circle class="brake" cx={tail.sx} cy={tail.sy} r={2.2} fill="#ff3b30" opacity={0} />
-        </>
-      )}
+      <g class="veh-ride">
+        {kind === 'motor' ? (
+          <>
+            {wPos.map((wp, idx) => {
+              const p = horiz ? project(wp, d * 0.45, 0.7) : project(w * 0.45, wp, 0.7);
+              return (
+                <g key={idx}>
+                  <circle cx={p.sx} cy={p.sy} r={1.8} fill="#1b1f25" />
+                  <circle cx={p.sx} cy={p.sy} r={0.7} fill="#cfd8df" />
+                </g>
+              );
+            })}
+            <polygon points={f.left} fill={color} />
+            <polygon points={f.right} fill={color} opacity={0.82} />
+            <polygon points={f.top} fill="#2e3743" />
+            {/* pengendara berjaket & helm bervisor */}
+            <path d="M-2.2 -3.6 Q-2.0 -7.2 0.2 -7.4 Q2.2 -7.2 2.2 -3.8 Z" fill="#2a8f6f" />
+            <rect x={-1.9} y={-5.8} width={3.8} height={0.9} fill="#82e5ba" opacity={0.85} />
+            <ellipse cx={0.1} cy={-9.0} rx={2.2} ry={2.05} fill="#1f8f4f" stroke="#114d2a" stroke-width={0.35} />
+            <rect x={horiz ? (beamSign > 0 ? 0.4 : -2.1) : -1.5} y={-9.4} width={1.8} height={1.0} rx={0.35} fill="#1d2530" />
+            {lit && <circle cx={horiz ? beamSign * 5.2 : -beamSign * 5.2} cy={beamSign * 1.4} r={1.5} fill="#ffe9a0" opacity={0.95} />}
+          </>
+        ) : (
+          <>
+            <polygon points={f.left} fill={color} />
+            <polygon points={f.right} fill={color} opacity={0.8} />
+            <polygon points={f.top} fill="#ffffff48" stroke="#0002" stroke-width={0.5} />
+            {wPos.map((wp, idx) => {
+              const p = horiz ? project(wp, d * 0.52, 0.8) : project(w * 0.52, wp, 0.8);
+              return (
+                <g key={idx}>
+                  <circle cx={p.sx} cy={p.sy} r={2.3} fill="#1b1f25" />
+                  <circle cx={p.sx} cy={p.sy} r={1.0} fill="#cfd8df" />
+                </g>
+              );
+            })}
+            <polygon points={cabin.left} fill="#a8d5ea" opacity={0.96} />
+            <polygon points={cabin.right} fill="#7fb4ce" opacity={0.96} />
+            <polygon points={cabin.left} fill="none" stroke="#ffffff66" stroke-width={0.6} />
+            <polygon points={cabin.top} fill={kind === 'angkot' || kind === 'bus' ? '#fffaf0' : kind === 'bajaj' ? '#2b2f36' : color} stroke="#0002" stroke-width={0.4} />
+            {kind === 'angkot' && <circle cx={0} cy={-h - ch * 0.3} r={1.2} fill="#e76f51" />}
+            {kind === 'bus' && (
+              <>
+                <polygon points={f.left} fill="none" stroke="#ffffff" stroke-width={2.2} opacity={0.85} />
+                <polygon points={cabin.top} fill="#ffffffcc" opacity={0.35} />
+              </>
+            )}
+            {lit && <circle cx={horiz ? beamSign * 6.5 : -beamSign * 6.5} cy={beamSign * 2} r={2.1} fill="#ffe9a0" opacity={0.95} />}
+            <circle class="brake" cx={tail.sx} cy={tail.sy} r={2.3} fill="#ff3b30" opacity={0} />
+          </>
+        )}
+      </g>
     </g>
   );
 }

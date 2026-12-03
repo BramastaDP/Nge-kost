@@ -41,7 +41,7 @@ describe('data dunia', () => {
       expect(r.y).toBeGreaterThanOrEqual(0);
       expect(r.x + r.w).toBeLessThanOrEqual(WORLD_W);
       expect(r.y + r.d).toBeLessThanOrEqual(WORLD_H);
-      if (r.id === 'jembatan' || r.id.startsWith('jpo')) continue; // jembatan di atas air, JPO melintang di atas jalan
+      if (r.id.startsWith('jembatan') || r.id.startsWith('jpo')) continue; // jembatan di atas air, JPO melintang di atas jalan
       for (let y = r.y; y < r.y + r.d; y++) {
         for (let x = r.x; x < r.x + r.w; x++) {
           expect(['#', '~'].includes(grid[y]![x]!), `${r.id} di (${x},${y})`).toBe(false);

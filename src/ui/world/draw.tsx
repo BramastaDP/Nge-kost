@@ -93,11 +93,24 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
         }
         case '~': {
           tile(x, y, GROUND.water);
-          if (g[y - 1]?.[x] === 's') line([x, y + 0.06], [x + 1, y + 0.06], 0.5, 1.4, '#d9effb');
+          if (g[y - 1]?.[x] === 's') line([x, y + 0.06], [x + 1, y + 0.06], 0.52, 1.5, '#dff3fc');
+          if (g[y + 1]?.[x] === 's') line([x, y + 0.94], [x + 1, y + 0.94], 0.42, 1.3, '#cfe8f5');
           if (g[y]?.[x - 1] === 's') line([x + 0.06, y], [x + 0.06, y + 1], 0.5, 1.4, '#d9effb');
-          if (hashStr(`w${x}_${y}`) % 3 === 0) {
-            const p = project(x + 0.3, y + 0.5);
-            ripples.push(<path key={`wv${x}_${y}`} class="ripple" d={`M${p.sx} ${p.sy} q4 -2 8 0 t8 0`} stroke="#fff" stroke-width={1} fill="none" opacity={0.45} />);
+          const wh = hashStr(`w${x}_${y}`);
+          if (wh % 3 === 0) {
+            const p = project(x + 0.28, y + 0.48);
+            ripples.push(
+              <path
+                key={`wv${x}_${y}`}
+                class="ripple"
+                style={`animation-delay:${-((wh % 7) * 0.55).toFixed(2)}s`}
+                d={`M${fmt(p.sx)} ${fmt(p.sy)} q4 -2 8 0 t8 0`}
+                stroke="#e8f7ff"
+                stroke-width={1.05}
+                fill="none"
+                opacity={0.48}
+              />,
+            );
           }
           break;
         }
@@ -111,7 +124,17 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
           break;
         }
         case 'd': tile(x, y, GROUND.dirt); break;
-        case 'p': tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100)); break;
+        case 'p': {
+          tile(x, y, shade(GROUND.park[alt]!, 0.97 + (hashStr(`pt${x}_${y}`) % 7) / 100));
+          const ph = hashStr(`pf${x}_${y}`);
+          if (ph % 3 === 0 && !solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) {
+            const fp = project(x + 0.35 + ((ph >> 2) % 3) * 0.14, y + 0.35 + ((ph >> 5) % 3) * 0.14);
+            const col = ['#f6a6c1', '#ffd76b', '#ffffff', '#e88d67'][(ph >> 7) % 4]!;
+            const r = 1.25;
+            dots.set(col, (dots.get(col) ?? '') + `M${fmt(fp.sx - r)} ${fmt(fp.sy)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`);
+          }
+          break;
+        }
         case 'g': tile(x, y, GROUND.field); break;
         case 'x': tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked); break;
         default: {
@@ -138,13 +161,31 @@ export function Ground({ unlockedNorth = false }: { unlockedNorth?: boolean }) {
   }
   for (const [col, d] of dots) out.push(<path key={`d${col}`} d={d} fill={col} />);
   out.push(...ripples);
-  // garis lapangan: kotak di sekeliling petak 'g' dan garis tengah
-  let fx0 = WORLD_W, fy0 = WORLD_H, fx1 = -1, fy1 = -1;
-  for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) if (g[y]![x] === 'g') { fx0 = Math.min(fx0, x); fy0 = Math.min(fy0, y); fx1 = Math.max(fx1, x + 1); fy1 = Math.max(fy1, y + 1); }
-  if (fx1 > 0) {
-    out.push(<polygon key="fieldline" points={points([[fx0 + 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy1 - 0.3, 0], [fx0 + 0.3, fy1 - 0.3, 0]])} fill="none" stroke="#fff" stroke-width={1.5} opacity={0.8} />);
-    const mid = project(fx0 + 0.3, (fy0 + fy1) / 2), mid2 = project(fx1 - 0.3, (fy0 + fy1) / 2);
-    out.push(<line key="fieldmid" x1={mid.sx} y1={mid.sy} x2={mid2.sx} y2={mid2.sy} stroke="#fff" stroke-width={1.5} opacity={0.8} />);
+  // garis lapangan: tiap area 'g' terhubung digambar kotak lapangan, garis tengah, dan lingkaran tengahnya sendiri
+  const seenField = new Set<string>();
+  let fieldIdx = 0;
+  for (let sy = 0; sy < WORLD_H; sy++) {
+    for (let sx = 0; sx < WORLD_W; sx++) {
+      if (g[sy]![sx] !== 'g' || seenField.has(`${sx},${sy}`)) continue;
+      let fx0 = sx, fy0 = sy, fx1 = sx + 1, fy1 = sy + 1;
+      const q: [number, number][] = [[sx, sy]];
+      seenField.add(`${sx},${sy}`);
+      while (q.length > 0) {
+        const [cx, cy] = q.pop()!;
+        fx0 = Math.min(fx0, cx); fy0 = Math.min(fy0, cy);
+        fx1 = Math.max(fx1, cx + 1); fy1 = Math.max(fy1, cy + 1);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = cx + dx, ny = cy + dy;
+          if (g[ny]?.[nx] === 'g' && !seenField.has(`${nx},${ny}`)) { seenField.add(`${nx},${ny}`); q.push([nx, ny]); }
+        }
+      }
+      const id = fieldIdx++;
+      out.push(<polygon key={`fieldline_${id}`} points={points([[fx0 + 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy0 + 0.3, 0], [fx1 - 0.3, fy1 - 0.3, 0], [fx0 + 0.3, fy1 - 0.3, 0]])} fill="none" stroke="#fff" stroke-width={1.5} opacity={0.82} />);
+      const mid = project(fx0 + 0.3, (fy0 + fy1) / 2), mid2 = project(fx1 - 0.3, (fy0 + fy1) / 2);
+      out.push(<line key={`fieldmid_${id}`} x1={mid.sx} y1={mid.sy} x2={mid2.sx} y2={mid2.sy} stroke="#fff" stroke-width={1.5} opacity={0.82} />);
+      const ctr = project((fx0 + fx1) / 2, (fy0 + fy1) / 2);
+      out.push(<ellipse key={`fieldctr_${id}`} cx={ctr.sx} cy={ctr.sy} rx={12} ry={6} fill="none" stroke="#fff" stroke-width={1.2} opacity={0.72} />);
+    }
   }
   return <g>{out}</g>;
 }
@@ -551,49 +592,62 @@ function ConstructionGear({ b }: { b: WorldBuilding }) {
   return <g pointer-events="none">{out}</g>;
 }
 
-function Palm({ s }: { s: number }) {
+function Palm({ s, delay }: { s: number; delay: number }) {
   return (
     <g transform={`scale(${s})`}>
-      <ellipse cx={0} cy={1.2} rx={8} ry={3.2} fill="#00000024" />
-      <path d="M-1.6 0 Q-3 -14 1.2 -27 L3 -26.4 Q-0.2 -14 1.6 0 Z" fill="#8a6a45" />
-      {[[-12, -4], [-9, -9], [-3, -12], [5, -11], [11, -6], [13, -1]].map(([dx, dy], i) => (
-        <path key={i} d={`M2 -27 Q${(dx as number) * 0.6 + 2} ${-27 + (dy as number) - 6} ${(dx as number) + 2} ${-27 + (dy as number) + 4}`} fill="none" stroke={i % 2 ? '#3f9a5b' : '#2f8a4f'} stroke-width={3.2} stroke-linecap="round" />
-      ))}
-      <circle cx={1} cy={-26} r={1.7} fill="#7a5233" /><circle cx={3.6} cy={-25.5} r={1.5} fill="#7a5233" />
+      <ellipse cx={0} cy={1.2} rx={8.5} ry={3.4} fill="#00000024" />
+      <path d="M-1.7 0 Q-3 -14 1.2 -27 L3 -26.4 Q-0.2 -14 1.7 0 Z" fill="#8a6a45" />
+      <path d="M-1.1 -6 L1.4 -5.8 M-1.4 -12 L1.2 -11.7 M-1 -18 L1.6 -17.6" stroke="#6c4f31" stroke-width={0.65} opacity={0.6} />
+      <g class="tree-sway" style={`animation-delay:${delay}s`}>
+        {[[-12.5, -4], [-9.2, -9.5], [-3, -12.5], [5.2, -11.5], [11.5, -6], [13.2, -1]].map(([dx, dy], i) => (
+          <path key={i} d={`M2 -27 Q${(dx as number) * 0.6 + 2} ${-27 + (dy as number) - 6} ${(dx as number) + 2} ${-27 + (dy as number) + 4}`} fill="none" stroke={i % 2 ? '#45a764' : '#2f8a4f'} stroke-width={3.3} stroke-linecap="round" />
+        ))}
+        <circle cx={1} cy={-26} r={1.8} fill="#7a5233" /><circle cx={3.6} cy={-25.5} r={1.6} fill="#6b4426" />
+      </g>
     </g>
   );
 }
 
-function Cemara({ s }: { s: number }) {
+function Cemara({ s, delay }: { s: number; delay: number }) {
   return (
     <g transform={`scale(${s})`}>
-      <ellipse cx={0} cy={1.2} rx={8} ry={3.2} fill="#00000024" />
-      <rect x={-1.2} y={-6} width={2.4} height={6} fill="#6b4a2e" />
-      <polygon points="0,-38 -8,-18 8,-18" fill="#2c7a47" />
-      <polygon points="0,-30 -10,-10 10,-10" fill="#348a52" />
-      <polygon points="0,-21 -12,-4 12,-4" fill="#3d9a5c" />
+      <ellipse cx={0} cy={1.2} rx={8.5} ry={3.4} fill="#00000024" />
+      <rect x={-1.3} y={-6} width={2.6} height={6} fill="#6b4a2e" />
+      <g class="tree-sway" style={`animation-delay:${delay}s`}>
+        <polygon points="0,-21 -12,-4 12,-4" fill="#3a975a" />
+        <polygon points="0,-21 0,-4 12,-4" fill="#2e7f4a" opacity={0.45} />
+        <polygon points="0,-30 -10,-10 10,-10" fill="#328850" />
+        <polygon points="0,-30 0,-10 10,-10" fill="#277041" opacity={0.45} />
+        <polygon points="0,-39 -8,-18 8,-18" fill="#44a866" />
+      </g>
     </g>
   );
 }
 
 function Tree({ x, y }: { x: number; y: number }) {
   const p = project(x + 0.5, y + 0.5);
-  const s = 0.85 + (hashStr(`t${x}_${y}`) % 4) * 0.1;
+  const h = hashStr(`t${x}_${y}`);
+  const s = 0.86 + (h % 4) * 0.1;
+  const delay = -((h % 11) * 0.42);
   const kind = hashStr(`k${x}_${y}`) % 6;
   if (kind === 0 || kind === 1) {
-    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Palm s={s} /></g>;
+    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Palm s={s} delay={delay} /></g>;
   }
   if (kind === 2) {
-    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Cemara s={s} /></g>;
+    return <g transform={`translate(${p.sx},${p.sy})`} pointer-events="none"><Cemara s={s} delay={delay} /></g>;
   }
   return (
     <g transform={`translate(${p.sx},${p.sy}) scale(${s})`} pointer-events="none">
-      <ellipse cx={0} cy={1.2} rx={9} ry={3.8} fill="#00000024" />
-      <path d="M-2 0 L-1.4 -14 H1.4 L2 0 Z" fill="#744c2e" />
-      <ellipse cx={-4.5} cy={-18} rx={6.5} ry={6} fill="#34854d" />
-      <ellipse cx={4.5} cy={-18.5} rx={6.5} ry={6} fill="#3c9457" />
-      <ellipse cx={0} cy={-21.5} rx={8.5} ry={8.2} fill="#46a863" />
-      <ellipse cx={-2.8} cy={-24} rx={5} ry={5} fill="#62be79" />
+      <ellipse cx={0} cy={1.2} rx={9.5} ry={3.9} fill="#00000024" />
+      <path d="M-2.2 0 L-1.4 -14 H1.4 L2.2 0 Z" fill="#744c2e" />
+      <path d="M0 -13 L0 0" stroke="#5b3a22" stroke-width={0.9} opacity={0.5} />
+      <g class="tree-sway" style={`animation-delay:${delay}s`}>
+        <ellipse cx={-4.8} cy={-17.8} rx={6.8} ry={6.1} fill="#317e49" />
+        <ellipse cx={4.8} cy={-18.3} rx={6.8} ry={6.1} fill="#399055" />
+        <ellipse cx={0} cy={-21.5} rx={8.8} ry={8.3} fill="#46a863" />
+        <ellipse cx={-2.9} cy={-24.2} rx={5.2} ry={5} fill="#66c47e" />
+        <ellipse cx={-4.2} cy={-25.5} rx={2.5} ry={2.2} fill="#82d496" opacity={0.65} />
+      </g>
     </g>
   );
 }

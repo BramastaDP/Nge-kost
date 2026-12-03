@@ -165,9 +165,21 @@ body { background: #0e1620; }
 .soon { color: var(--muted); }
 @keyframes rise { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 
-/* Animasi pemandangan */
-.bob { animation: bob 1.6s ease-in-out infinite; }
-@keyframes bob { 50% { translate: 0 -1.5px; } }
+/* Animasi pemandangan & penghuni interior */
+.bob { animation: bob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-1.1px) scaleY(1.012); } }
+.sleep-breathe { animation: sleepBreathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sleepBreathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.055); } }
+.eye-blink { animation: eyeBlink 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes eyeBlink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+.hand-wave { animation: handWave .85s ease-in-out infinite; transform-box: fill-box; transform-origin: 10% 85%; }
+@keyframes handWave { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(16deg); } }
+.hand-strum { animation: handStrum .52s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 10%; }
+@keyframes handStrum { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(9deg); } }
+.hand-type { animation: handType .44s ease-in-out infinite; }
+@keyframes handType { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.7px); } }
+.head-nod { animation: headNod 1.25s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes headNod { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.8deg); } }
 .z-float { animation: zfloat 2.4s ease-in-out infinite; }
 @keyframes zfloat { 50% { translate: 0 -3px; opacity: .6; } }
 .sway { animation: sway 3s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
@@ -183,7 +195,10 @@ body { background: #0e1620; }
 .ojol { animation: drive 11s linear infinite; }
 .bakso { animation: drive 38s linear infinite reverse; }
 @keyframes drive { from { transform: translateX(-70px); } to { transform: translateX(calc(var(--w) + 70px)); } }
-@media (prefers-reduced-motion: reduce) { .bob, .z-float, .sway, .spin, .steam, .ojol, .bakso, .sheet, .ripple, .rain-drop, .float-toast, .view-stage { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bob, .sleep-breathe, .eye-blink, .hand-wave, .hand-strum, .hand-type, .head-nod,
+  .z-float, .sway, .spin, .steam, .ojol, .bakso, .sheet, .ripple, .rain-drop, .float-toast, .view-stage { animation: none; }
+}
 
 /* ===== Transisi & floating feedback ===== */
 .view-stage { position: absolute; inset: 0; animation: viewIn .2s ease-out; }
@@ -1215,14 +1230,35 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 
 
-/* ayunan kaki dan tangan pejalan; berhenti saat berdiri */
-.leg, .arm { transform-box: fill-box; transform-origin: 50% 0; }
-.step:not(.idle) .leg.l, .step:not(.idle) .arm.r { animation: swingA .6s ease-in-out infinite; }
-.step:not(.idle) .leg.r, .step:not(.idle) .arm.l { animation: swingB .6s ease-in-out infinite; }
-@keyframes swingA { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
-@keyframes swingB { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+/* ayunan langkah, tangan, tubuh, dan napas halus pejalan kaki di peta */
+.leg, .arm { transform-box: fill-box; transform-origin: 50% 6%; }
+.torso-bob { transform-box: fill-box; transform-origin: 50% 100%; }
+.step-shadow { transform-box: fill-box; transform-origin: 50% 50%; }
+.step:not(.idle) .leg.l, .step:not(.idle) .arm.r { animation: swingA .58s ease-in-out infinite; }
+.step:not(.idle) .leg.r, .step:not(.idle) .arm.l { animation: swingB .58s ease-in-out infinite; }
+.step:not(.idle) .torso-bob { animation: walkBob .58s ease-in-out infinite; }
+.step:not(.idle) .step-shadow { animation: shadowPulse .58s ease-in-out infinite; }
 .step.idle { animation: none; }
-@media (prefers-reduced-motion: reduce) { .step .leg, .step .arm { animation: none !important; } }
+.step.idle .torso-bob { animation: idleBreathe 3.2s ease-in-out infinite; }
+@keyframes swingA { 0%, 100% { transform: rotate(-27deg); } 50% { transform: rotate(27deg); } }
+@keyframes swingB { 0%, 100% { transform: rotate(27deg); } 50% { transform: rotate(-27deg); } }
+@keyframes walkBob {
+  0%, 50%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-0.85px) rotate(-1.1deg); }
+  75% { transform: translateY(-0.85px) rotate(1.1deg); }
+}
+@keyframes shadowPulse { 0%, 50%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(.9); } }
+@keyframes idleBreathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-0.35px) scaleY(1.018); } }
+
+/* hembusan angin lembut pada pepohonan & getaran suspensi kendaraan */
+.tree-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: treeSway 4.8s ease-in-out infinite; }
+@keyframes treeSway { 0%, 100% { transform: rotate(-1.8deg); } 50% { transform: rotate(2.2deg); } }
+.veh-ride { animation: vehRide .48s ease-in-out infinite; }
+@keyframes vehRide { 50% { transform: translateY(-0.42px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .step .leg, .step .arm, .step .torso-bob, .step .step-shadow, .tree-sway, .veh-ride { animation: none !important; }
+}
 
 /* kios tutup di luar jam buka: kain penutup, tanpa penjual dan dagangan */
 .stall[data-open='0'] .stall-staff, .stall[data-open='0'] .stall-wares { display: none; }
@@ -1261,9 +1297,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 @media (prefers-reduced-motion: reduce) { .hp-backdrop, .hp-frame { animation: none; } .hp-ico { transition: none; } }
 
 /* mode hemat (otomatis di perangkat yang tak mulus): matikan animasi hiasan agar geser dan zoom tetap lancar */
-.world[data-quality='low'] .step, .world[data-quality='low'] .leg, .world[data-quality='low'] .arm, .world[data-quality='low'] .sway,
-.world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle, .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird,
-.world[data-quality='low'] .rain-drop, .world[data-quality='low'] .kbounce { animation: none !important; }
+.world[data-quality='low'] .step, .world[data-quality='low'] .leg, .world[data-quality='low'] .arm,
+.world[data-quality='low'] .torso-bob, .world[data-quality='low'] .step-shadow, .world[data-quality='low'] .eye-blink,
+.world[data-quality='low'] .sway, .world[data-quality='low'] .sway-soft, .world[data-quality='low'] .tree-sway,
+.world[data-quality='low'] .veh-ride, .world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle,
+.world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird, .world[data-quality='low'] .rain-drop,
+.world[data-quality='low'] .kbounce { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }
 
 /* panduan bermain: kartu di bawah dan cincin penyorot; tidak menghalangi peta */
@@ -1285,9 +1324,15 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .hp-gfx button.on { border-color: #2a9d8f; background: #2a9d8f; color: #fff; }
 .hp-gfx-note { display: block; color: #9fb3c4; font-size: .74rem; padding: 0 4px 8px; }
 
-/* Diet: animasi hiasan kecil statis di semua mode; hanya pejalan/kendaraan yang bergerak (kaki-tangan hanya saat didekati). */
-.world .ripple, .world .twinkle, .world .crane-jib, .world .kbounce, .world .sway, .world .sway-soft { animation: none; }
-.world:not([data-near='1']) .leg, .world:not([data-near='1']) .arm, .world:not([data-near='1']) .step { animation: none; }
+/* Optimasi zoom sangat jauh: jeda detail gerak kaki/tangan dan goyangan daun saat peta dilihat dari jauh sekali. */
+.world:not([data-near='1']) .leg,
+.world:not([data-near='1']) .arm,
+.world:not([data-near='1']) .step,
+.world:not([data-near='1']) .torso-bob,
+.world:not([data-near='1']) .step-shadow,
+.world:not([data-near='1']) .eye-blink,
+.world:not([data-near='1']) .tree-sway,
+.world:not([data-near='1']) .veh-ride { animation: none; }
 /* Peralihan siang-malam halus: jam peta berubah per langkah, lapisan warna meluncur di antaranya. */
 .world .grade, .world .night, .world .rain-tint, .world .fog { transition: opacity 2.5s linear, background-color 2.5s linear; }
 

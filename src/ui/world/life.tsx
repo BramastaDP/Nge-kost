@@ -22,9 +22,10 @@ export function Clouds({ night }: { night: number }) {
 }
 
 const SHADOWS = [
-  { x: -8, y: 3, dur: 170, delay: -30, s: 1 },
-  { x: -10, y: 11, dur: 210, delay: -120, s: 1.3 },
-  { x: -7, y: 18, dur: 190, delay: -70, s: 0.9 },
+  { x: -8, y: 4, dur: 190, delay: -30, s: 1.1 },
+  { x: -10, y: 15, dur: 230, delay: -120, s: 1.4 },
+  { x: -7, y: 27, dur: 210, delay: -70, s: 1.0 },
+  { x: 12, y: 6, dur: 220, delay: -160, s: 1.2 },
 ] as const;
 
 /** Bayangan awan yang lewat di tanah (di bawah bangunan); hilang saat malam lewat variabel CSS `--night`. */
@@ -32,15 +33,15 @@ export function CloudShadows() {
   return (
     <g pointer-events="none" class="cshadows">
       <defs>
-        <radialGradient id="cshade"><stop offset="0" stop-color="#10202a" stop-opacity="0.2" /><stop offset="1" stop-color="#10202a" stop-opacity="0" /></radialGradient>
+        <radialGradient id="cshade"><stop offset="0" stop-color="#10202a" stop-opacity="0.18" /><stop offset="1" stop-color="#10202a" stop-opacity="0" /></radialGradient>
       </defs>
       {SHADOWS.map((c, i) => {
         const a = project(c.x, c.y);
         return (
           <g key={i} transform={`translate(${a.sx},${a.sy})`}>
-            <g class="cshadow" style={`--dx:${24 * 32}px;--dy:${24 * 16}px;animation-duration:${c.dur}s;animation-delay:${c.delay}s`}>
-              <ellipse cx={0} cy={0} rx={150 * c.s} ry={62 * c.s} fill="url(#cshade)" />
-              <ellipse cx={70 * c.s} cy={14 * c.s} rx={96 * c.s} ry={40 * c.s} fill="url(#cshade)" />
+            <g class="cshadow" style={`--dx:${40 * 32}px;--dy:${40 * 16}px;animation-duration:${c.dur}s;animation-delay:${c.delay}s`}>
+              <ellipse cx={0} cy={0} rx={155 * c.s} ry={64 * c.s} fill="url(#cshade)" />
+              <ellipse cx={72 * c.s} cy={14 * c.s} rx={98 * c.s} ry={42 * c.s} fill="url(#cshade)" />
             </g>
           </g>
         );
