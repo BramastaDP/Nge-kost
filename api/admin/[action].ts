@@ -219,6 +219,14 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         return;
       }
 
+      case 'report_delete': {
+        const id = uuid(body.id);
+        if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
+        const r = await db.remove('reports', `id=eq.${id}`);
+        res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
       default:
         res.status(404).json({ ok: false, error: `Aksi tidak dikenal: ${action}` });
     }

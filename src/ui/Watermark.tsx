@@ -54,7 +54,6 @@ export function Watermark({ variant = 'footer', onFeedback }: WatermarkProps) {
           {onFeedback && <button type="button" class="wm-chip fb" onClick={onFeedback}><span aria-hidden="true">💬</span> Kotak masukan</button>}
           <a class="wm-chip" href="./privasi.html" target="_blank" rel="noopener"><span aria-hidden="true">🔒</span> {t('report.privacy')}</a>
           <a class="wm-chip" href="./ketentuan.html" target="_blank" rel="noopener"><span aria-hidden="true">📄</span> {t('report.terms')}</a>
-          <a class="wm-chip" href="/"><span aria-hidden="true">🎮</span> Game lain</a>
         </nav>
       </div>
     </footer>
