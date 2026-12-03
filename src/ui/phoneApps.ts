@@ -29,6 +29,7 @@ export function phoneApps(g: GameState, dailyReady: boolean): PhoneApp[] {
     { id: 'juragan', sheet: 'juragan', icon: 'juragan', label: 'side.juragan', badge: 0 },
     { id: 'peringkat', sheet: 'online', icon: 'trophy', label: 'hp.rank', badge: 0 },
     { id: 'absen', sheet: 'hadiah', icon: 'gift', label: 'hp.daily', badge: 0, dot: dailyReady },
+    { id: 'baru', sheet: 'whatsnew', icon: 'tips', label: 'hp.news', badge: 0 },
     { id: 'redeem', sheet: 'redeem', icon: 'gift', label: 'hp.redeem', badge: 0 },
     { id: 'pengaturan', sheet: 'pengaturan', icon: 'sound', label: 'hp.settings', badge: 0 },
     { id: 'panduan', sheet: 'panduan', icon: 'tips', label: 'hp.guide', badge: 0 },

@@ -1,0 +1,54 @@
+/** Catatan pembaruan yang tampil ke pemain ("Yang Baru"). Tambahkan entri baru di paling atas dan naikkan APP_VERSION. */
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  items: string[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5',
+    date: '2026-12-04',
+    title: 'Berkunjung, kode hadiah, dan banyak perbaikan',
+    items: [
+      'Berkunjung ke kost teman: buka Peringkat, ketuk kost mana saja, lalu tekan "Masuk & Kunjungi". Lihat interiornya, isi buku tamu, beri jempol, dan ambil bonus kunjungan harian.',
+      'Kode Redeem: ada ikon "Kode" di HP juragan untuk menukar kode hadiah dari event dan giveaway.',
+      'Event Global: bonus sewa, bonus XP, dan diskon bangun bisa aktif sewaktu-waktu. Cek chip emas di layar atas.',
+      'Pengumuman kini berjalan sebagai teks bergulir dan muncul langsung tanpa perlu memuat ulang.',
+      'Kabar baru tidak lagi menutup panel yang sedang kamu buka. Kabarnya menunggu di Pesan.',
+      'Sewa naik otomatis saat fasilitas ditingkatkan, dan menu Aset & Fasilitas menyatukan semua perawatan serta upgrade.',
+      'Peringkat Paling Kaya lebih rinci dan skor terkirim otomatis.',
+      'Perbaikan: mengetuk kamar saat berkunjung tidak lagi mengembalikanmu ke kost sendiri.',
+    ],
+  },
+];
+
+export const LATEST_VERSION = CHANGELOG[0]!.version;
+
+const KEY = 'nge-kost:seen-version';
+
+export function seenVersion(ls: Pick<Storage, 'getItem'> | null): string | null {
+  try { return ls?.getItem(KEY) ?? null; } catch { return null; }
+}
+
+export function markVersionSeen(ls: Pick<Storage, 'setItem'> | null, v: string = LATEST_VERSION): void {
+  try { ls?.setItem(KEY, v); } catch { /* penyimpanan tidak tersedia */ }
+}
+
+/**
+ * Perlu menampilkan "Yang Baru"? Permainan baru (hari 0, belum pernah melihat apa pun) dianggap sudah paling baru;
+ * pemain lama yang belum punya catatan versi tetap diberi tahu.
+ */
+export function shouldShowWhatsNew(seen: string | null, elapsedDays: number): boolean {
+  if (seen === LATEST_VERSION) return false;
+  if (seen === null && elapsedDays === 0) return false;
+  return true;
+}
+
+/** Entri yang belum dilihat (terbaru dulu); tanpa catatan, hanya entri terbaru. */
+export function unseenEntries(seen: string | null): ChangelogEntry[] {
+  if (!seen) return CHANGELOG.slice(0, 1);
+  const i = CHANGELOG.findIndex((e) => e.version === seen);
+  return i === -1 ? CHANGELOG.slice(0, 1) : CHANGELOG.slice(0, i);
+}

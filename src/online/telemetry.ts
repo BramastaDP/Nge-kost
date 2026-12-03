@@ -4,7 +4,7 @@ import type { LiveEventConfig } from './liveEvent';
  * Denyut kehadiran, pengumuman, hadiah live admin, kode redeem, dan laporan masalah ke server.
  * Tanpa pelacak pihak ketiga.
  */
-export const APP_VERSION = '1.4';
+export const APP_VERSION = '1.5';
 
 const apiBase = (): string => {
   try { return (import.meta.env?.VITE_API_BASE as string | undefined)?.trim() || '/api'; } catch { return '/api'; }

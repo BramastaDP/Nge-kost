@@ -14,7 +14,7 @@ describe('HP juragan', () => {
   });
 
   it('semua label aplikasi ada di kamus dan tiap aplikasi membuka panel yang dikenal', () => {
-    const known = new Set(['misi', 'toko', 'hias', 'stok', 'juragan', 'online', 'hadiah', 'redeem', 'pengaturan', 'panduan', 'masukan', 'menu']);
+    const known = new Set(['misi', 'toko', 'hias', 'stok', 'juragan', 'online', 'hadiah', 'whatsnew', 'redeem', 'pengaturan', 'panduan', 'masukan', 'menu']);
     for (const a of phoneApps(game(), false)) { expect(hasKey(a.label), a.id).toBe(true); expect(known.has(a.sheet), a.id).toBe(true); }
     for (const k of ['hp.title', 'hp.short', 'hp.settings', 'hp.sound', 'hp.ambience', 'hp.on', 'hp.off', 'hp.back', 'hp.close']) expect(hasKey(k), k).toBe(true);
   });

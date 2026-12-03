@@ -216,7 +216,7 @@ export function VisitKostView({ targetUserId, username, kostName, cityId, rank, 
   const sky = skyAt(10.5);
 
   return (
-    <div class="visit-overlay" style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }}>
+    <div class="visit-overlay" style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }} onClick={(e) => e.stopPropagation()}>
       {/* Bar Atas Kunjungan */}
       <header class="visit-bar">
         <button type="button" class="visit-back" onClick={onClose}>

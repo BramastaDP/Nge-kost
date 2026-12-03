@@ -209,6 +209,7 @@ export const id: Record<string, string> = {
   'hp.daily': 'Absen',
   'toast.new_event': '📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.',
   'hp.redeem': 'Kode',
+  'hp.news': 'Yang Baru',
   'hp.settings': 'Pengaturan',
   'starter.title': 'Langkah awal {n}/{total}',
   'starter.penghuni': 'Terima penyewa pertamamu →',

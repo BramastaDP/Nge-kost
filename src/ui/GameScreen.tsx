@@ -36,6 +36,8 @@ import { BuyFloorSheet, BuyRoomSheet } from './sheets/TokoSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
 import { RedeemModal } from './modals/RedeemModal';
+import { WhatsNewModal } from './modals/WhatsNewModal';
+import { seenVersion, shouldShowWhatsNew } from '../data/changelog';
 import { UsahaSheet } from './sheets/UsahaSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
@@ -113,6 +115,14 @@ export function GameScreen() {
   // Panduan muncul otomatis di permainan baru (sekali per perangkat) dan bisa dibuka lagi dari HP → Panduan.
   const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));
   useEffect(() => { if (sheet === 'panduan') { setSheet(null); setGuide(true); } }, [sheet]);
+
+  // "Yang Baru": sekali per versi, hanya saat tidak ada panduan/panel lain yang terbuka.
+  const [whatsNew, setWhatsNew] = useState(false);
+  useEffect(() => {
+    if (guide || sheet !== null) return;
+    const ls = (() => { try { return window.localStorage; } catch { return null; } })();
+    if (shouldShowWhatsNew(seenVersion(ls), g.clock.elapsedDays)) setWhatsNew(true);
+  }, [guide, sheet === null]);
 
   // Kejadian baru: buka percakapannya hanya bila pemain sedang tidak membuka apa pun. Kalau sedang di panel lain
   // (atau panduan), jangan merebut layarnya: kabar tetap menunggu di Pesan dan pemain diberi tahu lewat toast.
@@ -231,6 +241,8 @@ export function GameScreen() {
       )}
       {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}
       {sheet === 'online' && <OnlineSheet onClose={close} />}
+      {whatsNew && <WhatsNewModal onClose={() => setWhatsNew(false)} />}
+      {sheet === 'whatsnew' && <WhatsNewModal onClose={close} />}
       {sheet === 'redeem' && <RedeemModal onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}
