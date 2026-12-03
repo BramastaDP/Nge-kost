@@ -36,6 +36,7 @@ interface MetaSocial {
   guestbook?: GuestbookEntry[];
   visitBonusDay?: string; // YYYY-MM-DD
   visitBonusTargets?: string[]; // targetUserIds visited today (max 3/day)
+  visitTotal?: number; // total bonus kunjungan yang pernah diklaim (batas atas untuk verifikasi replay)
 }
 
 interface DailyRewardBag {
@@ -486,6 +487,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         targets.push(targetId);
         soc.visitBonusDay = today;
         soc.visitBonusTargets = targets;
+        soc.visitTotal = (soc.visitTotal ?? 0) + 1;
         bag._social = soc;
 
         await fetch(`${url}/rest/v1/player_meta?on_conflict=user_id`, {

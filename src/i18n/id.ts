@@ -207,6 +207,7 @@ export const id: Record<string, string> = {
   'hp.short': 'HP',
   'hp.rank': 'Peringkat',
   'hp.daily': 'Absen',
+  'err.grant_invalid': 'Hadiah tidak valid.',
   'toast.banned': 'Akun ini diblokir oleh admin. Hubungi pengembang lewat Kotak Masukan bila merasa ini keliru.',
   'toast.new_event': '📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.',
   'hp.redeem': 'Kode',

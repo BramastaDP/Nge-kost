@@ -2,7 +2,6 @@ import { useState } from 'preact/hooks';
 import { formatRupiah } from '../../i18n/format';
 import { DAILY_REWARDS, type DailyRewardItem } from '../../data/dailyRewards';
 import {
-  applyDailyRewardGrant,
   claimDailyReward,
   getDailyRewardState,
   getNextRewardDay,
@@ -44,6 +43,14 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
 
   if (!g) return null;
 
+  /** Hadiah absen sebagai perintah `grant` (ikut direkam dan dicocokkan server) + simpan penanda klaim. */
+  const grantDaily = (day: number, dateStr: string, total: number): DailyRewardItem => {
+    const reward = DAILY_REWARDS.find((x) => x.day === day) ?? DAILY_REWARDS[0]!;
+    store.grantReward({ source: 'daily', ref: String(total), cash: reward.cash, xp: reward.xp, rep: reward.rep ?? 0 });
+    saveDailyRewardState({ lastClaimDate: dateStr, streak: reward.day, totalClaimed: total });
+    return reward;
+  };
+
   const claimable = isDailyRewardClaimable();
   const nextDay = getNextRewardDay(rewardState);
 
@@ -73,10 +80,10 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
           setClaiming(false);
           return;
         }
-        granted = applyDailyRewardGrant(g, nextDay, r.data.serverDate, rewardState.totalClaimed + 1);
+        granted = grantDaily(nextDay, r.data.serverDate, rewardState.totalClaimed + 1);
         void s.online.savePlayerMeta?.({ dailyReward: getDailyRewardState() });
       } else if (r.data?.day && r.data?.state) {
-        granted = applyDailyRewardGrant(g, r.data.day, r.data.serverDate, r.data.state.totalClaimed);
+        granted = grantDaily(r.data.day, r.data.serverDate, r.data.state.totalClaimed);
       }
     } else {
       const res = claimDailyReward(g);
@@ -87,7 +94,7 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
 
     setClaiming(false);
     if (granted) {
-      store.invalidateReplay();
+      if (!s.online.claimServerDailyReward) store.invalidateReplay(); // jalur lokal tanpa server tak bisa dibuktikan
       setClaimedReward(granted);
       setRewardState(getDailyRewardState());
       store.audio.play('tingting');

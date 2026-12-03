@@ -6982,6 +6982,7 @@ const dictionaries = { id: {
 	"hp.short": "HP",
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
+	"err.grant_invalid": "Hadiah tidak valid.",
 	"toast.banned": "Akun ini diblokir oleh admin. Hubungi pengembang lewat Kotak Masukan bila merasa ini keliru.",
 	"toast.new_event": "📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.",
 	"hp.redeem": "Kode",
@@ -36357,6 +36358,55 @@ function clearFinished(state) {
 	state.inbox = state.inbox.filter((m) => !(m.read && isFinished(state, m)));
 	return before - state.inbox.length;
 }
+// src/systems/grant.ts
+const VISIT_BONUS_CASH = 1e5;
+const MAX_CASH = 1e9;
+const MAX_XP = 5e4;
+/** Isi Berkah: stok dan kondisi kamar penuh. Deterministik (tanpa acak). */
+function applyBless(st) {
+	if (st.supplies) {
+		st.supplies.token = 100;
+		st.supplies.galon = 100;
+		st.supplies.gas = 100;
+	}
+	if (st.warung && st.warung.level > 0) st.warung.stock = 100;
+	for (const h of st.holdings) if (h.building) h.stock = 100;
+	for (const r of allRooms(st)) {
+		r.cleanliness = 100;
+		r.condition = 100;
+	}
+}
+/**
+* Terapkan hadiah luar-mesin sebagai perintah deterministik, sehingga bisa ikut diputar ulang server.
+* Server mengganti angkanya dengan data resmi (absen, hadiah admin, kode redeem, bonus kunjungan) sebelum memutar.
+*/
+function applyGrant(state, g) {
+	const cash = Math.round(Number(g.cash));
+	const xp = Math.round(Number(g.xp));
+	const rep = Math.round(Number(g.rep));
+	if (![
+		"daily",
+		"gift",
+		"redeem",
+		"visit"
+	].includes(g.source) || !g.ref || String(g.ref).length > 80) return fail("err.grant_invalid");
+	if (![
+		cash,
+		xp,
+		rep
+	].every(Number.isFinite) || cash < 0 || xp < 0 || rep < 0 || cash > MAX_CASH || xp > MAX_XP || rep > 10) return fail("err.grant_invalid");
+	if (cash > 0) book(state, {
+		kind: "income",
+		category: "lain",
+		amount: cash,
+		note: `hadiah_${g.source}`
+	});
+	if (xp > 0) state.progress.xp += xp;
+	if (rep > 0) state.reputation = clamp(state.reputation + rep, 0, 100);
+	if (g.bless) applyBless(state);
+	if (g.clearLoans) state.loans = [];
+	return OK;
+}
 // src/engine/commands.ts
 /** Penghitung tindakan yang dipakai misi. */
 const STAT_OF = {
@@ -36474,6 +36524,7 @@ function run(state, ctx, cmd) {
 		case "care_all": return careAll(state);
 		case "bulk_upgrade": return bulkUpgrade(state, cmd.upgrades);
 		case "upgrade_common": return upgradeCommon(state, cmd.id);
+		case "grant": return applyGrant(state, cmd);
 		case "read_message": {
 			const m = state.inbox.find((x) => x.id === cmd.id);
 			if (!m) return fail("err.no_message");
@@ -36699,9 +36750,144 @@ function createNewGame(opts) {
 	state.missions.weekly = createWeeklyMission(state);
 	return state;
 }
+// src/data/dailyRewards.ts
+const DAILY_REWARDS = [
+	{
+		day: 1,
+		cash: 5e4,
+		xp: 10,
+		title: "Uang Saku Juragan",
+		icon: "💰",
+		desc: "Modal pembuka hari pertama"
+	},
+	{
+		day: 2,
+		cash: 75e3,
+		xp: 15,
+		title: "Kopi & Gorengan",
+		icon: "☕",
+		desc: "Penyemangat keliling cek kosan"
+	},
+	{
+		day: 3,
+		cash: 1e5,
+		xp: 20,
+		title: "Voucher Wi-Fi Kost",
+		icon: "📶",
+		desc: "Koneksi lancar penghuni betah"
+	},
+	{
+		day: 4,
+		cash: 15e4,
+		xp: 25,
+		title: "Subsidi Token Listrik",
+		icon: "⚡",
+		desc: "Meringankan beban utilitas"
+	},
+	{
+		day: 5,
+		cash: 2e5,
+		xp: 30,
+		title: "Insentif Kebersihan",
+		icon: "🧹",
+		desc: "Kost makin asri dan kinclong"
+	},
+	{
+		day: 6,
+		cash: 3e5,
+		xp: 40,
+		title: "Material Cat & Kuas",
+		icon: "🎨",
+		desc: "Peremajaan visual bangunan"
+	},
+	{
+		day: 7,
+		cash: 5e5,
+		xp: 60,
+		rep: 2,
+		title: "Paket Sultan Nusantara",
+		icon: "👑",
+		desc: "Uang tunai jumbo & +2 Reputasi Kost!"
+	}
+];
+// src/online/grants.ts
+const isGrant = (c) => !!c && typeof c === "object" && c.type === "grant";
+const hasGrants = (actions) => actions.some((a) => isGrant(a.cmd));
+/**
+* Memeriksa semua perintah `grant` pada replay terhadap data resmi server. Angkanya DIGANTI dengan nilai resmi
+* (klien tak bisa menaikkannya). Mengembalikan null bila ada yang palsu, berlebih, atau ganda.
+* `truth` kosong (mode lokal tanpa server) = diterima apa adanya.
+*/
+function sanitizeGrants(actions, truth) {
+	if (!truth) return actions;
+	const seen = /* @__PURE__ */ new Set();
+	let daily = 0, visit = 0;
+	const out = [];
+	for (const a of actions) {
+		if (!isGrant(a.cmd)) {
+			out.push(a);
+			continue;
+		}
+		const g = a.cmd;
+		const key = `${g.source}:${g.ref}`;
+		if (seen.has(key)) return null;
+		seen.add(key);
+		let fixed = null;
+		if (g.source === "daily") {
+			daily++;
+			const r = DAILY_REWARDS.find((x) => x.cash === g.cash && x.xp === g.xp && (x.rep ?? 0) === g.rep);
+			if (!r || g.bless || g.clearLoans || daily > truth.dailyTotal) return null;
+			fixed = {
+				cash: r.cash,
+				xp: r.xp,
+				rep: r.rep ?? 0,
+				bless: false,
+				clearLoans: false
+			};
+		} else if (g.source === "visit") {
+			visit++;
+			if (g.cash !== 1e5 || g.xp !== 5 || g.rep !== 0 || g.bless || g.clearLoans || visit > truth.visitTotal) return null;
+			fixed = {
+				cash: VISIT_BONUS_CASH,
+				xp: 5,
+				rep: 0,
+				bless: false,
+				clearLoans: false
+			};
+		} else if (g.source === "gift") {
+			const t = truth.gifts[g.ref];
+			if (!t) return null;
+			fixed = {
+				cash: t.cash,
+				xp: t.xp,
+				rep: 0,
+				bless: t.bless,
+				clearLoans: t.clearLoans
+			};
+		} else if (g.source === "redeem") {
+			const t = truth.redeems[g.ref];
+			if (!t) return null;
+			fixed = {
+				cash: t.cash,
+				xp: t.xp,
+				rep: 0,
+				bless: t.bless,
+				clearLoans: false
+			};
+		} else return null;
+		out.push({
+			day: a.day,
+			cmd: {
+				...g,
+				...fixed
+			}
+		});
+	}
+	return out;
+}
 // src/online/validator.ts
-const MAX_REPLAY_DAYS = 730;
-const MAX_REPLAY_ACTIONS = 2e3;
+const MAX_REPLAY_DAYS = 1460;
+const MAX_REPLAY_ACTIONS = 3e3;
 /**
 * Validasi kewajaran di server untuk menolak manipulasi nilai ekstrem dari client.
 */
@@ -36754,21 +36940,27 @@ function validateSanity(req) {
 /**
 * Putar ulang simulasi deterministik dari seed + log aksi pemain untuk memverifikasi skor asli.
 */
-function verifyReplay(req) {
+function verifyReplay(req, truth) {
 	const replay = req.replay;
 	if (!replay) return {
 		ok: false,
 		verified: false,
 		reason: "err.cheat_invalid_payload"
 	};
-	if (replay.targetDays < 0 || replay.targetDays > 730 || replay.actions.length > 2e3) return {
+	if (replay.targetDays < 0 || replay.targetDays > 1460 || replay.actions.length > 3e3) return {
 		ok: false,
 		verified: false,
 		reason: "err.cheat_sanity"
 	};
+	const actions = sanitizeGrants(replay.actions, truth);
+	if (!actions) return {
+		ok: false,
+		verified: false,
+		reason: "err.replay_mismatch"
+	};
 	const state = createNewGame(replay.options);
 	const byDay = /* @__PURE__ */ new Map();
-	for (const a of replay.actions) {
+	for (const a of actions) {
 		const list = byDay.get(a.day);
 		if (list) list.push(a);
 		else byDay.set(a.day, [a]);
@@ -36791,10 +36983,10 @@ function verifyReplay(req) {
 		computedScore
 	};
 }
-function validateSubmission(req) {
+function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay) return verifyReplay(req);
+	if (req.replay) return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
@@ -36804,7 +36996,7 @@ function buildSubmissionFromState(state, category, replay) {
 	const reputation = Math.round(state.reputation);
 	const scopeKey = state.meta.cityId;
 	const score = Math.round(netWorth(state));
-	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 730 && replay.actions.length <= 2e3;
+	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 1460 && replay.actions.length <= 3e3;
 	return {
 		category,
 		scopeKey,
@@ -36819,4 +37011,4 @@ function buildSubmissionFromState(state, category, replay) {
 		...canAttachReplay ? { replay } : {}
 	};
 }
-export { MAX_REPLAY_ACTIONS, MAX_REPLAY_DAYS, buildSubmissionFromState, validateSanity, validateSubmission, verifyReplay };
+export { MAX_REPLAY_ACTIONS, MAX_REPLAY_DAYS, buildSubmissionFromState, hasGrants, validateSanity, validateSubmission, verifyReplay };

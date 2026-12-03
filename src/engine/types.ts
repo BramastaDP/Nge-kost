@@ -462,6 +462,12 @@ export interface MonthlyReport {
   cashEnd: number;
 }
 
+/** Rekaman untuk verifikasi skor oleh server; ikut tersimpan di save agar tetap sah setelah dimuat ulang. */
+export interface ReplayData {
+  options: unknown;
+  actions: { day: number; cmd: unknown }[];
+}
+
 export interface GameState {
   version: number;
   /** Harga kamar ikut naik otomatis setelah upgrade (kosong/true = aktif). */
@@ -528,4 +534,6 @@ export interface GameState {
   stories: StoriesState;
   events: EventsState;
   counters: { nextId: number };
+  /** Rekaman replay (opsional); null/absen = skor tidak bisa diverifikasi. */
+  replay?: ReplayData | null;
 }

@@ -22,6 +22,7 @@ import { COMMAND_XP } from '../data/progress';
 import { getLiveEvent } from '../online/liveEvent';
 import { sweepInbox, type Ctx } from './helpers';
 import { clearFinished } from '../systems/inbox';
+import { applyGrant, type GrantPayload } from '../systems/grant';
 import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
@@ -75,6 +76,7 @@ export type Command =
   | { type: 'choose_event'; pendingId: string; choice: number }
   | { type: 'repair_room'; roomId: string }
   | { type: 'care_all' }
+  | ({ type: 'grant' } & GrantPayload)
   | { type: 'bulk_upgrade'; upgrades: string[] }
   | { type: 'upgrade_common'; id: string }
   | { type: 'read_message'; id: string }
@@ -185,6 +187,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'care_all': return careAll(state);
     case 'bulk_upgrade': return bulkUpgrade(state, cmd.upgrades);
     case 'upgrade_common': return upgradeCommon(state, cmd.id);
+    case 'grant': return applyGrant(state, cmd);
     case 'read_message': {
       const m = state.inbox.find((x) => x.id === cmd.id);
       if (!m) return fail('err.no_message');

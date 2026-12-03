@@ -1,4 +1,4 @@
-import { validateSubmission } from '../_lib/validator.js';
+import { hasGrants, validateSanity, validateSubmission, type GrantTruth } from '../_lib/validator.js';
 import { maintenanceState } from '../_lib/adminCore.js';
 import type { LeaderboardEntry, SubmitScoreRequest } from '../../src/online/types';
 import type { CityId } from '../../src/engine/types';
@@ -28,6 +28,31 @@ function isRateLimited(id: string, windowMs = 10_000): boolean {
     }
   }
   return false;
+}
+
+/** Catatan resmi hadiah luar-mesin milik pemain, dibaca dengan kunci layanan. null bila gagal dibaca. */
+async function loadGrantTruth(url: string, key: string, uid: string): Promise<GrantTruth | undefined> {
+  const h = { apikey: key, Authorization: `Bearer ${key}` };
+  const q = encodeURIComponent(uid);
+  try {
+    const [meta, gifts, claims] = await Promise.all([
+      fetch(`${url}/rest/v1/player_meta?user_id=eq.${q}&select=daily_reward`, { headers: h }),
+      fetch(`${url}/rest/v1/admin_gifts?user_id=eq.${q}&claimed_at=not.is.null&select=id,cash,xp,bless,clear_loans&limit=2000`, { headers: h }),
+      fetch(`${url}/rest/v1/redeem_claims?user_id=eq.${q}&select=code,redeem_codes(cash,xp,bless)&limit=2000`, { headers: h }),
+    ]);
+    if (!meta.ok || !gifts.ok || !claims.ok) return undefined;
+    const m = ((await meta.json()) as { daily_reward?: { totalClaimed?: number; _social?: { visitTotal?: number } } }[])[0]?.daily_reward;
+    const truth: GrantTruth = { dailyTotal: Number(m?.totalClaimed ?? 0), visitTotal: Number(m?._social?.visitTotal ?? 0), gifts: {}, redeems: {} };
+    for (const g of (await gifts.json()) as { id: string; cash: number; xp: number; bless: boolean; clear_loans: boolean }[]) {
+      truth.gifts[String(g.id)] = { cash: Number(g.cash) || 0, xp: Number(g.xp) || 0, bless: !!g.bless, clearLoans: !!g.clear_loans };
+    }
+    for (const c of (await claims.json()) as { code: string; redeem_codes?: { cash: number; xp: number; bless: boolean } | null }[]) {
+      if (c.redeem_codes) truth.redeems[String(c.code)] = { cash: Number(c.redeem_codes.cash) || 0, xp: Number(c.redeem_codes.xp) || 0, bless: !!c.redeem_codes.bless };
+    }
+    return truth;
+  } catch {
+    return undefined;
+  }
 }
 
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
@@ -66,9 +91,10 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     return;
   }
 
-  const check = validateSubmission(body);
-  if (!check.ok) {
-    res.status(400).json({ error: check.reason ?? 'err.cheat_sanity' });
+  // Pemeriksaan ringan dulu (sebelum login); pemutaran ulang penuh yang mahal baru dijalankan setelah akun terverifikasi.
+  const sane = validateSanity(body);
+  if (!sane.ok) {
+    res.status(400).json({ error: sane.reason ?? 'err.cheat_sanity' });
     return;
   }
 
@@ -96,6 +122,18 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const banRes = await fetch(`${url}/rest/v1/bans?user_id=eq.${encodeURIComponent(authUser.id)}&select=user_id`, { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } });
     if (banRes.ok && ((await banRes.json()) as unknown[]).length > 0) {
       res.status(403).json({ error: 'err.banned' });
+      return;
+    }
+
+    // Pemutaran ulang untuk label "terverifikasi": hadiah luar-mesin dicocokkan dengan catatan resmi server.
+    let truth: GrantTruth | undefined;
+    if (body.replay && hasGrants(body.replay.actions)) {
+      truth = await loadGrantTruth(url, serviceKey, authUser.id);
+      if (!truth) body.replay = undefined; // catatan resmi tak terbaca: kirim tanpa label verifikasi
+    }
+    const check = validateSubmission(body, truth);
+    if (!check.ok) {
+      res.status(400).json({ error: check.reason ?? 'err.cheat_sanity' });
       return;
     }
 

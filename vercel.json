@@ -70,5 +70,13 @@
       "source": "/((?!api/|admin|assets/|manifest\\.webmanifest|sw\\.js|icon\\.svg|.*\\.png$|.*\\.html$).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/leaderboard/submit.ts": {
+      "maxDuration": 30
+    },
+    "api/warnet/submit.ts": {
+      "maxDuration": 30
+    }
+  }
 }

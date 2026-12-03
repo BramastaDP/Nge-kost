@@ -2,6 +2,7 @@ import { fetchGameConfig, NO_MAINTENANCE, redeemPromoCode, sendPresence, type Ad
 import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
+import type { GrantPayload } from '../systems/grant';
 import { advanceDay } from '../engine/game';
 import { allRooms, type CommandResult } from '../engine/helpers';
 import { netWorth } from '../systems/invest';
@@ -101,8 +102,6 @@ export class GameStore {
   readonly saves = new SaveManager(this.storage);
   readonly audio = new SoundEngine(this.storage);
   readonly online = createOnlineClient(this.storage);
-  private replayOptions: NewGameOptions | null = null;
-  private replayActions: ReplayAction[] = [];
   toasts: Toast[] = [];
   private nextToastId = 1;
   private listeners = new Set<() => void>();
@@ -167,21 +166,35 @@ export class GameStore {
     if (changed) this.emit();
   }
 
-  /** Terapkan hadiah real-time dari Admin (atau Kode Redeem) langsung ke state aktif tanpa bentrok save. */
-  private applyRewardPayload(reward: { cash?: number; xp?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
+  /** Catat perintah ke log replay; bila log penuh, verifikasi dimatikan (daripada kirim rekaman yang tak lengkap). */
+  private logReplay(cmd: Command): void {
+    const rp = this.state?.replay;
+    if (!this.state || !rp) return;
+    if (rp.actions.length >= MAX_REPLAY_ACTIONS) { this.state.replay = null; return; }
+    rp.actions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
+  }
+
+  /**
+   * Terapkan hadiah luar-mesin (absen, hadiah admin, redeem, bonus kunjungan) sebagai perintah `grant` yang ikut direkam,
+   * sehingga skor tetap bisa diverifikasi server (yang mencocokkannya dengan catatan resmi).
+   */
+  grantReward(g: Omit<GrantPayload, 'rep' | 'bless' | 'clearLoans'> & Partial<Pick<GrantPayload, 'rep' | 'bless' | 'clearLoans'>>): boolean {
+    const st = this.state;
+    if (!st) return false;
+    const cmd: Command = { type: 'grant', source: g.source, ref: g.ref, cash: Math.max(0, Math.round(g.cash)), xp: Math.max(0, Math.round(g.xp)), rep: g.rep ?? 0, bless: !!g.bless, clearLoans: !!g.clearLoans };
+    const r = applyCommand(st, cmd);
+    if (!r.ok) return false;
+    this.logReplay(cmd);
+    return true;
+  }
+
+  /** Terapkan hadiah real-time dari Admin (atau Kode Redeem / bonus kunjungan) ke state aktif tanpa bentrok save. */
+  private applyRewardPayload(reward: { source: GrantPayload['source']; ref: string; cash?: number; xp?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
     const st = this.state;
     if (!st) return;
     const cash = Math.max(0, Math.round(Number(reward.cash) || 0));
     const xp = Math.max(0, Math.round(Number(reward.xp) || 0));
-    if (cash > 0) st.finance.cash += cash;
-    if (xp > 0) st.progress.xp += xp;
-    if (reward.bless) {
-      if (st.supplies) { st.supplies.token = 100; st.supplies.galon = 100; st.supplies.gas = 100; }
-      if (st.warung && st.warung.level > 0) st.warung.stock = 100;
-      for (const h of st.holdings) if (h.building) h.stock = 100;
-      for (const r of allRooms(st)) { r.cleanliness = 100; r.condition = 100; }
-    }
-    if (reward.clear_loans) st.loans = [];
+    if (!this.grantReward({ source: reward.source, ref: reward.ref, cash, xp, bless: !!reward.bless, clearLoans: !!reward.clear_loans })) return;
     const parts: string[] = [];
     if (cash > 0) parts.push(`+${formatRupiah(cash)}`);
     if (xp > 0) parts.push(`+${xp} XP`);
@@ -200,7 +213,6 @@ export class GameStore {
         read: false,
       });
     }
-    this.invalidateReplay();
     this.saves.save('auto', st, 'auto');
     this.audio.play(cash > 0 ? 'coin' : 'level');
     triggerHaptic('success');
@@ -212,12 +224,14 @@ export class GameStore {
   private flushPendingGifts(): void {
     if (!this.state || this.pendingGifts.length === 0) return;
     const queue = this.pendingGifts.splice(0, this.pendingGifts.length);
-    for (const g of queue) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
+    for (const g of queue) this.applyRewardPayload({ ...g, source: 'gift', ref: g.id, label: 'Hadiah Live Admin' });
   }
 
   /** Hadiah kunjungan harian ke kost pemain lain (maks 3×/hari, terverifikasi server). */
   grantVisitBonus(cash: number, xp: number, kostName: string): void {
     this.applyRewardPayload({
+      source: 'visit',
+      ref: `${kostName}@${Date.now().toString(36)}`,
       cash,
       xp,
       message: `Bonus silaturahmi berkunjung ke ${kostName}! (+${formatRupiah(cash)} & +${xp} XP)`,
@@ -237,6 +251,8 @@ export class GameStore {
         ? `Kode ${r.reward.code} berhasil ditukar! (${r.reward.note})`
         : `Kode voucher ${r.reward.code} berhasil ditukar!`;
       this.applyRewardPayload({
+        source: 'redeem',
+        ref: r.reward.code,
         cash: r.reward.cash,
         xp: r.reward.xp,
         bless: r.reward.bless,
@@ -264,7 +280,7 @@ export class GameStore {
         }
         if (res.gifts && res.gifts.length > 0) {
           if (this.state) {
-            for (const g of res.gifts) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
+            for (const g of res.gifts) this.applyRewardPayload({ ...g, source: 'gift', ref: g.id, label: 'Hadiah Live Admin' });
           } else {
             this.pendingGifts.push(...res.gifts);
           }
@@ -471,8 +487,7 @@ export class GameStore {
   newGame(opts: NewGameOptions): void {
     this.stopClock();
     this.state = createNewGame(opts);
-    this.replayOptions = { ...opts };
-    this.replayActions = [];
+    this.state.replay = { options: { ...opts }, actions: [] };
     this.saves.save('auto', this.state, 'auto');
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
@@ -489,9 +504,7 @@ export class GameStore {
     this.stopClock();
     if (from) this.cloudBase[from.slot] = from.updatedAt;
     this.cloudConflict = null;
-    this.state = s;
-    this.replayOptions = null;
-    this.replayActions = [];
+    this.state = s; // log replay (bila ada) ikut tersimpan di dalam state
     this.cloudSyncState = 'synced';
     this.pendingCloudSync = false;
     this.startClock();
@@ -556,8 +569,6 @@ export class GameStore {
     this.stopClock();
     this.audio.setAmbienceMood('off');
     this.state = null;
-    this.replayOptions = null;
-    this.replayActions = [];
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
     this.sessionExpired = false;
@@ -569,21 +580,21 @@ export class GameStore {
   }
 
   getReplayLog(): ReplayLog | undefined {
-    if (!this.state || !this.replayOptions) return undefined;
+    const rp = this.state?.replay;
+    if (!this.state || !rp) return undefined;
     return {
-      options: { ...this.replayOptions },
+      options: { ...(rp.options as NewGameOptions) },
       targetDays: this.state.clock.elapsedDays,
-      actions: [...this.replayActions],
+      actions: [...(rp.actions as ReplayAction[])],
     };
   }
 
   /**
-   * Dipanggil setelah state berubah di luar `dispatch` (mis. hadiah absen harian dari server). Log aksi tidak lagi bisa
-   * memutar ulang kejadian ini, jadi verifikasi replay dimatikan; skor tetap bisa dikirim tanpa label "terverifikasi".
+   * Mematikan verifikasi replay untuk permainan ini (mis. selama Event LiveOps yang mengubah angka sewa/XP). Skor tetap
+   * bisa dikirim, hanya tanpa label "terverifikasi".
    */
   invalidateReplay(): void {
-    this.replayOptions = null;
-    this.replayActions = [];
+    if (this.state) this.state.replay = null;
   }
 
   toggleMute(): void {
@@ -630,9 +641,7 @@ export class GameStore {
       triggerHaptic('warn');
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
-      if (this.replayOptions && this.replayActions.length < MAX_REPLAY_ACTIONS && cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') {
-        this.replayActions.push({ day: this.state.clock.elapsedDays, cmd: { ...cmd } });
-      }
+      if (cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') this.logReplay(cmd);
       if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission' || cmd.type === 'claim_seasonal_mission') {
         this.audio.play('coin');
         triggerHaptic('coin');

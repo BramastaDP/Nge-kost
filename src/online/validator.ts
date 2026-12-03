@@ -6,6 +6,10 @@ import type { GameState } from '../engine/types';
 import { levelOf, MAX_LEVEL } from '../data/progress';
 import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
+import { sanitizeGrants, type GrantTruth } from './grants';
+
+export type { GrantTruth } from './grants';
+export { hasGrants } from './grants';
 import type {
   LeaderboardCategory,
   ReplayLog,
@@ -13,8 +17,8 @@ import type {
   ValidationResult,
 } from './types';
 
-export const MAX_REPLAY_DAYS = 730;
-export const MAX_REPLAY_ACTIONS = 2000;
+export const MAX_REPLAY_DAYS = 1460; // 4 tahun game (± 1-3 dtk pemutaran di server)
+export const MAX_REPLAY_ACTIONS = 3000;
 
 /**
  * Validasi kewajaran di server untuk menolak manipulasi nilai ekstrem dari client.
@@ -54,7 +58,7 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
 /**
  * Putar ulang simulasi deterministik dari seed + log aksi pemain untuk memverifikasi skor asli.
  */
-export function verifyReplay(req: SubmitScoreRequest): ValidationResult {
+export function verifyReplay(req: SubmitScoreRequest, truth?: GrantTruth): ValidationResult {
   const replay = req.replay;
   if (!replay) return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
   if (
@@ -65,9 +69,13 @@ export function verifyReplay(req: SubmitScoreRequest): ValidationResult {
     return { ok: false, verified: false, reason: 'err.cheat_sanity' };
   }
 
+  // Hadiah luar-mesin (absen, hadiah admin, redeem, kunjungan) dicocokkan dengan catatan resmi server.
+  const actions = sanitizeGrants(replay.actions, truth);
+  if (!actions) return { ok: false, verified: false, reason: 'err.replay_mismatch' };
+
   const state = createNewGame(replay.options);
   const byDay = new Map<number, typeof replay.actions>();
-  for (const a of replay.actions) {
+  for (const a of actions) {
     const list = byDay.get(a.day);
     if (list) list.push(a);
     else byDay.set(a.day, [a]);
@@ -92,10 +100,10 @@ export function verifyReplay(req: SubmitScoreRequest): ValidationResult {
   return { ok: true, verified: true, computedScore };
 }
 
-export function validateSubmission(req: SubmitScoreRequest): ValidationResult {
+export function validateSubmission(req: SubmitScoreRequest, truth?: GrantTruth): ValidationResult {
   const sanity = validateSanity(req);
   if (!sanity.ok) return sanity;
-  if (req.replay) return verifyReplay(req);
+  if (req.replay) return verifyReplay(req, truth);
   return sanity;
 }
 

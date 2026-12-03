@@ -1,1 +1,2 @@
-export { validateSubmission } from '../../src/online/validator';
+export { validateSubmission, validateSanity, hasGrants } from '../../src/online/validator';
+export type { GrantTruth } from '../../src/online/validator';

@@ -100,7 +100,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       },
       body: JSON.stringify({
         user_id: authUser.id,
-        daily_reward: nextState,
+        // Pertahankan bidang lain di dalam daily_reward (mis. _social: buku tamu, jempol, jatah kunjungan).
+        daily_reward: { ...prevRaw, ...nextState },
         updated_at: new Date().toISOString(),
       }),
     });
