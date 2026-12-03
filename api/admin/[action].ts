@@ -135,6 +135,18 @@ function applyUnlockAllRooms(st: Record<string, any>): number {
   return added;
 }
 
+/** Semua id profil, dibaca per halaman (PostgREST membatasi baris per permintaan). */
+async function allProfileIds(db: Rest): Promise<string[]> {
+  const out: string[] = [];
+  for (let off = 0; off < 100_000; off += 1000) {
+    const r = await db.select<{ id: string }>('profiles', `select=id&order=created_at.asc&limit=1000&offset=${off}`);
+    if (!r.ok || r.rows.length === 0) break;
+    out.push(...r.rows.map((x) => x.id));
+    if (r.rows.length < 1000) break;
+  }
+  return out;
+}
+
 async function logAdmin(db: Rest, action: string, target: string, detail: string): Promise<void> {
   try {
     await db.insert('admin_logs', {
@@ -466,6 +478,9 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           updated_at: nowIso,
         });
         if (!upd.ok) { res.status(500).json({ ok: false, error: upd.error || 'Gagal memperbarui simpanan.' }); return; }
+        const presence = await db.select<{ last_seen: string }>('presence', `select=last_seen&user_id=eq.${id}&limit=1`);
+        const lastSeen = presence.rows[0]?.last_seen ? Date.parse(presence.rows[0].last_seen) : 0;
+        const playerOnline = Date.now() - lastSeen < 3 * 60_000;
         await logAdmin(db, 'edit_save', id, `kost=${nextKostName} cashDiff=${cashDiff} lv=${levelOfXp(Number(st.progress.xp) || 0)} bless=${Boolean(body.bless)} clearLoans=${Boolean(body.clearLoans)} roomsAdded=${roomsAdded}`);
         res.status(200).json({
           ok: true,
@@ -477,6 +492,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           kostName: nextKostName,
           roomsAdded,
           clearedDebt,
+          playerOnline,
         });
         return;
       }
@@ -535,33 +551,20 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           res.status(400).json({ ok: false, error: 'Isi bonus kas atau pesan untuk dikirim.' });
           return;
         }
-        const sel = await db.select<CloudSaveFullRow>('cloud_saves', 'select=id,user_id,slot,kost_name,net_worth,state_json&slot=eq.auto&limit=500');
-        const nowIso = new Date().toISOString();
+        // Lewat Hadiah Live (admin_gifts), bukan menimpa simpanan: pemain yang sedang online tidak kehilangan hadiah
+        // karena autosave-nya menimpa, tidak dikagetkan dialog konflik Cloud, dan yang offline menerimanya saat masuk.
+        const ids = await allProfileIds(db);
         let updated = 0, failed = 0;
-        const BATCH = 15;
-        for (let i = 0; i < sel.rows.length; i += BATCH) {
-          const chunk = sel.rows.slice(i, i + BATCH);
-          const results = await Promise.all(chunk.map(async (row) => {
-            if (!row.state_json?.state) return false;
-            const wrapper = { ...row.state_json };
-            const st = structuredClone(wrapper.state!);
-            if (!st.finance || typeof st.finance !== 'object') st.finance = { cash: 0, ledger: [], reports: [] };
-            if (cashDelta > 0) st.finance.cash = Math.round((Number(st.finance.cash) || 0) + cashDelta);
-            if (msg) pushAdminInbox(st, msg);
-            wrapper.state = st;
-            wrapper.savedAt = nowIso;
-            wrapper.savedBy = 'admin';
-            const u = await db.update('cloud_saves', `id=eq.${row.id}`, {
-              net_worth: Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDelta)),
-              state_json: wrapper,
-              updated_at: nowIso,
-            });
-            return u.ok;
-          }));
-          for (const ok of results) if (ok) updated++; else failed++;
+        for (let i = 0; i < ids.length; i += 20) {
+          const rs = await Promise.all(ids.slice(i, i + 20).map((uid) => db.insert('admin_gifts', { user_id: uid, cash: cashDelta, xp: 0, bless: false, clear_loans: false, message: msg })));
+          for (const x of rs) if (x.ok) updated++; else failed++;
         }
-        await logAdmin(db, 'airdrop_all', 'ALL', `updated=${updated}/${sel.rows.length} cash=${cashDelta}`);
-        res.status(200).json({ ok: true, updated, failed, total: sel.rows.length });
+        if (updated === 0 && ids.length > 0) {
+          res.status(503).json({ ok: false, error: 'Tabel admin_gifts belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          return;
+        }
+        await logAdmin(db, 'airdrop_all', 'ALL', `gifts=${updated}/${ids.length} cash=${cashDelta}`);
+        res.status(200).json({ ok: true, updated, failed, total: ids.length });
         return;
       }
 
@@ -652,15 +655,14 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           return;
         }
         if (targetAll) {
-          const profs = await db.select<{ id: string }>('profiles', 'select=id&limit=1000');
+          const ids = await allProfileIds(db);
           let sent = 0;
-          for (let i = 0; i < profs.rows.length; i += 20) {
-            const chunk = profs.rows.slice(i, i + 20);
-            const rs = await Promise.all(chunk.map((p) => db.insert('admin_gifts', { user_id: p.id, cash, xp, bless, clear_loans: clearLoans, message })));
+          for (let i = 0; i < ids.length; i += 20) {
+            const rs = await Promise.all(ids.slice(i, i + 20).map((pid) => db.insert('admin_gifts', { user_id: pid, cash, xp, bless, clear_loans: clearLoans, message })));
             for (const x of rs) if (x.ok) sent++;
           }
           await logAdmin(db, 'gift_all', 'ALL', `sent=${sent} cash=${cash} xp=${xp} bless=${bless} clearLoans=${clearLoans}`);
-          res.status(200).json({ ok: true, sent, total: profs.rows.length });
+          res.status(200).json({ ok: true, sent, total: ids.length });
           return;
         }
         const ins = await db.insert('admin_gifts', { user_id: uid, cash, xp, bless, clear_loans: clearLoans, message });

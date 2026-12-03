@@ -163,6 +163,7 @@ describe('API admin dan kehadiran', () => {
 
     // Pengaman konfirmasi wajib untuk airdrop & reset peringkat
     expect((await call(handler, { method: 'POST', headers: h, query: { action: 'airdrop_all' }, body: { cashDelta: 1_000_000, confirm: 'SALAH' } })).status).toBe(400);
+    expect(edit.body).toHaveProperty('playerOnline');
     expect((await call(handler, { method: 'POST', headers: h, query: { action: 'leaderboard_reset' }, body: { category: 'net_worth', confirm: 'SALAH' } })).status).toBe(400);
 
     // Dedupe peringkat menghapus entri ganda (lb2) dan menyisakan tertinggi (lb1)
@@ -283,5 +284,64 @@ describe('API admin dan kehadiran', () => {
     // Tidak boleh klaim bonus di kost sendiri
     const bonusSelf = await call(socialProfile, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'visit_bonus', targetUserId: 'viewer-1' } });
     expect(bonusSelf.status).toBe(400);
+  });
+
+  it('alur hadiah: admin kirim Hadiah Live/airdrop -> pemain mengklaimnya sekali saat di dalam game; pemain diblokir diberi tanda banned', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    const uid = '123e4567-e89b-12d3-a456-426614174000';
+    const uid2 = '223e4567-e89b-12d3-a456-426614174000';
+    const gifts: any[] = [];
+    let banned = false;
+    let authId = uid;
+    let saveWrites = 0;
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string; body?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: authId }), { status: 200 });
+      if (url.includes('/rest/v1/profiles') && method === 'GET') {
+        return new Response(JSON.stringify(url.includes('offset=0') ? [{ id: uid }, { id: uid2 }] : []), { status: 200 });
+      }
+      if (url.includes('/rest/v1/cloud_saves') && method !== 'GET') saveWrites++;
+      if (url.includes('/rest/v1/admin_gifts') && method === 'POST') {
+        const row = { id: 'g' + gifts.length, claimed_at: null, ...JSON.parse(init?.body ?? '{}') };
+        gifts.push(row);
+        return new Response(JSON.stringify([row]), { status: 201 });
+      }
+      if (url.includes('/rest/v1/admin_gifts') && method === 'GET') {
+        return new Response(JSON.stringify(gifts.filter((g) => g.user_id === uid && !g.claimed_at)), { status: 200 });
+      }
+      if (url.includes('/rest/v1/admin_gifts') && method === 'PATCH') {
+        const id = /id=eq\.([^&]+)/.exec(url)![1];
+        const g = gifts.find((x) => x.id === id && !x.claimed_at);
+        if (!g) return new Response('[]', { status: 200 });
+        g.claimed_at = 'now';
+        return new Response(JSON.stringify([g]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/bans') && method === 'HEAD') return new Response(null, { status: 200, headers: { 'content-range': banned ? '0-0/1' : '*/0' } });
+      if (url.includes('/rest/v1/bans')) return new Response('[]', { status: 200, headers: { 'content-range': banned ? '0-0/1' : '*/0' } });
+      return new Response('[]', { status: 200, headers: { 'content-range': '*/0' } });
+    }));
+    const h = { authorization: `Bearer ${TOKEN}`, 'x-forwarded-for': '7.7.7.7' };
+
+    const air = await call(handler, { method: 'POST', headers: h, query: { action: 'airdrop_all' }, body: { cashDelta: 1_000_000, message: 'Halo', confirm: 'KIRIM SEMUA' } });
+    expect(air.status).toBe(200);
+    expect(air.body).toMatchObject({ ok: true, updated: 2, total: 2 });
+    expect(saveWrites).toBe(0); // airdrop tidak lagi menimpa simpanan pemain
+    const one = await call(handler, { method: 'POST', headers: h, query: { action: 'gift_send' }, body: { userId: uid, xp: 100 } });
+    expect(one.body).toMatchObject({ ok: true, sent: 1 });
+
+    const doPing = (inGame: boolean) => call(ping, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { day: 3, inGame, version: '1.5' } });
+    const lobby = await doPing(false);
+    expect((lobby.body as any).gifts).toBeUndefined(); // di Lobby tidak diklaim
+    const inGame = await doPing(true);
+    expect((inGame.body as any).gifts).toHaveLength(2);
+    expect((inGame.body as any).gifts[0]).toMatchObject({ cash: 1_000_000, message: 'Halo' });
+    const again = await doPing(true);
+    expect((again.body as any).gifts).toBeUndefined(); // sekali klaim
+
+    banned = true;
+    authId = uid2; // pemain lain (tidak terkena batas denyut 10 dtk)
+    const b = await doPing(true);
+    expect(b.body).toMatchObject({ ok: true, banned: true });
   });
 });

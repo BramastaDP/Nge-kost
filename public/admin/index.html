@@ -1265,6 +1265,7 @@ async function detail(id, initialTab = 'profil') {
     const r = await api(action, { body });
     if (r.ok) {
       toast(okMsg || 'Berhasil diperbarui.');
+      if (action === 'player_edit_save' && r.playerOnline) toast('Pemain sedang online: perubahan Cloud Save ini bisa memunculkan dialog konflik di perangkatnya dan bisa tertimpa autosave. Untuk kas/XP, lebih aman pakai Hadiah Live.', 'err');
       if (action === 'delete_user') { $('#modalRoot').replaceChildren(); render(true); }
       else { detail(id, nextTab); render(true); }
     } else {
@@ -1346,7 +1347,7 @@ async function detail(id, initialTab = 'profil') {
     const sendLiveGift = async (payload, label) => {
       const r = await api('gift_send', { body: { userId: id, ...payload } });
       if (r.ok) {
-        toast(`${label} dikirim real-time! Masuk ke layar pemain ≤ 45 detik.`);
+        toast(`${label} dikirim real-time! Masuk ke layar pemain sekitar 60 detik (saat sedang bermain).`);
         detail(id, 'kuasa');
       } else if (auto && (payload.cash || payload.bless || payload.clearLoans || payload.message)) {
         // Fallback otomatis ke edit save langsung bila tabel admin_gifts belum dibuat

@@ -228,6 +228,13 @@ export class GameStore {
       const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
       if (u && !u.isGuest && u.accessToken) {
         const res = await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0, Boolean(this.state));
+        if (res.banned) {
+          // Akun diblokir admin: simpan lokal terakhir, keluar dari akun, beri tahu pemain.
+          if (this.state) this.saves.save('auto', this.state, 'auto');
+          await this.online.signOut();
+          this.pushToast(t('toast.banned'), 'bad');
+          return;
+        }
         if (res.gifts && res.gifts.length > 0) {
           if (this.state) {
             for (const g of res.gifts) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
