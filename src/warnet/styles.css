@@ -218,3 +218,33 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 .pill { transition: background .2s; }
 .dock button { transition: background .12s, transform .1s; } .dock button:active { transform: translateY(2px) scale(.97); }
 .hud .pill b.num { transition: color .3s; }
+
+/* Kamera ruangan */
+.cam-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.cam { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: linear-gradient(#fff1d0 0 46px, #ecc68c 46px); padding-top: 46px; scrollbar-width: none; cursor: grab; }
+.cam::-webkit-scrollbar { display: none; } .cam.grabbing { cursor: grabbing; user-select: none; }
+.cam .stage { min-width: 100%; }
+.zoombar { position: absolute; left: 8px; bottom: 74px; z-index: 6; display: flex; flex-direction: column; gap: 6px; }
+.zoombar .ibtn { width: 34px; height: 34px; font-size: 16px; }
+@media (min-width: 1000px) { .game { max-width: 720px; } .gwrap { max-width: 1240px; grid-template-columns: minmax(0, 720px) 1fr; } .viewport { min-height: 640px; } }
+
+/* Detail dan animasi tambahan */
+.fan { transform-box: fill-box; transform-origin: center; animation: fanspin .5s linear infinite; }
+@keyframes fanspin { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.25); } }
+.cat-arm { transform-box: fill-box; transform-origin: 50% 90%; animation: wave 1.1s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(14deg); } }
+.door { transform-box: fill-box; transform-origin: left center; animation: doorOpen .9s ease-out; }
+@keyframes doorOpen { 0% { transform: scaleX(1); } 25% { transform: scaleX(.32); } 70% { transform: scaleX(.32); } 100% { transform: scaleX(1); } }
+.beam { animation: beam .9s ease-out; } @keyframes beam { 0%, 100% { opacity: 0; } 25%, 65% { opacity: .55; } }
+.rain .drop { animation: drop .7s linear infinite; } @keyframes drop { from { transform: translateY(-14px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(40px); opacity: 0; } }
+.room .cat { position: absolute; width: 8%; z-index: 3; pointer-events: none; left: -10%; animation: catwalk 70s linear infinite; animation-delay: -38s; }
+.room .cat svg { width: 100%; display: block; } .room .cat .legs { animation: stride .4s ease-in-out infinite; transform-box: fill-box; }
+@keyframes catwalk { 0%, 62% { left: -10%; transform: scaleX(1); } 82% { left: 105%; transform: scaleX(1); } 82.1%, 100% { left: 105%; transform: scaleX(-1); } }
+.room .st .glow { position: absolute; left: 8%; top: 55%; width: 84%; height: 40%; background: radial-gradient(ellipse, #7dd3fc55, transparent 68%); pointer-events: none; opacity: .5; animation: glowp 2.4s ease-in-out infinite; }
+.room.night .st .glow { opacity: 1; mix-blend-mode: screen; }
+@keyframes glowp { 50% { opacity: .35; } } .room.night .st .glow { animation-name: glowpn; } @keyframes glowpn { 50% { opacity: .7; } }
+.room .qi { position: relative; display: inline-block; animation: qbob 1.2s ease-in-out infinite; }
+.room .qi img { animation: none; height: 56px; width: auto; display: block; } .room .qi b { position: absolute; left: -2px; top: -2px; min-width: 16px; height: 16px; border-radius: 50%; background: var(--amber); border: 1.5px solid var(--ink); font-size: 10px; line-height: 13px; text-align: center; }
+.slot small { font-size: 11px; font-weight: 600; opacity: .8; } .slot.far { opacity: .45; border-style: dotted; }
+.wn-root.lite .fan, .wn-root.lite .cat-arm, .wn-root.lite .room .cat, .wn-root.lite .rain .drop, .wn-root.lite .room .st .glow { animation: none !important; }
+.room { container-type: inline-size; --u: calc(100cqw / 390); }

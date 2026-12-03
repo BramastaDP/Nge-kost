@@ -6,6 +6,7 @@ import { store, useStore } from './store';
 import { SheetHost } from './sheets';
 import { DailyModal, EndingModal, EventModal, ReportModal } from './modals';
 import { Coach } from './Coach';
+import { Camera } from './Camera';
 import { SidePanel } from './SidePanel';
 import { allAlerts, idleHint } from '../engine/selectors';
 import { missionProgress, tournamentAvailable, weeklyProgress, CLEAN_COST } from '../engine/commands';
@@ -73,7 +74,7 @@ export function GameScreen() {
           {g.floor2 && (
             <button type="button" class="btn sm white floorbtn" onClick={() => store.setFloor(s.floor === 1 ? 2 : 1)}><Icon n="diamond" />{s.floor === 1 ? 'Ke Lantai 2 VIP' : 'Ke Lantai 1'}</button>
           )}
-          <div class="scroll"><Scene s={g} floor={s.floor} pops={s.pops} /><div style="height:74px" /></div>
+          <Camera><Scene s={g} floor={s.floor} pops={s.pops} /><div style="height:96px" /></Camera>
           <aside class="quickbar" aria-label="Aksi cepat">
             <button type="button" class="q" onClick={() => store.act({ type: 'clean_all' }, 'Bilik terkotor dibersihkan')} title={`Rp ${CLEAN_COST.toLocaleString('id-ID')} per bilik`}><span class="ibtn" style="color:var(--cyan-deep)"><Icon n="broom" />{dirty && <i class="dot" />}</span><span class="lb">Bersihkan</span></button>
             <button type="button" class="q" onClick={() => store.openSheet('tarif')}><span class="ibtn amber"><Icon n="megaphone" /></span><span class="lb">Promo</span></button>
