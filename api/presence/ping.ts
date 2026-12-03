@@ -20,7 +20,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const user = (await ur.json()) as { id?: string };
     if (!user.id) { res.status(401).json({ ok: false }); return; }
     const now = Date.now();
-    if (now - (last.get(user.id) ?? 0) < 30_000) { res.status(200).json({ ok: true, throttled: true }); return; }
+    if (now - (last.get(user.id) ?? 0) < 10_000) { res.status(200).json({ ok: true, throttled: true }); return; }
     last.set(user.id, now);
     const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const db = new Rest(env);

@@ -134,21 +134,34 @@ export class GameStore {
   cloudConflictDismissed = false;
   private conflictSlot = 'auto';
 
-  /** Mulai denyut kehadiran (tiap menit saat tab terlihat dan pemain masuk) dan ambil pengumuman (tiap 5 menit). */
+  private telemetryOn = false;
+
+  /** Kirim denyut kehadiran ke server (memastikan token segar dulu agar tak diam-diam gagal 401). */
+  private pingPresence(force = false): void {
+    if (!this.telemetryOn || typeof document === 'undefined') return;
+    if (!force && document.visibilityState === 'hidden' && !this.state) return;
+    void (async () => {
+      const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
+      if (u && !u.isGuest && u.accessToken) {
+        await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
+      }
+    })();
+  }
+
+  /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman (tiap 5 menit). */
   private startTelemetry(): void {
-    const beat = (): void => {
-      if (document.visibilityState === 'hidden') return;
-      const u = this.online.currentUser();
-      if (u && !u.isGuest && u.accessToken) void sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
-    };
+    this.telemetryOn = true;
     const pull = async (): Promise<void> => {
       const list = await fetchAnnouncements();
       if (JSON.stringify(list) !== JSON.stringify(this.announcements)) { this.announcements = list; this.emit(); }
     };
     void pull();
-    beat();
-    window.setInterval(beat, 60_000);
+    this.pingPresence(true);
+    window.setInterval(() => this.pingPresence(false), 45_000);
     window.setInterval(() => void pull(), 300_000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.pingPresence(true);
+    });
   }
 
   constructor() {
@@ -165,6 +178,7 @@ export class GameStore {
           }
         } else {
           void this.hydratePlayerMeta();
+          this.pingPresence(true);
           if (this.sessionExpired) {
             this.sessionExpired = false;
             if (this.state) void this.syncCloud('auto');
@@ -334,6 +348,7 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
+    this.pingPresence(true);
     void this.syncCloud('auto', true); // pemain sudah mengonfirmasi menimpa simpanan lama
   }
 
@@ -349,6 +364,7 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
+    this.pingPresence(true);
     if (!from) this.catchUp(this.awaySinceLastSeen(s)); // lanjut dari simpanan lokal: hitung waktu selama pemain pergi
   }
 
