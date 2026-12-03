@@ -18,4 +18,15 @@ await build({
   },
 });
 
-console.log('✓ api/_lib/validator.js dibundel');
+await build({
+  input: path.join(root, 'src/warnet/engine/replay.ts'),
+  platform: 'node',
+  logLevel: 'warn',
+  output: {
+    file: path.join(root, 'api/_lib/warnetReplay.js'),
+    format: 'esm',
+    banner: '// AUTO-GENERATED oleh scripts/build-api.mjs — jangan diedit manual.',
+  },
+});
+
+console.log('✓ api/_lib/validator.js dan warnetReplay.js dibundel');
