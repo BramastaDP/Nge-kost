@@ -74,11 +74,11 @@ describe('Nge-Warnet: mesin inti', () => {
     expect(profit).toBeGreaterThan(0);
   });
 
-  it('pemain rajin menang atas pemain diam (kekayaan hari ke-14)', () => {
+  it('pemain rajin menang atas pemain diam (laba mingguan terakhir)', () => {
     const a = newGame({ seed: 'CMP' }); const b = newGame({ seed: 'CMP' });
     run(a, 14, diligent); run(b, 14);
-    const worth = (s: WarnetState) => s.cash + s.stations.length * 200_000;
-    expect(worth(a)).toBeGreaterThan(worth(b));
+    const week = (s: WarnetState) => s.reports.slice(0, 7).reduce((x, r) => x + r.profit, 0);
+    expect(week(a)).toBeGreaterThan(week(b));
   });
 
   it('tarif: harga terlalu tinggi menurunkan pelanggan, harga murah menaikkan', () => {
