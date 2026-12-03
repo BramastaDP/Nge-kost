@@ -2,7 +2,7 @@ import { fetchAnnouncements, sendPresence, type Announcement } from '../online/t
 import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
 import { advanceDay } from '../engine/game';
-import type { CommandResult } from '../engine/helpers';
+import { allRooms, type CommandResult } from '../engine/helpers';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
 import { SaveManager, type StorageLike } from '../save';
@@ -427,7 +427,14 @@ export class GameStore {
   dispatch(cmd: Command): CommandResult {
     if (!this.state) return { ok: false, error: 'err.no_game' };
     const beforeCash = this.state.finance.cash;
+    const watch = cmd.type === 'buy_upgrade' || cmd.type === 'build_common' || cmd.type === 'upgrade_building';
+    const rentsBefore = watch ? new Map(allRooms(this.state).map((x) => [x.id, x.rent])) : null;
     const r = applyCommand(this.state, cmd);
+    if (r.ok && rentsBefore) {
+      const up = allRooms(this.state).filter((x) => x.rent > (rentsBefore.get(x.id) ?? x.rent));
+      if (up.length === 1) this.pushToast(t('toast.reprice_one', { room: up[0]!.name, to: up[0]!.rent }), 'pos');
+      else if (up.length > 1) this.pushToast(t('toast.reprice_n', { n: up.length }), 'pos');
+    }
     const delta = this.state.finance.cash - beforeCash;
     if (!r.ok) {
       this.audio.play('error');

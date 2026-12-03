@@ -7,6 +7,8 @@ import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
 import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
+import { autoRentOn, upgradeFactor, upgradeGain } from '../../systems/reprice';
+import { buildingRentPremium, COMMON_RENT_PREMIUM } from '../../systems/market';
 import { BUILDING_TIERS, tierOf } from '../../data/decor';
 import { nextTierCost } from '../../systems/decor';
 import { store, useStore } from '../store';
@@ -31,6 +33,10 @@ function RoomsTab({ initialRoom }: { initialRoom?: string }) {
         </select>
       </label>
       <div class="card">
+        <label class="check"><input type="checkbox" checked={autoRentOn(g)} onChange={() => store.dispatch({ type: 'set_auto_rent', on: !autoRentOn(g) })} /> {t('toko.auto_rent')}</label>
+        <small class="hint">{t('toko.auto_rent_hint')}</small>
+      </div>
+      <div class="card">
         <b>{t('toko.facilities')}</b>
         <div class="tags">
           {room.facilities.length === 0 && <small class="hint">{t('toko.none')}</small>}
@@ -54,6 +60,8 @@ function RoomsTab({ initialRoom }: { initialRoom?: string }) {
           const blocked = upgradeBlocker(room, u);
           if (blocked === 'err.already_has' || blocked === 'err.upgrade_na') return null;
           const cost = upgradeCost(g, u);
+          const factor = upgradeFactor(room, u, buildingRentPremium(g));
+          const est = upgradeGain(room, factor, cost);
           return (
             <li class="card">
               <div class="row between">
@@ -61,6 +69,7 @@ function RoomsTab({ initialRoom }: { initialRoom?: string }) {
                 {u.days > 0 && <span class="tag">{t('toko.days', { n: u.days })}</span>}
               </div>
               <small class="hint">{t(`upgradedesc.${u.id}`)}</small>
+              <small class={est.gain > 0 ? 'pos' : 'hint'}>{est.gain > 0 ? (autoRentOn(g) ? t('toko.gain', { gain: est.gain, n: est.paybackMonths ?? 0 }) : t('toko.gain_manual')) : t('toko.gain_none')}</small>
               <button class="primary" disabled={!!blocked || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_upgrade', roomId: room.id, upgrade: u.id })}>
                 {t('toko.buy', { cost })}
               </button>
@@ -89,6 +98,7 @@ function CommonTab() {
               </div>
               <small class="hint">{t(`commondesc.${c.id}`)}</small>
               {c.upkeep > 0 && <small class="hint">{t('toko.upkeep', { cost: c.upkeep })}</small>}
+              {(COMMON_RENT_PREMIUM[c.id] ?? 0) > 0 && !has && <small class="pos">{t('toko.common_gain', { pct: Math.round((COMMON_RENT_PREMIUM[c.id] ?? 0) * 1000) / 10 })}</small>}
               {!has && (
                 <button class="primary" disabled={g.finance.cash < cost} onClick={() => store.dispatch({ type: 'build_common', id: c.id })}>
                   {t('toko.build', { cost })}

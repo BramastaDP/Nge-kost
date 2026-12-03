@@ -6,7 +6,8 @@ import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { levelOf } from '../../data/progress';
 import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
-import { holdingOf, netWorth, totalAssets } from '../../systems/invest';
+import { capexValue, holdingOf, netWorth, totalAssets } from '../../systems/invest';
+import { monthlyBills, monthlyIncome } from '../Hud';
 import { totalDebt } from '../../systems/loans';
 import { useStore } from '../store';
 import { Tabs } from '../Tabs';
@@ -27,6 +28,17 @@ function Assets() {
           <span class={totalDebt(g) > 0 ? 'neg' : ''}>{t('invest.debt')}: <b>{formatRupiah(totalDebt(g))}</b></span>
         </div>
       </div>
+      {(g.finance.capex ?? 0) > 0 && (() => {
+        const net = monthlyIncome(g) - monthlyBills(g);
+        const months = net > 0 ? Math.ceil((g.finance.capex ?? 0) / net) : null;
+        return (
+          <div class="card">
+            <b>🏗️ {t('invest.capex')}: {formatRupiah(g.finance.capex ?? 0)}</b>
+            <small class="hint">{t('invest.capex_hint', { value: capexValue(g) })}</small>
+            <small class={months ? 'pos' : 'hint'}>{months ? t('invest.payback', { n: months }) : t('invest.payback_none')}</small>
+          </div>
+        );
+      })()}
       <ul class="plain">
         {LOTS.map((lot) => (
           <li class={`card ${holdingOf(g, lot.id) ? 'active' : ''}`}>
