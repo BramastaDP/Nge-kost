@@ -90,6 +90,12 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
     setSize({ w: el.clientWidth || 480, h: el.clientHeight || 800 });
     return () => ro.disconnect();
   }, []);
+  // Pusatkan kamera pada bangunan (bawah/ground) saat ukuran berubah di ponsel.
+  useEffect(() => {
+    const el = box.current; if (!el || size.w >= 700) return;
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    el.scrollTop = el.scrollHeight - el.clientHeight;
+  }, [size.w, size.h]);
 
   const prop = g.properties[0]!;
   const facade = FACADE_BY_ID[g.decor.facade] ?? FACADE_BY_ID.mint!;
@@ -104,12 +110,16 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
 
   const minW = Math.max(420, kostW + 96);
   const minH = Math.max(460, floors.length * FLOOR_H + 275);
-  const scale = Math.min(size.w / minW, size.h / minH);
+  const fitScale = Math.min(size.w / minW, size.h / minH);
+  // Di ponsel, jangan perkecil sampai tak terbaca: pakai skala minimum 1 dan biarkan digeser.
+  const phone = size.w < 700;
+  const scale = phone ? Math.max(fitScale, 1) : fitScale;
   const viewW = Math.max(minW, size.w / scale);
   const viewH = Math.max(minH, size.h / scale);
 
   const isWide = size.w >= 900 && size.h >= 540;
-  const drawerPx = isWide && hasSheet ? Math.min(size.w >= 1600 ? 500 : 460, size.w * 0.42) + 16 : 0;
+  const sideDrawer = isWide || (size.w >= 600 && size.h < 540 && size.w > size.h); // lanskap pendek juga memakai panel samping
+  const drawerPx = sideDrawer && hasSheet ? (isWide ? Math.min(size.w >= 1600 ? 500 : 460, size.w * 0.42) + 16 : Math.min(380, size.w * 0.46) + 10) : 0;
   const centerX = (viewW - drawerPx / scale) / 2;
   const bx = Math.round(centerX - kostW / 2);
 
@@ -142,10 +152,11 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
   }
 
   return (
-    <div ref={box} class="scene-wrap">
+    <div ref={box} class={`scene-wrap${phone ? ' pan' : ''}`}>
       <svg
         viewBox={`0 0 ${viewW} ${viewH}`}
         class="scene"
+        style={phone ? { width: `${Math.round(viewW * scale)}px`, height: `${Math.round(viewH * scale)}px` } : undefined}
         role="img"
         aria-label={t('scene.aria', { name: prop.name })}
         preserveAspectRatio="none"

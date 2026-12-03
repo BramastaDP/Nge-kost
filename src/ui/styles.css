@@ -1311,7 +1311,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
   .chip { padding: 0 8px; min-height: 28px; font-size: .72rem; gap: 3px; white-space: nowrap; }
   .chip.stars { letter-spacing: 0; padding: 0 6px; }
   .util button { min-width: 30px; min-height: 28px; padding: 0 6px; }
-  .speedbar button { min-width: 30px; padding: 0 6px; }
+  .speedbar button { min-width: 36px; padding: 0 6px; }
 }
 
 .starter-pill { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; align-items: stretch; background: #fffaf0f2; border: 2px solid var(--lampu); border-radius: 16px; box-shadow: 0 3px 10px #0004; max-width: calc(100% - 96px); }
@@ -1348,3 +1348,63 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 /* Tautan kembali ke halaman pilih game */
 .back-hub { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px; z-index: 5; font-size: .78rem; font-weight: 800; color: #18343a; background: #fff6d6cc; border: 2px solid #8a5a3c; border-radius: 999px; padding: .25rem .7rem; text-decoration: none; }
+
+
+/* ===== Responsif ponsel (hasil audit) ===== */
+/* Tab bersarang tak boleh melebarkan lembar; beri petunjuk bila masih ada tab di luar layar. */
+.tabs-wrap { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.tabs-wrap > *, .tab-body { min-width: 0; }
+.tab-body { grid-template-columns: minmax(0, 1fr); }
+.tab-body > * { min-width: 0; max-width: 100%; }
+.sheet-body > * { min-width: 0; }
+.tabs { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs.more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+/* Tampilan Dalam: dapat digeser di ponsel. */
+.scene-wrap.pan { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scrollbar-width: none; }
+.scene-wrap.pan::-webkit-scrollbar { display: none; }
+.scene-wrap.pan .scene { display: block; max-width: none; }
+/* Area ketuk minimal ~44px tanpa membesarkan tampilan. */
+.speedbar button { position: relative; }
+.speedbar button::after { content: ''; position: absolute; inset: -7px -3px; }
+.check { white-space: nowrap; }
+.row > input[type='search'] { flex: 1 1 130px; min-width: 0; }
+@media (max-height: 700px) {
+  .auth-hero-icon { font-size: 2.4rem; margin-bottom: 4px; }
+  .auth-hero-title { font-size: 1.3rem !important; margin-bottom: 4px !important; }
+  .auth-hero-subtitle { font-size: .85rem; margin-bottom: 14px; }
+  .online-welcome-card { padding: 20px 18px 16px; }
+}
+/* HUD ringkas di ponsel pendek: peta lebih luas. */
+@media (max-height: 680px) and (orientation: portrait) {
+  .hud-top { top: 6px; padding: 5px 6px; gap: 6px; border-radius: 12px; }
+  .hud-id { padding: 4px 7px; }
+  .hud-stats { font-size: .7rem; } .hud-cash { font-size: .86rem; } .hud-sub { display: none; }
+  .speedbar { top: 74px; } .chips { top: 114px; } .side { top: 152px; } .float-toasts { top: 146px; }
+  .fab { width: 46px; height: 46px; } .fab small { font-size: .56rem; }
+  .bottom-nav button { min-height: 54px; }
+  .zoomctl { bottom: 78px; } .zoomctl button { width: 36px; height: 36px; }
+}
+/* Lanskap ponsel (tinggi pendek): panel samping, HUD satu baris, dok ringkas. */
+@media (orientation: landscape) and (max-height: 539px) and (min-width: 600px) {
+  .phone { max-width: none; width: 100vw; --drawer-w: min(380px, 46vw); --drawer: 0px; }
+  .phone.has-sheet { --drawer: calc(var(--drawer-w) + 10px); }
+  .hud-top { top: 6px; left: 6px; right: auto; width: min(430px, calc(100% - var(--drawer) - 12px)); padding: 5px 8px; gap: 8px; border-radius: 12px; }
+  .hud-id { flex: 0 0 140px; padding: 4px 7px; }
+  .hud-stats { font-size: .7rem; } .hud-cash { font-size: .86rem; } .hud-sub { display: none; }
+  .speedbar { top: 6px; left: auto; right: calc(var(--drawer) + 6px); transform: none; }
+  .chips { top: 46px; left: auto; right: calc(var(--drawer) + 6px); transform: none; justify-content: flex-end; max-width: 330px; }
+  .float-toasts { top: 6px; }
+  .side { top: 78px; gap: 6px; } .side.left { left: 6px; } .side.right { right: calc(var(--drawer) + 6px); top: 96px; }
+  .fab { width: 44px; height: 44px; border-radius: 12px; } .fab span { font-size: 1.1rem; } .fab small { display: none; }
+  .bottom-nav { left: 6px; right: auto; bottom: 6px; width: min(480px, calc(100% - var(--drawer) - 12px)); gap: 6px; }
+  .bottom-nav button { min-height: 42px; border-radius: 12px; } .bottom-nav button small { font-size: .56rem; }
+  .zoomctl { right: calc(var(--drawer) + 6px); bottom: 58px; } .zoomctl button { width: 36px; height: 36px; }
+  /* Saat panel terbuka, ruang di kiri sempit: pindahkan kecepatan dan chip ke bawah HUD. */
+  .phone.has-sheet .speedbar { top: 50px; left: 6px; right: auto; }
+  .phone.has-sheet .chips { top: 92px; left: 6px; right: auto; justify-content: flex-start; max-width: calc(100% - var(--drawer) - 60px); }
+  .phone.has-sheet .side.left { top: 134px; }
+  .sheet-backdrop { inset: 6px 6px 6px auto; width: var(--drawer-w); background: transparent; pointer-events: none; align-items: stretch; }
+  .sheet { pointer-events: auto; max-height: none; height: 100%; border-radius: 14px; animation: slidein .2s ease-out; }
+  .sheet-head { padding: 6px 12px; } .sheet-body { padding: 10px 12px 14px; }
+}
