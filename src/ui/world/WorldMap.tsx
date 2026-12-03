@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { flagActive } from '../../engine/events/conditions';
-import { project } from '../../engine/iso';
+import { project, unproject } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
 import type { Walker, WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
@@ -73,6 +73,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     return { x: p.sx, y: p.sy, zoom: dev > 0 ? dev : wide };
   }, [fp.x, fp.y, fp.w, fp.d]);
   const [cam, setCam] = useState<Camera>(() => savedCam ?? home);
+  const [showMini, setShowMini] = useState(false);
   const camRef = useRef(cam);
   const baseCamRef = useRef(cam);
   baseCamRef.current = cam;
@@ -255,9 +256,14 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     return () => { cancelAnimationFrame(raf); stopWatch(); stopBattery(); window.removeEventListener(QUALITY_EVENT, paint); };
   }, []);
 
-  // Lahan milik pemain ikut menentukan gambar; kunci ini memicu gambar ulang saat beli, bangun, atau jual.
-  const ownKey = g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}`).join(',');
+  // Lahan milik pemain, promo saingan, & koneksi Warnet ikut menentukan gambar peta.
+  const promoIds = g.rivals.filter((r) => r.promoUntilDay > g.clock.elapsedDays).map((r) => r.id);
+  const warnetLinked = (() => { try { return !!window.localStorage?.getItem('warnet:save:v1'); } catch { return false; } })();
+  const ownKey = `${g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}:${h.lastIncome}`).join(',')}|${promoIds.join(',')}|${warnetLinked ? 1 : 0}`;
   ownership.byLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.building]));
+  ownership.incomeByLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.lastIncome]));
+  ownership.promoRivals = new Set(promoIds);
+  ownership.warnetLinked = warnetLinked;
   const unlockedNorth = !!g.world?.unlockedNorth;
   // Tingkat detail: dekat (1), sedang (0,8), jauh (0,5: tanpa semak, motor terparkir, dan tiang lampu agar lebih ringan digambar).
   const zoomBucket = cam.zoom >= 0.95 ? 1 : cam.zoom >= 0.65 ? 0.8 : 0.5;
@@ -396,6 +402,72 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           </g>
         </svg>
       )}
+      <div class="map-nav" onPointerDown={(e) => e.stopPropagation()}>
+        {showMini && (() => {
+          const cur = unproject(cam.x, cam.y);
+          const ownedLots = new Set(g.holdings.map((h) => h.lotId));
+          const jumpTile = (tx: number, ty: number, z = Math.max(camRef.current.zoom, 0.95)) => {
+            const pt = project(tx, ty, 16);
+            glideTo({ x: pt.sx, y: pt.sy, zoom: z });
+          };
+          return (
+            <div class="minimap" role="region" aria-label="Peta mini">
+              <svg
+                viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+                width={152}
+                height={Math.round((152 * WORLD_H) / WORLD_W)}
+                onClick={(e) => {
+                  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+                  const tx = ((e.clientX - r.left) / r.width) * WORLD_W;
+                  const ty = ((e.clientY - r.top) / r.height) * WORLD_H;
+                  jumpTile(tx, ty);
+                }}
+              >
+                <rect x={0} y={0} width={WORLD_W} height={WORLD_H} fill="#93cb72" />
+                <rect x={23} y={0} width={31} height={26} fill="#cfc9be" />
+                <rect x={0} y={0} width={19} height={4} fill={unlockedNorth ? '#bde0a8' : '#5f6872'} />
+                {/* taman */}
+                <rect x={23} y={9} width={6} height={3} fill="#6eb558" />
+                <rect x={45} y={10} width={4} height={3} fill="#6eb558" />
+                <rect x={23} y={32} width={10} height={2} fill="#6eb558" />
+                <rect x={23} y={37} width={11} height={3} fill="#6eb558" />
+                {/* kanal & jalan utama */}
+                <rect x={0} y={27} width={WORLD_W} height={3} fill="#4d8f86" />
+                <rect x={0} y={5} width={WORLD_W} height={1} fill="#4b4f58" />
+                <rect x={0} y={14} width={WORLD_W} height={3} fill="#4b4f58" />
+                <rect x={0} y={15} width={WORLD_W} height={1} fill="#9a4e47" />
+                <rect x={0} y={24} width={WORLD_W} height={1} fill="#4b4f58" />
+                <rect x={0} y={35} width={WORLD_W} height={1} fill="#4b4f58" />
+                <rect x={20} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
+                <rect x={30} y={0} width={1} height={26} fill="#4b4f58" />
+                <rect x={42} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
+                {/* jembatan */}
+                <rect x={20} y={26} width={2} height={5} fill="#d6c4a4" />
+                <rect x={42} y={26} width={2} height={5} fill="#d6c4a4" />
+                {/* kavling & saingan */}
+                {LOTS.map((l) => (
+                  <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />
+                ))}
+                {BUILDINGS.filter((b) => b.type === 'rival').map((b) => (
+                  <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />
+                ))}
+                {/* kost pemain */}
+                <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
+                {/* posisi kamera saat ini */}
+                <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
+                <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
+              </svg>
+              <small>Ketuk peta untuk berpindah</small>
+            </div>
+          );
+        })()}
+        <div class="district-jumps">
+          <button type="button" onClick={() => glideTo(home)}>🏠 Kost</button>
+          <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ SCBD</button>
+          <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 Tebet</button>
+          <button type="button" class={showMini ? 'on' : ''} aria-label="Buka peta mini" onClick={() => setShowMini((v) => !v)}>🗺️</button>
+        </div>
+      </div>
       <div class="zoomctl">
         <button aria-label={t('world.zoom_in')} onClick={() => update(zoomAt(camRef.current, 1.3, size.w / 2, size.h / 2, size.w, size.h))}>＋</button>
         <button aria-label={t('world.zoom_out')} onClick={() => update(zoomAt(camRef.current, 1 / 1.3, size.w / 2, size.h / 2, size.w, size.h))}>－</button>

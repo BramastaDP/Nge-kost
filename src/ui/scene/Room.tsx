@@ -22,6 +22,8 @@ interface Props {
   /** Mati listrik: lampu kamar padam. */
   blackout?: boolean;
   selected: boolean;
+  /** Penghuni sedang berada di fasilitas bersama (dapur/taman/warung), bukan di dalam kamar. */
+  inCommon?: boolean;
   facadeWall?: string;
   onClick: () => void;
   /** Ketuk slot perabot kosong (AC/meja): buka toko kamar ini. */
@@ -52,7 +54,7 @@ const TYPE_ACCENT = {
 } as const;
 
 export function RoomView({
-  room, tenant, x, y, hour, weekend, dayKey, overdue, night, blackout = false, selected, facadeWall = '#b9e6da', onClick, onShop,
+  room, tenant, x, y, hour, weekend, dayKey, overdue, night, blackout = false, selected, inCommon = false, facadeWall = '#b9e6da', onClick, onShop,
 }: Props) {
   const theme = room.theme ? ROOM_THEME_BY_ID[room.theme] : undefined;
   const vis = tenant ? tenantVisual(tenant, weekend, hour, dayKey) : null;
@@ -277,8 +279,8 @@ export function RoomView({
         </g>
       )}
 
-      {/* penghuni / sandal di depan pintu saat keluar */}
-      {tenant && vis && vis.status !== 'out' && (
+      {/* penghuni / sandal di depan pintu saat keluar atau sedang di fasilitas bersama */}
+      {tenant && vis && vis.status !== 'out' && !inCommon && (
         <g style={night > 0.2 ? { filter: 'brightness(1.3) drop-shadow(0 0 1.4px #fff3c4)' } : undefined}>
         <Person
           id={tenant.id}
@@ -293,11 +295,35 @@ export function RoomView({
         />
         </g>
       )}
-      {tenant && vis?.status === 'out' && (
+      {tenant && (vis?.status === 'out' || inCommon) && (
         <g transform="translate(27,76.5)" opacity={0.85}>
           <ellipse cx={0} cy={0} rx={3.2} ry={1.3} fill="#4a5d6e" />
           <ellipse cx={5} cy={0.5} rx={3.2} ry={1.3} fill="#4a5d6e" />
           <path d="M-1.2 -0.7 q1.2 1.2 2.4 0 M3.8 -0.2 q1.2 1.2 2.4 0" fill="none" stroke="#fff" stroke-width={0.7} />
+        </g>
+      )}
+
+      {/* indikator visual kondisi kamar: kotor (sarang laba-laba & sampah), rusak (retak & bocor), atau kinclong (kilau) */}
+      {room.cleanliness < 45 && (
+        <g pointer-events="none" opacity={0.88}>
+          <path d="M2 2 L14 2 M2 2 L11 11 M2 2 L2 14 M4 8 q4 -1 6 -4 M3 12 q6 -2 9 -8" fill="none" stroke="#8a8578" stroke-width={0.55} opacity={0.7} />
+          <ellipse cx={47} cy={FLOOR_Y - 1.2} rx={3.6} ry={1.3} fill="#9c8b70" opacity={0.75} />
+          <rect x={54} y={FLOOR_Y - 3.6} width={4.2} height={3.2} rx={0.8} fill="#d97a54" opacity={0.85} />
+          <circle cx={49} cy={FLOOR_Y - 6} r={0.7} fill="#2b2b2b" class="bob" />
+          <circle cx={52} cy={FLOOR_Y - 8.5} r={0.6} fill="#2b2b2b" class="bob" style={{ animationDelay: '0.5s' }} />
+        </g>
+      )}
+      {room.condition < 50 && (
+        <g pointer-events="none">
+          <path d="M62 12 L59 19 L63 25 L60 32" fill="none" stroke="#6c5f52" stroke-width={0.9} stroke-linecap="round" opacity={0.75} />
+          <path d="M68 4 q1.2 2 0 3.4 q-1.2 -1.4 0 -3.4 Z" fill="#63b3ed" class="steam" />
+          <ellipse cx={68} cy={FLOOR_Y - 0.8} rx={4.5} ry={1.1} fill="#63b3ed" opacity={0.45} />
+        </g>
+      )}
+      {room.cleanliness >= 90 && room.condition >= 90 && (
+        <g pointer-events="none">
+          <path class="twinkle" d="M16 14 l0.9 -2.2 l0.9 2.2 l2.2 0.9 l-2.2 0.9 l-0.9 2.2 l-0.9 -2.2 l-2.2 -0.9 Z" fill="#f6d36b" />
+          <path class="twinkle" style={{ animationDelay: '0.8s' }} d="M92 38 l0.7 -1.6 l0.7 1.6 l1.6 0.7 l-1.6 0.7 l-0.7 1.6 l-0.7 -1.6 l-1.6 -0.7 Z" fill="#fff7cc" />
         </g>
       )}
 

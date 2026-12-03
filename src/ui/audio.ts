@@ -115,6 +115,7 @@ export class SoundEngine {
   constructor(private readonly storage: StorageLike, private readonly prefix = 'nge-kost') {
     this.muted = this.storage.getItem(`${this.prefix}:muted`) === '1';
     this.ambienceOn = this.storage.getItem(`${this.prefix}:ambience`) === '1';
+    this.musicOn = this.storage.getItem(`${this.prefix}:music`) !== '0';
     this.sfxVol = readVolume(this.storage.getItem(`${this.prefix}:sfxvol`));
     this.ambVol = readVolume(this.storage.getItem(`${this.prefix}:ambvol`));
   }
@@ -165,6 +166,23 @@ export class SoundEngine {
     return this.ambienceOn;
   }
 
+  private musicOn = true;
+  private musicBusNode: GainNode | null = null;
+
+  isMusicOn(): boolean {
+    return this.musicOn;
+  }
+
+  toggleMusic(): boolean {
+    this.musicOn = !this.musicOn;
+    try { this.storage?.setItem(`${this.prefix}:music`, this.musicOn ? '1' : '0'); } catch { /* abaikan */ }
+    if (this.musicBusNode && this.ctx) {
+      const target = this.musicOn ? (this.activeMood === 'rain' ? 0.55 : 0.8) : 0.0001;
+      this.musicBusNode.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
+    }
+    return this.musicOn;
+  }
+
   getAmbienceMood(): AmbienceMood {
     return this.desiredMood;
   }
@@ -212,6 +230,7 @@ export class SoundEngine {
     this.sceneSrc = [];
     this.sceneNodes = [];
     this.ambOut = null;
+    this.musicBusNode = null;
     this.activeMood = 'off';
   }
 
@@ -255,8 +274,10 @@ export class SoundEngine {
       master.connect(out);
       this.sceneNodes.push(out, master);
 
-      // Gema lembut (tundaan berumpan balik) untuk musik.
-      const musicBus = ctx.createGain(); musicBus.gain.value = target === 'rain' ? 0.55 : 0.8;
+      // Gema lembut (tundaan berumpan balik) untuk musik lo-fi.
+      const musicBus = ctx.createGain();
+      musicBus.gain.value = this.musicOn ? (target === 'rain' ? 0.55 : 0.8) : 0.0001;
+      this.musicBusNode = musicBus;
       const delay = ctx.createDelay(1); delay.delayTime.value = 0.31;
       const fb = ctx.createGain(); fb.gain.value = 0.3;
       const wet = ctx.createGain(); wet.gain.value = 0.35;
@@ -316,6 +337,22 @@ export class SoundEngine {
           o.connect(g); g.connect(bed); o.start(t0); o.stop(t0 + 0.08);
         }
       };
+      const baksoTing = (when: number): void => {
+        for (const [k, f] of [[0, 2093], [0.14, 2349], [0.28, 2093]] as const) {
+          const o = ctx.createOscillator(); const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          const t0 = when + k;
+          g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.022, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.14);
+          o.connect(g); g.connect(bed); o.start(t0); o.stop(t0 + 0.16);
+        }
+      };
+      const softThunder = (when: number): void => {
+        const src = ctx.createBufferSource(); src.buffer = this.noise(ctx);
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 110;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(0.14, when + 0.35); g.gain.exponentialRampToValueAtTime(0.0005, when + 2.4);
+        src.connect(f); f.connect(g); g.connect(bed); src.start(when); src.stop(when + 2.5);
+      };
       const schedule = (): void => {
         while (next < ctx.currentTime + 1.6) {
           const chord = prog[bar % prog.length]!;
@@ -324,6 +361,8 @@ export class SoundEngine {
           if (step % 8 === 0) note(next, chord[0]! - 12, 0.1, beat * 6); // dasar akor
           if (step % 2 === 0 && rnd() < 0.55) note(next + beat * 0.5, pent[Math.floor(rnd() * pent.length)]!, 0.06, beat * 2.4); // melodi jarang
           if (mood === 'day' && step % 8 === 4 && rnd() < 0.35) chirp(next + rnd() * beat);
+          if (mood === 'day' && step % 32 === 12 && rnd() < 0.45) baksoTing(next + 0.2);
+          if (mood === 'rain' && step % 24 === 8 && rnd() < 0.35) softThunder(next);
           if (mood === 'night' && step % 4 === 0) cricket(next + rnd() * beat * 0.5);
           next += beat; step++;
           if (step % 8 === 0) bar++;

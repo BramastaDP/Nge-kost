@@ -7,6 +7,7 @@ import { LOTS, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
 import { competitionMult, playerAvgRent } from './economy';
 import { totalBranchValue } from './branches';
+import { CITY_PROJECTS, hasLandmark } from './expansion';
 import { hasStaff } from './staff';
 import type { System } from './types';
 
@@ -110,6 +111,12 @@ export const investSystem: System = {
       book(state, { kind: 'income', category: 'sewa_investasi', amount: revenue, period: prev, note: h.building });
       book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, period: prev, note: h.building });
       h.lastIncome = revenue - cost;
+    }
+    const f = inflationFactor(state.clock.elapsedDays);
+    for (const id of ['bioskop', 'jembatan'] as const) {
+      if (!hasLandmark(state, id)) continue;
+      const rev = roundK(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex);
+      book(state, { kind: 'income', category: 'sewa_investasi', amount: rev, period: prev, note: `landmark_${id}` });
     }
   },
 };

@@ -60,7 +60,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   let title = '';
   let body: JSX.Element | null = null;
   if (roomId) { title = t('sheet.room'); body = <RoomSheet roomId={roomId} open={setSheet} />; }
-  else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} />; }
+  else if (sheet?.startsWith('obj:')) { title = t('nav.peta'); body = <BuildingSheet id={sheet.slice(4)} open={setSheet} />; }
   else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
   else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
   else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }

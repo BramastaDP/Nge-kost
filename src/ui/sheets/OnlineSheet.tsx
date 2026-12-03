@@ -37,6 +37,64 @@ function GoogleIcon() {
   );
 }
 
+const VISIT_WALLS = ['#b9e6da', '#f3d9b1', '#d6e3f0', '#f2cfc2', '#e4d4ea', '#d4e6c9'] as const;
+
+function VisitKostPreview({ entry }: { entry: LeaderboardEntry & { rank: number } }) {
+  const hash = [...entry.kostName].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const wall = VISIT_WALLS[hash % VISIT_WALLS.length]!;
+  const floors = Math.min(5, Math.max(2, Math.floor(entry.level / 4) + 2));
+  const cols = Math.min(4, Math.max(3, Math.floor(entry.level / 6) + 3));
+  const premium = entry.reputation >= 80 || entry.rank <= 3;
+  const w = 180;
+  const h = 112;
+  const bW = cols * 30 + 16;
+  const bH = floors * 15 + 14;
+  const x0 = (w - bW) / 2;
+  const y0 = h - 18 - bH;
+  return (
+    <div style="margin:10px auto 6px;border-radius:14px;overflow:hidden;border:1.5px solid #e2e8f0;background:linear-gradient(180deg,#8ec5e8 0%,#d7eff9 70%,#93cb72 70%,#86be66 100%);">
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style="display:block;max-height:118px;" role="img" aria-label={`Pratinjau ${entry.kostName}`}>
+        <circle cx={26} cy={22} r={9} fill="#ffe485" opacity={0.9} />
+        <ellipse cx={146} cy={22} rx={16} ry={6} fill="#ffffff" opacity={0.75} />
+        <rect x={x0 - 4} y={y0 - 4} width={bW + 8} height={6} rx={1.5} fill={premium ? '#eab308' : '#5b7c99'} />
+        <rect x={x0} y={y0 + 2} width={bW} height={bH} rx={2} fill={wall} stroke="#1f7a70" stroke-width={1.2} />
+        <rect x={x0 + bW - 14} y={y0 - 12} width={8} height={8} rx={1} fill="#7da0b8" />
+        <line x1={x0 + 12} y1={y0 - 4} x2={x0 + 12} y2={y0 - 13} stroke="#334155" stroke-width={1.2} />
+        <circle cx={x0 + 12} cy={y0 - 14} r={1.4} fill="#22c55e" />
+        {Array.from({ length: floors }, (_, fl) =>
+          Array.from({ length: cols }, (_, ci) => {
+            const lit = ((hash + fl * 5 + ci * 3) % 3) !== 0;
+            return (
+              <rect
+                key={`${fl}_${ci}`}
+                x={x0 + 10 + ci * 30}
+                y={y0 + 8 + fl * 15}
+                width={18}
+                height={9}
+                rx={1.5}
+                fill={lit ? '#ffe08a' : '#cfe9f5'}
+                stroke="#5a3a24"
+                stroke-width={0.7}
+              />
+            );
+          }),
+        )}
+        <rect x={w / 2 - 44} y={h - 27} width={88} height={12} rx={3} fill="#fffaf0" stroke="#8a5a3c" stroke-width={1} />
+        <text x={w / 2} y={h - 19} text-anchor="middle" font-size={6.2} font-weight={800} fill="#1f7a70">
+          {entry.kostName.slice(0, 18).toUpperCase()}
+        </text>
+        <rect x={0} y={h - 16} width={w} height={6} fill="#ebe6d8" />
+        <rect x={0} y={h - 10} width={w} height={10} fill="#4b4f58" />
+      </svg>
+    </div>
+  );
+}
+
+function kudosKey(userId: string): string {
+  const day = new Date().toISOString().slice(0, 10);
+  return `nge-kost:kudos:${day}:${userId}`;
+}
+
 export function OnlineSheet({
   initialTab = 'peringkat',
   onClose,
@@ -68,6 +126,7 @@ export function OnlineSheet({
   const [editCityId, setEditCityId] = useState<CityId>(user?.cityId ?? 'bandung');
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
+  const [kudosTick, setKudosTick] = useState(0);
 
   // Tutup dengan tombol Escape
   useEffect(() => {
@@ -822,6 +881,9 @@ export function OnlineSheet({
                   🏠 <b>{selectedEntry.kostName}</b> · 📍 {t(`city.${selectedEntry.cityId}`)}
                 </div>
 
+                {/* Mode Kunjungi: Pratinjau Visual Bangunan Kost */}
+                <VisitKostPreview entry={selectedEntry} />
+
                 {/* Badges Prestasi */}
                 <div class="row wrap" style="justify-content:center;gap:6px;margin-top:10px;">
                   <span class="online-badge-pill">
@@ -893,16 +955,37 @@ export function OnlineSheet({
                   >
                     👑 Kelola Akun Saya
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    class="auth-btn-code"
-                    style="width:100%;min-height:46px;"
-                    onClick={() => setSelectedEntry(null)}
-                  >
-                    Tutup Profil
-                  </button>
-                )}
+                ) : (() => {
+                  const key = kudosKey(selectedEntry.userId);
+                  let praised = false;
+                  void kudosTick;
+                  try { praised = !!window.localStorage?.getItem(key); } catch { praised = false; }
+                  const giveKudos = () => {
+                    try { window.localStorage?.setItem(key, '1'); } catch { /* abaikan */ }
+                    setKudosTick((v) => v + 1);
+                  };
+                  return (
+                    <div class="stack" style="gap:8px;">
+                      <button
+                        type="button"
+                        class="primary"
+                        disabled={praised}
+                        style="width:100%;min-height:44px;font-weight:700;"
+                        onClick={giveKudos}
+                      >
+                        {praised ? '👍 Apresiasi Hari Ini Terkirim!' : `👍 Beri Jempol ke ${selectedEntry.kostName}`}
+                      </button>
+                      <button
+                        type="button"
+                        class="auth-btn-code"
+                        style="width:100%;min-height:42px;"
+                        onClick={() => setSelectedEntry(null)}
+                      >
+                        Tutup Profil
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           );

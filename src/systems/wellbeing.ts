@@ -8,7 +8,7 @@ import { ruleLevel, totalStrictness } from '../data/rules';
 import { facilityPremium, FACILITY_VALUE } from '../data/upgrades';
 import { buildingRentPremium } from './market';
 import { commonSatisfaction } from './facilities';
-import { NORTH_RENT_MULT } from './expansion';
+import { landmarkMultipliers, NORTH_RENT_MULT } from './expansion';
 import { habitConflicts } from './rules';
 import { staffSatisfaction } from './staff';
 import { decorSatisfaction, themeSatisfaction } from './decor';
@@ -38,6 +38,7 @@ export function marketRentFor(state: GameState, sizeM2: number, inside: boolean,
     state.market.rentIndex *
     cityOf(state).rentMult *
     (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) *
+    landmarkMultipliers(state).rentMult *
     (1 + (sizeM2 - 9) * 0.04) *
     (inside ? 1.3 : 1) *
     (1 + facilityPremium(facilities)) *

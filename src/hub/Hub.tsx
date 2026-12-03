@@ -93,7 +93,31 @@ function Street() {
   );
 }
 
+function readCrossGameProfile(): { kost?: { name: string; days: number }; warnet?: { days: number } } {
+  const out: { kost?: { name: string; days: number }; warnet?: { days: number } } = {};
+  try {
+    const rawK = window.localStorage?.getItem('nge-kost:slot:auto');
+    if (rawK) {
+      const parsed = JSON.parse(rawK) as { state?: { properties?: { name?: string }[]; clock?: { elapsedDays?: number } } };
+      const name = parsed.state?.properties?.[0]?.name;
+      const days = parsed.state?.clock?.elapsedDays;
+      if (name && typeof days === 'number') out.kost = { name, days };
+    }
+  } catch { /* abaikan */ }
+  try {
+    const rawW = window.localStorage?.getItem('warnet:save:v1');
+    if (rawW) {
+      const parsed = JSON.parse(rawW) as { day?: number; clock?: { day?: number } };
+      const days = typeof parsed.day === 'number' ? parsed.day : typeof parsed.clock?.day === 'number' ? parsed.clock.day : 1;
+      out.warnet = { days };
+    }
+  } catch { /* abaikan */ }
+  return out;
+}
+
 export function Hub() {
+  const prof = readCrossGameProfile();
+  const both = !!prof.kost && !!prof.warnet;
   return (
     <div class="hub">
       <div class="hub-clouds" aria-hidden="true">
@@ -106,7 +130,16 @@ export function Hub() {
       </div>
 
       <header class="hub-head">
-        <div class="hub-plate"><h1>Mau ngurus apa hari ini?</h1></div>
+        <div class="hub-plate">
+          <h1>Mau ngurus apa hari ini?</h1>
+          {(prof.kost || prof.warnet) && (
+            <div class="hub-synergy">
+              {prof.kost && <span>🏠 {prof.kost.name} · Hari {prof.kost.days}</span>}
+              {prof.warnet && <span>🖥️ Warnet · Hari {prof.warnet.days}</span>}
+              {both && <strong class="syn-badge">✨ Juragan Multi-Usaha (Cabang Warnet Aktif di Peta Kost!)</strong>}
+            </div>
+          )}
+        </div>
       </header>
 
       <main class="hub-row">

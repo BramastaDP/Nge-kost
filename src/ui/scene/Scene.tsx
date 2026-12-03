@@ -6,7 +6,9 @@ import { isWeekend } from '../../engine/helpers';
 import type { GameState, Room } from '../../engine/types';
 import { FACADE_BY_ID, SIGN_BY_ID } from '../../data/decor';
 import { C, skyAt } from './palette';
-import { hashStr } from './activity';
+import { hashStr, tenantVisual, type Activity } from './activity';
+import { hasCommon } from '../../systems/facilities';
+import { Person } from './Person';
 import { tintSky, weatherAt } from '../world/weather';
 import { ROOM_H, ROOM_W, RentPill, RoomView } from './Room';
 import { SceneCommons, SceneTierDeco } from './Commons';
@@ -134,6 +136,26 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
     !!tenantId && g.invoices.some((i) => i.tenantId === tenantId && i.status === 'open' && compareDate(i.due, g.clock.date) < 0);
 
   const occupied = prop.rooms.filter((r) => r.tenantId);
+  // Penghuni yang sedang berkunjung ke fasilitas bersama (dapur bersama / taman / warung) agar kost terasa hidup.
+  const commonVisitors: { tenantId: string; x: number; y: number; activity: Activity }[] = [];
+  const inCommonIds = new Set<string>();
+  const canKitchen = bx >= 56 && hasCommon(g, 'dapur_bersama');
+  const canHangout = hasCommon(g, 'taman') || g.warung.level > 0;
+  for (const r of occupied) {
+    if (commonVisitors.length >= 2) break;
+    const ten = r.tenantId ? g.tenants[r.tenantId] : null;
+    if (!ten) continue;
+    const v = tenantVisual(ten, weekend, hour, dayKey);
+    if (v.status !== 'home' || !v.activity || v.activity === 'sakit') continue;
+    if (v.activity === 'masak' && canKitchen && !commonVisitors.some((c) => c.activity === 'masak')) {
+      commonVisitors.push({ tenantId: ten.id, x: bx - 44, y: yGround + 1, activity: 'masak' });
+      inCommonIds.add(ten.id);
+    } else if ((v.activity === 'tamu' || v.activity === 'musik' || v.activity === 'gitar') && canHangout && !commonVisitors.some((c) => c.activity !== 'masak')) {
+      const hx = g.warung.level > 0 ? bx + kostW + 22 : bx + 26;
+      commonVisitors.push({ tenantId: ten.id, x: hx, y: yGround + 2, activity: v.activity });
+      inCommonIds.add(ten.id);
+    }
+  }
   const isDay = hour >= 5.5 && hour < 18.5;
   const celestialX = 40 + (isDay ? (hour - 5.5) / 13 : ((hour - 18.5 + 24) % 24) / 11) * (viewW - 80);
   const celestialY = 82 - Math.sin(Math.PI * (isDay ? (hour - 5.5) / 13 : ((hour - 18.5 + 24) % 24) / 11)) * 52;
@@ -313,6 +335,7 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
                   night={night}
                   blackout={blackout}
                   selected={selectedRoom === r.id}
+                  inCommon={!!r.tenantId && inCommonIds.has(r.tenantId)}
                   facadeWall={facade.wall}
                   onClick={() => onRoom(r.id)}
                   {...(onShop ? { onShop: () => onShop(r.id) } : {})}
@@ -411,6 +434,26 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop 
 
         <SceneTierDeco g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
         <SceneCommons g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
+        {/* penghuni sedang memasak di dapur bersama atau nongkrong di taman/warung */}
+        {commonVisitors.map((cv) => {
+          const ten = g.tenants[cv.tenantId];
+          if (!ten) return null;
+          return (
+            <g key={`cv_${cv.tenantId}`} pointer-events="none">
+              <Person
+                id={ten.id}
+                x={cv.x}
+                y={cv.y}
+                activity={cv.activity}
+                sleeping={false}
+                delay={(hashStr(ten.id) % 10) / 10}
+                gender={ten.gender}
+                religion={ten.religion}
+                occupation={ten.occupation}
+              />
+            </g>
+          );
+        })}
 
         {/* motor parkir di depan kost */}
         {occupied.slice(0, 6).map((r, i) => (

@@ -55,9 +55,12 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
       rival: 58, campus: 50, mrt: 50, mall: 47, cinema: 45, monumen: 44, bridge: 40, masjid: 38, school: 34, tower: 33,
     };
     const priority = PRIORITY[b.type] ?? 30;
-    // Saingan yang sedang diskon mengiklankannya di labelnya sendiri.
+    // Saingan yang sedang diskon mengiklankannya di labelnya sendiri; proyek landmark yang dimiliki diberi status emas/hijau.
     const promo = b.type === 'rival' && g.rivals.some((r) => r.id === b.id && r.promoUntilDay > g.clock.elapsedDays);
-    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: promo ? priority + 10 : priority });
+    const ownedLandmark = (b.id === 'bioskop' || b.id === 'jembatan') && !!g.world?.landmarks?.[b.id];
+    const sub = promo ? t('world.rival_promo') : ownedLandmark ? '✓ Milik Juragan' : b.sub;
+    const finalTone: LabelTone = ownedLandmark ? 'green' : tone;
+    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
   }
   return out;
 }

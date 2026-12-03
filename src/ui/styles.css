@@ -237,6 +237,13 @@ body { background: #0e1620; }
 .world .night { position: absolute; inset: 0; background: #070b1c; pointer-events: none; }
 .zoomctl { position: absolute; right: 8px; bottom: 88px; z-index: 4; display: grid; gap: 6px; }
 .zoomctl button { width: 40px; height: 40px; border-radius: 12px; background: #fffaf0; color: #2b2b2b; border: 2px solid var(--line); font-size: 1.1rem; padding: 0; box-shadow: 0 2px 5px #0003; }
+.map-nav { position: absolute; left: 8px; bottom: 88px; z-index: 4; display: grid; gap: 6px; justify-items: start; }
+.district-jumps { display: flex; gap: 4px; flex-wrap: wrap; }
+.district-jumps button { min-height: 30px; padding: 3px 9px; border-radius: 99px; background: #fffaf0eb; color: #2b2b2b; border: 1.5px solid var(--line); font-size: .74rem; font-weight: 800; box-shadow: 0 2px 5px #0003; cursor: pointer; }
+.district-jumps button.on { background: var(--tosca); color: #fff; border-color: var(--tosca); }
+.minimap { background: #1e2833e8; padding: 6px 6px 4px; border-radius: 12px; border: 2px solid #fffaf0cc; box-shadow: 0 6px 18px #0006; display: grid; gap: 3px; justify-items: center; }
+.minimap svg { display: block; border-radius: 7px; cursor: crosshair; }
+.minimap small { color: #dbe6ef; font-size: .64rem; font-weight: 700; }
 .veh { animation: veh 26s linear infinite; }
 @keyframes veh { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .veh { animation: none; } }

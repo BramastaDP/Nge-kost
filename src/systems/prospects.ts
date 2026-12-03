@@ -11,7 +11,7 @@ import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
 import { HABITS } from '../data/personality';
 import { ruleProspectMult, rulesAgainst } from '../data/rules';
 import { competitionMult, marketAverageRent } from './economy';
-import { NORTH_PROSPECT_MULT } from './expansion';
+import { landmarkMultipliers, NORTH_PROSPECT_MULT } from './expansion';
 import { commonEffects } from './facilities';
 import { marketingMult, occupationMults, pickSource } from './marketing';
 import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
@@ -57,6 +57,7 @@ function arrivalChance(state: GameState, vacant: Room[]): number {
     marketingMult(state) *
     commonEffects(state).prospectMult *
     (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) *
+    landmarkMultipliers(state).prospectMult *
     state.market.demandIndex *
     competitionMult(state) *
     ruleProspectMult(state.rules)

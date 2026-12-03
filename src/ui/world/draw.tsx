@@ -23,8 +23,13 @@ export const interaction = {
   onParking: () => {},
 };
 
-/** Lahan milik pemain (diisi WorldMap): id lahan → bangunan atau null. */
-export const ownership: { byLot: Record<string, string | null> } = { byLot: {} };
+/** Lahan milik pemain & status kawasan live (diisi WorldMap). */
+export const ownership: {
+  byLot: Record<string, string | null>;
+  incomeByLot: Record<string, number>;
+  promoRivals: Set<string>;
+  warnetLinked: boolean;
+} = { byLot: {}, incomeByLot: {}, promoRivals: new Set(), warnetLinked: false };
 
 const tap = (fn: () => void) => () => {
   if (!interaction.moved) fn();
@@ -293,10 +298,26 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
       </g>
     );
   } else if (b.type === 'rival') {
+    const promo = ownership.promoRivals.has(b.id);
+    const bp = promo ? project(b.x + b.w / 2, b.y + b.d / 2, b.h + 24) : null;
     extras = (
       <g pointer-events="none">
         <polyline points={points([[b.x + 0.1, b.y + b.d, 13.5], [b.x + b.w - 0.1, b.y + b.d, 13.5]])} stroke="#8e6bbf" stroke-width={1.5} />
         <polygon points={points([[b.x + 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 20], [b.x + 0.45, b.y + b.d, 20]])} fill="#fffaf0" stroke="#8e6bbf" stroke-width={0.7} />
+        {bp && (
+          <g class="kbounce" transform={`translate(${bp.sx},${bp.sy})`}>
+            <rect x={-19} y={-8} width={38} height={13} rx={6.5} fill="#e74c3c" stroke="#fff7cc" stroke-width={1} />
+            <text y={1.5} text-anchor="middle" font-size={6.2} font-weight={900} fill="#fff">🔥 PROMO</text>
+          </g>
+        )}
+      </g>
+    );
+  } else if (b.id === 'ruko1' && ownership.warnetLinked) {
+    const wp = project(b.x + b.w / 2, b.y + b.d, b.h + 7);
+    extras = (
+      <g pointer-events="none" transform={`translate(${wp.sx},${wp.sy})`}>
+        <rect x={-21} y={-7.5} width={42} height={12} rx={3} fill="#162636" stroke="#38ef7d" stroke-width={1.1} />
+        <text y={1.2} text-anchor="middle" font-size={6.2} font-weight={900} fill="#5efce8">WARNET</text>
       </g>
     );
   } else if (b.type === 'tower') {
@@ -733,6 +754,8 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
   const compact = zoom < 0.95;
   if (id in ownership.byLot) {
     const building = ownership.byLot[id];
+    const inc = ownership.incomeByLot[id] ?? 0;
+    const incLabel = inc >= 1_000_000 ? `+${(inc / 1_000_000).toFixed(1).replace(/\.0$/, '')}jt` : inc >= 1000 ? `+${Math.round(inc / 1000)}rb` : '';
     return (
       <g class="tap" onClick={tap(() => interaction.onLot(id))}>
         <polygon points={points([[l.x, l.y, 0.4], [l.x + l.w, l.y, 0.4], [l.x + l.w, l.y + l.d, 0.4], [l.x, l.y + l.d, 0.4]])} fill="#6fb36a66" stroke="#2f7d4f" stroke-width={2} />
@@ -747,6 +770,12 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
             <Box b={{ id: `own_${id}_a`, type: 'house', x: l.x + 0.2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 17, wall: '#f0dcb0', roof: '#c0392b', tin: true }} />
             <Box b={{ id: `own_${id}_b`, type: 'house', x: l.x + 0.3 + (l.w - 0.5) / 2, y: l.y + 0.2, w: (l.w - 0.5) / 2, d: l.d - 0.4, h: 17, wall: '#d9e8c9', roof: '#e67e22', tin: true }} />
           </>
+        )}
+        {building && incLabel && (
+          <g class="kbounce-soft" transform={`translate(${c.sx + 26},${c.sy - (compact ? 48 : 64)})`}>
+            <rect x={-18} y={-7} width={36} height={12} rx={6} fill="#f4c95d" stroke="#7a5a00" stroke-width={0.8} />
+            <text y={1.5} text-anchor="middle" font-size={5.8} font-weight={900} fill="#3a2b00">{incLabel}</text>
+          </g>
         )}
         {compact ? (
           <g transform={`translate(${c.sx},${c.sy - (building ? 38 : 16)})`}>

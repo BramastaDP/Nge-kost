@@ -400,8 +400,12 @@ export interface SuppliesState {
   warned: Record<SupplyKind, boolean>;
 }
 
+export type LandmarkProjectId = 'bioskop' | 'jembatan';
+
 export interface WorldState {
   unlockedNorth: boolean;
+  /** Proyek landmark kota yang sudah diakuisisi / direvitalisasi pemain. */
+  landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
 }
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';

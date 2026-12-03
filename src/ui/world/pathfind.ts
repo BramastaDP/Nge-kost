@@ -1,14 +1,25 @@
-import { WORLD_H, WORLD_W } from '../../data/world';
+import { BUILDINGS, WORLD_H, WORLD_W } from '../../data/world';
 
 /** Biaya melewati satu petak: trotoar murah, halaman sedikit lebih mahal, menyeberang jalan jauh lebih mahal. */
-const COST: Record<string, number> = { '=': 1, '.': 1.25, c: 1.1, p: 1.25, '#': 5, b: 8, g: 1.2, d: 1.5 };
+const COST: Record<string, number> = { '=': 1, '.': 1.25, c: 1.1, p: 1.25, '#': 5, b: 8, g: 1.2, d: 1.5, s: 1.4, '~': 1.4 };
+
+const BRIDGE_TILES = (() => {
+  const s = new Set<string>();
+  for (const b of BUILDINGS) {
+    if (b.type !== 'bridge') continue;
+    for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) s.add(`${x},${y}`);
+  }
+  return s;
+})();
 
 export type Tile = [number, number];
 
-/** Petak yang boleh diinjak: bukan air, tanah terkunci, atau benda berdiri. */
+/** Petak yang boleh diinjak: bukan air, tanah terkunci, atau benda berdiri (kecuali dek jembatan yang melintasi kanal). */
 export function walkable(grid: string[][], blocked: Set<string>, x: number, y: number): boolean {
   const c = grid[y]?.[x];
-  return c !== undefined && c !== '~' && c !== 'x' && c !== 's' && !blocked.has(`${x},${y}`);
+  if (c === undefined) return false;
+  if (BRIDGE_TILES.has(`${x},${y}`)) return true;
+  return c !== '~' && c !== 'x' && c !== 's' && !blocked.has(`${x},${y}`);
 }
 
 /**

@@ -1504,6 +1504,7 @@ const COMMAND_XP = {
 	add_room: 14,
 	add_floor: 25,
 	unlock_district: 40,
+	acquire_landmark: 60,
 	refill_supply: 1,
 	train_staff: 5,
 	pay_thr: 8
@@ -3863,6 +3864,86 @@ function unlockDistrict(state, ctx) {
 	});
 	return OK;
 }
+const CITY_PROJECTS = {
+	bioskop: {
+		id: "bioskop",
+		name: "Bioskop & Foodcourt",
+		minLevel: 10,
+		cost: 25e7,
+		monthlyIncome: 14e6,
+		prospectMult: 1.15,
+		rentMult: 1.05,
+		repBonus: 6,
+		perks: [
+			"Pendapatan pasif bulanan ~Rp 14 juta dari bagi hasil tiket & tenant foodcourt",
+			"Permintaan calon penghuni naik +15% & harga sewa wajar +5%",
+			"Bonus langsung +6 reputasi kawasan"
+		]
+	},
+	jembatan: {
+		id: "jembatan",
+		name: "Revitalisasi Jembatan",
+		minLevel: 14,
+		cost: 12e8,
+		monthlyIncome: 58e6,
+		prospectMult: 1.25,
+		rentMult: 1.1,
+		repBonus: 12,
+		perks: [
+			"Pendapatan konsesi & komersial jembatan ~Rp 58 juta/bulan",
+			"Lonjakan permintaan sewa dari koridor Tebet (+25%) & sewa wajar +10%",
+			"Bonus langsung +12 reputasi & ikon kota milik juragan"
+		]
+	}
+};
+function hasLandmark(state, id) {
+	return !!state.world?.landmarks?.[id];
+}
+function landmarkMultipliers(state) {
+	let prospectMult = 1;
+	let rentMult = 1;
+	for (const id of ["bioskop", "jembatan"]) {
+		if (!hasLandmark(state, id)) continue;
+		prospectMult *= CITY_PROJECTS[id].prospectMult;
+		rentMult *= CITY_PROJECTS[id].rentMult;
+	}
+	return {
+		prospectMult,
+		rentMult
+	};
+}
+/** Akuisisi / revitalisasi proyek landmark kota (Bioskop & Foodcourt, Jembatan). */
+function acquireLandmark(state, ctx, id) {
+	const def = CITY_PROJECTS[id];
+	if (!def) return fail("err.bad_building");
+	if (hasLandmark(state, id)) return fail("err.already_unlocked");
+	if (levelOf(state.progress.xp) < def.minLevel) return fail("err.need_level");
+	if (state.finance.cash < def.cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "ekspansi",
+		amount: def.cost,
+		note: `landmark_${id}`,
+		capex: true
+	});
+	state.world.landmarks = {
+		...state.world.landmarks ?? {},
+		[id]: true
+	};
+	state.reputation = clamp(state.reputation + def.repBonus, 0, 100);
+	addJournal(state, {
+		kind: "bangunan",
+		textKey: "journal.buy_lot",
+		params: { lot: def.name }
+	});
+	pushMessage(state, ctx, {
+		from: "Pemerintah Kota",
+		kind: "info",
+		textKey: "msg.north_unlocked",
+		params: {}
+	});
+	return OK;
+}
 // src/systems/rules.ts
 /** Tingkat benturan antara kebiasaan penghuni dan aturan yang berlaku (0, 0.5, atau 1 per aturan). */
 function habitConflicts(t, rules) {
@@ -4091,7 +4172,7 @@ const suppliesSystem = {
 const reputationPremium = (state) => .9 + .2 * (state.reputation / 100);
 /** Harga pasar wajar untuk sebuah kamar saat ini. */
 function marketRentFor(state, sizeM2, inside, facilities = []) {
-	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities)) * (1 + buildingRentPremium(state));
+	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * landmarkMultipliers(state).rentMult * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities)) * (1 + buildingRentPremium(state));
 }
 /** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
 const priceMood = (ratio, hemat = false) => clamp((1 - ratio) * 30 * (hemat ? 1.5 : 1), -18, 10);
@@ -33294,7 +33375,7 @@ const BUILDINGS = [
 		h: 26,
 		wall: "#b9c7d1",
 		label: "Bioskop & Foodcourt",
-		sub: "Level 25 • Rp 1,2M"
+		sub: "Level 10 • Rp 250jt"
 	},
 	{
 		id: "kampus",
@@ -33363,7 +33444,7 @@ const BUILDINGS = [
 		h: 6,
 		wall: "#c9b79a",
 		label: "Jembatan",
-		sub: "Level 50 • Rp 15M"
+		sub: "Level 14 • Rp 1,2M"
 	},
 	{
 		id: "jembatan_timur",
@@ -34399,6 +34480,17 @@ const investSystem = {
 			});
 			h.lastIncome = revenue - cost;
 		}
+		const f = inflationFactor(state.clock.elapsedDays);
+		for (const id of ["bioskop", "jembatan"]) {
+			if (!hasLandmark(state, id)) continue;
+			book(state, {
+				kind: "income",
+				category: "sewa_investasi",
+				amount: roundK(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex),
+				period: prev,
+				note: `landmark_${id}`
+			});
+		}
 	}
 };
 // src/systems/loans.ts
@@ -34740,7 +34832,7 @@ function arrivalChance(state, vacant) {
 	const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
 	const priceFactor = Math.pow(clamp(market / avgRent, .35, 1.6), 2);
 	const city = cityOf(state);
-	return (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(state.clock.date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
+	return (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .6 : 1) * (.03 + .018 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(state.clock.date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * landmarkMultipliers(state).prospectMult * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
 }
 /**
 * Pemain baru tak boleh menunggu lama untuk calon pertamanya: sebelum menerima penghuni pertama dan selama 6 hari
@@ -36207,6 +36299,7 @@ function run(state, ctx, cmd) {
 		case "add_room": return addRoom(state, cmd.floor, cmd.bathroom);
 		case "add_floor": return addFloor(state);
 		case "unlock_district": return unlockDistrict(state, ctx);
+		case "acquire_landmark": return acquireLandmark(state, ctx, cmd.id);
 		case "refill_supply": return refillSupply(state, cmd.kind);
 		case "claim_monthly_mission": return claimMonthlyMission(state, ctx);
 		case "claim_weekly_mission": return claimWeeklyMission(state, ctx);

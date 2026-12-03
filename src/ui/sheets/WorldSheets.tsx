@@ -6,12 +6,20 @@ import { effectsOf } from '../../data/neighborhood';
 import { allRooms } from '../../engine/helpers';
 import type { GameState } from '../../engine/types';
 import { currentTip } from '../tips';
-import { districtUnlockCost, NORTH_MIN_REP } from '../../systems/expansion';
+import { CITY_PROJECTS, districtUnlockCost, hasLandmark, NORTH_MIN_REP } from '../../systems/expansion';
 import { commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
 
-export function BuildingSheet({ id }: { id: string }) {
+function hasWarnetSave(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && !!localStorage.getItem('warnet:save:v1');
+  } catch {
+    return false;
+  }
+}
+
+export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string) => void }) {
   const s = useStore();
   const g = s.state!;
   const b = BUILDINGS.find((x) => x.id === id);
@@ -57,11 +65,78 @@ export function BuildingSheet({ id }: { id: string }) {
       </section>
     );
   }
+  if (b.id === 'bioskop' || b.id === 'jembatan') {
+    const def = CITY_PROJECTS[b.id];
+    const owned = hasLandmark(g, b.id);
+    const lv = levelOf(g.progress.xp);
+    const okLv = lv >= def.minLevel;
+    const okCash = g.finance.cash >= def.cost;
+    return (
+      <section class="stack">
+        <div class={`card ${owned ? 'active' : ''}`}>
+          <div class="row between">
+            <h3>{def.name}</h3>
+            <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? 'Dimiliki Juragan' : `Target Lv ${def.minLevel}`}</span>
+          </div>
+          <p>{t(`world.type.${b.type}`)}</p>
+          <ul class="plain">
+            {def.perks.map((p, i) => <li key={i}><small>• {p}</small></li>)}
+          </ul>
+          {!owned && (
+            <>
+              <div class="stack">
+                <small class={okLv ? 'pos' : 'neg'}>{okLv ? '✅' : '🔒'} Level minimal {def.minLevel} (saat ini Lv {lv})</small>
+                <small class={okCash ? 'pos' : 'neg'}>{okCash ? '✅' : '🔒'} Biaya proyek {formatRupiah(def.cost)}</small>
+              </div>
+              <button
+                class="primary"
+                disabled={!okLv || !okCash}
+                onClick={() => store.dispatch({ type: 'acquire_landmark', id: b.id as 'bioskop' | 'jembatan' })}
+              >
+                {b.id === 'bioskop' ? 'Akuisisi Bioskop' : 'Danai Revitalisasi Jembatan'} · {formatRupiah(def.cost)}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+    );
+  }
+  if (b.type === 'rival') {
+    const rv = g.rivals.find((r) => r.id === b.id);
+    const promo = rv ? rv.promoUntilDay > g.clock.elapsedDays : false;
+    return (
+      <section class="stack">
+        <div class={`card ${promo ? 'tip-urgent' : ''}`}>
+          <div class="row between">
+            <h3>{b.label ?? rv?.name ?? t('world.name.rival')}</h3>
+            <span class={`tag ${promo ? 'bad' : 'alt'}`}>{promo ? '🔥 Sedang Promo!' : 'Kost Saingan'}</span>
+          </div>
+          <p>{t('world.type.rival')}</p>
+          {rv && (
+            <div class="juragan-stat-grid">
+              <div class="juragan-stat-box"><small>Tarif Sewa</small><b>{formatRupiah(rv.rent)}</b></div>
+              <div class="juragan-stat-box"><small>Reputasi</small><b>{Math.round(rv.reputation)} / 100</b></div>
+              <div class="juragan-stat-box"><small>Kamar</small><b>{rv.rooms} kamar</b></div>
+              <div class="juragan-stat-box"><small>Status Promo</small><b>{promo ? `Aktif (${rv.promoUntilDay - g.clock.elapsedDays} hr)` : 'Normal'}</b></div>
+            </div>
+          )}
+          <div class="row">
+            {open && <button class="primary" onClick={() => open('iklan')}>📣 Balas Promo / Iklan</button>}
+            {open && <button onClick={() => open('aset')}>🔧 Upgrade Kost</button>}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  const warnetLink = b.id === 'ruko1' && hasWarnetSave();
   return (
-    <div class="card">
-      <h3>{b.label ?? t(`world.name.${b.type}`)}</h3>
-      {b.sub && <span class="tag">{b.sub}</span>}
-      <p>{t(`world.type.${b.type}`)}</p>
+    <div class={`card ${warnetLink ? 'active' : ''}`}>
+      <div class="row between">
+        <h3>{warnetLink ? 'Warnet Cabang Juragan' : (b.label ?? t(`world.name.${b.type}`))}</h3>
+        {warnetLink && <span class="tag gold">🎮 Sinergi Hub</span>}
+      </div>
+      {b.sub && !warnetLink && <span class="tag">{b.sub}</span>}
+      <p>{warnetLink ? 'Koneksi lintas-game aktif! Karena kamu juga mengelola Warnet di Hub, ruko Sudirman ini tampil sebagai cabang Warnet milikmu dan ramai dikunjungi anak kost.' : t(`world.type.${b.type}`)}</p>
       {effectsOf(b).length > 0 && (
         <div class="stack">
           <small class="hint">{t('world.effect_title')}</small>

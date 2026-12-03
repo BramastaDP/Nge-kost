@@ -1,5 +1,5 @@
-import { book, fail, linkNeighbors, OK, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
-import type { ConstructionProject, GameState, Room } from '../engine/types';
+import { book, clamp, fail, linkNeighbors, OK, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
+import type { ConstructionProject, GameState, LandmarkProjectId, Room } from '../engine/types';
 import type { System } from './types';
 import { hasStaff } from './staff';
 import { inflationFactor } from '../data/economy';
@@ -171,5 +171,81 @@ export function unlockDistrict(state: GameState, ctx: Ctx): CommandResult {
   state.world.unlockedNorth = true;
   addJournal(state, { kind: 'bangunan', textKey: 'journal.unlock_north', params: {} });
   pushMessage(state, ctx, { from: 'Kabar Kawasan', kind: 'info', textKey: 'msg.north_unlocked', params: {} });
+  return OK;
+}
+
+export interface CityProjectDef {
+  id: LandmarkProjectId;
+  name: string;
+  minLevel: number;
+  cost: number;
+  monthlyIncome: number;
+  prospectMult: number;
+  rentMult: number;
+  repBonus: number;
+  perks: string[];
+}
+
+export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = {
+  bioskop: {
+    id: 'bioskop',
+    name: 'Bioskop & Foodcourt',
+    minLevel: 10,
+    cost: 250_000_000,
+    monthlyIncome: 14_000_000,
+    prospectMult: 1.15,
+    rentMult: 1.05,
+    repBonus: 6,
+    perks: [
+      'Pendapatan pasif bulanan ~Rp 14 juta dari bagi hasil tiket & tenant foodcourt',
+      'Permintaan calon penghuni naik +15% & harga sewa wajar +5%',
+      'Bonus langsung +6 reputasi kawasan',
+    ],
+  },
+  jembatan: {
+    id: 'jembatan',
+    name: 'Revitalisasi Jembatan',
+    minLevel: 14,
+    cost: 1_200_000_000,
+    monthlyIncome: 58_000_000,
+    prospectMult: 1.25,
+    rentMult: 1.1,
+    repBonus: 12,
+    perks: [
+      'Pendapatan konsesi & komersial jembatan ~Rp 58 juta/bulan',
+      'Lonjakan permintaan sewa dari koridor Tebet (+25%) & sewa wajar +10%',
+      'Bonus langsung +12 reputasi & ikon kota milik juragan',
+    ],
+  },
+};
+
+export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProjectId): boolean {
+  return !!state.world?.landmarks?.[id];
+}
+
+export function landmarkMultipliers(state: Pick<GameState, 'world'>): { prospectMult: number; rentMult: number } {
+  let prospectMult = 1;
+  let rentMult = 1;
+  for (const id of ['bioskop', 'jembatan'] as const) {
+    if (!hasLandmark(state, id)) continue;
+    prospectMult *= CITY_PROJECTS[id].prospectMult;
+    rentMult *= CITY_PROJECTS[id].rentMult;
+  }
+  return { prospectMult, rentMult };
+}
+
+/** Akuisisi / revitalisasi proyek landmark kota (Bioskop & Foodcourt, Jembatan). */
+export function acquireLandmark(state: GameState, ctx: Ctx, id: LandmarkProjectId): CommandResult {
+  const def = CITY_PROJECTS[id];
+  if (!def) return fail('err.bad_building');
+  if (hasLandmark(state, id)) return fail('err.already_unlocked');
+  if (levelOf(state.progress.xp) < def.minLevel) return fail('err.need_level');
+  if (state.finance.cash < def.cost) return fail('err.no_cash');
+
+  book(state, { kind: 'expense', category: 'ekspansi', amount: def.cost, note: `landmark_${id}`, capex: true });
+  state.world.landmarks = { ...(state.world.landmarks ?? {}), [id]: true };
+  state.reputation = clamp(state.reputation + def.repBonus, 0, 100);
+  addJournal(state, { kind: 'bangunan', textKey: 'journal.buy_lot', params: { lot: def.name } });
+  pushMessage(state, ctx, { from: 'Pemerintah Kota', kind: 'info', textKey: 'msg.north_unlocked', params: {} });
   return OK;
 }

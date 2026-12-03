@@ -6,6 +6,7 @@ import { formatDateShort, formatRupiah } from '../i18n/format';
 import { livingTenants } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { computeMonthlyBills } from '../systems/finance';
+import { careSummary } from '../systems/bulk';
 import { formatClock } from './scene/palette';
 import { currentTip } from './tips';
 import { levelProgress } from '../data/progress';
@@ -78,6 +79,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   const lv = levelProgress(g.progress.xp);
   const season = seasonEffects(g.clock.date)[0];
   const nextIn = daysToNextIncome(g);
+  const care = careSummary(g);
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['aset'], ['keuangan'],
   ];
@@ -153,6 +155,17 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         >
           <span class="icon"><HudIcon name="tagih" size={22} /></span><small>{openTotal > 0 ? shortMoney(openTotal) : nextIn === null ? t('hud.collect') : nextIn <= 0 ? t('collect.today') : t('collect.in_short', { n: nextIn })}</small>
         </button>
+        {care.rooms.length > 0 && (
+          <button
+            class="fab"
+            onClick={() => (g.finance.cash >= care.cost ? store.dispatch({ type: 'care_all' }) : open('fasilitas'))}
+            title={`Rawat semua (${care.rooms.length} kamar · ${formatRupiah(care.cost)})`}
+          >
+            <span class="icon">🧹</span>
+            <small>{shortMoney(care.cost)}</small>
+            <span class="badge">{care.rooms.length}</span>
+          </button>
+        )}
         <PhoneMenu g={g} hour={hour} open={open} />
       </aside>
 

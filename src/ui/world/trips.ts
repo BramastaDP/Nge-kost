@@ -4,15 +4,15 @@ import { BUILDINGS, JURAGAN_SPOT, STAFF_SPOTS, buildGrid, walkerBlockedTiles, ty
 import { tenantVisual, hashStr } from '../scene/activity';
 import { doorTile, findPath, simplifyPath, walkable, type Tile } from './pathfind';
 
-/** Tujuan harian tiap pekerjaan: id bangunan di peta. Beberapa pekerjaan punya dua pilihan agar tidak seragam. */
+/** Tujuan harian tiap pekerjaan: mencakup kawasan lama, SCBD Timur, hingga seberang Kanal Banjir (Tebet). */
 export const DESTINATIONS: Record<OccupationId, string[]> = {
-  mahasiswa: ['kampus'],
-  karyawan: ['mrt', 'halte2'],
-  pekerja_pabrik: ['halte1', 'halte2'],
-  perawat: ['halte1', 'mrt'],
-  guru_honorer: ['sd'],
-  freelancer: ['warteg', 'mall'],
-  ojol: ['halte2', 'pasar'],
+  mahasiswa: ['kampus', 'bioskop', 'ruko3'],
+  karyawan: ['mrt', 'halte2', 'tw8', 'tw9', 'halte3'],
+  pekerja_pabrik: ['halte1', 'halte2', 'halte3'],
+  perawat: ['halte1', 'mrt', 'halte3'],
+  guru_honorer: ['sd', 'sd2'],
+  freelancer: ['warteg', 'mall', 'mall2', 'ruko3', 'ruko5'],
+  ojol: ['halte2', 'pasar', 'shop_tebet', 'mall2'],
 };
 
 /** Kecepatan jalan (petak per detik, waktu dinding). Perjalanan terlihat jelas tanpa membosankan. */

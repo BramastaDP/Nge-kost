@@ -26,7 +26,7 @@ export const COMMAND_XP: Record<string, number> = {
   accept_prospect: 4, screen_prospect: 1, start_campaign: 3, buy_upgrade: 6, build_common: 10,
   host_gathering: 3, hire_staff: 5, raise_rent: 1, warn_tenant: 1, buy_lot: 8,
   build_on_lot: 15, open_branch: 30, upgrade_branch: 12, build_warung: 12, upgrade_warung: 8, buy_decor: 4, set_facade: 2, set_sign: 2, upgrade_building: 25, set_room_theme: 2,
-  add_room: 14, add_floor: 25, unlock_district: 40, refill_supply: 1, train_staff: 5, pay_thr: 8,
+  add_room: 14, add_floor: 25, unlock_district: 40, acquire_landmark: 60, refill_supply: 1, train_staff: 5, pay_thr: 8,
 };
 
 /** Apakah fitur sudah terbuka untuk XP tertentu. */

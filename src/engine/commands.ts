@@ -8,7 +8,7 @@ import { startCampaign, stopCampaign } from '../systems/marketing';
 import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
 import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
-import { addFloor, addRoom, unlockDistrict } from '../systems/expansion';
+import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
@@ -25,7 +25,7 @@ import { holdGathering } from '../systems/social';
 import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
 import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, screenProspect } from '../systems/tenants';
-import type { BuildingKind, CityId, LoanKind, RuleId, SupplyKind } from './types';
+import type { BuildingKind, CityId, LandmarkProjectId, LoanKind, RuleId, SupplyKind } from './types';
 
 export type Command =
   | { type: 'accept_prospect'; id: string; roomId?: string }
@@ -82,6 +82,7 @@ export type Command =
   | { type: 'add_room'; floor: number; bathroom: 'luar' | 'dalam' }
   | { type: 'add_floor' }
   | { type: 'unlock_district' }
+  | { type: 'acquire_landmark'; id: LandmarkProjectId }
   | { type: 'refill_supply'; kind: SupplyKind | 'all' }
   | { type: 'claim_monthly_mission' }
   | { type: 'claim_weekly_mission' }
@@ -189,6 +190,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'add_room': return addRoom(state, cmd.floor, cmd.bathroom);
     case 'add_floor': return addFloor(state);
     case 'unlock_district': return unlockDistrict(state, ctx);
+    case 'acquire_landmark': return acquireLandmark(state, ctx, cmd.id);
     case 'refill_supply': return refillSupply(state, cmd.kind);
     case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
