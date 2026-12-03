@@ -60,9 +60,12 @@ export class Rest {
     return { ok: true, rows: (await r.json()) as Record<string, unknown>[] };
   }
 
-  async update(table: string, filter: string, patch: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
-    const r = await fetch(`${this.env.url}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: this.headers(), body: JSON.stringify(patch) });
-    return r.ok ? { ok: true } : { ok: false, error: await r.text().catch(() => String(r.status)) };
+  async update(table: string, filter: string, patch: Record<string, unknown>, opts: { returning?: boolean } = {}): Promise<{ ok: boolean; rows?: Record<string, unknown>[]; error?: string }> {
+    const extra: Record<string, string> = opts.returning ? { Prefer: 'return=representation' } : {};
+    const r = await fetch(`${this.env.url}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: this.headers(extra), body: JSON.stringify(patch) });
+    if (!r.ok) return { ok: false, error: await r.text().catch(() => String(r.status)) };
+    if (opts.returning) return { ok: true, rows: (await r.json().catch(() => [])) as Record<string, unknown>[] };
+    return { ok: true };
   }
 
   async remove(table: string, filter: string): Promise<{ ok: boolean; error?: string }> {

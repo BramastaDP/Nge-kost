@@ -29,16 +29,20 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const user = (await ur.json()) as { id?: string };
     if (!user.id) { res.status(401).json({ ok: false }); return; }
     const now = Date.now();
+    const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const db = new Rest(env);
 
-    // Selalu cek hadiah real-time dari Admin (meski denyut masih kena throttle 10 dtk agar hadiah langsung sampai).
+    // Hanya klaim hadiah real-time saat pemain sudah masuk ke dalam kost (inGame === true)
+    // dan pakai update atomik return=representation agar mustahil hangus di Lobby atau terklaim ganda.
     const gifts: GiftRow[] = [];
-    const pend = await db.select<GiftRow>('admin_gifts', `select=id,cash,xp,bless,clear_loans,message&user_id=eq.${user.id}&claimed_at=is.null&order=created_at.asc&limit=10`);
-    if (pend.ok && pend.rows.length > 0) {
-      const claimIso = new Date(now).toISOString();
-      for (const g of pend.rows) {
-        const mark = await db.update('admin_gifts', `id=eq.${g.id}&claimed_at=is.null`, { claimed_at: claimIso });
-        if (mark.ok) gifts.push(g);
+    if (b.inGame === true) {
+      const pend = await db.select<GiftRow>('admin_gifts', `select=id,cash,xp,bless,clear_loans,message&user_id=eq.${user.id}&claimed_at=is.null&order=created_at.asc&limit=10`);
+      if (pend.ok && pend.rows.length > 0) {
+        const claimIso = new Date(now).toISOString();
+        for (const g of pend.rows) {
+          const mark = await db.update('admin_gifts', `id=eq.${g.id}&claimed_at=is.null`, { claimed_at: claimIso }, { returning: true });
+          if (mark.ok && Array.isArray(mark.rows) && mark.rows.length === 1) gifts.push(g);
+        }
       }
     }
 
@@ -47,7 +51,6 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       return;
     }
     last.set(user.id, now);
-    const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
     const up = await db.insert('presence', {
       user_id: user.id,
       last_seen: new Date(now).toISOString(),

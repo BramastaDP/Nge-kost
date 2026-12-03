@@ -21,12 +21,12 @@ export interface AdminGift {
   message: string;
 }
 
-export async function sendPresence(token: string, day: number): Promise<{ ok: boolean; banned?: boolean; gifts?: AdminGift[] }> {
+export async function sendPresence(token: string, day: number, inGame = false): Promise<{ ok: boolean; banned?: boolean; gifts?: AdminGift[] }> {
   try {
     const r = await fetch(`${apiBase()}/presence/ping`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ day, version: APP_VERSION, platform: platformOf() }),
+      body: JSON.stringify({ day, inGame, version: APP_VERSION, platform: platformOf() }),
     });
     return r.ok ? ((await r.json()) as { ok: boolean; banned?: boolean; gifts?: AdminGift[] }) : { ok: false };
   } catch { return { ok: false }; }

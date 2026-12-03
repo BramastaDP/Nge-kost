@@ -1547,7 +1547,14 @@ async function liveops() {
   const discIn = h('select', {},
     [['0', 'Tanpa Diskon (0%)'], ['10', 'Diskon 10%'], ['20', 'Diskon 20%'], ['25', 'Diskon 25%'], ['35', 'Diskon 35%'], ['50', 'Diskon 50%']].map(([v, lbl]) =>
       h('option', { value: v, selected: String(ev.buildDiscountPct || 0) === v }, lbl)));
-  const evExp = h('input', { type: 'datetime-local', value: ev.expiresAt ? new Date(ev.expiresAt).toISOString().slice(0, 16) : '' });
+  const toLocalInput = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const evExp = h('input', { type: 'datetime-local', value: toLocalInput(ev.expiresAt) });
 
   const saveEv = async (nextActive) => {
     const r = await api('live_event_save', {

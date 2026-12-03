@@ -217,7 +217,7 @@ export class GameStore {
     void (async () => {
       const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
       if (u && !u.isGuest && u.accessToken) {
-        const res = await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
+        const res = await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0, Boolean(this.state));
         if (res.gifts && res.gifts.length > 0) {
           if (this.state) {
             for (const g of res.gifts) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
