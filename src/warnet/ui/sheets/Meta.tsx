@@ -2,8 +2,8 @@ import { useState } from 'preact/hooks';
 import { Bar, Sheet, Stars, Thumb, rupiah } from '../kit';
 import { Icon } from '../Icon';
 import { store, useStore } from '../store';
-import { achievementProgress } from '../../engine/commands';
-import { ACHIEVEMENTS, LEVEL_XP } from '../../data/catalog';
+import { achievementProgress, titleView } from '../../engine/commands';
+import { ACHIEVEMENTS, LEVEL_XP, TITLES } from '../../data/catalog';
 import { level } from '../../engine/state';
 
 export function ReviewSheet() {
@@ -46,6 +46,17 @@ export function ProfilSheet() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         {stat('Total Cuan', rupiah(g.stats.totalCuan))}{stat('Mi Terjual', `${g.stats.mie} Porsi`)}{stat('Pelanggan', `${g.stats.pelanggan} Orang`)}{stat('Lolos Razia', `${g.stats.raziaLolos} Kali`)}
       </div>
+      <h3 class="title" style="margin:4px 0 0">Perjalanan Juragan</h3>
+      <p class="small muted" style="margin:0">Gelar saat ini: <b>{[...TITLES].reverse().find((t) => g.titles.includes(t.id))?.name ?? 'Warnet Kampung'}</b> • {g.regulars.length} pelanggan langganan</p>
+      {TITLES.map((t) => {
+        const v = titleView(g); const done = g.titles.includes(t.id); const ok = t.needs.every((n) => n.ok(v));
+        return (
+          <article class="card col" style="gap:6px">
+            <div class="row" style="justify-content:space-between"><span class="title">{t.name}</span><button type="button" class="btn sm green num" disabled={done || !ok} onClick={() => store.act({ type: 'claim_title', id: t.id }, `Gelar ${t.name}!`)}>{done ? 'Diraih' : `+${rupiah(t.reward)}`}</button></div>
+            <div class="row" style="flex-wrap:wrap;gap:6px">{t.needs.map((n) => <span class={`chip ${n.ok(v) ? 'green' : ''}`}>{n.ok(v) ? '✓' : '○'} {n.text}</span>)}</div>
+          </article>
+        );
+      })}
       <h3 class="title" style="margin:4px 0 0">Lencana Prestasi</h3>
       {earned.length ? <div class="row" style="flex-wrap:wrap;gap:8px">{earned.map((a) => <span class="chip lv" style="padding:6px 12px"><Icon n="trophy" /> {a.name}</span>)}</div> : <p class="small muted" style="margin:0">Belum ada lencana. Selesaikan pencapaian di menu Misi.</p>}
     </Sheet>
@@ -99,14 +110,14 @@ export function SettingSheet() {
   );
   return (
     <Sheet title="Pengaturan Game" icon="gear" coin={false}>
-      {tog('sfx', 'volume', 'Efek Suara (SFX)', 'Suara klik PC, koin, dan bel kantin (segera)')}
-      {tog('music', 'music', 'Musik Latar Warnet', 'Alunan musik santai saat melayani (segera)')}
+      {tog('sfx', 'volume', 'Efek Suara (SFX)', 'Suara klik PC, koin, dan bel kantin')}
+      {tog('music', 'music', 'Musik Latar Warnet', 'Alunan musik santai saat melayani')}
       {tog('notif', 'bell', 'Notifikasi Pesanan Kantin', 'Tampilkan strip pengingat di atas layar')}
       <button type="button" class="btn block white" onClick={() => store.openSheet('panduan')}><Icon n="book" />Panduan Juragan</button>
       <button type="button" class="btn block white" disabled={!g.lastReport} onClick={() => { store.report = g.lastReport; store.openSheet(null); }}><Icon n="receipt" />Laporan Harian Terakhir</button>
       <button type="button" class="btn block white" onClick={() => store.openSheet('profil')}><Icon n="store" />Profil & Statistik</button>
       <button type="button" class="btn block cyan" onClick={() => store.exitToStart()}><Icon n="exit" />Keluar ke Start</button>
-      <button type="button" class="btn block red" onClick={() => { if (window.confirm('Reset progres? Semua data warnet akan hilang.')) store.resetProgress(); }}><Icon n="refresh" />Reset Progres</button>
+      <button type="button" class="btn block red" onClick={() => store.ask({ title: 'Reset progres?', text: 'Semua data warnet akan hilang dan tidak bisa dikembalikan.', yes: 'Ya, reset', danger: true, onYes: () => store.resetProgress() })}><Icon n="refresh" />Reset Progres</button>
       <button type="button" class="btn block green" onClick={() => { store.save(); store.openSheet(null); }}>SIMPAN & KEMBALI</button>
     </Sheet>
   );

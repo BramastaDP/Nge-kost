@@ -22,7 +22,7 @@ export function StartScreen() {
             <p class="small muted" style="margin:4px 0 0">Kelola bilik PC, kantin Indomie, dan hadapi razia Satpol PP langsung dari browser.</p>
           </div>
           {has && <button type="button" class="btn block" onClick={() => { if (!store.load()) store.newGame(); }}><Icon n="play" />LANJUTKAN</button>}
-          <button type="button" class={`btn block${has ? ' white' : ''}`} onClick={() => { if (has && !window.confirm('Mulai baru akan menimpa progres yang tersimpan. Lanjut?')) return; store.newGame(); }}><Icon n={has ? 'refresh' : 'play'} />{has ? 'MULAI BARU' : 'MAIN SEKARANG'}</button>
+          <button type="button" class={`btn block${has ? ' white' : ''}`} onClick={() => { if (has) store.ask({ title: 'Mulai baru?', text: 'Progres yang tersimpan akan ditimpa.', yes: 'Mulai baru', danger: true, onYes: () => store.newGame() }); else store.newGame(); }}><Icon n={has ? 'refresh' : 'play'} />{has ? 'MULAI BARU' : 'MAIN SEKARANG'}</button>
           <button type="button" class="btn block white" disabled title="Segera hadir"><Icon n="user" />Masuk dengan Google (segera)</button>
           <p class="small muted" style="margin:0;text-align:center">Progres tersimpan otomatis di browser kamu</p>
         </article>

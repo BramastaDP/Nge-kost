@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, type IconName } from './Icon';
 import { rupiah } from '../engine/selectors';
 import { store, useStore } from './store';
@@ -6,16 +7,42 @@ import { store, useStore } from './store';
 export { rupiah };
 export const img = (name: string): string => `/warnet/${name}.webp`;
 
+/** Angka yang menghitung naik/turun menuju nilai baru (menghormati pengaturan gerak berkurang). */
+export function useCountUp(target: number): number {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (from.current === target) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { from.current = target; setV(target); return; }
+    const start = from.current; const t0 = performance.now(); let raf = 0;
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 450);
+      setV(Math.round(start + (target - start) * (1 - (1 - p) ** 3)));
+      if (p < 1) raf = requestAnimationFrame(step); else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); from.current = target; };
+  }, [target]);
+  return v;
+}
+
 export function Coin({ n }: { n: number }) {
-  return <span class="pill"><span style="color:var(--amber-lip)"><Icon n="coin" /></span><span class="num">{rupiah(n)}</span></span>;
+  const v = useCountUp(n);
+  return <span class="pill"><span style="color:var(--amber-lip)"><Icon n="coin" /></span><span class="num">{rupiah(v)}</span></span>;
 }
 
 export function Sheet({ title, icon, coin = true, children, onClose, tabs }: { title: string; icon?: IconName; coin?: boolean; children: ComponentChildren; onClose?: () => void; tabs?: ComponentChildren }) {
   const s = useStore();
-  const close = onClose ?? (() => store.openSheet(null));
+  const [leaving, setLeaving] = useState(false);
+  const real = onClose ?? (() => store.openSheet(null));
+  const close = () => { if (leaving) return; setLeaving(true); setTimeout(real, 130); };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
   return (
-    <div class="scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <section class="sheet" role="dialog" aria-label={title}>
+    <div class={`scrim${leaving ? ' out' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <section class={`sheet${leaving ? ' out' : ''}`} role="dialog" aria-label={title}>
         <div class="grab" />
         <header>
           <h1>{icon && <Icon n={icon} />}{title}</h1>
@@ -75,4 +102,44 @@ export function ItemCard({ thumb, title, note, badge, right, locked, lockText }:
 
 export function BuyBtn({ cost, cash, onClick, label, disabled }: { cost: number; cash: number; onClick: () => void; label?: string; disabled?: boolean }) {
   return <button type="button" class="btn green sm num" disabled={disabled} onClick={onClick}>{label ?? rupiah(cost)}</button>;
+}
+
+/** Dialog konfirmasi bergaya game (pengganti window.confirm). */
+export function ConfirmModal() {
+  const s = useStore();
+  const c = s.confirmBox;
+  if (!c) return null;
+  return (
+    <div class="scrim" style="align-items:center;padding:16px;z-index:90" onClick={(e) => { if (e.target === e.currentTarget) store.answer(false); }}>
+      <section class="sheet" style="border-radius:22px;border-bottom:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);max-width:420px" role="alertdialog" aria-label={c.title}>
+        <h2 class="h2 fd" style="margin:0">{c.title}</h2>
+        <p style="margin:0;font-weight:500">{c.text}</p>
+        <div class="row" style="gap:10px">
+          <button type="button" class="btn white grow" onClick={() => store.answer(false)}>Batal</button>
+          <button type="button" class={`btn grow ${c.danger ? 'red' : 'green'}`} onClick={() => store.answer(true)}>{c.yes}</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Ringkasan setelah pemain kembali dari jeda lama. */
+export function WelcomeModal() {
+  const s = useStore();
+  const w = s.welcome;
+  if (!w) return null;
+  return (
+    <div class="scrim" style="align-items:center;padding:16px;z-index:85">
+      <section class="sheet" style="border-radius:22px;border-bottom:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);max-width:420px" role="dialog" aria-label="Selamat datang kembali">
+        <h2 class="h2 fd" style="margin:0">Selamat datang kembali, Juragan!</h2>
+        <p class="muted" style="margin:0;font-weight:500">Selama kamu pergi, warnet jalan sendiri sekitar {w.hours} jam permainan{w.day > 0 ? ` (${w.day} hari berganti)` : ''}.</p>
+        <div class="card col" style="gap:6px">
+          <div class="row" style="justify-content:space-between"><span>Pelanggan dilayani</span><b class="num">{w.served}</b></div>
+          <div class="row" style="justify-content:space-between"><span>Perubahan kas</span><b class="num" style={`color:${w.cash >= 0 ? 'var(--green-lip)' : 'var(--red)'}`}>{w.cash >= 0 ? '+' : '-'}{rupiah(Math.abs(w.cash))}</b></div>
+        </div>
+        <p class="small muted" style="margin:0">Pesanan kantin yang tidak sempat diantar akan hangus kalau tidak ada OP.</p>
+        <button type="button" class="btn block" onClick={() => store.closeWelcome()}>LANJUT MAIN</button>
+      </section>
+    </div>
+  );
 }

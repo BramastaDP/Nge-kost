@@ -1,7 +1,7 @@
 import { Bar, Sheet, Thumb, img, rupiah, toneOf } from '../kit';
 import { Icon } from '../Icon';
 import { store, useStore } from '../store';
-import { ITEM_BY_ID, GEAR } from '../../data/catalog';
+import { ITEM_BY_ID, GEAR, GAME_REQ } from '../../data/catalog';
 import { repairCost, serviceCost } from '../../engine/commands';
 import { stationLabel } from '../../engine/state';
 
@@ -22,7 +22,7 @@ export function BilikSheet({ id }: { id: string }) {
     <Sheet title={`${label} • ${statusText}`} icon="pc" coin={false}>
       {c ? (
         <article class="card row" style="justify-content:space-between">
-          <div class="row" style="min-width:0"><div class="thumb" style="background:var(--amber)"><img src={img(KIND_IMG[c.kind]!)} alt="" /></div><div style="min-width:0"><div class="title" style="overflow:hidden;text-overflow:ellipsis">{c.name}</div><div class="small muted">Main: {c.game} • {PKG_TEXT[c.pkg]}</div></div></div>
+          <div class="row" style="min-width:0"><div class="thumb" style="background:var(--amber)"><img src={img(KIND_IMG[c.kind]!)} alt="" /></div><div style="min-width:0"><div class="title" style="overflow:hidden;text-overflow:ellipsis">{c.name}</div><div class="small muted">Main: {c.game} • {PKG_TEXT[c.pkg]}</div><div class="row" style="gap:4px;flex-wrap:wrap;margin-top:2px">{c.regular && <span class="chip lv">Langganan</span>}{(GAME_REQ[c.game] ?? 1) > g.gear.pc && <span class="chip red">Game berat, PC kurang kuat</span>}{c.satisfaction < 40 && <span class="chip red">Kesal</span>}</div></div></div>
           <div style="text-align:right"><div class="small muted">Sisa Waktu</div><div class="h2 num" style="color:var(--cyan-deep)">{hh(c.hoursLeft).slice(0, 5)}</div></div>
         </article>
       ) : st.status === 'rusak' ? (

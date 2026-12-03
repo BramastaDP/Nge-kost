@@ -27,6 +27,10 @@ export function devStart(q: URLSearchParams): void {
   if (q.get('event') === 'razia') s.pendingEvent = { type: 'razia', count: 3 };
   if (q.get('event') === 'lampu') s.pendingEvent = { type: 'matilampu' };
   if (q.get('cctv')) { s.cash += 2e6; applyCommand(s, { type: 'buy_facility', id: 'cctv' }); s.incidents.push({ id: 'i1', type: 'kabur', stationId: s.stations[1]!.id, amount: 25_000, age: 0 }, { id: 'i2', type: 'casing', stationId: s.stations[3]!.id, amount: 120_000, age: 0 }); }
+  if (q.get('ops') === '2') s.ops.forEach((o, i) => { o.shift = i === 0 ? 'pagi' : 'malam'; });
+  if (q.get('welcome')) store.welcome = { hours: 12, cash: 340_000, served: 18, day: 1 };
+  if (q.get('tipsreset')) { try { window.localStorage.removeItem('warnet:tips'); } catch { /* abaikan */ } }
+  if (q.get('season')) s.season = { id: q.get('season') as never, until: s.day + 2 };
   if (q.get('sheet')) store.openSheet(q.get('sheet')!);
   store.speed = 1;
 }

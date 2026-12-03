@@ -25,7 +25,7 @@ export function OpSheet() {
           <div class="row" style="gap:6px;flex-wrap:wrap">
             <button type="button" class="btn sm cyan" onClick={() => store.act({ type: 'set_shift', opId: o.id, shift: o.shift === 'pagi' ? 'malam' : 'pagi' })}>Ganti ke Shift {o.shift === 'pagi' ? 'Malam' : 'Pagi'}</button>
             {o.level < 3 && <button type="button" class="btn sm green num" onClick={() => store.act({ type: 'upgrade_op', opId: o.id }, `${o.name} naik level!`)}>Upgrade Lv.{o.level + 1} {rupiah(OP_UPGRADE_COST(o.level))}</button>}
-            <button type="button" class="btn sm white" onClick={() => { if (window.confirm(`Berhentikan ${o.name}?`)) store.act({ type: 'fire', opId: o.id }); }}>Berhentikan</button>
+            <button type="button" class="btn sm white" onClick={() => store.ask({ title: `Berhentikan ${o.name}?`, text: 'Biaya rekrut tidak dikembalikan.', yes: 'Berhentikan', danger: true, onYes: () => store.act({ type: 'fire', opId: o.id }) })}>Berhentikan</button>
           </div>
         </article>
       ))}

@@ -1,6 +1,6 @@
 # Nge-Warnet — Rancangan (v2, berdasarkan paket desain "nge-warnet design")
 
-Status: **rancangan, belum ada kode game.** Kode hidup di `src/warnet/` dan tidak boleh mengimpor kode khusus Nge-Kost (dijaga `tests/separation.test.ts`). Pemisahan kode bersama ke `src/shared/` dilakukan nanti, hanya bila ada pemakai kedua yang nyata.
+Status: **sudah bisa dimainkan** (mesin + tampilan + suara; lihat catatan 'Status build' di bawah). Dokumen ini awalnya rancangan. Kode hidup di `src/warnet/` dan tidak boleh mengimpor kode khusus Nge-Kost (dijaga `tests/separation.test.ts`). Pemisahan kode bersama ke `src/shared/` dilakukan nanti, hanya bila ada pemakai kedua yang nyata.
 
 Sumber: `~/Downloads/nge-warnet design/` = panduan desain "Nge-Warnet Cerah" + 21 layar (HTML) + 5 gambar aset. Versi ini **menggantikan draf v1** (tema gelap neon) karena desain akhir bertema cerah.
 
@@ -105,3 +105,16 @@ Mesin dibuat dulu dan diuji tanpa tampilan (aturan: bangun mesin, tuning lewat t
 2. **Bisa bangkrut?** Desain mengisyaratkan tidak ada game over (ada bantuan modal). Usulan: tidak ada game over; kas boleh menipis, pemain dibantu modal darurat.
 3. **Aset gambar:** setuju saya potong dan hapus latarnya dari JPEG yang ada? Hasilnya cukup untuk bilik, pelanggan, ikon, dan item. Untuk animasi (berjalan, mengetik) atau banyak variasi pelanggan, gambar tambahan perlu dibuat.
 4. **Ikon UI:** desain memakai Google Material Symbols. Usulan: pakai SVG inline untuk ikon yang dipakai saja (lebih ringan dari memuat seluruh font ikon).
+
+
+## 10. Status build (Desember 2026)
+
+Sudah ada: mesin per jam (pelanggan, billing, paket, kantin, OP, kejadian, CCTV, turnamen, misi harian + mingguan, pencapaian, gelar "Perjalanan Juragan", musim, pelanggan langganan), 16 lembar UI, animasi (pelanggan berjalan masuk/keluar, angka uang melayang, penghitung waktu pesanan, asap PC rusak, OP tampil di ruangan, rak kantin), suara buatan kode (efek, musik lo-fi, derik keyboard), panduan interaktif (Coach), panel samping desktop, dialog konfirmasi bergaya game, ringkasan saat kembali, dan migrasi save lewat `normalize`.
+
+Perubahan dari desain asli yang disengaja:
+- Reputasi untuk Lantai 2 VIP = 4,8★ (bukan 5,0★) dan VIP #4 = 4,9★: 5,0★ murni nyaris mustahil dengan rata-rata bintang bergerak.
+- Tombol "Bersihkan" membersihkan maksimal 3 bilik terkotor, berbayar Rp 3.000 per bilik, dengan jeda 1 jam.
+- Batas waktu pesanan ikut kecepatan (3 jam permainan × kecepatan) agar tidak mustahil di 4×.
+- Top-up uang dan iklan berhadiah dihapus; tidak ada bangkrut (modal darurat Rp 100.000 saat kas < 100 rb).
+
+Belum ada: login Google/Cloud Save/peringkat online untuk Nge-Warnet (butuh lapisan auth bersama `src/shared` + tabel Supabase per game), dashboard admin untuk Warnet (presence butuh login), animasi sprite pelanggan sungguhan (butuh gambar tambahan), pengujian di HP asli.

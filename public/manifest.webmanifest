@@ -1,7 +1,7 @@
 {
-  "name": "Nge Kost — Simulasi Juragan Kost",
-  "short_name": "Nge Kost",
-  "description": "Game simulasi manajemen kost Indonesia yang bisa dimainkan offline.",
+  "name": "Nge Game — Nge Kost & Nge-Warnet",
+  "short_name": "Nge Game",
+  "description": "Dua game simulasi tycoon Indonesia: kelola kost atau warnet.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
