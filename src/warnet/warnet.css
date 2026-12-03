@@ -1,7 +1,7 @@
-html, body { margin: 0; background: #0d1324; }
-.wn { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; color: #e7ebf7; font-family: 'Outfit Variable', system-ui, sans-serif; background: radial-gradient(ellipse at 20% 0%, #1b2a4d 0%, transparent 55%), #0d1324; }
-.wn-box { text-align: center; display: grid; gap: 12px; justify-items: center; max-width: 420px; }
-.wn-badge { font: 600 .72rem 'Geist Mono', ui-monospace, monospace; color: #5deaff; background: #5deaff1a; border: 1px solid #5deaff55; border-radius: 999px; padding: .25rem .75rem; }
-.wn-box h1 { margin: 0; font: 900 2.4rem 'Chivo Variable', system-ui, sans-serif; color: #ffc176; }
-.wn-box p { margin: 0; color: #9aa6c4; }
-.wn-back { color: #5deaff; text-decoration: none; font-weight: 700; }
+html, body { margin: 0; background: #f4cfa0; }
+.wn { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; font-family: 'Nunito Variable', ui-rounded, system-ui, sans-serif; color: #2b2b2b; background: linear-gradient(180deg, #4a5f95 0%, #8b83b4 34%, #f0a97c 70%, #fbe1b1 100%); }
+.wn-box { text-align: center; display: grid; gap: 10px; justify-items: center; max-width: 380px; background: #fff6d6; border: 3px solid #8a5a3c; border-radius: 16px; padding: 1.4rem 1.4rem 1.2rem; box-shadow: 0 6px 18px #1a2d3640; }
+.wn-badge { font-size: .72rem; font-weight: 900; letter-spacing: .08em; color: #fff; background: #d83a34; border: 2px solid #8c1f1b; border-radius: 999px; padding: .2rem .8rem; }
+.wn-box h1 { margin: 0; font-size: 2rem; font-weight: 900; color: #1f7a70; }
+.wn-box p { margin: 0; color: #5a4a3a; font-weight: 700; }
+.wn-back { color: #1f7a70; font-weight: 900; text-decoration: none; }

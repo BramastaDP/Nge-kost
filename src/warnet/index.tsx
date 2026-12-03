@@ -4,8 +4,7 @@
  * Bagian yang dipakai bersama nanti dipindah ke src/shared/ lebih dulu.
  */
 import { render } from 'preact';
-import '@fontsource-variable/chivo/index.css';
-import '@fontsource-variable/outfit/index.css';
+import '@fontsource-variable/nunito/index.css';
 import './warnet.css';
 import { WarnetApp } from './WarnetApp';
 
