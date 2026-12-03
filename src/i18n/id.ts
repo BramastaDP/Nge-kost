@@ -207,6 +207,7 @@ export const id: Record<string, string> = {
   'hp.short': 'HP',
   'hp.rank': 'Peringkat',
   'hp.daily': 'Absen',
+  'hp.redeem': 'Kode',
   'hp.settings': 'Pengaturan',
   'starter.title': 'Langkah awal {n}/{total}',
   'starter.penghuni': 'Terima penyewa pertamamu →',

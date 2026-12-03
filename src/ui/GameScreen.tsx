@@ -35,6 +35,7 @@ import { AsetSheet, type AsetTab } from './sheets/AsetSheet';
 import { BuyFloorSheet, BuyRoomSheet } from './sheets/TokoSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
+import { RedeemModal } from './modals/RedeemModal';
 import { UsahaSheet } from './sheets/UsahaSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
@@ -228,6 +229,7 @@ export function GameScreen() {
       )}
       {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}
       {sheet === 'online' && <OnlineSheet onClose={close} />}
+      {sheet === 'redeem' && <RedeemModal onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}
       {body && <Sheet title={title} onClose={close}>{body}</Sheet>}
     </div>

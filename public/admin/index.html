@@ -1662,6 +1662,15 @@ async function liveops() {
                       h('button', {
                         type: 'button', class: 'btn ghost sm',
                         onclick: async () => {
+                          const r = await api('redeem_claims', { body: { code: c.code } });
+                          if (!r.ok) { toast(r.error || 'Gagal memuat pemakai.', 'err'); return; }
+                          const list = (r.items || []).map((x) => (x.username || x.userId.slice(0, 8)) + ' · ' + new Date(x.claimedAt).toLocaleString('id-ID')).join('\n');
+                          await confirmDialog({ title: 'Pemakai ' + c.code, message: list || 'Belum ada yang menukar.', confirmLabel: 'Tutup' });
+                        },
+                      }, 'Pemakai'),
+                      h('button', {
+                        type: 'button', class: 'btn ghost sm',
+                        onclick: async () => {
                           const r = await api('redeem_toggle', { body: { code: c.code, active: !c.active } });
                           if (r.ok) { toast(c.active ? 'Kode dimatikan.' : 'Kode diaktifkan.'); render(); }
                         },

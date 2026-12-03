@@ -197,6 +197,8 @@ describe('API admin dan kehadiran', () => {
       if (url.includes('/rest/v1/redeem_codes') && method === 'GET') {
         return new Response(JSON.stringify([{ code: 'NGEKOST2026', cash: 10_000_000, xp: 200, bless: true, max_uses: 50, used_count: 0, note: 'Promo', active: true, expires_at: null }]), { status: 200 });
       }
+      if (url.includes('/rest/v1/redeem_claims') && method === 'GET') return new Response(JSON.stringify(claimed ? [{ code: 'NGEKOST2026' }] : []), { status: 200 });
+      if (url.includes('/rest/v1/redeem_codes') && method === 'PATCH') return new Response(JSON.stringify([{ code: 'NGEKOST2026' }]), { status: 200 });
       if (url.includes('/rest/v1/redeem_claims') && method === 'POST') {
         if (claimed) return new Response('duplicate', { status: 409 });
         claimed = true;

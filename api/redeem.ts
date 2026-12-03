@@ -49,13 +49,29 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       return;
     }
 
-    // Sisipkan klaim dengan primary key (code, user_id) -> otomatis menolak klaim ganda.
+    // Cegah klaim ganda dengan pemeriksaan eksplisit, lalu primary key (code, user_id) sebagai pengaman terakhir.
+    const prior = await db.select('redeem_claims', `select=code&code=eq.${encodeURIComponent(row.code)}&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+    if (!prior.ok) { res.status(503).json({ ok: false, error: 'Sistem kode redeem belum diaktifkan di database.' }); return; }
+    if (prior.rows.length > 0) { res.status(409).json({ ok: false, error: 'Kamu sudah pernah menukarkan kode ini.' }); return; }
     const claim = await db.insert('redeem_claims', { code: row.code, user_id: user.id });
     if (!claim.ok) {
       res.status(409).json({ ok: false, error: 'Kamu sudah pernah menukarkan kode ini.' });
       return;
     }
-    await db.update('redeem_codes', `code=eq.${encodeURIComponent(row.code)}`, { used_count: row.used_count + 1 });
+    // Kuota atomik: naikkan used_count hanya jika nilainya belum berubah (dan masih di bawah batas); ulangi bila berebut.
+    let used = row.used_count;
+    let reserved = false;
+    for (let i = 0; i < 5 && used < row.max_uses; i++) {
+      const up = await db.update('redeem_codes', `code=eq.${encodeURIComponent(row.code)}&used_count=eq.${used}`, { used_count: used + 1 }, { returning: true });
+      if (up.ok && (up.rows?.length ?? 0) > 0) { reserved = true; break; }
+      const cur = await db.select<CodeRow>('redeem_codes', `select=*&code=eq.${encodeURIComponent(row.code)}&limit=1`);
+      used = cur.rows[0]?.used_count ?? row.max_uses;
+    }
+    if (!reserved) {
+      await db.remove('redeem_claims', `code=eq.${encodeURIComponent(row.code)}&user_id=eq.${encodeURIComponent(user.id)}`);
+      res.status(410).json({ ok: false, error: 'Kuota klaim kode ini sudah habis.' });
+      return;
+    }
 
     res.status(200).json({
       ok: true,

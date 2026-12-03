@@ -704,6 +704,17 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         return;
       }
 
+      case 'redeem_claims': {
+        const code = cleanText(q1(req.query?.code) || body.code, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!code) { res.status(400).json({ ok: false, error: 'Kode wajib diisi' }); return; }
+        const r = await db.select<{ user_id: string; claimed_at: string }>('redeem_claims', `select=user_id,claimed_at&code=eq.${encodeURIComponent(code)}&order=claimed_at.desc&limit=100`);
+        const ids = r.rows.map((x) => x.user_id);
+        const names = ids.length ? await db.select<{ id: string; username: string }>('profiles', `select=id,username&id=in.(${ids.join(',')})`) : { rows: [] as { id: string; username: string }[] };
+        const nameOf = new Map(names.rows.map((x) => [x.id, x.username]));
+        res.status(200).json({ ok: true, items: r.rows.map((x) => ({ userId: x.user_id, username: nameOf.get(x.user_id) ?? '', claimedAt: x.claimed_at })), missing: !r.ok });
+        return;
+      }
+
       case 'redeem_toggle': {
         const code = cleanText(body.code, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (!code) { res.status(400).json({ ok: false, error: 'Kode wajib diisi' }); return; }
