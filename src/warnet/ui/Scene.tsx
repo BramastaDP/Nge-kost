@@ -24,7 +24,7 @@ const variant = (id: string): string => ['', ' v1', ' v2', ' v3'][hash(id) % 4]!
 
 /** Posisi duduk (tengah-bawah bahu, % sprite 440×400) dan layar monitor per tingkat sprite. */
 const SEAT: Record<string, { x: number; y: number; w: number }> = {
-  bilik_1: { x: 77, y: 63, w: 40 }, bilik_2: { x: 78, y: 54, w: 36 }, bilik_3: { x: 76, y: 58, w: 36 }, bilik_vip: { x: 80, y: 56, w: 38 },
+  bilik_1: { x: 67, y: 70, w: 38 }, bilik_2: { x: 64, y: 70, w: 36 }, bilik_3: { x: 62, y: 70, w: 36 }, bilik_vip: { x: 67, y: 70, w: 38 },
 };
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; r: number }> = {
   bilik_1: { x: 42, y: 14, w: 18, h: 15, r: 2 }, bilik_2: { x: 27, y: 9, w: 28, h: 27, r: 0 }, bilik_3: { x: 10, y: 13, w: 57, h: 27, r: 0 }, bilik_vip: { x: 17, y: 10, w: 41, h: 29, r: 0 },
@@ -151,7 +151,6 @@ function RoomBg({ s, H, vip }: { s: WarnetState; H: number; vip: boolean }) {
       {Array.from({ length: rows }, (_, r) => (
         <g key={r} opacity={0.5}>
           <rect x={16} y={Y0 + r * PITCH_Y + 74} width={W - 32} height={40} rx={12} fill={vip ? '#8c6fc0' : '#b5452f'} opacity={0.12} />
-          <rect x={22} y={Y0 + r * PITCH_Y + 80} width={W - 44} height={28} rx={9} fill="none" stroke="#fff" stroke-width={1.2} stroke-dasharray="5 6" opacity={0.7} />
         </g>
       ))}
       {/* kipas langit-langit */}
@@ -241,14 +240,14 @@ function StationView({ s, st, x, y, vipRoom, flip }: { s: WarnetState; st: Stati
         {!vipRoom && s.gear.chair >= 3 && <span class="gold"><Icon n="star" /></span>}
         {cust && <i class="scr" style={`left:${SCREEN[tier]!.x}%;top:${SCREEN[tier]!.y}%;width:${SCREEN[tier]!.w}%;height:${SCREEN[tier]!.h}%;--r:${SCREEN[tier]!.r}deg`} />}
         {cust && (
-          <span class={`gm${mad ? ' mad' : ''}`} key={cust.id} style={`left:${SEAT[tier]!.x - SEAT[tier]!.w / 2}%;top:${SEAT[tier]!.y - SEAT[tier]!.w * (56 / 60) * 1.1}%;width:${SEAT[tier]!.w}%`}>
+          <span class={`gm${mad ? ' mad' : ''}`} key={cust.id} style={`left:${SEAT[tier]!.x - SEAT[tier]!.w / 2}%;top:${SEAT[tier]!.y - SEAT[tier]!.w * (78 / 70) * 1.1}%;width:${SEAT[tier]!.w}%`}>
             <Gamer look={lookOf(cust.id, cust.kind)} mad={mad} />
           </span>
         )}
         {cust?.regular && <span class="reg"><Icon n="star" /></span>}
         <span class="tag num">{stationLabel(s, st).replace('Bilik ', '').replace('VIP ', 'V')}</span>
         {cust && <span class="left num">{cust.hoursLeft}j</span>}
-        {st.cleanliness < 55 && st.status !== 'rusak' && <span class="dirt"><i /><i /></span>}
+        {st.cleanliness < 55 && st.status !== 'rusak' && <span class="dirt"><i /></span>}
         {st.status === 'rusak' && <span class="smoke"><i /><i /><i /></span>}
       </button>
       {bubble && (
@@ -291,7 +290,7 @@ interface Ghost { id: number; kind: string; x: number; y: number }
 
 export function Scene({ s, floor, pops }: { s: WarnetState; floor: 1 | 2; pops: Pop[] }) {
   const list = s.stations.filter((x) => (floor === 2 ? x.vip : !x.vip));
-  const ghostCount = floor === 1 ? Math.max(0, Math.min(3, MAX_REGULAR - list.length)) : 0;
+  const ghostCount = floor === 1 ? Math.max(0, Math.min(2, MAX_REGULAR - list.length)) : 0;
   const H = roomHeight(list.length + ghostCount);
   const night = s.hour >= 19 || s.hour < 5;
   const queued = s.customers.filter((c) => c.state === 'antre');

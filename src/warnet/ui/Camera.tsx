@@ -3,18 +3,17 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import { store } from './store';
 
-const KEY = 'warnet:zoom';
-const MIN = 0.85;
-const MAX = 2.4;
+export interface CamOpts { storageKey?: string; min?: number; max?: number; initial?: number; focus?: { x: number; y: number }; className?: string }
 
-const initialZoom = (): number => {
-  try { const v = Number(window.localStorage.getItem(KEY)); if (v >= MIN && v <= MAX) return v; } catch { /* abaikan */ }
-  return window.innerWidth < 700 ? 1.3 : 1;
+const initialOf = (o: Required<Pick<CamOpts, 'storageKey' | 'min' | 'max'>> & CamOpts): number => {
+  try { const v = Number(window.localStorage.getItem(o.storageKey)); if (v >= o.min && v <= o.max) return v; } catch { /* abaikan */ }
+  return o.initial ?? (window.innerWidth < 700 ? 1.3 : 1);
 };
 
 /** Kamera ruangan: zoom (tombol, cubit, Ctrl+roda) dan geser (sentuh atau seret mouse). */
-export function Camera({ children }: { children: ComponentChildren }) {
-  const [zoom, setZoom] = useState(initialZoom);
+export function Camera({ children, storageKey = 'warnet:zoom', min = 0.85, max = 2.4, initial, focus, className }: CamOpts & { children: ComponentChildren }) {
+  const MIN = min; const MAX = max; const KEY = storageKey;
+  const [zoom, setZoom] = useState(() => initialOf({ storageKey, min, max, initial }));
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; sl: number; st: number; moved: boolean } | null>(null);
   const pinch = useRef<{ d: number; z: number } | null>(null);
@@ -35,8 +34,11 @@ export function Camera({ children }: { children: ComponentChildren }) {
   useEffect(() => {
     const el = box.current; if (!el || !first.current) return;
     first.current = false;
-    try { if (!window.localStorage.getItem('warnet:camhint')) { window.localStorage.setItem('warnet:camhint', '1'); setTimeout(() => store.say('Geser, cubit, atau tombol +/− untuk menjelajah ruangan'), 1500); } } catch { /* abaikan */ }
-    requestAnimationFrame(() => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; });
+    try { if (!focus && !window.localStorage.getItem('warnet:camhint')) { window.localStorage.setItem('warnet:camhint', '1'); setTimeout(() => store.say('Geser, cubit, atau tombol +/− untuk menjelajah ruangan'), 1500); } } catch { /* abaikan */ }
+    requestAnimationFrame(() => {
+      if (focus) { el.scrollLeft = focus.x * el.scrollWidth - el.clientWidth / 2; el.scrollTop = focus.y * el.scrollHeight - el.clientHeight / 2; }
+      else el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    });
   }, []);
 
   const down = (e: PointerEvent) => {
@@ -60,7 +62,7 @@ export function Camera({ children }: { children: ComponentChildren }) {
 
   return (
     <div class="cam-wrap">
-      <div class="cam" ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onClickCapture={click} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onWheel={wheel}>
+      <div class={`cam${className ? ' ' + className : ''}`} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onClickCapture={click} onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onWheel={wheel}>
         <div class="stage" style={`width:${zoom * 100}%`}>{children}</div>
       </div>
       <div class="zoombar" aria-label="Zoom ruangan">

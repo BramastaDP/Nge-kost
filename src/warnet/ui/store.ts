@@ -33,6 +33,8 @@ class Store {
   speed = 1;
   sheet: SheetId | null = null;
   floor: 1 | 2 = 1;
+  view: 'peta' | 'dalam' = 'peta';
+  tokoTab: 'dekor' | 'usaha' | 'vip' = 'dekor';
   toast: { text: string; bad: boolean } | null = null;
   report: DayReport | null = null;
   settings: Settings = { sfx: true, music: true, notif: true, text: 'm', contrast: false, lite: false };
@@ -196,6 +198,7 @@ class Store {
   }
   closeEnding(): void { this.ending = false; this.emit(); }
   setFloor(f: 1 | 2): void { this.floor = f; this.emit(); }
+  setView(v: 'peta' | 'dalam'): void { this.view = v; sound.play('open'); this.emit(); }
   cycleSpeed(): void {
     const i = SPEEDS.indexOf(this.speed as 1 | 2 | 4 | 8); this.speed = SPEEDS[(i + 1) % SPEEDS.length]!;
     if (this.state) applyCommand(this.state, { type: 'set_speed', value: this.speed });

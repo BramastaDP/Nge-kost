@@ -35,6 +35,7 @@ export function devStart(q: URLSearchParams): void {
   if (q.get('welcome')) store.welcome = { hours: 12, cash: 340_000, served: 18, day: 1 };
   if (q.get('tipsreset')) { try { window.localStorage.removeItem('warnet:tips'); } catch { /* abaikan */ } }
   if (q.get('season')) s.season = { id: q.get('season') as never, until: s.day + 2 };
+  if (q.get('view') === 'dalam') store.view = 'dalam';
   if (q.get('sheet')) store.openSheet(q.get('sheet')!);
   store.speed = 1;
 }

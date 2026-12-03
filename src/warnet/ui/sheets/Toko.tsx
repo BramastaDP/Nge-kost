@@ -36,7 +36,7 @@ export function VipSheet() { return <Sheet title="Ruang VIP Lantai 2" icon="diam
 
 export function TokoSheet() {
   const s = useStore(); const g = s.state!;
-  const [tab, setTab] = useState<'dekor' | 'usaha' | 'vip'>('dekor');
+  const [tab, setTab] = useState<'dekor' | 'usaha' | 'vip'>(store.tokoTab);
   return (
     <Sheet title="Toko & Ekspansi" icon="store" tabs={<Tabs value={tab} onChange={setTab} items={[{ id: 'dekor', label: 'Dekorasi & Hiburan' }, { id: 'usaha', label: 'Usaha Sampingan' }, { id: 'vip', label: 'Ruang VIP' }]} />}>
       {tab === 'dekor' && DECOR.map((d) => {

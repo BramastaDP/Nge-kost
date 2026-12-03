@@ -7,6 +7,7 @@ import { SheetHost } from './sheets';
 import { DailyModal, EndingModal, EventModal, ReportModal } from './modals';
 import { Coach } from './Coach';
 import { Camera } from './Camera';
+import { MapView } from './world/MapView';
 import { SidePanel } from './SidePanel';
 import { allAlerts, idleHint } from '../engine/selectors';
 import { missionProgress, tournamentAvailable, weeklyProgress, CLEAN_COST } from '../engine/commands';
@@ -65,16 +66,17 @@ export function GameScreen() {
           <div class="chipbar">
             <button type="button" class="pill" onClick={() => store.openSheet('profil')}><span class="dot" style="position:static;display:inline-block;width:9px;height:9px;background:var(--green)" />{g.name}</button>
             {season && <span class="chip lv" style="align-self:center">{season.name}</span>}
+            {s.view === 'dalam' ? <button type="button" class="btn sm white" onClick={() => store.setView('peta')}>← Peta</button> : <button type="button" class="btn sm" onClick={() => { store.setFloor(1); store.setView('dalam'); }}><Icon n="home" />Masuk Warnet</button>}
           </div>
           <div class="topr">
             <button type="button" class="ibtn" aria-label="Kabar" style="position:relative" onClick={() => store.openSheet('kabar')}><Icon n="bell" />{g.journal.filter((j) => j.id > g.journalRead).length > 0 && <i class="dot" />}</button>
             <button type="button" class="ibtn amber" aria-label="Peringkat" onClick={() => store.openSheet('rank')}><Icon n="chart" /></button>
             <button type="button" class="ibtn" aria-label="Pengaturan" onClick={() => store.openSheet('setting')}><Icon n="gear" /></button>
           </div>
-          {g.floor2 && (
+          {g.floor2 && s.view === 'dalam' && (
             <button type="button" class="btn sm white floorbtn" onClick={() => store.setFloor(s.floor === 1 ? 2 : 1)}><Icon n="diamond" />{s.floor === 1 ? 'Ke Lantai 2 VIP' : 'Ke Lantai 1'}</button>
           )}
-          <Camera><Scene s={g} floor={s.floor} pops={s.pops} /><div style="height:96px" /></Camera>
+          {s.view === 'peta' ? <MapView s={g} pops={s.pops} /> : <Camera><Scene s={g} floor={s.floor} pops={s.pops} /><div style="height:96px" /></Camera>}
           <aside class="quickbar" aria-label="Aksi cepat">
             <button type="button" class="q" onClick={() => store.act({ type: 'clean_all' }, 'Bilik terkotor dibersihkan')} title={`Rp ${CLEAN_COST.toLocaleString('id-ID')} per bilik`}><span class="ibtn" style="color:var(--cyan-deep)"><Icon n="broom" />{dirty && <i class="dot" />}</span><span class="lb">Bersihkan</span></button>
             <button type="button" class="q" onClick={() => store.openSheet('tarif')}><span class="ibtn amber"><Icon n="megaphone" /></span><span class="lb">Promo</span></button>

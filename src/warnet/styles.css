@@ -94,16 +94,16 @@ html, body { margin: 0; background: var(--sky); }
 /* Layar permainan */
 .gwrap { max-width: 560px; margin: 0 auto; } .side { display: none; }
 @media (min-width: 1000px) { .gwrap { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 560px) 1fr; gap: 16px; padding: 0 16px; } .side { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; } .toast { bottom: 40px; } }
-.game { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.game { width: 100%; max-width: 560px; margin: 0 auto; height: 100dvh; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
 .hud { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .hud .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .alert { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--amber); border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); font: 600 13px var(--f-body); text-align: left; }
 .alert.ev { background: var(--red); color: #fff; animation: pulse 1s infinite; } .alert .ic { font-size: 16px; flex: none; }
 @keyframes pulse { 50% { filter: brightness(1.12); } }
 .alert.none { background: var(--white); color: var(--ink-muted); font-weight: 500; }
-.viewport { position: relative; flex: 1; min-height: 360px; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); overflow: hidden; background: var(--white); display: flex; flex-direction: column; }
+.viewport { position: relative; flex: 1; min-height: 0; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 0 4px 0 var(--ink); overflow: hidden; background: var(--white); display: flex; flex-direction: column; }
 .viewport .scroll { background: linear-gradient(#fff1d0 0 46px, #ecc68c 46px); padding-top: 46px; flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
-.chipbar { position: absolute; left: 8px; top: 8px; z-index: 6; display: flex; gap: 6px; max-width: calc(100% - 100px); }
+.chipbar { position: absolute; left: 8px; top: 8px; z-index: 6; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 128px); }
 .chipbar .pill { overflow: hidden; text-overflow: ellipsis; }
 .topr { position: absolute; right: 8px; top: 6px; z-index: 6; display: flex; gap: 6px; }
 .quickbar { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 6; display: flex; gap: 10px; padding: 6px 12px; border-radius: 999px; background: #ffffffe6; border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
@@ -131,9 +131,9 @@ html, body { margin: 0; background: var(--sky); }
 @keyframes rgb { to { background-position: 200% 0; } }
 .room .st .gold { position: absolute; right: 6%; top: 36%; color: #f59e0b; font-size: 13px; }
 .room .st .reg { position: absolute; left: 44%; top: 4%; color: #f59e0b; font-size: 14px; filter: drop-shadow(0 1px 0 #1e293b); }
-.room .st .dirt { position: absolute; left: 20%; bottom: 18%; width: 40%; height: 14%; pointer-events: none; }
+.room .st .dirt { position: absolute; left: 36%; top: 47%; width: 24%; height: 9%; pointer-events: none; }
 .room .st .dirt i { position: absolute; background: #7c4a1d88; border-radius: 50%; }
-.room .st .dirt i:nth-child(1) { left: 0; top: 30%; width: 55%; height: 55%; } .room .st .dirt i:nth-child(2) { left: 48%; top: 0; width: 38%; height: 45%; background: #cbd5e1; border-radius: 2px; }
+.room .st .dirt i:nth-child(1) { left: 0; top: 0; width: 100%; height: 100%; background: #6b3a14aa; }
 .room .st .smoke { position: absolute; left: 18%; top: 4%; width: 30%; height: 40%; pointer-events: none; }
 .room .st .smoke i { position: absolute; bottom: 0; left: 30%; width: 14px; height: 14px; border-radius: 50%; background: #94a3b8; opacity: 0; animation: puff 2s ease-out infinite; }
 .room .st .smoke i:nth-child(2) { animation-delay: .6s; left: 10%; } .room .st .smoke i:nth-child(3) { animation-delay: 1.2s; left: 55%; }
@@ -194,8 +194,11 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 /* Gamer duduk (SVG) dan layar menyala */
 .room .st .gm { position: absolute; pointer-events: none; animation: walkIn .9s ease-out both; z-index: 2; }
 .room .st .gm svg { width: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 0 #0000002a); }
-.room .st .gm .head { animation: nod 1.6s ease-in-out infinite; transform-origin: 30px 30px; transform-box: view-box; }
-.room .st .gm .body { animation: sway 2.2s ease-in-out infinite; transform-origin: 30px 56px; transform-box: view-box; }
+.room .st .gm .head { animation: nod 1.6s ease-in-out infinite; transform-origin: 36px 34px; transform-box: view-box; }
+.room .st .gm .body { animation: sway 2.2s ease-in-out infinite; transform-origin: 36px 78px; transform-box: view-box; }
+.room .st .gm .arm.a1 { animation: typeL .34s ease-in-out infinite; transform-origin: 22px 40px; transform-box: view-box; }
+.room .st .gm .arm.a2 { animation: typeR .42s ease-in-out infinite; transform-origin: 54px 42px; transform-box: view-box; }
+@keyframes typeL { 50% { transform: rotate(3deg) translateY(1px); } } @keyframes typeR { 50% { transform: rotate(-2.5deg) translateY(-1px); } }
 @keyframes nod { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(1px) rotate(2deg); } 70% { transform: translateY(-.5px) rotate(-2deg); } }
 @keyframes sway { 50% { transform: translateX(.8px) scaleY(.985); } }
 .room .st.flip .gm { transform: scaleX(-1); }
@@ -203,7 +206,7 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 .room .st .scr { position: absolute; pointer-events: none; mix-blend-mode: screen; opacity: .5; border-radius: 3px; transform: rotate(var(--r)); background: linear-gradient(120deg, #22d3ee, #a78bfa, #34d399, #f472b6, #22d3ee); background-size: 300% 100%; animation: scr 3.2s linear infinite; }
 @keyframes scr { to { background-position: 300% 0; } }
 .room .st.broken .scr { display: none; }
-.wn-root.lite .room .st .gm .head, .wn-root.lite .room .st .gm .body, .wn-root.lite .room .st .scr { animation: none !important; }
+.wn-root.lite .room .st .gm .head, .wn-root.lite .room .st .gm .body, .wn-root.lite .room .st .gm .arm, .wn-root.lite .room .st .scr { animation: none !important; }
 
 /* Polesan UI */
 .sheet .body > * { animation: cardIn .28s ease-out both; }
@@ -226,7 +229,7 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 .cam .stage { min-width: 100%; }
 .zoombar { position: absolute; left: 8px; bottom: 74px; z-index: 6; display: flex; flex-direction: column; gap: 6px; }
 .zoombar .ibtn { width: 34px; height: 34px; font-size: 16px; }
-@media (min-width: 1000px) { .game { max-width: 720px; } .gwrap { max-width: 1240px; grid-template-columns: minmax(0, 720px) 1fr; } .viewport { min-height: 640px; } }
+@media (min-width: 1000px) { .game { max-width: 720px; } .gwrap { max-width: 1240px; grid-template-columns: minmax(0, 720px) 1fr; } .side { max-height: 100dvh; overflow-y: auto; } }
 
 /* Detail dan animasi tambahan */
 .fan { transform-box: fill-box; transform-origin: center; animation: fanspin .5s linear infinite; }
@@ -248,3 +251,22 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 .slot small { font-size: 11px; font-weight: 600; opacity: .8; } .slot.far { opacity: .45; border-style: dotted; }
 .wn-root.lite .fan, .wn-root.lite .cat-arm, .wn-root.lite .room .cat, .wn-root.lite .rain .drop, .wn-root.lite .room .st .glow { animation: none !important; }
 .room { container-type: inline-size; --u: calc(100cqw / 390); }
+
+/* Peta isometrik */
+.cam.map { background: #a9dcff; padding-top: 0; }
+.mapsvg { display: block; }
+.mapsvg .gamer .head { animation: nod 1.6s ease-in-out infinite; transform-origin: 36px 34px; transform-box: view-box; }
+.mapsvg .gamer .arm.a1 { animation: typeL .34s ease-in-out infinite; transform-origin: 22px 40px; transform-box: view-box; }
+.mapsvg .gamer .arm.a2 { animation: typeR .42s ease-in-out infinite; transform-origin: 54px 42px; transform-box: view-box; }
+.mbub { animation: bob 1.4s ease-in-out infinite; }
+.mwalk, .mdrive { animation: mmove linear infinite; } .mwalk.back { animation-direction: reverse; } .mdrive { animation-name: mmove; }
+@keyframes mmove { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+.mcloud { animation: cdrift linear infinite; } @keyframes cdrift { from { transform: translate(-200px, var(--y)); } to { transform: translate(2000px, var(--y)); } }
+.twinkle { animation: tw 2.4s ease-in-out infinite; } @keyframes tw { 50% { opacity: .25; } }
+.mpop { animation: mfloat 1.6s ease-out forwards; } @keyframes mfloat { 0% { transform: translateY(6px) scale(.7); opacity: 0; } 15% { transform: translateY(-6px) scale(1.05); opacity: 1; } 100% { transform: translateY(-52px) scale(1); opacity: 0; } }
+.mrain line { animation: mrainf .6s linear infinite; } @keyframes mrainf { from { transform: translateY(-30px); opacity: 0; } 30% { opacity: .8; } to { transform: translateY(60px); opacity: 0; } }
+.mwait { animation: qbob 1.2s ease-in-out infinite; }
+.floorhit:hover { fill: #ffffff33; }
+.neon { filter: drop-shadow(0 0 4px #fbbf24); }
+.msign:hover rect { filter: brightness(1.08); }
+.wn-root.lite .mwalk, .wn-root.lite .mdrive, .wn-root.lite .mcloud, .wn-root.lite .mrain line, .wn-root.lite .mapsvg .gamer .head, .wn-root.lite .mapsvg .gamer .arm { animation: none !important; }
