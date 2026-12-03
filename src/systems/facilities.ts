@@ -3,11 +3,12 @@ import {
   type CommandResult,
 } from '../engine/helpers';
 import type { GameState, Room, Tenant } from '../engine/types';
-import { COMMON, COMMON_BY_ID } from '../data/common';
+import { COMMON, COMMON_BY_ID, COMMON_LEVEL_COST, COMMON_MAX_LEVEL } from '../data/common';
+import { levelOf } from '../data/progress';
 import { inflationFactor } from '../data/economy';
 import { ROOM_UPGRADES, UPGRADE_BY_ID, type RoomUpgrade } from '../data/upgrades';
 import { decorEffects } from './decor';
-import { buildingRentPremium } from './market';
+import { buildingRentPremium, commonLevelOf, levelMult } from './market';
 import { repriceAll, repriceForUpgrade, upgradeFactor } from './reprice';
 import type { System } from './types';
 
@@ -18,6 +19,42 @@ export const upgradeCost = (state: GameState, up: RoomUpgrade): number => money(
 export const commonCost = (state: GameState, id: string): number => money(state, COMMON_BY_ID[id]?.cost ?? 0);
 
 export const hasCommon = (state: GameState, id: string): boolean => (state.properties[0]?.common ?? []).includes(id);
+export { commonLevelOf };
+
+/** Kunci galat bila fasilitas bersama belum boleh dibangun, atau null bila boleh. */
+export function commonBlocker(state: GameState, id: string): string | null {
+  const def = COMMON_BY_ID[id];
+  if (!def) return 'err.bad_common';
+  if (hasCommon(state, id)) return 'err.already_has';
+  if (def.minLevel && levelOf(state.progress.xp) < def.minLevel) return 'err.need_level';
+  if (def.needsFloors) {
+    const floors = new Set((state.properties[0]?.rooms ?? []).map((r) => r.floor)).size;
+    if (floors < def.needsFloors) return 'err.need_floors';
+  }
+  return null;
+}
+
+/** Biaya naik ke level berikutnya (null bila sudah maksimal atau belum dibangun). */
+export function commonUpgradeCost(state: GameState, id: string): number | null {
+  const def = COMMON_BY_ID[id];
+  const lv = commonLevelOf(state, id);
+  if (!def || lv === 0 || lv >= COMMON_MAX_LEVEL) return null;
+  return money(state, def.cost * (COMMON_LEVEL_COST[lv + 1] ?? 1));
+}
+
+export function upgradeCommon(state: GameState, id: string): CommandResult {
+  const prop = state.properties[0];
+  const def = COMMON_BY_ID[id];
+  if (!prop || !def || !prop.common.includes(id)) return fail('err.bad_common');
+  const cost = commonUpgradeCost(state, id);
+  if (cost === null) return fail('err.max_level');
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  const before = buildingRentPremium(state);
+  book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: `${id}_lv${commonLevelOf(state, id) + 1}`, capex: true });
+  prop.commonLevel = { ...(prop.commonLevel ?? {}), [id]: commonLevelOf(state, id) + 1 };
+  repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
+  return OK;
+}
 
 /** Kunci galat bila peningkatan tak bisa dipasang di kamar ini, atau null bila boleh. */
 export function upgradeBlocker(room: Room, up: RoomUpgrade): string | null {
@@ -60,7 +97,8 @@ export function buildCommon(state: GameState, id: string): CommandResult {
   const def = COMMON_BY_ID[id];
   const prop = state.properties[0];
   if (!def || !prop) return fail('err.bad_common');
-  if (prop.common.includes(id)) return fail('err.already_has');
+  const blocked = commonBlocker(state, id);
+  if (blocked) return fail(blocked);
   const cost = commonCost(state, id);
   if (state.finance.cash < cost) return fail('err.no_cash');
   book(state, { kind: 'expense', category: 'renovasi', amount: cost, note: id, capex: true });
@@ -85,11 +123,12 @@ export function commonEffects(state: GameState): CommonEffects {
   const tenants = livingTenants(state).filter((t) => t.status === 'tinggal').length;
   const out: CommonEffects = { prospectMult: 1, securityMult: 1, kwh: 0, water: 0, upkeep: 0 };
   for (const c of built(state)) {
-    out.prospectMult *= c.prospect ?? 1;
-    out.securityMult *= c.security ?? 1;
-    out.kwh += c.kwh;
-    out.water += c.water + (c.waterPerTenant ?? 0) * tenants;
-    out.upkeep += money(state, c.upkeep);
+    const L = commonLevelOf(state, c.id); const m = levelMult(L);
+    out.prospectMult *= 1 + ((c.prospect ?? 1) - 1) * m;
+    out.securityMult *= Math.max(0.2, 1 - (1 - (c.security ?? 1)) * m);
+    out.kwh += c.kwh * (1 + 0.3 * (L - 1));
+    out.water += (c.water + (c.waterPerTenant ?? 0) * tenants) * (1 + 0.3 * (L - 1));
+    out.upkeep += money(state, c.upkeep) * (1 + 0.35 * (L - 1));
   }
   const d = decorEffects(state);
   out.prospectMult *= d.prospectMult;
@@ -102,10 +141,11 @@ const isRainySeason = (m: number): boolean => m >= 11 || m <= 3;
 /** Kepuasan penghuni dari fasilitas bersama (maks +8). */
 export function commonSatisfaction(state: GameState, t: Tenant): number {
   const rainy = isRainySeason(state.clock.date.m);
-  return Math.min(8, built(state).reduce((a, c) => a + c.sat(t, rainy), 0));
+  const floor = t.roomId ? (state.properties[0]?.rooms.find((r) => r.id === t.roomId)?.floor ?? 1) : 1;
+  return Math.min(10, built(state).reduce((a, c) => a + c.sat(t, rainy, floor) * levelMult(commonLevelOf(state, c.id)), 0));
 }
 
-export const appealTotal = (state: GameState): number => built(state).reduce((a, c) => a + c.appeal, 0) + decorEffects(state).appeal;
+export const appealTotal = (state: GameState): number => built(state).reduce((a, c) => a + c.appeal * levelMult(commonLevelOf(state, c.id)), 0) + decorEffects(state).appeal;
 
 export const facilitiesSystem: System = {
   id: 'facilities',

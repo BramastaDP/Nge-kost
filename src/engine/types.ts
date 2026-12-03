@@ -66,6 +66,8 @@ export interface Property {
   rooms: Room[];
   /** Fasilitas bersama yang sudah dibangun (id dari `data/common.ts`). */
   common: string[];
+  /** Level fasilitas bersama (kosong = level 1). */
+  commonLevel?: Record<string, number>;
   /** Tingkat bangunan (0 sederhana, 1 nyaman, 2 premium); kosong = 0. */
   tier?: number;
 }

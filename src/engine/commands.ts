@@ -6,9 +6,10 @@ import type { GameState } from './types';
 import { collectInvoice, deferInvoice, reliefInvoice, negotiateInvoice, type NegotiationApproach } from '../systems/billing';
 import { startCampaign, stopCampaign } from '../systems/marketing';
 import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
+import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { addFloor, addRoom, unlockDistrict } from '../systems/expansion';
-import { buildCommon, buyUpgrade } from '../systems/facilities';
+import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, sellLot } from '../systems/invest';
 import { addJournal } from '../systems/journal';
@@ -71,6 +72,9 @@ export type Command =
   | { type: 'clean_room'; roomId: string }
   | { type: 'choose_event'; pendingId: string; choice: number }
   | { type: 'repair_room'; roomId: string }
+  | { type: 'care_all' }
+  | { type: 'bulk_upgrade'; upgrades: string[] }
+  | { type: 'upgrade_common'; id: string }
   | { type: 'retire_kost' }
   | { type: 'read_message'; id: string }
   | { type: 'read_all' }
@@ -89,7 +93,7 @@ export type Command =
 const STAT_OF: Partial<Record<Command['type'], string>> = {
   start_campaign: 'campaigns', screen_prospect: 'screens', host_gathering: 'gatherings', buy_upgrade: 'upgrades',
   build_common: 'upgrades', hire_staff: 'hires', take_loan: 'loansTaken', accept_prospect: 'moveIns',
-  set_rule: 'rulesChanged', set_rent: 'rentSet', clean_room: 'roomManaged', repair_room: 'roomManaged',
+  set_rule: 'rulesChanged', set_rent: 'rentSet', clean_room: 'roomManaged', repair_room: 'roomManaged', care_all: 'roomManaged', bulk_upgrade: 'upgrades', upgrade_common: 'upgrades',
   refill_supply: 'suppliesRefilled', add_room: 'expansions', add_floor: 'expansions',
 };
 
@@ -167,6 +171,9 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'clean_room': return cleanRoom(state, cmd.roomId);
     case 'choose_event': return chooseEvent(state, ctx, cmd.pendingId, cmd.choice);
     case 'repair_room': return repairRoom(state, cmd.roomId);
+    case 'care_all': return careAll(state);
+    case 'bulk_upgrade': return bulkUpgrade(state, cmd.upgrades);
+    case 'upgrade_common': return upgradeCommon(state, cmd.id);
     case 'retire_kost': return retireKost(state, ctx);
     case 'read_message': {
       const m = state.inbox.find((x) => x.id === cmd.id);
