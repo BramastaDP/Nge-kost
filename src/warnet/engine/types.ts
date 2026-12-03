@@ -30,6 +30,7 @@ export interface Customer {
   prepaid: number;     // sudah dibayar di muka (paket)
   orders: number;
   tournament?: boolean;
+  regular?: boolean;
 }
 
 export interface Order { id: string; stationId: string; customerId: string; item: ItemId; age: number }
@@ -48,6 +49,11 @@ export type GameEvent =
 export interface DayReport { day: number; billing: number; kantin: number; listrik: number; wifi: number; gaji: number; lain: number; profit: number; customers: number }
 
 export interface Mission { id: string; kind: string; target: number; reward: number; claimed: boolean }
+
+export interface Fx { k: 'coin' | 'star' | 'clean' | 'fix' | 'warn' | 'tip'; stationId?: string; text: string }
+export interface Regular { name: string; kind: CustomerKind; game: string; visits: number }
+export type SeasonId = 'libur' | 'ujian' | 'rilis' | 'saingan' | 'viral';
+export interface Weekly { kind: string; target: number; reward: number; claimed: boolean; startDay: number }
 
 export interface Counters {
   served: number; begadang: number; mie: number; cleaned: number; orders: number; billing: number;
@@ -97,6 +103,17 @@ export interface WarnetState {
   lastRaziaDay: number;
   nextId: number;
   log: string[];
+  /** Petunjuk kecepatan dari UI: dipakai untuk batas waktu pesanan. */
+  speed: number;
+  cleanCd: number;
+  regulars: Regular[];
+  season: { id: SeasonId; until: number } | null;
+  news: string | null;
+  weekly: Weekly | null;
+  wk: { served: number; billing: number; mie: number; orders: number };
+  titles: string[];
+  /** Efek sesaat untuk UI (angka melayang); tidak disimpan. */
+  fx: Fx[];
 }
 
 export type Result = { ok: true } | { ok: false; err: string };

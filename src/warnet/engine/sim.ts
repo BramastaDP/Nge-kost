@@ -1,29 +1,32 @@
 import { chance, pick, poisson, rand, randInt } from './rng';
 import type { Customer, CustomerKind, ItemId, Op, Order, Review, Station, WarnetState } from './types';
 import {
-  DECOR, GAMES, GEAR, ITEM_BY_ID, NAMES, PKG, WIFI_LEVELS, MAX_OPS,
+  DECOR, GAMES, GAME_REQ, GEAR, ITEM_BY_ID, NAMES, PKG, SEASONS, WIFI_LEVELS, MAX_OPS,
 } from '../data/catalog';
 import {
   absHour, attractiveness, availableItems, comfort, dow, gearBonus, genMissions, hasFacility, isWeekend, level, makeCandidates,
-  nid, priceFactor, pushLog, regulars, stationLabel,
+  nid, priceFactor, pushFx, genWeekly, stationDraw, pushLog, regulars, stationLabel,
 } from './state';
 
 const HOUR_WEIGHT = [0.45, 0.35, 0.3, 0.25, 0.2, 0.15, 0.1, 0.12, 0.2, 0.25, 0.3, 0.4, 0.55, 0.6, 0.7, 0.95, 1.0, 1.0, 1.05, 1.15, 1.25, 1.2, 1.0, 0.7];
 const BASE_ARRIVALS = 2.3;
+export const ORDER_TTL = 3;
 
 const addXp = (s: WarnetState, n: number): void => { s.xp += n; };
 
-function kindWeights(h: number, weekend: boolean): Record<CustomerKind, number> {
+function kindWeights(h: number, weekend: boolean, season?: string): Record<CustomerKind, number> {
   const w: Record<CustomerKind, number> = { pelajar: 0.2, mahasiswa: 0.3, gamer: 0.5, bocil: 0.3 };
   if (!weekend && h >= 13 && h <= 18) w.pelajar = 3; else if (weekend && h >= 11 && h <= 20) w.pelajar = 1.6;
   if (h >= 10 && h <= 22) w.mahasiswa = 1.5;
   if (h >= 17 || h <= 3) w.gamer = 2;
   if (h >= 15 && h <= 23) w.bocil = 1.5; else if (h <= 4) w.bocil = 1;
+  if (season === 'libur') { w.pelajar *= 2.5; w.bocil *= 1.5; }
+  if (season === 'rilis') w.gamer *= 2.2;
   return w;
 }
 
 function pickKind(s: WarnetState): CustomerKind {
-  const w = kindWeights(s.hour, isWeekend(s.day));
+  const w = kindWeights(s.hour, isWeekend(s.day), s.season?.id);
   const total = Object.values(w).reduce((a, b) => a + b, 0);
   let r = rand(s) * total;
   for (const k of Object.keys(w) as CustomerKind[]) { r -= w[k]; if (r <= 0) return k; }
@@ -56,12 +59,14 @@ function reviewText(s: WarnetState, c: Customer, st: Station | undefined, stars:
 }
 
 function starsFor(s: WarnetState, sat: number): number {
-  const raw = 1 + (4 * Math.min(100, Math.max(0, sat))) / 100 + (rand(s) - 0.5) * 0.7;
+  const raw = 1 + (4 * Math.min(100, Math.max(0, sat))) / 100 + 0.25 + (rand(s) - 0.5) * 0.6;
   return Math.min(5, Math.max(1, Math.round(raw)));
 }
 
-function bookIncome(s: WarnetState, amount: number, kind: 'billing' | 'kantin' | 'lain'): void {
+function bookIncome(s: WarnetState, amount: number, kind: 'billing' | 'kantin' | 'lain', stationId?: string): void {
   if (amount <= 0) return;
+  if (stationId) pushFx(s, 'coin', `+Rp ${amount.toLocaleString('id-ID')}`, stationId);
+  if (kind === 'billing') s.wk.billing += amount;
   s.cash += amount;
   s.today[kind] += amount;
   s.stats.totalCuan += amount;
@@ -102,6 +107,8 @@ export function satisfactionTarget(s: WarnetState, c: Customer, st: Station): nu
   if (c.kind === 'gamer') t += (s.gear.pc - 1) * 3;
   if (c.kind === 'mahasiswa') t += (s.wifi - 1) * 4;
   if (c.kind === 'bocil') t += 5;
+  if ((GAME_REQ[c.game] ?? 1) > s.gear.pc) t -= 12;
+  if (s.season?.id === 'rilis' && c.kind === 'gamer') t += s.gear.pc >= 2 ? 5 : -8;
   const value = 5000 * (1 + comfort(s, st.vip) / 60) * (st.vip ? 2.4 : 1);
   const ratio = c.rate / value;
   if (ratio > 1) t -= (ratio - 1) * 25 * (c.kind === 'pelajar' ? 1.5 : 1);
@@ -121,9 +128,14 @@ function leave(s: WarnetState, c: Customer, st: Station | undefined, why: 'seles
       owed = 0;
     }
   }
-  bookIncome(s, owed, 'billing');
+  bookIncome(s, owed, 'billing', st?.id);
   if (c.state === 'main') {
-    s.today.customers++; s.counters.served++; s.stats.pelanggan++;
+    s.today.customers++; s.counters.served++; s.wk.served++; s.stats.pelanggan++;
+    const reg = c.regular ? s.regulars.find((r) => r.name === c.name) : undefined;
+    if (reg) { reg.visits++; if (sat >= 70) { const tip = Math.min(5, reg.visits) * 1000; s.cash += tip; s.today.billing += tip; s.stats.totalCuan += tip; pushFx(s, 'tip', `Tip +Rp ${tip.toLocaleString('id-ID')}`, st?.id); } }
+    else if (why === 'selesai' && sat >= 78 && s.regulars.length < 14 && !s.regulars.some((r) => r.name === c.name) && chance(s, 0.18)) {
+      s.regulars.push({ name: c.name, kind: c.kind, game: c.game, visits: 1 }); pushFx(s, 'star', `${c.name} jadi langganan!`, st?.id);
+    }
     const stars = starsFor(s, sat);
     review(s, c, stars, reviewText(s, c, st, stars));
   }
@@ -134,9 +146,9 @@ export function deliverOrder(s: WarnetState, o: Order): boolean {
   const def = ITEM_BY_ID[o.item];
   if (s.stock[o.item] <= 0) return false;
   s.stock[o.item]--;
-  bookIncome(s, def.price, 'kantin');
-  s.counters.orders++;
-  if (o.item === 'mie') { s.counters.mie++; s.stats.mie++; }
+  bookIncome(s, def.price, 'kantin', o.stationId);
+  s.counters.orders++; s.wk.orders++;
+  if (o.item === 'mie') { s.counters.mie++; s.wk.mie++; s.stats.mie++; }
   const c = s.customers.find((x) => x.id === o.customerId);
   const st = s.stations.find((x) => x.id === o.stationId);
   if (c) { c.satisfaction = Math.min(100, c.satisfaction + 10); c.orders++; }
@@ -151,7 +163,7 @@ function opWork(s: WarnetState): void {
       let budget = op.level;
       for (const st of [...s.stations].sort((a, b) => a.cleanliness - b.cleanliness)) {
         if (budget <= 0) break;
-        if (st.status !== 'dipakai' && st.cleanliness < 70) { st.cleanliness = 100; s.counters.cleaned++; budget--; }
+        if (st.status !== 'dipakai' && st.cleanliness < 70) { st.cleanliness = 100; s.counters.cleaned++; budget--; pushFx(s, 'clean', 'Bersih', st.id); }
       }
       if (op.perks.includes('lan')) for (const st of s.stations) if (st.status === 'rusak' && s.cash >= 20_000) { st.status = 'kosong'; st.condition = 90; s.cash -= 20_000; s.today.lain -= 20_000; pushLog(s, `${op.name} memperbaiki ${stationLabel(s, st)}`); }
       op.stamina = Math.max(0, op.stamina - (s.hour >= 18 || s.hour < 6 ? (op.perks.includes('begadang') ? 2 : 5) : 3));
@@ -189,7 +201,7 @@ function processSessions(s: WarnetState): void {
       if (hasFacility(s, 'cctv') || activeOps(s).length) s.incidents.push({ id: nid(s, 'i'), type: 'casing', stationId: st.id, amount: 120_000, age: 0 });
       else { st.condition = Math.max(0, st.condition - 30); s.cash = Math.max(0, s.cash - 60_000); s.today.lain -= 60_000; pushLog(s, `Ada yang membuka casing ${stationLabel(s, st)} (kerugian Rp 60.000)`); }
     }
-    if (st.condition < 30 && chance(s, 0.15)) { st.status = 'rusak'; leave(s, c, st, 'rusak'); pushLog(s, `${stationLabel(s, st)} rusak!`); continue; }
+    if (st.condition < 30 && chance(s, 0.15)) { st.status = 'rusak'; leave(s, c, st, 'rusak'); pushLog(s, `${stationLabel(s, st)} rusak!`); pushFx(s, 'warn', 'PC rusak!', st.id); continue; }
     if (c.hoursLeft <= 0) leave(s, c, st, 'selesai');
   }
 }
@@ -202,7 +214,7 @@ function processOrders(s: WarnetState): void {
       if (fast || o.age >= 1) { deliverOrder(s, o); continue; }
     }
     o.age++;
-    if (o.age >= 3) {
+    if (o.age >= ORDER_TTL * Math.max(1, s.speed)) {
       s.orders = s.orders.filter((x) => x.id !== o.id);
       const c = s.customers.find((x) => x.id === o.customerId);
       if (c) c.satisfaction = Math.max(0, c.satisfaction - 18);
@@ -224,22 +236,43 @@ function processQueue(s: WarnetState): void {
   }
 }
 
+function pickGame(s: WarnetState, kind: CustomerKind): string {
+  // Gamer cenderung memilih game yang sesuai PC; kadang tetap nekat memilih yang berat.
+  const ok = GAMES.filter((g) => (GAME_REQ[g] ?? 1) <= s.gear.pc);
+  return kind === 'gamer' && ok.length && chance(s, 0.75) ? pick(s, ok) : pick(s, GAMES);
+}
+
 function arrivals(s: WarnetState): void {
   const tournament = s.tournament?.day === s.day && s.hour >= 19 && s.hour <= 22;
   const disc = s.promos.happy && s.hour >= PKG.happy.from && s.hour < PKG.happy.to ? PKG.happy.discount : 0;
   let lambda = BASE_ARRIVALS * HOUR_WEIGHT[s.hour]! * (isWeekend(s.day) ? 1.25 : 1) * attractiveness(s) * priceFactor(s, disc);
   if (disc) lambda *= 1.35;
   if (s.promos.begadang && (s.hour >= 22 || s.hour < 6)) lambda *= 1.15;
+  lambda *= stationDraw(s);
+  const season = s.season?.id;
+  if (season === 'libur') lambda *= 1.2; else if (season === 'ujian') lambda *= 0.75; else if (season === 'rilis') lambda *= 1.2;
+  else if (season === 'saingan') lambda *= s.tariff <= 4500 || s.promos.begadang || s.promos.pelajar ? 0.95 : 0.85;
+  else if (season === 'viral') lambda *= 1.5;
   if (absHour(s) < s.lockUntil) lambda *= 0.7;
   if (tournament) lambda *= 0.4;
-  const n = poisson(s, lambda);
   const cap = s.stations.length + 3;
+  // Pelanggan langganan kembali sendiri.
+  for (const r of s.regulars) {
+    if (s.customers.length >= cap) break;
+    if (s.customers.some((x) => x.name === r.name)) continue;
+    if (!chance(s, 0.03 * HOUR_WEIGHT[s.hour]!)) continue;
+    const c: Customer = { id: nid(s, 'c'), name: r.name, kind: r.kind, game: r.game, state: 'antre', stationId: null, pkg: 'jam', hoursLeft: 0, hoursPlayed: 0, waited: 0, patience: PATIENCE[r.kind] + 1 + (s.decor.includes('sofa') ? 1 : 0), satisfaction: 68, rate: 0, prepaid: 0, orders: 0, regular: true };
+    s.customers.push(c);
+    const st = findFree(s, c);
+    if (st) seat(s, c, st);
+  }
+  const n = poisson(s, lambda);
   for (let i = 0; i < n; i++) {
     if (s.customers.length >= cap) break;
     const kind = pickKind(s);
     const c: Customer = {
-      id: nid(s, 'c'), name: pick(s, NAMES[kind]!), kind, game: pick(s, GAMES), state: 'antre', stationId: null, pkg: 'jam',
-      hoursLeft: 0, hoursPlayed: 0, waited: 0, patience: PATIENCE[kind], satisfaction: 60, rate: 0, prepaid: 0, orders: 0,
+      id: nid(s, 'c'), name: pick(s, NAMES[kind]!), kind, game: pickGame(s, kind), state: 'antre', stationId: null, pkg: 'jam',
+      hoursLeft: 0, hoursPlayed: 0, waited: 0, patience: PATIENCE[kind] + (s.decor.includes('sofa') ? 1 : 0), satisfaction: 60, rate: 0, prepaid: 0, orders: 0,
     };
     s.customers.push(c);
     const st = findFree(s, c);
@@ -301,6 +334,22 @@ function dayEnd(s: WarnetState): void {
   s.counters = { served: 0, begadang: 0, mie: 0, cleaned: 0, orders: 0, billing: 0 };
   s.day++; s.hour = 0; s.chestClaimed = false;
   s.missions = genMissions(s);
+  s.news = null;
+  if (s.season && s.day > s.season.until) {
+    if (s.season.id === 'viral') s.rating = Math.min(5, s.rating + 0.05);
+    s.season = null;
+  }
+  if (!s.season && s.day >= 3) {
+    for (const def of SEASONS) {
+      if (chance(s, def.chance * 0.22)) {
+        const [a, b] = def.days;
+        s.season = { id: def.id as never, until: s.day + randInt(s, a, b) - 1 };
+        s.news = def.news; pushLog(s, def.news);
+        break;
+      }
+    }
+  }
+  if ((s.day - 1) % 7 === 0 || !s.weekly) genWeekly(s);
   if ((s.day - 1) % 3 === 0 || !s.candidates.length) s.candidates = makeCandidates(s);
   // Tanpa bangkrut: modal darurat kecil bila kas hampir habis.
   if (s.cash < 100_000) { s.cash = 100_000; pushLog(s, 'Bantuan modal darurat Rp 100.000'); }

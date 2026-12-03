@@ -1,9 +1,9 @@
 import { chance } from './rng';
 import {
-  ACHIEVEMENTS, DECOR, EXPAND_BASE, FACILITIES, FLOOR2_COST, FLOOR2_RATING, GAMES, GEAR, ITEM_BY_ID, ITEMS, MARKET_RATE, MAX_OPS, MAX_REGULAR,
+  ACHIEVEMENTS, TITLES, DECOR, EXPAND_BASE, FACILITIES, FLOOR2_COST, FLOOR2_RATING, GAMES, GEAR, ITEM_BY_ID, ITEMS, MARKET_RATE, MAX_OPS, MAX_REGULAR,
   OP_CANDIDATES, TARIFF_MAX, TARIFF_MIN, VIP_COSTS, VIP_RATING, VIP_SLOTS, WIFI_LEVELS,
 } from '../data/catalog';
-import { absHour, hasFacility, level, newStation, pushLog, ratingOk, regulars, vips } from './state';
+import { absHour, hasFacility, level, newStation, pushFx, pushLog, ratingOk, regulars, vips } from './state';
 import { deliverOrder } from './sim';
 import { fail, OK, type FacilityId, type GearKey, type ItemId, type Result, type WarnetState } from './types';
 
@@ -48,6 +48,9 @@ export type Command =
   | { type: 'set_shift'; opId: string; shift: 'pagi' | 'malam' }
   | { type: 'claim_mission'; id: string }
   | { type: 'claim_chest' }
+  | { type: 'claim_weekly' }
+  | { type: 'claim_title'; id: string }
+  | { type: 'set_speed'; value: number }
   | { type: 'claim_achievement'; id: string }
   | { type: 'resolve_event'; choice: 'genset' | 'tunggu' | 'sembunyi' | 'denda' }
   | { type: 'catch'; incidentId: string }
@@ -58,6 +61,8 @@ export type Command =
   | { type: 'rename'; name: string };
 
 export const CHEST_REWARD = 250_000;
+export const CLEAN_COST = 3_000;
+export const CLEAN_BATCH = 3;
 export const OP_UPGRADE_COST = (lv: number): number => 300_000 * lv;
 
 export function applyCommand(s: WarnetState, c: Command): Result {
@@ -72,18 +77,22 @@ export function applyCommand(s: WarnetState, c: Command): Result {
       if (!st) return fail('Bilik tidak ada');
       if (st.cleanliness >= 100) return fail('Sudah bersih');
       if (st.cleanliness < 60) s.counters.cleaned++;
-      st.cleanliness = 100; return OK;
+      st.cleanliness = 100; pushFx(s, 'clean', 'Bersih', st.id); return OK;
     }
     case 'clean_all': {
-      let n = 0;
-      for (const st of s.stations) if (st.cleanliness < 85 && st.status !== 'rusak') { if (st.cleanliness < 60) s.counters.cleaned++; st.cleanliness = 100; n++; }
-      return n ? OK : fail('Semua bilik sudah bersih');
+      if (absHour(s) < s.cleanCd) return fail('Tim kebersihan masih bekerja, tunggu sebentar');
+      const dirty = s.stations.filter((x) => x.cleanliness < 85 && x.status !== 'rusak').sort((a, b) => a.cleanliness - b.cleanliness).slice(0, CLEAN_BATCH);
+      if (!dirty.length) return fail('Semua bilik sudah bersih');
+      const cost = dirty.length * CLEAN_COST;
+      const e = spend(s, cost); if (e) return e;
+      for (const st of dirty) { if (st.cleanliness < 60) s.counters.cleaned++; st.cleanliness = 100; pushFx(s, 'clean', 'Bersih', st.id); }
+      s.cleanCd = absHour(s) + 1; return OK;
     }
     case 'repair': {
       const st = s.stations.find((x) => x.id === c.stationId);
       if (!st || st.status !== 'rusak') return fail('Bilik tidak rusak');
       const e = spend(s, repairCost(s)); if (e) return e;
-      st.status = 'kosong'; st.condition = 90; return OK;
+      st.status = 'kosong'; st.condition = 90; pushFx(s, 'fix', 'Diperbaiki', st.id); return OK;
     }
     case 'service': {
       const st = s.stations.find((x) => x.id === c.stationId);
@@ -206,6 +215,20 @@ export function applyCommand(s: WarnetState, c: Command): Result {
       if (missionProgress(s, m.kind) < m.target) return fail('Misi belum selesai');
       m.claimed = true; s.cash += m.reward; addXp(s, 20); return OK;
     }
+    case 'claim_weekly': {
+      const w = s.weekly;
+      if (!w || w.claimed) return fail('Misi mingguan tidak tersedia');
+      if (weeklyProgress(s) < w.target) return fail('Misi mingguan belum selesai');
+      w.claimed = true; s.cash += w.reward; addXp(s, 60); return OK;
+    }
+    case 'claim_title': {
+      const t = TITLES.find((x) => x.id === c.id);
+      if (!t || s.titles.includes(t.id)) return fail('Gelar tidak tersedia');
+      const v = titleView(s);
+      if (!t.needs.every((n) => n.ok(v))) return fail('Syarat gelar belum terpenuhi');
+      s.titles.push(t.id); s.cash += t.reward; addXp(s, 100); return OK;
+    }
+    case 'set_speed': s.speed = Math.max(1, Math.min(4, c.value)); return OK;
     case 'claim_chest': {
       if (s.chestClaimed) return fail('Peti sudah diklaim');
       if (!s.missions.every((m) => m.claimed)) return fail('Selesaikan semua misi dulu');
@@ -276,6 +299,15 @@ export function tournamentAvailable(s: WarnetState): boolean {
 export function missionProgress(s: WarnetState, kind: string): number {
   const c = s.counters;
   return ({ serve: c.served, begadang: c.begadang, mie: c.mie, cleaned: c.cleaned, orders: c.orders, billing: c.billing } as Record<string, number>)[kind] ?? 0;
+}
+
+export function weeklyProgress(s: WarnetState): number {
+  const w = s.weekly; if (!w) return 0;
+  return ({ served: s.wk.served, billing: s.wk.billing, mie: s.wk.mie, orders: s.wk.orders } as Record<string, number>)[w.kind] ?? 0;
+}
+
+export function titleView(s: WarnetState) {
+  return { stations: s.stations.length, rating: s.rating, ops: s.ops.length, cuan: s.stats.totalCuan, trofi: s.stats.trofi, floor2: s.floor2 };
 }
 
 export function achievementProgress(s: WarnetState, id: string): number {

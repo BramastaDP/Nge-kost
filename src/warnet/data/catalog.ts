@@ -2,7 +2,7 @@ import type { GearKey, ItemId, OpPerk } from '../engine/types';
 
 export const START_CASH = 1_500_000;
 export const START_STATIONS = 4;
-export const MAX_REGULAR = 12;
+export const MAX_REGULAR = 16;
 export const MAX_OPS = 3;
 export const MARKET_RATE = 5000;
 export const TARIFF_STEP = 500;
@@ -70,13 +70,15 @@ export const DECOR: DecorDef[] = [
   { id: 'dispenser', name: 'Dispenser Air Galon', cost: 180_000, note: '+8% Betah Begadang', comfort: 4 },
   { id: 'neon', name: 'Lampu Neon "Warnet"', cost: 260_000, note: '+5% Pelanggan baru', attract: 0.05 },
   { id: 'arcade', name: 'Mesin Dingdong Retro', cost: 450_000, note: '+Rp 45.000 / hari Pasif', passive: 45_000 },
+  { id: 'sofa', name: 'Sofa Ruang Tunggu', cost: 700_000, note: 'Antrean lebih sabar (+1 jam)', comfort: 2 },
+  { id: 'tv', name: 'TV LED Nobar', cost: 1_200_000, note: '+6% Pelanggan baru • +Rp 60.000 / hari', attract: 0.06, passive: 60_000 },
 ];
 
 export const EXPAND_BASE = 600_000;
 export const FLOOR2_COST = 2_500_000;
-export const FLOOR2_RATING = 5.0;
+export const FLOOR2_RATING = 4.8;
 export const VIP_COSTS = [0, 0, 1_200_000, 2_000_000]; // #1,#2 ikut lantai 2
-export const VIP_RATING = [0, 0, 4.8, 5.0];
+export const VIP_RATING = [0, 0, 4.8, 4.9];
 export const VIP_SLOTS = 4;
 
 export const PKG = {
@@ -128,4 +130,34 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'bilik8', name: 'Warnet Besar', text: 'Punya 8 bilik', reward: 350_000, check: (v) => v.stations / 8 },
   { id: 'cuan5jt', name: 'Cuan Lancar', text: 'Total cuan Rp 5 juta', reward: 400_000, check: (v) => v.totalCuan / 5_000_000 },
   { id: 'trofi1', name: 'Tuan Rumah Turnamen', text: 'Gelar 1 turnamen', reward: 300_000, check: (v) => v.trofi / 1 },
+];
+
+/** Syarat PC (level `pc`) untuk tiap game; PC di bawahnya membuat gamer kecewa. */
+export const GAME_REQ: Record<string, number> = { 'Point Blank': 1, 'Mobile Legends': 1, 'Free Fire': 1, 'Valorant': 2, 'Dota 2': 2, 'PES 2021': 2 };
+
+export interface SeasonDef { id: string; name: string; news: string; days: [number, number]; chance: number }
+export const SEASONS: SeasonDef[] = [
+  { id: 'libur', name: 'Libur Sekolah', news: 'Libur sekolah! Banyak pelajar mampir main.', days: [3, 5], chance: 0.3 },
+  { id: 'ujian', name: 'Musim Ujian', news: 'Musim ujian, pelanggan berkurang. Mahasiswa butuh Wi-Fi kencang.', days: [2, 4], chance: 0.25 },
+  { id: 'rilis', name: 'Game Baru Rilis', news: 'Game baru rilis! Gamer berburu PC bertenaga.', days: [3, 4], chance: 0.25 },
+  { id: 'saingan', name: 'Saingan Promo', news: 'Warnet saingan buka dan banting harga. Pelanggan sedikit berkurang.', days: [2, 4], chance: 0.15 },
+  { id: 'viral', name: 'Viral di Medsos', news: 'Warnetmu viral di medsos! Pelanggan membludak.', days: [1, 1], chance: 0.05 },
+];
+
+export interface WeeklyTemplate { kind: string; text: string; base: number; reward: number }
+export const WEEKLY_TEMPLATES: WeeklyTemplate[] = [
+  { kind: 'served', text: 'Layani {n} pelanggan dalam seminggu', base: 60, reward: 600_000 },
+  { kind: 'billing', text: 'Raih billing Rp {n} dalam seminggu', base: 2_500_000, reward: 700_000 },
+  { kind: 'mie', text: 'Jual {n} porsi Mi Telor Kornet dalam seminggu', base: 45, reward: 500_000 },
+  { kind: 'orders', text: 'Antar {n} pesanan kantin dalam seminggu', base: 80, reward: 550_000 },
+];
+
+export interface TitleDef { id: string; name: string; reward: number; needs: { text: string; ok: (v: { stations: number; rating: number; ops: number; cuan: number; trofi: number; floor2: boolean }) => boolean }[] }
+export const TITLES: TitleDef[] = [
+  { id: 'kecamatan', name: 'Warnet Kecamatan', reward: 500_000, needs: [
+    { text: '8 bilik PC', ok: (v) => v.stations >= 8 }, { text: 'Reputasi 4,0★', ok: (v) => v.rating >= 3.95 } ] },
+  { id: 'kota', name: 'Warnet Kota', reward: 1_500_000, needs: [
+    { text: '12 bilik PC', ok: (v) => v.stations >= 12 }, { text: 'Reputasi 4,5★', ok: (v) => v.rating >= 4.45 }, { text: '2 OP bekerja', ok: (v) => v.ops >= 2 } ] },
+  { id: 'legenda', name: 'Warnet Legendaris', reward: 5_000_000, needs: [
+    { text: 'Reputasi 4,9★', ok: (v) => v.rating >= 4.85 }, { text: 'Total cuan Rp 50 juta', ok: (v) => v.cuan >= 50_000_000 }, { text: '3 turnamen digelar', ok: (v) => v.trofi >= 3 }, { text: 'Lantai 2 VIP', ok: (v) => v.floor2 } ] },
 ];

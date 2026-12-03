@@ -1,8 +1,8 @@
 import { chance, pick, rand, randInt, seedFrom } from './rng';
-import type { FacilityId, GearKey, ItemId, Op, Station, WarnetState } from './types';
+import type { Fx, FacilityId, GearKey, ItemId, Op, Station, WarnetState } from './types';
 import {
   ACHIEVEMENTS, DECOR, FACILITIES, GEAR, ITEMS, ITEM_BY_ID, MISSION_TEMPLATES, OP_CANDIDATES, PKG, START_CASH, START_STATIONS,
-  VIP_RATE_DEFAULT, WIFI_LEVELS, levelOf, MARKET_RATE,
+  VIP_RATE_DEFAULT, WIFI_LEVELS, levelOf, MARKET_RATE, WEEKLY_TEMPLATES,
 } from '../data/catalog';
 import type { Mission } from './types';
 
@@ -52,6 +52,22 @@ export function priceFactor(s: WarnetState, discount = 0): number {
   return Math.min(1.5, Math.max(0.35, Math.pow(value / paid, 1.4)));
 }
 
+/** Menaikkan daya tarik seiring jumlah bilik (word of mouth), bukan hanya reputasi. */
+export const stationDraw = (s: WarnetState): number => 1 + 0.07 * (regulars(s).length - 4) + 0.1 * vips(s).length;
+
+export function pushFx(s: WarnetState, k: Fx['k'], text: string, stationId?: string): void {
+  s.fx.push({ k, text, stationId });
+  if (s.fx.length > 24) s.fx.shift();
+}
+
+export function genWeekly(s: WarnetState): void {
+  const t = WEEKLY_TEMPLATES[Math.floor(rand(s) * WEEKLY_TEMPLATES.length)]!;
+  const scale = (regulars(s).length / 4) * (1 + (level(s) - 1) * 0.05);
+  const target = t.kind === 'billing' ? Math.round((t.base * scale) / 100_000) * 100_000 : Math.round(t.base * scale);
+  s.weekly = { kind: t.kind, target, reward: Math.round((t.reward * (1 + (level(s) - 1) * 0.08)) / 10_000) * 10_000, claimed: false, startDay: s.day };
+  s.wk = { served: 0, billing: 0, mie: 0, orders: 0 };
+}
+
 export function newStation(s: WarnetState, vip: boolean): Station {
   return { id: nid(s, vip ? 'v' : 'b'), vip, condition: 100, cleanliness: 100, status: 'kosong', customerId: null };
 }
@@ -75,7 +91,7 @@ export function genMissions(s: WarnetState): Mission[] {
   const out: Mission[] = [];
   while (out.length < 4 && pool.length) {
     const t = pool.splice(Math.floor(rand(s) * pool.length), 1)[0]!;
-    const target = Math.max(t.base, t.scale(n));
+    const target = Math.max(t.base, Math.round(t.scale(n) * (1 + (level(s) - 1) * 0.06)));
     const reward = Math.round((t.reward * (1 + (level(s) - 1) * 0.08)) / 5000) * 5000;
     out.push({ id: nid(s, 'm'), kind: t.kind, target: t.kind === 'billing' ? Math.round(target / 10_000) * 10_000 : target, reward, claimed: false });
   }
@@ -96,16 +112,28 @@ export function newGame(opts: { seed?: string; juragan?: string; name?: string }
     missions: [], chestClaimed: false, achievements: [],
     stats: { totalCuan: 0, mie: 0, pelanggan: 0, raziaLolos: 0, begadang: 0, trofi: 0, pergi: 0 },
     pendingEvent: null, lastReport: null, reports: [], lockUntil: 0, tournament: null, lastTournamentDay: 0, lastRaziaDay: -9, nextId: 1, log: [],
+    speed: 1, cleanCd: 0, regulars: [], season: null, news: null, weekly: null, wk: { served: 0, billing: 0, mie: 0, orders: 0 }, titles: [], fx: [],
   };
   for (let i = 0; i < START_STATIONS; i++) s.stations.push(newStation(s, false));
   s.candidates = makeCandidates(s);
   s.missions = genMissions(s);
+  genWeekly(s);
   return s;
+}
+
+/** Melengkapi bidang baru pada save lama supaya tetap terbaca. */
+export function normalize(raw: WarnetState): WarnetState {
+  const d = newGame({ seed: 'norm' });
+  const s = raw as unknown as Record<string, unknown>;
+  const base = d as unknown as Record<string, unknown>;
+  for (const k of Object.keys(base)) if (s[k] === undefined) s[k] = base[k];
+  raw.fx = [];
+  return raw;
 }
 
 export const itemUnlocked = (s: WarnetState, id: ItemId): boolean => level(s) >= ITEM_BY_ID[id].unlockLevel;
 export const availableItems = (s: WarnetState): ItemId[] => ITEMS.filter((i) => itemUnlocked(s, i.id) && s.stock[i.id] > 0).map((i) => i.id);
 export const pushLog = (s: WarnetState, text: string): void => { s.log.unshift(text); if (s.log.length > 30) s.log.length = 30; };
-export const ratingOk = (s: WarnetState, req: number): boolean => s.rating >= req - 0.05;
+export const ratingOk = (s: WarnetState, req: number): boolean => s.rating >= req - 0.08;
 
 export { chance, pick, randInt, ACHIEVEMENTS, FACILITIES, ITEMS, PKG };

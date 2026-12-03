@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../src/warnet/engine/state';
+import { newGame, normalize } from '../src/warnet/engine/state';
 import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand, expandCost, gearCost, type Command } from '../src/warnet/engine/commands';
 import { topAlert } from '../src/warnet/engine/selectors';
@@ -16,7 +16,7 @@ const run = (s: WarnetState, days: number, bot?: (s: WarnetState) => void): void
 /** Pemain yang rajin: antar pesanan, bersihkan, perbaiki, restok, dan membeli upgrade murah. */
 const diligent = (s: WarnetState): void => {
   for (const o of [...s.orders]) applyCommand(s, { type: 'deliver', orderId: o.id });
-  applyCommand(s, { type: 'clean_all' });
+  if (s.stations.some((x) => x.cleanliness < 45 && x.status !== 'rusak')) applyCommand(s, { type: 'clean_all' });
   for (const st of s.stations) if (st.status === 'rusak') applyCommand(s, { type: 'repair', stationId: st.id });
   if (s.hour === 8) {
     applyCommand(s, { type: 'restock_all' });
@@ -188,5 +188,82 @@ describe('Nge-Warnet: mesin inti', () => {
     const cash = s.cash;
     while (s.tournament) advanceHour(s);
     expect(s.stats.trofi).toBe(1); expect(s.cash).toBeGreaterThan(cash);
+  });
+
+  it('lebih banyak bilik menarik lebih banyak pelanggan (permintaan tidak datar)', () => {
+    const served = (extra: number) => {
+      const s = newGame({ seed: 'DRAW' }); s.cash = 50_000_000;
+      for (let i = 0; i < extra; i++) applyCommand(s, { type: 'expand' });
+      run(s, 8, (g) => { for (const o of [...g.orders]) applyCommand(g, { type: 'deliver', orderId: o.id }); });
+      return s.stats.pelanggan;
+    };
+    expect(served(6)).toBeGreaterThan(served(0));
+  });
+
+  it('Bersihkan: berbayar, hanya 3 bilik terkotor, dan ada jeda satu jam', () => {
+    const s = newGame({ seed: 'CLN' });
+    for (const st of s.stations) st.cleanliness = 10;
+    const cash = s.cash;
+    expect(applyCommand(s, { type: 'clean_all' }).ok).toBe(true);
+    expect(s.stations.filter((x) => x.cleanliness === 100).length).toBe(3);
+    expect(s.cash).toBe(cash - 9_000);
+    expect(applyCommand(s, { type: 'clean_all' }).ok).toBe(false); // jeda
+    advanceHour(s);
+    expect(applyCommand(s, { type: 'clean_all' }).ok).toBe(true);
+  });
+
+  it('batas waktu pesanan ikut kecepatan permainan', () => {
+    const survives = (speed: number) => {
+      const s = newGame({ seed: 'TTL' }); s.speed = speed; s.autoAntar = false;
+      s.customers.push({ id: 'cx', name: 'x', kind: 'gamer', game: 'Valorant', state: 'main', stationId: s.stations[0]!.id, pkg: 'jam', hoursLeft: 20, hoursPlayed: 0, waited: 0, patience: 3, satisfaction: 70, rate: 5000, prepaid: 0, orders: 0 });
+      s.stations[0]!.customerId = 'cx'; s.stations[0]!.status = 'dipakai';
+      s.orders.push({ id: 'ox', stationId: s.stations[0]!.id, customerId: 'cx', item: 'mie', age: 0 });
+      for (let i = 0; i < 4; i++) { s.orders = s.orders.filter((o) => o.id === 'ox' || false); advanceHour(s); }
+      return s.orders.some((o) => o.id === 'ox');
+    };
+    expect(survives(1)).toBe(false);
+    expect(survives(4)).toBe(true);
+  });
+
+  it('musim, pelanggan langganan, dan misi mingguan muncul dalam sebulan', () => {
+    const s = newGame({ seed: 'LIFE' });
+    let seasons = 0;
+    for (let d = 0; d < 45; d++) { run(s, 1, diligent); if (s.season) seasons++; }
+    expect(seasons).toBeGreaterThan(0);
+    expect(s.regulars.length).toBeGreaterThan(0);
+    s.wk.served = 9999; s.wk.billing = 99_999_999; s.wk.mie = 9999; s.wk.orders = 9999;
+    const cash = s.cash;
+    expect(applyCommand(s, { type: 'claim_weekly' }).ok).toBe(true);
+    expect(s.cash).toBeGreaterThan(cash);
+    expect(applyCommand(s, { type: 'claim_weekly' }).ok).toBe(false);
+  });
+
+  it('gelar perjalanan: butuh syarat, memberi hadiah sekali', () => {
+    const s = newGame({ seed: 'TTL2' });
+    expect(applyCommand(s, { type: 'claim_title', id: 'kecamatan' }).ok).toBe(false);
+    s.cash = 99_000_000; for (let i = 0; i < 4; i++) applyCommand(s, { type: 'expand' });
+    s.rating = 4.2;
+    const c = s.cash;
+    expect(applyCommand(s, { type: 'claim_title', id: 'kecamatan' }).ok).toBe(true);
+    expect(s.cash).toBe(c + 500_000);
+    expect(applyCommand(s, { type: 'claim_title', id: 'kecamatan' }).ok).toBe(false);
+  });
+
+  it('save lama tanpa bidang baru tetap terbaca (normalize)', () => {
+    const old = JSON.parse(JSON.stringify(newGame({ seed: 'OLD' }))) as Record<string, unknown>;
+    for (const k of ['speed', 'cleanCd', 'regulars', 'season', 'weekly', 'wk', 'titles', 'fx']) delete old[k];
+    const s = normalize(old as never);
+    run(s, 3, diligent);
+    expect(s.regulars).toBeInstanceOf(Array); expect(s.weekly).not.toBeNull(); expect(s.day).toBe(4);
+  });
+
+  it('pemain yang rajin mencapai reputasi tinggi dan Lantai 2 VIP terbuka dalam 60 hari', () => {
+    const s = newGame({ seed: 'ECO3' });
+    run(s, 60, (g) => {
+      diligent(g);
+      if (g.hour === 8) for (const c of [{ type: 'buy_facility', id: 'genset' }, { type: 'build_floor2' }, { type: 'buy_vip' }, { type: 'upgrade', key: 'pc' }] as Command[]) if (g.cash > 800_000) applyCommand(g, c);
+    });
+    expect(s.rating).toBeGreaterThan(4.5);
+    expect(s.floor2).toBe(true);
   });
 });
