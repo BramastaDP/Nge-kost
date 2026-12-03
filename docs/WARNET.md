@@ -1,120 +1,107 @@
-# Nge-Warnet — Rancangan Inti (draf untuk ditinjau)
+# Nge-Warnet — Rancangan (v2, berdasarkan paket desain "nge-warnet design")
 
-Status: **hanya rancangan, belum ada kode game.** Kode akan hidup di `src/warnet/` dan tidak boleh mengimpor kode khusus Nge-Kost (dijaga `tests/separation.test.ts`). Pemisahan kode bersama ke `src/shared/` dilakukan nanti, saat Nge-Warnet benar-benar membutuhkannya.
+Status: **rancangan, belum ada kode game.** Kode hidup di `src/warnet/` dan tidak boleh mengimpor kode khusus Nge-Kost (dijaga `tests/separation.test.ts`). Pemisahan kode bersama ke `src/shared/` dilakukan nanti, hanya bila ada pemakai kedua yang nyata.
 
-Acuan visual: mockup "WARNET JAYA" (tema gelap, kuning-oranye `#FFC176`, cyan `#5DEAFF`, font Chivo/Outfit/Geist Mono). Layar: Mulai, HUD gameplay, Upgrade Bilik & PC.
+Sumber: `~/Downloads/nge-warnet design/` = panduan desain "Nge-Warnet Cerah" + 21 layar (HTML) + 5 gambar aset. Versi ini **menggantikan draf v1** (tema gelap neon) karena desain akhir bertema cerah.
 
-## 1. Inti permainan
+## 1. Gaya visual ("Nge-Warnet Cerah")
 
-Pemain mengelola satu warnet gaming dari siang sampai dini hari. Pendapatan datang dari **banyak pelanggan singkat tiap hari** (bukan sewa bulanan seperti kost). Keseruan datang dari tiga hal:
+- Siang yang cerah, bukan neon gelap: kanvas langit `#DDF1FF`, kartu krem `#FFFDF7`, garis tinta `#1E293B` 2 px, bayangan keras `0 4px 0`, tombol bertepi tebal yang menekan saat disentuh (100 ms).
+- Aksi: kuning `#FBBF24` (utama), cyan `#38BDF8` (tab aktif), hijau `#22C55E` (beli/untung), merah `#DC2626` (tutup/darurat).
+- Font: **Fredoka** (judul, tombol), **Plus Jakarta Sans** (teks), **JetBrains Mono** (angka). Sudut 14–24 px, pil penuh.
+- Tata letak 390 px potret, margin 16–20 px, skala 8 px. HUD web sudah responsif (`max-w-6xl`).
+- Bahasa: Indonesia santai ("Juragan Warnet").
+- Dibuat dengan Tailwind di desain; proyek ini tidak memakai Tailwind, jadi token di atas dipindah ke CSS variabel `src/warnet/`.
 
-1. **Kapasitas vs keramaian:** jumlah PC dan jam ramai menentukan berapa pelanggan yang terlayani atau pulang.
-2. **Pelayanan langsung:** pelanggan memesan (mie, kopi, es teh), pemain mengantarnya tepat waktu.
-3. **Siklus upgrade:** PC menua, game baru butuh spek lebih tinggi, jadi uang harus terus diinvestasikan.
+## 2. Inti permainan
 
-## 2. Waktu
+Juragan mengelola satu warnet dari satu ruangan 2D tampak atas/miring. Pendapatan dari **billing per jam, paket, dan kantin**. Seru dari: kapasitas bilik vs jam ramai, melayani pesanan (Indomie, es teh), merawat PC dan kebersihan, mengambil keputusan saat kejadian darurat, serta terus upgrade dan ekspansi (termasuk VIP lantai 2).
 
-- Satu hari permainan punya **24 jam permainan**; warnet buka 10.00–03.00 (jam buka bisa diatur, mempengaruhi listrik dan gaji).
-- Kecepatan awal: **1 hari ≈ 5 menit nyata** (1 jam permainan ≈ 12 detik), dengan pilihan 2×, 8×, 24× seperti Nge-Kost.
-- Simulasi pelanggan berjalan **per jam permainan**, sisanya (harga, biaya, kejadian) per hari dan per bulan. Tetap deterministik dengan RNG bersemai agar peringkat bisa diverifikasi ulang.
+Tanpa peta kota. Kota hanya label di peringkat (Jakarta, Bandung, Yogyakarta).
 
-## 3. Entitas
+## 3. Layar dan fungsinya (21 layar)
 
-**Bilik/PC (`Station`)**: jenis (`reguler`, `vip`, `konsol`), tingkat tiap komponen (PC, monitor, keyboard/mouse, kursi, meja), kondisi 0–100 (aus tiap jam terpakai), status (`kosong`, `dipakai`, `rusak`, `dibersihkan`).
+| Layar | Isi dan aturan yang tersirat |
+|---|---|
+| **Mulai/Login** | "Main Sekarang" (progres lokal di browser) dan "Masuk dengan Google (Simpan Progres)". Jadi **boleh main tanpa login**, login untuk simpan ke awan. |
+| **HUD** | Kas (+ tombol tambah), "Hari N • jam", kecepatan (1x…), rating bintang, tombol peringkat dan pengaturan, strip peringatan kuning (mis. "Bilik 3: Pesan Indomie Telor!"), aksi cepat di kanan (**Bersihkan, Promo, Mabar**), dok bawah 5 menu (**Bilik, Kantin, OP, Misi [lencana], Toko**). |
+| **Upgrade Bilik & PC** | Tab: PC & Monitor, Kursi & Meja, Fasilitas, Ekspansi. Kartu item: level, efek angka (+Rp 2.000/jam, +10% nyaman, "Tahan Banting Bocil +50%"), harga, kunci reputasi (AC butuh 4,5★). |
+| **Detail Bilik PC** | Pelanggan, game, paket, sisa waktu, kondisi PC %, kebersihan meja %, pesanan (antar → +Rp 12.000 & kepuasan), +1 jam billing, bersihkan, akhiri sesi. |
+| **Kantin** | Menu dengan stok dan restok: Mi Telor Kornet (Rp 12.000), Es Teh Jumbo (5.000), Kopi Saset (4.000), Gorengan (buka Lv 5). Margin %, Auto-Antar oleh OP, Restok Semua. |
+| **Tarif & Promo** | Tarif per jam (langkah Rp 500), okupansi, label minat pelanggan. Paket: Begadang (22:00–06:00, Rp 25.000), Pelajar (3 jam, Rp 12.000), Happy Hour pagi (08–11, diskon 25%). |
+| **Operator (OP)** | Maksimal 3 OP. Tiap OP: level, shift, stamina, keahlian (masak +30% cepat, auto-perbaiki LAN, tahan begadang). Rekrut dengan biaya sekali bayar + gaji harian (Rp 50–65 rb). |
+| **Toko & Ekspansi** | Dekorasi (poster +3% reputasi, dispenser +8% betah, mesin arcade +Rp 45 rb/hari pasif) dan Ruang VIP. |
+| **Ruang VIP Lantai 2** | Tarif VIP Rp 15.000/jam, bilik VIP #01…#04, buka dengan biaya, kunci reputasi 5,0★. |
+| **Misi Harian** | Misi harian (klaim), tab Pencapaian, peti bonus 2/4 selesai, reset harian. Misi contoh: layani 10 anak paket begadang, jual 15 mi, bersihkan 8 bilik, lolos razia tanpa denda (+0,2★). |
+| **Laporan Harian** | Billing PC, penjualan kantin, tagihan listrik & Wi-Fi, gaji OP → profit bersih. "Klaim Cuan" dan "Tonton Iklan (2x Cuan)". |
+| **Event Razia Satpol PP** | Pilih: sembunyi di pintu belakang (70% aman) atau bayar denda Rp 150.000. |
+| **Event Mati Lampu** | Pilih: genset (−Rp 75.000, semua aman) atau tunggu PLN (gratis, reputasi −0,3★). |
+| **CCTV & Keamanan** | 4 kamera. Kejadian: bocil kabur belum bayar (tangkap & tagih), orang mencurigakan membuka casing (tegur lewat speaker). Tombol kunci pintu otomatis dan alarm. |
+| **Turnamen Mabar Kampung** | Mingguan, 5v5, tim terdaftar x/8, biaya Rp 300.000, pilih game (Point Blank, Mobile Legends, Valorant), minimal 6 bilik siap. Hasil: tiket & kantin + reputasi +0,5★ + trofi pajangan. |
+| **Review Pelanggan** | Rating (jumlah ulasan), proporsi puas/biasa/komplain, tren reputasi mingguan, ulasan dengan aksi (mis. bersihkan bilik karena mouse lengket). |
+| **Profil & Statistik** | Level, nama warnet, total cuan, mi terjual, pelanggan, lolos razia, lencana (Raja Indomie, Jagoan Begadang, Warnet Bintang). |
+| **Peringkat Juragan** | Peringkat nasional: nama, kota, jumlah bilik, rating, kekayaan. Baris pemain disorot. |
+| **Top-Up Saldo** | Iklan +Rp 150.000 dan paket uang sungguhan (Rp 10.000 → +500 rb, Rp 29.000 → +2 jt, Rp 99.000 → +10 jt). Lihat bagian 9. |
+| **Pengaturan** | SFX, musik, notifikasi pesanan, panduan, keluar ke Start, reset progres. |
+| **Panduan** | 3 langkah: upgrade, kantin & OP, hadapi event darurat. |
 
-**Pelanggan (`Customer`)**: tipe, anggaran, kesabaran, game favorit, kepuasan, status member.
-- Tipe: pelajar (siang, hemat), mahasiswa (sore, tugas dan game), gamer (malam, spek tinggi), ojol (singkat, charge/wifi), freelancer (tenang, lama), bocil (ramai, hati-hati kerusakan).
-- Pelanggan tidak disimulasikan satu per satu tanpa batas: yang **hadir di dalam** (maks. jumlah bilik + antrean) adalah objek nyata; arus yang datang dihitung dari kurva permintaan.
+## 4. Aset yang sudah ada
 
-**Pesanan (`Order`)**: bilik, item, waktu pesan, batas sabar. Pelanggan yang dilayani cepat memberi kepuasan dan tip; yang lupa dikecewakan.
+- **Ruang warnet 2D malam** (1 ilustrasi utuh): rak kantin, kasir, bilik kayu berderet, jendela malam, poster, papan "Paket Begadang". Ini gambar jadi, **bukan** bagian-bagian terpisah.
+- **Sprite bilik (4 tingkat):** meja kayu + monitor CRT; meja gelap + monitor datar + kursi gaming biru; setup RGB 2 monitor; VIP lengkung + sofa. Latar putih, 1 lembar 4 gambar.
+- **Sprite pelanggan (4):** pelajar SMA, mahasiswa berhoodie, gamer berheadset, bocil begadang yang menguap.
+- **Ikon balon status (4):** pesan mi, bersihkan, Wi-Fi putus, bintang/senang.
+- **Ikon item kantin/toko (6):** mi telor, es teh, kopi, gorengan, AC, mesin arcade.
 
-**Karyawan**: operator (billing, antrean, melayani), teknisi (merawat dan memperbaiki PC), keamanan (cegah keributan dan kehilangan). Dibuka bertahap.
+Semuanya gambar JPEG berlatar putih dalam lembar 2×2 atau 3×2. Perlu dipotong dan dihapus latarnya jadi PNG/WebP transparan sebelum dipakai.
 
-## 4. Permintaan dan pendapatan
+## 5. Waktu, ekonomi, dan sistem (turunan dari desain)
+
+- **Waktu:** hari = 24 jam permainan, ditampilkan "Hari N • HH:MM" dengan tombol kecepatan. Warnet buka sepanjang hari/malam; paket begadang 22:00–06:00. 1 hari ≈ 5 menit nyata pada 1x (dituning).
+- **Pendapatan:** permintaan per jam (kurva jam, hari, acara, reputasi, spek, harga vs pasar) → pelanggan mengisi bilik kosong → billing tarif/jam atau paket; pesanan kantin. Contoh dari desain: 8 bilik, tarif Rp 5.000, okupansi 88%, billing harian ± Rp 420 rb.
+- **Biaya:** listrik & Wi-Fi harian, gaji OP, restok kantin, perawatan, denda/genset saat event.
+- **Reputasi:** bintang 1–5 dari ulasan; membuka item (AC 4,5★, VIP 5,0★) dan memengaruhi permintaan.
+- **Level juragan:** membuka menu (gorengan Lv 5) dan memberi lencana.
+- **Pelanggan:** pelajar (siang, hemat), mahasiswa (tugas, Wi-Fi), gamer (malam, spek), bocil (begadang, merusak, bisa kabur tanpa bayar). Sabar terbatas, pesan makanan, mengulas.
+- **Kejadian:** razia, mati lampu, bocil kabur, orang membuka casing, turnamen. Tiap kejadian punya pilihan dengan risiko berbeda.
+- **Misi dan pencapaian:** harian + pencapaian + peti bonus.
+- **Peringkat online:** kekayaan/rating/jumlah bilik. Memakai pola replay seperti Nge-Kost bila memungkinkan.
+
+## 6. Arsitektur yang diusulkan
 
 ```
-permintaan per jam = dasar(jam, hari, musim, lokasi)
-                   × daya tarik(reputasi bintang, spek, harga vs pasar, promo)
-                   × pengaruh saingan × pengaruh acara (game rilis, ujian, libur)
-
-terlayani = min(permintaan, bilik kosong + sedikit antrean)
-pendapatan = Σ sesi × tarif per jam × lama sesi  + penjualan pesanan
+src/warnet/
+  engine/   state, jam per jam, kedatangan, billing, kantin, OP, reputasi, kejadian, misi  (murni, deterministik, tanpa UI)
+  data/     item upgrade, menu kantin, paket, misi, kejadian, lencana
+  ui/       HUD, dok, lembar (sheet) tiap layar, adegan ruang
+  scene/    ruang 2D disusun dari sprite (bilik, pelanggan, ikon balon)
+  assets/   hasil potong sprite (di public/warnet/)
+  styles    token "Nge-Warnet Cerah"
 ```
 
-Kurva dasar: sepi pagi, sedang siang (pelajar pulang), ramai sore dan malam, puncak 20.00–01.00, akhir pekan lebih tinggi. Angka final dituning lewat tes simulasi.
+Mesin dibuat dulu dan diuji tanpa tampilan (aturan: bangun mesin, tuning lewat tes simulasi, baru UI).
 
-**Tarif (diatur pemain):** reguler ± Rp 4.000–7.000/jam, VIP ± Rp 8.000–15.000/jam, paket (3 jam, paket begadang malam, member). Harga di atas pasar menekan permintaan, harga di bawah pasar menarik tetapi mengurangi laba.
+## 7. Tahapan
 
-**Biaya:** listrik (per PC per jam, naik dengan spek dan AC), internet (paket bandwidth bulanan, naik bila PC banyak), sewa ruko, gaji, bahan kantin, perawatan/penggantian komponen, pajak/izin kecil. Biaya listrik dan internet menjadi tekanan utama agar pemain tidak sekadar menambah PC.
+1. **Mesin inti + tes:** bilik, pelanggan per jam, tarif/paket, kantin, biaya, reputasi, laporan harian. Tuning angka lewat simulasi.
+2. **Aset:** potong sprite dari lembar, hapus latar, simpan sebagai WebP transparan.
+3. **Adegan ruang + HUD + dok + Detail Bilik.**
+4. **Lembar-lembar:** Upgrade, Kantin, Tarif & Promo, Toko, OP, Laporan Harian.
+5. **Kejadian & keamanan:** razia, mati lampu, CCTV, bocil kabur.
+6. **Meta:** misi, review, profil, lencana, turnamen, VIP lantai 2.
+7. **Online:** login Google, simpan awan, peringkat, pengaturan, suara.
 
-**Reputasi:** bintang 1,0–5,0 (di mockup 4,8). Naik dari kepuasan, kecepatan layanan, kebersihan, jaringan stabil; turun dari antrean panjang, PC rusak, pesanan terlupa. Reputasi membuka item (contoh "AC 1 PK Dingin: butuh reputasi 4,5").
+## 8. Hal yang berbeda dari rancangan v1
 
-## 5. Aksi pemain
+- Tema **cerah**, bukan gelap neon. Font Fredoka/Plus Jakarta Sans/JetBrains Mono, bukan Chivo/Outfit/Geist Mono.
+- **Tanpa peta kota** dan **tanpa mode wajib login** (main lokal dulu).
+- Ada **OP (operator)** bergaji dan berkeahlian, bukan sekadar "karyawan".
+- Ada **CCTV** sebagai minigame keamanan, **turnamen** mingguan, **VIP lantai 2**, **laporan harian** dengan klaim.
+- Reputasi 1–5★ memang menjadi pintu kunci semua item penting.
 
-- **Pelayanan:** ketuk pesanan di bilik, antar tepat waktu.
-- **Operasional:** reset PC setelah sesi, bersihkan bilik, perbaiki PC rusak (sendiri atau lewat teknisi).
-- **Pengaturan:** tarif, jam buka, promo, paket, jam happy hour.
-- **Investasi:** upgrade PC/monitor/keyboard/kursi/fasilitas (tab di mockup: PC & Monitor, Kursi & Meja, Fasilitas, Ekspansi), tambah bilik, sewa ruko lebih besar.
+## 9. Keputusan yang perlu dari Anda
 
-## 6. Kejadian
-
-Listrik padam (genset?), jaringan lemot (ISP), virus/PC hang, pelanggan berisik atau berantem, kehilangan barang, razia, turnamen kecil (pemasukan besar, butuh persiapan), rilis game baru (permintaan spek tinggi), libur sekolah, ujian (permintaan turun), saingan membuka warnet baru atau promo, kunjungan inspeksi.
-
-## 7. Progres dan ekspansi
-
-- Level dan misi (harian/mingguan) seperti Nge-Kost, dengan tujuan jangka panjang yang berbeda (warnet legendaris, juara kota).
-- Ekspansi bertahap: 8 → 12 → 20 → 30 PC; lantai 2; ruang VIP; area konsol (PS); pojok kafe; cabang kedua.
-- Peta kota untuk cabang dan saingan **belum diputuskan** (lihat pertanyaan terbuka).
-
-## 8. Model data (sketsa TypeScript)
-
-```ts
-type StationKind = 'reguler' | 'vip' | 'konsol';
-interface Station {
-  id: string; kind: StationKind;
-  gear: { pc: number; monitor: number; input: number; chair: number; desk: number }; // tingkat 1..5
-  condition: number; status: 'kosong' | 'dipakai' | 'rusak' | 'dibersihkan';
-  customerId: string | null;
-}
-interface Customer {
-  id: string; kind: 'pelajar' | 'mahasiswa' | 'gamer' | 'ojol' | 'freelancer' | 'bocil';
-  budget: number; patience: number; satisfaction: number; member: boolean;
-  stationId: string | null; sessionEndsHour: number; favoriteGame: string;
-}
-interface Order { id: string; stationId: string; item: string; placedAt: number; patienceUntil: number }
-interface WarnetState {
-  clock: { day: number; hour: number }; finance: { cash: number; /* buku kas */ };
-  rating: number; tariff: { reguler: number; vip: number }; openHours: [number, number];
-  stations: Station[]; customers: Customer[]; orders: Order[]; staff: unknown[];
-  market: { demandIndex: number; rivals: unknown[] }; progress: { xp: number; missions: unknown[] };
-}
-```
-
-Urutan sistem per jam: `kedatangan → pemilihan bilik → sesi berjalan → pesanan → keausan → kepuasan`. Per hari: `biaya harian → reputasi → kejadian`. Per bulan: `tagihan internet/sewa/gaji`.
-
-## 9. Layar (dari mockup)
-
-1. **Mulai:** logo, "Main Sekarang", "Masuk dengan Google (Simpan Progres)".
-2. **HUD:** kas, hari dan jam, rating bintang; banner kejadian/pesanan; deretan bilik dengan pelanggan; bilah bawah 5 menu (label di gambar kurang terbaca, usulan: Bilik, Pelanggan, Staf, Misi, Toko).
-3. **Lembar upgrade:** tab kategori, kartu item dengan level, efek angka, harga, dan kunci reputasi.
-4. **Versi web/desktop:** panel samping menggantikan lembar bawah; deretan bilik memakai lebar penuh.
-
-## 10. Kode bersama (ditunda)
-
-Kandidat yang nanti dipindah ke `src/shared/` setelah Nge-Warnet berjalan dan kebutuhannya jelas: RNG bersemai, kalender, buku kas dan pinjaman, XP/level/misi, login dan peringkat, mesin audio, pola `store` dan `Gate`, mode kualitas grafis, penyimpanan dan migrasi. Aturan: jangan memindahkan apa pun sebelum ada pemakai kedua yang nyata.
-
-## 11. Tahapan pembangunan
-
-1. **Mesin inti tanpa tampilan** + tes simulasi: bilik, pelanggan per jam, tarif, biaya, reputasi. Tuning ekonomi lewat tes sebelum UI.
-2. **Tampilan bilik** (HUD + deretan bilik + lembar upgrade) mengikuti mockup.
-3. **Pesanan dan pelayanan**, kejadian, keausan dan perbaikan.
-4. **Karyawan, kantin, ekspansi, misi, peringkat online.**
-5. **Suara, seni aset, layout desktop, uji di HP.**
-
-## 12. Pertanyaan terbuka (perlu keputusan Anda)
-
-1. **Peta kota:** dibuang, atau dipakai untuk cabang dan saingan?
-2. **Tekanan kegagalan:** bisa bangkrut (kas habis berkepanjangan → game over), atau selalu ada jalan pulih (pinjaman darurat)? Di Nge-Kost tidak ada kegagalan.
-3. **Login:** main tanpa login dulu (progres lokal) lalu login Google untuk menyimpan, atau wajib login?
-4. **Skala waktu:** 1 hari ≈ 5 menit nyata cukup, atau lebih cepat?
-5. **Seni:** gambar dibuat dengan kode (seperti Nge-Kost) atau Anda menyediakan aset pixel-art seperti di mockup?
+1. **Top-up uang sungguhan & iklan berhadiah.** Desain memuat paket Rp 10.000–99.000 dan "tonton iklan". Membuatnya nyata butuh payment gateway, iklan, dan kebijakan; selain itu top-up uang bisa merusak keadilan peringkat. Usulan: tampilkan layarnya tetapi **dinonaktifkan** ("segera"), dan beri "bantuan modal" gratis terbatas (mis. sekali sehari) agar pemain tidak buntu.
+2. **Bisa bangkrut?** Desain mengisyaratkan tidak ada game over (ada bantuan modal). Usulan: tidak ada game over; kas boleh menipis, pemain dibantu modal darurat.
+3. **Aset gambar:** setuju saya potong dan hapus latarnya dari JPEG yang ada? Hasilnya cukup untuk bilik, pelanggan, ikon, dan item. Untuk animasi (berjalan, mengetik) atau banyak variasi pelanggan, gambar tambahan perlu dibuat.
+4. **Ikon UI:** desain memakai Google Material Symbols. Usulan: pakai SVG inline untuk ikon yang dipakai saja (lebih ringan dari memuat seluruh font ikon).
