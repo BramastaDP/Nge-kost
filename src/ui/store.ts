@@ -512,6 +512,7 @@ export class GameStore {
     const days = offlineDays(awayMs);
     if (days < 1) return 0;
     const cash0 = s.finance.cash;
+    if (getLiveEvent().active) this.invalidateReplay();
     for (let i = 0; i < days; i++) advanceDay(s);
     this.phaseAt = DAY_START_PHASE;
     this.phaseStart = performance.now();
@@ -598,6 +599,7 @@ export class GameStore {
     const beforeCash = this.state.finance.cash;
     const watch = cmd.type === 'buy_upgrade' || cmd.type === 'build_common' || cmd.type === 'upgrade_building';
     const rentsBefore = watch ? new Map(allRooms(this.state).map((x) => [x.id, x.rent])) : null;
+    if (getLiveEvent().active) this.invalidateReplay(); // hasil event tak bisa diputar ulang server
     const r = applyCommand(this.state, cmd);
     if (r.ok && rentsBefore) {
       const up = allRooms(this.state).filter((x) => x.rent > (rentsBefore.get(x.id) ?? x.rent));
@@ -723,6 +725,7 @@ export class GameStore {
     this.phaseAt = 0;
     this.phaseStart = performance.now();
     for (let i = 0; i < days; i++) {
+      if (getLiveEvent().active) this.invalidateReplay();
       const out = advanceDay(s);
       if (s.clock.elapsedDays > 0 && s.clock.elapsedDays % 7 === 0) this.pushToast(t('toast.weekly_ready'), 'info');
       if (s.clock.date.d === 1) {
