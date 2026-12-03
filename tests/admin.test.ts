@@ -3,6 +3,7 @@ import { cleanText, dailySeries, isAdminRequest, median, safeEqual, summarizeSav
 import handler from '../api/admin/[action]';
 import ping from '../api/presence/ping';
 import redeem from '../api/redeem';
+import socialProfile from '../api/social/profile';
 import { applyBuildDiscount, getLiveEvent, setLiveEvent } from '../src/online/liveEvent';
 
 const TOKEN = 'token-admin-yang-panjang-123';
@@ -210,5 +211,75 @@ describe('API admin dan kehadiran', () => {
 
     const second = await call(redeem, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { code: 'NGEKOST2026' } });
     expect(second.status).toBe(409);
+  });
+
+  it('Berkunjung ke kost orang lain: full=1 menyaring data privat, buku tamu & bonus kunjungan harian bekerja', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    let targetMeta: any = {};
+    let viewerMeta: any = {};
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string; body?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'viewer-1', user_metadata: { username: 'Bram' } }), { status: 200 });
+      if (url.includes('/rest/v1/cloud_saves')) {
+        return new Response(JSON.stringify([{
+          kost_name: 'Kost Tetangga',
+          elapsed_days: 45,
+          net_worth: 35_000_000,
+          state_json: {
+            version: 15,
+            state: {
+              clock: { date: { y: 2026, m: 6, d: 1 }, elapsedDays: 45 },
+              finance: { cash: 99_000_000, ledger: [{ secret: true }], reports: [] },
+              inbox: [{ id: 'm1', textKey: 'rahasia' }],
+              loans: [{ id: 'l1', remaining: 5_000_000 }],
+              reputation: 82,
+              progress: { xp: 500 },
+              decor: { owned: [], facade: 'mint', sign: 'kayu' },
+              properties: [{
+                id: 'p1', name: 'Kost Tetangga', city: 'Jakarta', district: 'Jaksel', ageYears: 1,
+                rooms: [{ id: 'room_1', name: 'Kamar 1', floor: 1, sizeM2: 12, type: 'campur', rent: 1_200_000, cleanliness: 92, condition: 95, bathroom: 'dalam', facilities: ['kasur', 'ac'], tenantId: 't1', neighbors: [] }],
+                common: ['wifi'],
+              }],
+              tenants: { t1: { id: 't1', name: 'Rina', gender: 'P', status: 'tinggal', roomId: 'room_1', satisfaction: 88, cash: 5_000_000 } },
+            },
+          },
+        }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/player_meta') && method === 'GET') {
+        const isViewer = url.includes('viewer-1');
+        return new Response(JSON.stringify([{ daily_reward: isViewer ? viewerMeta : targetMeta }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/player_meta') && method === 'POST') {
+        const row = JSON.parse(init?.body ?? '{}');
+        if (row.user_id === 'viewer-1') viewerMeta = row.daily_reward;
+        else targetMeta = row.daily_reward;
+        return new Response('[]', { status: 200 });
+      }
+      return new Response('[]', { status: 200 });
+    }));
+
+    const visit = await call(socialProfile, { method: 'GET', headers: { authorization: 'Bearer tok' }, query: { userId: 'target-1', full: '1' } });
+    expect(visit.status).toBe(200);
+    expect(visit.body.visitState.properties[0].rooms).toHaveLength(1);
+    expect(visit.body.visitState.finance.cash).toBe(0); // kas privat disaring
+    expect(visit.body.visitState.inbox).toEqual([]); // inbox privat disaring
+    expect(visit.body.visitState.loans).toEqual([]); // pinjaman privat disaring
+
+    const gb = await call(socialProfile, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'guestbook', targetUserId: 'target-1', message: 'Kostnya rapi banget!' } });
+    expect(gb.status).toBe(200);
+    expect(gb.body.guestbook[0]).toMatchObject({ username: 'Bram', message: 'Kostnya rapi banget!' });
+
+    const bonus1 = await call(socialProfile, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'visit_bonus', targetUserId: 'target-1' } });
+    expect(bonus1.status).toBe(200);
+    expect(bonus1.body.reward).toMatchObject({ cash: 100_000, xp: 5 });
+
+    // Tidak boleh klaim bonus 2x untuk kost yang sama di hari yang sama
+    const bonusDup = await call(socialProfile, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'visit_bonus', targetUserId: 'target-1' } });
+    expect(bonusDup.status).toBe(409);
+
+    // Tidak boleh klaim bonus di kost sendiri
+    const bonusSelf = await call(socialProfile, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { action: 'visit_bonus', targetUserId: 'viewer-1' } });
+    expect(bonusSelf.status).toBe(400);
   });
 });

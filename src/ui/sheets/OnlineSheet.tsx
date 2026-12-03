@@ -15,6 +15,7 @@ import {
 } from '../../online';
 import { useStore } from '../store';
 import { LeaderboardTab } from './LeaderboardTab';
+import { VisitKostView, type VisitKostProps } from '../VisitKostView';
 
 function GoogleIcon() {
   return (
@@ -172,6 +173,7 @@ export function OnlineSheet({
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
   const [visitSocial, setVisitSocial] = useState<SocialProfileData | null>(null);
+  const [visiting, setVisiting] = useState<Omit<VisitKostProps, 'onClose'> | null>(null);
   const [mySocial, setMySocial] = useState<SocialProfileData | null>(null);
   const [kudosTick, setKudosTick] = useState(0);
 
@@ -1075,17 +1077,37 @@ export function OnlineSheet({
 
                 {/* Tombol Aksi */}
                 {isMine ? (
-                  <button
-                    type="button"
-                    class="primary"
-                    style="width:100%;min-height:46px;font-weight:700;"
-                    onClick={() => {
-                      setSelectedEntry(null);
-                      setTab('akun');
-                    }}
-                  >
-                    👑 Kelola Akun Saya
-                  </button>
+                  <div class="stack" style="gap:8px;">
+                    <button
+                      type="button"
+                      class="primary"
+                      style="width:100%;min-height:46px;font-weight:800;"
+                      onClick={() => {
+                        const target = {
+                          targetUserId: selectedEntry.userId,
+                          username: selectedEntry.username,
+                          kostName: selectedEntry.kostName,
+                          cityId: selectedEntry.cityId,
+                          rank: selectedEntry.rank,
+                        };
+                        setSelectedEntry(null);
+                        setVisiting(target);
+                      }}
+                    >
+                      📖 Lihat Buku Tamu & Interior Kost Saya
+                    </button>
+                    <button
+                      type="button"
+                      class="auth-btn-code"
+                      style="width:100%;min-height:42px;font-weight:700;"
+                      onClick={() => {
+                        setSelectedEntry(null);
+                        setTab('akun');
+                      }}
+                    >
+                      👑 Kelola Akun Saya
+                    </button>
+                  </div>
                 ) : (() => {
                   const key = kudosKey(selectedEntry.userId);
                   let praised = false;
@@ -1113,8 +1135,26 @@ export function OnlineSheet({
                       <button
                         type="button"
                         class="primary"
+                        style="width:100%;min-height:46px;font-weight:800;background:linear-gradient(135deg,#0f766e,#14b8a6);border:none;"
+                        onClick={() => {
+                          const target = {
+                            targetUserId: selectedEntry.userId,
+                            username: selectedEntry.username,
+                            kostName: selectedEntry.kostName,
+                            cityId: selectedEntry.cityId,
+                            rank: selectedEntry.rank,
+                          };
+                          setSelectedEntry(null);
+                          setVisiting(target);
+                        }}
+                      >
+                        🚪 Masuk & Kunjungi {selectedEntry.kostName}
+                      </button>
+                      <button
+                        type="button"
+                        class="auth-btn-code"
                         disabled={praised}
-                        style="width:100%;min-height:44px;font-weight:700;"
+                        style="width:100%;min-height:42px;font-weight:700;"
                         onClick={() => void giveKudos()}
                       >
                         {praised ? `👍 Apresiasi Terkirim (${visitSocial?.kudosCount ?? 1})` : `👍 Beri Jempol ke ${selectedEntry.kostName}`}
@@ -1122,7 +1162,7 @@ export function OnlineSheet({
                       <button
                         type="button"
                         class="auth-btn-code"
-                        style="width:100%;min-height:42px;"
+                        style="width:100%;min-height:40px;"
                         onClick={() => setSelectedEntry(null)}
                       >
                         Tutup Profil
@@ -1135,6 +1175,7 @@ export function OnlineSheet({
           );
         })()}
       </div>
+      {visiting && <VisitKostView {...visiting} onClose={() => setVisiting(null)} />}
     </div>
   );
 }

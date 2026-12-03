@@ -188,6 +188,16 @@ export class GameStore {
     for (const g of queue) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
   }
 
+  /** Hadiah kunjungan harian ke kost pemain lain (maks 3×/hari, terverifikasi server). */
+  grantVisitBonus(cash: number, xp: number, kostName: string): void {
+    this.applyRewardPayload({
+      cash,
+      xp,
+      message: `Bonus silaturahmi berkunjung ke ${kostName}! (+${formatRupiah(cash)} & +${xp} XP)`,
+      label: 'Bonus Kunjungan',
+    });
+  }
+
   /** Tukar kode voucher / redeem dari Admin secara online. */
   async claimRedeemCode(rawCode: string): Promise<{ ok: boolean; reward?: RedeemReward; error?: string }> {
     const code = rawCode.trim().toUpperCase();
