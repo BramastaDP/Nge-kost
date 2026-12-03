@@ -1,6 +1,8 @@
+import type { LiveEventConfig } from './liveEvent';
+
 /**
- * Denyut kehadiran, pengumuman, dan laporan masalah ke server (dashboard admin).
- * Hanya mengirim: waktu terakhir terlihat, hari permainan, versi game, jenis perangkat (ponsel/desktop). Tanpa pelacak pihak ketiga.
+ * Denyut kehadiran, pengumuman, hadiah live admin, kode redeem, dan laporan masalah ke server.
+ * Tanpa pelacak pihak ketiga.
  */
 export const APP_VERSION = '1.4';
 
@@ -10,26 +12,66 @@ const apiBase = (): string => {
 
 export const platformOf = (): string => (typeof window === 'undefined' ? '' : window.innerWidth < 700 ? 'ponsel' : 'desktop');
 
-export async function sendPresence(token: string, day: number): Promise<{ ok: boolean; banned?: boolean }> {
+export interface AdminGift {
+  id: string;
+  cash: number;
+  xp: number;
+  bless: boolean;
+  clear_loans: boolean;
+  message: string;
+}
+
+export async function sendPresence(token: string, day: number): Promise<{ ok: boolean; banned?: boolean; gifts?: AdminGift[] }> {
   try {
     const r = await fetch(`${apiBase()}/presence/ping`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ day, version: APP_VERSION, platform: platformOf() }),
     });
-    return r.ok ? ((await r.json()) as { ok: boolean; banned?: boolean }) : { ok: false };
+    return r.ok ? ((await r.json()) as { ok: boolean; banned?: boolean; gifts?: AdminGift[] }) : { ok: false };
   } catch { return { ok: false }; }
 }
 
 export interface Announcement { id: string; kind: 'info' | 'warn' | 'maintenance'; message: string }
 
-export async function fetchAnnouncements(): Promise<Announcement[]> {
+export async function fetchGameConfig(): Promise<{ announcements: Announcement[]; liveEvent: LiveEventConfig | null }> {
   try {
     const r = await fetch(`${apiBase()}/config`);
-    if (!r.ok) return [];
-    const b = (await r.json()) as { announcements?: Announcement[] };
-    return Array.isArray(b.announcements) ? b.announcements.filter((a) => a && typeof a.message === 'string').slice(0, 3) : [];
-  } catch { return []; }
+    if (!r.ok) return { announcements: [], liveEvent: null };
+    const b = (await r.json()) as { announcements?: Announcement[]; liveEvent?: LiveEventConfig | null };
+    const announcements = Array.isArray(b.announcements)
+      ? b.announcements.filter((a) => a && typeof a.message === 'string').slice(0, 3)
+      : [];
+    return { announcements, liveEvent: b.liveEvent ?? null };
+  } catch {
+    return { announcements: [], liveEvent: null };
+  }
+}
+
+export async function fetchAnnouncements(): Promise<Announcement[]> {
+  return (await fetchGameConfig()).announcements;
+}
+
+export interface RedeemReward {
+  code: string;
+  cash: number;
+  xp: number;
+  bless: boolean;
+  note: string;
+}
+
+export async function redeemPromoCode(token: string, code: string): Promise<{ ok: boolean; reward?: RedeemReward; error?: string }> {
+  try {
+    const r = await fetch(`${apiBase()}/redeem`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ code }),
+    });
+    const j = (await r.json().catch(() => ({ ok: false, error: 'Respons tidak valid.' }))) as { ok: boolean; reward?: RedeemReward; error?: string };
+    return j;
+  } catch {
+    return { ok: false, error: 'Gagal menghubungi server.' };
+  }
 }
 
 export async function sendReport(

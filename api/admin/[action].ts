@@ -63,7 +63,7 @@ function applyBless(st: Record<string, any>): void {
     st.supplies.galon = 100;
     st.supplies.gas = 100;
   }
-  if (st.warung && typeof st.warung === 'object' && st.warung.built) {
+  if (st.warung && typeof st.warung === 'object' && (Number(st.warung.level) > 0 || st.warung.built)) {
     st.warung.stock = 100;
   }
   if (Array.isArray(st.holdings)) {
@@ -83,6 +83,66 @@ function applyBless(st: Record<string, any>): void {
       }
     }
   }
+}
+
+function applyUnlockAllRooms(st: Record<string, any>): number {
+  const prop = Array.isArray(st.properties) ? st.properties[0] : null;
+  if (!prop || !Array.isArray(prop.rooms)) return 0;
+  const kostType = prop.rooms[0]?.type ?? 'campur';
+  let maxNum = 0;
+  for (const r of prop.rooms) {
+    const m = /^room_(\d+)$/.exec(String(r?.id ?? ''));
+    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+  }
+  let added = 0;
+  for (let floor = 1; floor <= 4; floor++) {
+    const existing = prop.rooms.filter((r: any) => (Number(r?.floor) || 1) === floor).length;
+    for (let s = existing; s < 5; s++) {
+      maxNum++;
+      const inside = s % 2 === 0;
+      prop.rooms.push({
+        id: `room_${maxNum}`,
+        name: `Kamar ${maxNum}`,
+        floor,
+        sizeM2: inside ? 12 : 9,
+        type: kostType,
+        rent: inside ? 950_000 : 650_000,
+        cleanliness: 100,
+        condition: 100,
+        bathroom: inside ? 'dalam' : 'luar',
+        facilities: inside ? ['kasur', 'lemari', 'ac', 'meja'] : ['kasur', 'lemari', 'kipas'],
+        tenantId: null,
+        neighbors: [],
+        kwhMonth: 0,
+        kwhLast: 0,
+        waterMonth: 0,
+        waterLast: 0,
+        renovation: null,
+      });
+      added++;
+    }
+  }
+  // Relink neighbors per lantai
+  for (let floor = 1; floor <= 4; floor++) {
+    const onFloor = prop.rooms.filter((r: any) => (Number(r?.floor) || 1) === floor);
+    for (let i = 0; i < onFloor.length; i++) {
+      const nb: string[] = [];
+      if (i > 0) nb.push(onFloor[i - 1].id);
+      if (i < onFloor.length - 1) nb.push(onFloor[i + 1].id);
+      onFloor[i].neighbors = nb;
+    }
+  }
+  return added;
+}
+
+async function logAdmin(db: Rest, action: string, target: string, detail: string): Promise<void> {
+  try {
+    await db.insert('admin_logs', {
+      action: cleanText(action, 40),
+      target: cleanText(target, 80),
+      detail: cleanText(detail, 500),
+    });
+  } catch { /* abaikan bila tabel admin_logs belum dibuat */ }
 }
 
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
@@ -113,7 +173,11 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   try {
     switch (action) {
       case 'ping': {
-        const tables = ['profiles', 'cloud_saves', 'leaderboard_entries', 'presence', 'activity_days', 'announcements', 'reports', 'bans'];
+        const tables = [
+          'profiles', 'cloud_saves', 'leaderboard_entries',
+          'presence', 'activity_days', 'announcements', 'reports', 'bans',
+          'admin_gifts', 'redeem_codes', 'redeem_claims', 'live_config', 'admin_logs',
+        ];
         const counts: Record<string, number> = {};
         for (const t of tables) counts[t] = await db.count(t);
         res.status(200).json({ ok: true, supabase: true, tables: counts, missing: tables.filter((t) => counts[t] === -1) });
@@ -184,26 +248,51 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       case 'player': {
         const id = uuid(q1(req.query?.id));
         if (!id) { res.status(400).json({ ok: false, error: 'id tidak valid' }); return; }
-        const [prof, pres, saves, autoSave, entries, ban, au] = await Promise.all([
+        const [prof, pres, saves, autoSave, entries, ban, pendingGifts, au] = await Promise.all([
           db.select('profiles', `select=*&id=eq.${id}`),
           db.select('presence', `select=*&user_id=eq.${id}`),
           db.select('cloud_saves', `select=slot,kost_name,city_id,game_date,elapsed_days,net_worth,save_version,updated_at&user_id=eq.${id}`),
           db.select<CloudSaveFullRow>('cloud_saves', `select=id,slot,kost_name,net_worth,state_json&user_id=eq.${id}&slot=eq.auto&limit=1`),
           db.select('leaderboard_entries', `select=id,category,scope_key,score,elapsed_days,level,verified,updated_at&user_id=eq.${id}`),
           db.select('bans', `select=*&user_id=eq.${id}`),
+          db.select('admin_gifts', `select=id,cash,xp,bless,clear_loans,message,created_at&user_id=eq.${id}&claimed_at=is.null&order=created_at.desc&limit=10`),
           db.authAdmin(`users/${id}`),
         ]);
         const st = autoSave.rows[0]?.state_json?.state;
+        const prop0 = Array.isArray(st?.properties) ? st.properties[0] : null;
+        const tenantsMap = (st?.tenants && typeof st.tenants === 'object') ? st.tenants as Record<string, any> : {};
+        const loansList = Array.isArray(st?.loans) ? st.loans : [];
+        const totalDebt = loansList.reduce((a: number, l: any) => a + (Number(l?.remaining) || 0), 0);
         const autoSummary = st ? {
           cash: Number(st.finance?.cash) || 0,
           xp: Number(st.progress?.xp) || 0,
           level: levelOfXp(Number(st.progress?.xp) || 0),
           reputation: Number(st.reputation) || 0,
-          kostName: String(st.properties?.[0]?.name ?? autoSave.rows[0]?.kost_name ?? ''),
-          rooms: Array.isArray(st.properties?.[0]?.rooms) ? st.properties[0].rooms.length : 0,
+          kostName: String(prop0?.name ?? autoSave.rows[0]?.kost_name ?? ''),
+          rooms: Array.isArray(prop0?.rooms) ? prop0.rooms.length : 0,
+          totalDebt,
+        } : null;
+        const kostDetail = st && prop0 ? {
+          rooms: (Array.isArray(prop0.rooms) ? prop0.rooms : []).map((r: any) => ({
+            id: r.id,
+            name: r.name,
+            floor: Number(r.floor) || 1,
+            bathroom: r.bathroom,
+            rent: Number(r.rent) || 0,
+            cleanliness: Math.round(Number(r.cleanliness) || 0),
+            condition: Math.round(Number(r.condition) || 0),
+            facilities: Array.isArray(r.facilities) ? r.facilities.length : 0,
+            tenant: r.tenantId ? (tenantsMap[r.tenantId]?.name ?? 'Penghuni') : null,
+          })),
+          common: Array.isArray(prop0.common) ? prop0.common : [],
+          loans: loansList.map((l: any) => ({ kind: l.kind, remaining: Number(l.remaining) || 0, monthsLeft: Number(l.monthsLeft) || 0, installment: Number(l.installment) || 0 })),
+          holdings: (Array.isArray(st.holdings) ? st.holdings : []).map((h: any) => ({ lotId: h.lotId, building: h.building?.kind ?? 'Tanah kosong', level: h.building?.level ?? 0 })),
+          warung: (Number(st.warung?.level) > 0 || st.warung?.built) ? { level: st.warung.level ?? 1, stock: Math.round(Number(st.warung.stock) || 0) } : null,
+          staffCount: Array.isArray(st.staff) ? st.staff.length : 0,
+          supplies: st.supplies ?? null,
         } : null;
         const u = (au.data ?? {}) as { email?: string; created_at?: string; last_sign_in_at?: string; app_metadata?: { provider?: string } };
-        res.status(200).json({ ok: true, profile: prof.rows[0] ?? null, presence: pres.rows[0] ?? null, saves: saves.rows, autoSummary, entries: entries.rows, ban: ban.rows[0] ?? null, auth: { email: u.email ?? null, createdAt: u.created_at ?? null, lastSignIn: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? null } });
+        res.status(200).json({ ok: true, profile: prof.rows[0] ?? null, presence: pres.rows[0] ?? null, saves: saves.rows, autoSummary, kostDetail, pendingGifts: pendingGifts.ok ? pendingGifts.rows : [], entries: entries.rows, ban: ban.rows[0] ?? null, auth: { email: u.email ?? null, createdAt: u.created_at ?? null, lastSignIn: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? null } });
         return;
       }
 
@@ -211,6 +300,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         const id = uuid(body.userId);
         if (!id) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
         const r = await db.remove('cloud_saves', `user_id=eq.${id}`);
+        if (r.ok) await logAdmin(db, 'delete_saves', id, 'Semua simpanan Cloud dihapus');
         res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
         return;
       }
@@ -230,10 +320,12 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           await db.insert('bans', { user_id: id, reason: cleanText(body.reason, 200) }, { upsert: 'user_id' });
           await db.remove('leaderboard_entries', `user_id=eq.${id}`);
           const a = await db.authAdmin(`users/${id}`, { method: 'PUT', body: { ban_duration: '876000h' } });
+          await logAdmin(db, 'ban', id, cleanText(body.reason, 200) || 'Diblokir');
           res.status(200).json({ ok: true, authBlocked: a.ok });
         } else {
           await db.remove('bans', `user_id=eq.${id}`);
           const a = await db.authAdmin(`users/${id}`, { method: 'PUT', body: { ban_duration: 'none' } });
+          await logAdmin(db, 'unban', id, 'Blokir dibuka');
           res.status(200).json({ ok: true, authBlocked: !a.ok ? undefined : false });
         }
         return;
@@ -245,6 +337,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         if (!id || !prof) { res.status(404).json({ ok: false, error: 'Pemain tidak ditemukan' }); return; }
         if (String(body.confirm ?? '') !== prof.username) { res.status(400).json({ ok: false, error: 'Ketik nama pengguna persis untuk konfirmasi.' }); return; }
         const a = await db.authAdmin(`users/${id}`, { method: 'DELETE' });
+        if (a.ok) await logAdmin(db, 'delete_user', prof.username, `id=${id}`);
         res.status(a.ok ? 200 : 500).json({ ok: a.ok });
         return;
       }
@@ -348,11 +441,20 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         }
 
         if (body.bless === true) applyBless(st);
+        let clearedDebt = 0;
+        if (body.clearLoans === true && Array.isArray(st.loans)) {
+          clearedDebt = st.loans.reduce((a: number, l: any) => a + (Number(l?.remaining) || 0), 0);
+          st.loans = [];
+        }
+        let roomsAdded = 0;
+        if (body.unlockAllRooms === true) {
+          roomsAdded = applyUnlockAllRooms(st);
+        }
         const inboxMsg = cleanText(body.inboxMessage, 500);
         if (inboxMsg) pushAdminInbox(st, inboxMsg);
 
         const nowIso = new Date().toISOString();
-        const nextNetWorth = Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDiff));
+        const nextNetWorth = Math.max(0, Math.round((Number(row.net_worth) || 0) + cashDiff + clearedDebt));
         wrapper.state = st;
         wrapper.savedAt = nowIso;
         wrapper.savedBy = 'admin';
@@ -364,6 +466,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           updated_at: nowIso,
         });
         if (!upd.ok) { res.status(500).json({ ok: false, error: upd.error || 'Gagal memperbarui simpanan.' }); return; }
+        await logAdmin(db, 'edit_save', id, `kost=${nextKostName} cashDiff=${cashDiff} lv=${levelOfXp(Number(st.progress.xp) || 0)} bless=${Boolean(body.bless)} clearLoans=${Boolean(body.clearLoans)} roomsAdded=${roomsAdded}`);
         res.status(200).json({
           ok: true,
           cash: nextCash,
@@ -372,6 +475,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           xp: Number(st.progress.xp) || 0,
           reputation: Number(st.reputation) || 0,
           kostName: nextKostName,
+          roomsAdded,
+          clearedDebt,
         });
         return;
       }
@@ -455,6 +560,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           }));
           for (const ok of results) if (ok) updated++; else failed++;
         }
+        await logAdmin(db, 'airdrop_all', 'ALL', `updated=${updated}/${sel.rows.length} cash=${cashDelta}`);
         res.status(200).json({ ok: true, updated, failed, total: sel.rows.length });
         return;
       }
@@ -505,8 +611,10 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         await db.update('announcements', 'kind=eq.maintenance&active=eq.true', { active: false });
         if (active) {
           const ins = await db.insert('announcements', { kind: 'maintenance', message: msg, active: true, expires_at: null });
+          if (ins.ok) await logAdmin(db, 'maintenance', 'ON', msg.slice(0, 120));
           res.status(ins.ok ? 200 : 500).json({ ok: ins.ok, active: true, error: ins.error });
         } else {
+          await logAdmin(db, 'maintenance', 'OFF', 'Mode pemeliharaan dimatikan');
           res.status(200).json({ ok: true, active: false });
         }
         return;
@@ -523,6 +631,125 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           ok: true,
           items: b.rows.map((x) => ({ ...x, username: pm.get(x.user_id) ?? x.user_id })),
         });
+        return;
+      }
+
+      case 'gift_send': {
+        const targetAll = String(body.userId ?? '') === 'ALL';
+        const uid = targetAll ? '' : uuid(body.userId);
+        if (!targetAll && !uid) { res.status(400).json({ ok: false, error: 'userId tidak valid' }); return; }
+        if (targetAll && String(body.confirm ?? '') !== 'KIRIM SEMUA') {
+          res.status(400).json({ ok: false, error: 'Ketik persis "KIRIM SEMUA" untuk kirim massal.' });
+          return;
+        }
+        const cash = typeof body.cash === 'number' && Number.isFinite(body.cash) ? Math.max(0, Math.min(1_000_000_000, Math.round(body.cash))) : 0;
+        const xp = typeof body.xp === 'number' && Number.isFinite(body.xp) ? Math.max(0, Math.min(50_000, Math.round(body.xp))) : 0;
+        const bless = Boolean(body.bless);
+        const clearLoans = Boolean(body.clearLoans);
+        const message = cleanText(body.message, 500);
+        if (cash === 0 && xp === 0 && !bless && !clearLoans && !message) {
+          res.status(400).json({ ok: false, error: 'Pilih minimal satu hadiah atau pesan.' });
+          return;
+        }
+        if (targetAll) {
+          const profs = await db.select<{ id: string }>('profiles', 'select=id&limit=1000');
+          let sent = 0;
+          for (let i = 0; i < profs.rows.length; i += 20) {
+            const chunk = profs.rows.slice(i, i + 20);
+            const rs = await Promise.all(chunk.map((p) => db.insert('admin_gifts', { user_id: p.id, cash, xp, bless, clear_loans: clearLoans, message })));
+            for (const x of rs) if (x.ok) sent++;
+          }
+          await logAdmin(db, 'gift_all', 'ALL', `sent=${sent} cash=${cash} xp=${xp} bless=${bless} clearLoans=${clearLoans}`);
+          res.status(200).json({ ok: true, sent, total: profs.rows.length });
+          return;
+        }
+        const ins = await db.insert('admin_gifts', { user_id: uid, cash, xp, bless, clear_loans: clearLoans, message });
+        if (!ins.ok) {
+          res.status(503).json({ ok: false, error: 'Tabel admin_gifts belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          return;
+        }
+        await logAdmin(db, 'gift_send', uid, `cash=${cash} xp=${xp} bless=${bless} clearLoans=${clearLoans} msg=${message.slice(0, 80)}`);
+        res.status(200).json({ ok: true, sent: 1 });
+        return;
+      }
+
+      case 'redeem_list': {
+        const r = await db.select('redeem_codes', 'select=*&order=created_at.desc&limit=100');
+        res.status(200).json({ ok: true, items: r.rows, missing: !r.ok });
+        return;
+      }
+
+      case 'redeem_save': {
+        const code = cleanText(body.code, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (code.length < 3) { res.status(400).json({ ok: false, error: 'Kode minimal 3 karakter (huruf/angka).' }); return; }
+        const cash = Math.max(0, Math.min(1_000_000_000, Math.round(Number(body.cash) || 0)));
+        const xp = Math.max(0, Math.min(50_000, Math.round(Number(body.xp) || 0)));
+        const bless = Boolean(body.bless);
+        const maxUses = Math.max(1, Math.min(100_000, Math.round(Number(body.maxUses) || 100)));
+        const note = cleanText(body.note, 200);
+        const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)).toISOString() : null;
+        if (cash === 0 && xp === 0 && !bless) {
+          res.status(400).json({ ok: false, error: 'Isi minimal satu hadiah (Kas, XP, atau Berkah).' });
+          return;
+        }
+        const ins = await db.insert('redeem_codes', {
+          code, cash, xp, bless, max_uses: maxUses, note, active: true, expires_at: expiresAt,
+        }, { upsert: 'code' });
+        if (!ins.ok) {
+          res.status(503).json({ ok: false, error: 'Tabel redeem_codes belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          return;
+        }
+        await logAdmin(db, 'redeem_save', code, `cash=${cash} xp=${xp} bless=${bless} maxUses=${maxUses}`);
+        res.status(200).json({ ok: true, code });
+        return;
+      }
+
+      case 'redeem_toggle': {
+        const code = cleanText(body.code, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!code) { res.status(400).json({ ok: false, error: 'Kode wajib diisi' }); return; }
+        const r = await db.update('redeem_codes', `code=eq.${encodeURIComponent(code)}`, { active: Boolean(body.active) });
+        if (r.ok) await logAdmin(db, 'redeem_toggle', code, `active=${Boolean(body.active)}`);
+        res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'redeem_delete': {
+        const code = cleanText(body.code, 24).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!code) { res.status(400).json({ ok: false, error: 'Kode wajib diisi' }); return; }
+        const r = await db.remove('redeem_codes', `code=eq.${encodeURIComponent(code)}`);
+        if (r.ok) await logAdmin(db, 'redeem_delete', code, 'dihapus');
+        res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'live_event_get': {
+        const r = await db.select<{ key: string; value: Record<string, unknown>; updated_at: string }>('live_config', 'select=*&key=eq.global_event&limit=1');
+        res.status(200).json({ ok: true, event: r.rows[0]?.value ?? null, missing: !r.ok });
+        return;
+      }
+
+      case 'live_event_save': {
+        const ev = {
+          active: Boolean(body.active),
+          title: cleanText(body.title, 80) || 'Event Spesial Akhir Pekan',
+          rentMult: Math.max(1, Math.min(3, Number(body.rentMult) || 1)),
+          xpMult: Math.max(1, Math.min(5, Number(body.xpMult) || 1)),
+          buildDiscountPct: Math.max(0, Math.min(50, Math.round(Number(body.buildDiscountPct) || 0))),
+          expiresAt: body.expiresAt ? new Date(String(body.expiresAt)).toISOString() : null,
+        };
+        const r = await db.insert('live_config', { key: 'global_event', value: ev, updated_at: new Date().toISOString() }, { upsert: 'key' });
+        if (!r.ok) {
+          res.status(503).json({ ok: false, error: 'Tabel live_config belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          return;
+        }
+        await logAdmin(db, 'live_event', ev.title, `active=${ev.active} rent=x${ev.rentMult} xp=x${ev.xpMult} disc=${ev.buildDiscountPct}%`);
+        res.status(200).json({ ok: true, event: ev });
+        return;
+      }
+
+      case 'audit_logs': {
+        const r = await db.select('admin_logs', 'select=*&order=created_at.desc&limit=150');
+        res.status(200).json({ ok: true, items: r.rows, missing: !r.ok });
         return;
       }
 

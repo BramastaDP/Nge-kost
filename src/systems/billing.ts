@@ -6,6 +6,7 @@ import {
 import type { GameState, Invoice, Tenant } from '../engine/types';
 import { REGION_BY_ID } from '../data/people';
 import { staffSkill } from './staff';
+import { getLiveEvent } from '../online/liveEvent';
 import type { System } from './types';
 
 const remaining = (i: Invoice): number => i.amount - i.paid;
@@ -27,7 +28,9 @@ function payInvoice(state: GameState, inv: Invoice, t: Tenant): void {
   inv.status = 'paid';
   if (compareDate(state.clock.date, inv.due) <= 0) t.record.onTime += 1;
   else t.record.late += 1;
-  book(state, { kind: 'income', category: 'sewa', amount: amt, note: t.name });
+  const ev = getLiveEvent();
+  const payout = ev.active && ev.rentMult > 1 ? Math.round(amt * ev.rentMult) : amt;
+  book(state, { kind: 'income', category: 'sewa', amount: payout, note: t.name });
 }
 
 /** Penghuni melunasi semua tagihan yang sudah jatuh tempo (mis. setelah mendapat kiriman). Mengembalikan jumlah yang masuk. */

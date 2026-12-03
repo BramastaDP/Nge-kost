@@ -867,21 +867,25 @@ const $ = (s) => document.querySelector(s);
 
 const TABS = [
   ['ringkasan', 'Ringkasan', 'Statistik langsung, pertumbuhan pemain & 10 besar'],
-  ['kuasa', 'Kekuasaan Admin', 'Mode maintenance, airdrop hadiah massal, kontrol peringkat & daftar blokir'],
-  ['pemain', 'Pemain', 'Cari akun, edit progres/kas/level, kirim pesan & moderasi'],
+  ['kuasa', 'Kekuasaan Admin', 'Mode maintenance, airdrop live massal, kontrol peringkat & daftar blokir'],
+  ['liveops', 'Kode & Event', 'Buat Kode Redeem / Voucher & atur Event Global (Bonus Sewa, XP, Diskon)'],
+  ['pemain', 'Pemain', 'Cari akun, kirim Live Gift, God Mode kost, intip kamar & moderasi'],
   ['peringkat', 'Peringkat', 'Kelola papan peringkat, toggle verifikasi & bersihkan duplikat'],
   ['pengumuman', 'Pengumuman', 'Kirim banner info, peringatan, atau pemeliharaan'],
   ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
-  ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan tabel'],
+  ['audit', 'Log Admin', 'Riwayat audit seluruh aksi admin (inject, airdrop, blokir, event, kode)'],
+  ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan 13 tabel'],
 ];
 
 const ICONS = {
   ringkasan: '<path d="M3 13h4v8H3zM10 3h4v18h-4zM17 8h4v13h-4z"/>',
   kuasa: '<path d="M2 18h20l-2-10-4.5 4L12 5l-3.5 7L4 8l-2 10Z"/><path d="M3 21h18"/>',
+  liveops: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
   pemain: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   peringkat: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   pengumuman: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   laporan: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  audit: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
   sistem: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
 };
 
@@ -935,7 +939,61 @@ alter table public.presence enable row level security;
 alter table public.activity_days enable row level security;
 alter table public.announcements enable row level security;
 alter table public.reports enable row level security;
-alter table public.bans enable row level security;`;
+alter table public.bans enable row level security;
+
+create table if not exists public.admin_gifts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  cash bigint not null default 0,
+  xp integer not null default 0,
+  bless boolean not null default false,
+  clear_loans boolean not null default false,
+  message text not null default '' check (char_length(message) <= 500),
+  claimed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_admin_gifts_pending on public.admin_gifts (user_id, created_at) where claimed_at is null;
+
+create table if not exists public.redeem_codes (
+  code text primary key check (char_length(code) between 3 and 24),
+  cash bigint not null default 0,
+  xp integer not null default 0,
+  bless boolean not null default false,
+  max_uses integer not null default 100,
+  used_count integer not null default 0,
+  note text not null default '' check (char_length(note) <= 200),
+  active boolean not null default true,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.redeem_claims (
+  code text not null references public.redeem_codes(code) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  claimed_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
+
+create table if not exists public.live_config (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_logs (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  target text not null default '',
+  detail text not null default '' check (char_length(detail) <= 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_admin_logs_created on public.admin_logs (created_at desc);
+
+alter table public.admin_gifts enable row level security;
+alter table public.redeem_codes enable row level security;
+alter table public.redeem_claims enable row level security;
+alter table public.live_config enable row level security;
+alter table public.admin_logs enable row level security;`;
 
 let token = sessionStorage.getItem('nk-admin') || '';
 let tab = location.hash.slice(1) || 'ringkasan';
@@ -1185,7 +1243,7 @@ async function render(silent) {
   const view = $('#view');
   if (!silent) view.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i'), h('i')));
   try {
-    const fn = { ringkasan, kuasa, pemain, peringkat, pengumuman, laporan, sistem }[tab] || ringkasan;
+    const fn = { ringkasan, kuasa, liveops, pemain, peringkat, pengumuman, laporan, audit, sistem }[tab] || ringkasan;
     view.replaceChildren(await fn());
     $('#stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (err) {
@@ -1354,9 +1412,9 @@ async function kuasa() {
       const text = airMsg.value.trim();
       if (amt <= 0 && !text) { toast('Isi bonus kas atau pesan terlebih dahulu.', 'err'); return; }
       const typed = await confirmDialog({
-        title: '🎁 Konfirmasi Airdrop Massal',
-        message: `Kamu akan mengirim ${amt > 0 ? rp(amt) : 'pesan'} ke SEMUA pemain yang memiliki Cloud Save (slot auto).`,
-        confirmLabel: '🎁 Kirim ke Semua Pemain',
+        title: '🎁 Konfirmasi Airdrop Live Massal',
+        message: `Kamu akan mengirim ${amt > 0 ? rp(amt) : 'pesan'} ke SEMUA pemain terdaftar secara Real-Time (Live Gift tanpa bentrok save).`,
+        confirmLabel: '⚡ Kirim Live ke Semua',
         inputLabel: 'Ketik persis "KIRIM SEMUA" untuk melanjutkan:',
         inputPlaceholder: 'KIRIM SEMUA',
         expectExact: 'KIRIM SEMUA',
@@ -1364,13 +1422,17 @@ async function kuasa() {
       if (!typed) return;
       airBtn.disabled = true;
       airBtn.textContent = '⏳ Mengirim ke semua pemain…';
-      const r = await api('airdrop_all', { body: { cashDelta: amt, message: text, confirm: typed } });
+      let r = await api('gift_send', { body: { userId: 'ALL', cash: amt, message: text, confirm: typed } });
+      if (!r.ok) {
+        // Fallback otomatis ke edit Cloud Save langsung jika tabel admin_gifts belum dibuat
+        r = await api('airdrop_all', { body: { cashDelta: amt, message: text, confirm: typed } });
+      }
       airBtn.disabled = false;
-      airBtn.textContent = '🎁 Kirim Hadiah ke Semua Pemain';
-      if (r.ok) toast(`Airdrop terkirim ke ${r.updated} dari ${r.total} pemain!`);
+      airBtn.textContent = '⚡ Kirim Hadiah Live ke Semua Pemain';
+      if (r.ok) toast(`Airdrop terkirim ke ${r.sent ?? r.updated} dari ${r.total} pemain!`);
       else toast(r.error || 'Airdrop gagal.', 'err');
     },
-  }, '🎁 Kirim Hadiah ke Semua Pemain');
+  }, '⚡ Kirim Hadiah Live ke Semua Pemain');
 
   const resetCat = h('select', {},
     h('option', { value: 'net_worth' }, 'Kategori Paling Kaya saja'),
@@ -1468,6 +1530,140 @@ async function kuasa() {
   );
 }
 
+// ===== 1C. KODE REDEEM & EVENT GLOBAL LIVEOPS =====
+async function liveops() {
+  const [evRes, cdRes] = await Promise.all([api('live_event_get'), api('redeem_list')]);
+  const ev = evRes.event || { active: false, title: 'Event Akhir Pekan Juragan', rentMult: 1.25, xpMult: 2, buildDiscountPct: 20, expiresAt: null };
+  const codes = cdRes.items || [];
+
+  let evActive = Boolean(ev.active);
+  const titleIn = h('input', { maxlength: 80, value: ev.title || 'Event Akhir Pekan Juragan', placeholder: 'Nama Event (tampil di chip HUD game)' });
+  const rentIn = h('select', {},
+    [['1', 'Normal (×1)'], ['1.25', 'Bonus +25% (×1.25)'], ['1.5', 'Bonus +50% (×1.5)'], ['2', 'Double Sewa (×2)'], ['3', 'Triple Sultan (×3)']].map(([v, lbl]) =>
+      h('option', { value: v, selected: String(ev.rentMult || 1) === v }, lbl)));
+  const xpIn = h('select', {},
+    [['1', 'Normal (×1)'], ['1.5', 'Bonus +50% (×1.5)'], ['2', 'Double XP (×2)'], ['3', 'Triple XP (×3)'], ['5', 'Ultra XP (×5)']].map(([v, lbl]) =>
+      h('option', { value: v, selected: String(ev.xpMult || 1) === v }, lbl)));
+  const discIn = h('select', {},
+    [['0', 'Tanpa Diskon (0%)'], ['10', 'Diskon 10%'], ['20', 'Diskon 20%'], ['25', 'Diskon 25%'], ['35', 'Diskon 35%'], ['50', 'Diskon 50%']].map(([v, lbl]) =>
+      h('option', { value: v, selected: String(ev.buildDiscountPct || 0) === v }, lbl)));
+  const evExp = h('input', { type: 'datetime-local', value: ev.expiresAt ? new Date(ev.expiresAt).toISOString().slice(0, 16) : '' });
+
+  const saveEv = async (nextActive) => {
+    const r = await api('live_event_save', {
+      body: {
+        active: nextActive,
+        title: titleIn.value.trim(),
+        rentMult: Number(rentIn.value) || 1,
+        xpMult: Number(xpIn.value) || 1,
+        buildDiscountPct: Number(discIn.value) || 0,
+        expiresAt: evExp.value || null,
+      },
+    });
+    if (r.ok) {
+      toast(nextActive ? '🔥 Event Global LiveOps AKTIF!' : 'Event Global dimatikan.');
+      render();
+    } else toast(r.error || 'Gagal menyimpan event.', 'err');
+  };
+
+  // Form Kode Redeem
+  const codeIn = h('input', { maxlength: 24, placeholder: 'Mis. NGEKOST2026', style: 'text-transform:uppercase;font-weight:800;letter-spacing:.05em' });
+  const cashIn = h('input', { type: 'number', min: 0, step: 500000, value: '10000000' });
+  const xpCodeIn = h('input', { type: 'number', min: 0, step: 50, value: '150' });
+  const maxIn = h('input', { type: 'number', min: 1, value: '100' });
+  const noteIn = h('input', { maxlength: 200, placeholder: 'Keterangan (mis. Giveaway TikTok)' });
+  const expCodeIn = h('input', { type: 'datetime-local' });
+  const blessChk = h('input', { type: 'checkbox', style: 'width:auto' });
+
+  return h('div', {},
+    (evRes.missing || cdRes.missing)
+      ? h('div', { class: 'err-box', text: 'Tabel LiveOps (live_config / redeem_codes) belum dibuat di Supabase. Buka tab Sistem → klik Salin SQL → jalankan di Supabase SQL Editor.' })
+      : null,
+
+    h('div', { class: 'power-card gold', style: 'margin-bottom:16px' },
+      h('div', { class: 'row between' },
+        h('div', {}, h('h3', { style: 'margin:0', text: '🔥 Event Global LiveOps (Tanpa Deploy Ulang)' }), h('small', { style: 'color:var(--muted)', text: 'Berlaku otomatis untuk seluruh pemain aktif & tampil sebagai chip emas di HUD' })),
+        h('span', { class: 'tag ' + (evActive ? 'amber' : 'gray'), text: evActive ? '🔥 EVENT AKTIF' : 'Nonaktif' })),
+      h('div', { class: 'form-grid' },
+        h('div', { class: 'field' }, h('label', { text: 'Nama Event' }), titleIn),
+        h('div', { class: 'field' }, h('label', { text: 'Pengali Sewa' }), rentIn),
+        h('div', { class: 'field' }, h('label', { text: 'Pengali XP' }), xpIn),
+        h('div', { class: 'field' }, h('label', { text: 'Diskon Beli Kamar/Lantai' }), discIn),
+        h('div', { class: 'field' }, h('label', { text: 'Berakhir Otomatis (Opsional)' }), evExp)),
+      h('div', { class: 'row', style: 'justify-content:flex-end' },
+        evActive ? h('button', { type: 'button', class: 'btn danger sm', onclick: () => saveEv(false) }, '⏹ Matikan Event') : null,
+        h('button', { type: 'button', class: 'btn', onclick: () => saveEv(true) }, evActive ? '💾 Perbarui Event Aktif' : '🔥 Aktifkan Event Sekarang'))),
+
+    h('div', { class: 'power-card brand-top', style: 'margin-bottom:16px' },
+      h('div', { class: 'row between' },
+        h('div', {}, h('h3', { style: 'margin:0', text: '🎟️ Buat Kode Redeem / Voucher Baru' }), h('small', { style: 'color:var(--muted)', text: 'Pemain bisa menukarnya di HP Juragan → Hadiah (🎁) → Kotak Kode Redeem' })),
+        h('button', {
+          type: 'button', class: 'btn ghost sm',
+          onclick: () => { codeIn.value = 'KOST' + Math.random().toString(36).slice(2, 7).toUpperCase(); },
+        }, '🎲 Acak Kode')),
+      h('div', { class: 'form-grid' },
+        h('div', { class: 'field' }, h('label', { text: 'Kode Voucher' }), codeIn),
+        h('div', { class: 'field' }, h('label', { text: 'Hadiah Kas (Rp)' }), cashIn),
+        h('div', { class: 'field' }, h('label', { text: 'Hadiah XP' }), xpCodeIn),
+        h('div', { class: 'field' }, h('label', { text: 'Kuota Maksimal Pemain' }), maxIn),
+        h('div', { class: 'field' }, h('label', { text: 'Catatan / Promo' }), noteIn),
+        h('div', { class: 'field' }, h('label', { text: 'Kedaluwarsa (Opsional)' }), expCodeIn)),
+      h('div', { class: 'row between' },
+        h('label', { class: 'row', style: 'font-size:.84rem;font-weight:700;cursor:pointer' }, blessChk, '✨ Sertakan Berkah (Stok & Semua Kamar 100%)'),
+        h('button', {
+          type: 'button', class: 'btn',
+          onclick: async () => {
+            const c = codeIn.value.trim().toUpperCase();
+            if (c.length < 3) { toast('Kode minimal 3 karakter.', 'err'); return; }
+            const r = await api('redeem_save', {
+              body: { code: c, cash: Number(cashIn.value) || 0, xp: Number(xpCodeIn.value) || 0, bless: blessChk.checked, maxUses: Number(maxIn.value) || 100, note: noteIn.value.trim(), expiresAt: expCodeIn.value || null },
+            });
+            if (r.ok) { toast(`Kode ${r.code} berhasil dibuat!`); render(); }
+            else toast(r.error || 'Gagal membuat kode.', 'err');
+          },
+        }, '🎟️ Simpan & Aktifkan Kode'))),
+
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h3', { text: `🎫 Daftar Kode Redeem (${codes.length})` }), h('small', { text: 'Klik kode untuk menyalin cepat' })),
+      codes.length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🎟️' }), 'Belum ada kode redeem. Buat kode pertamamu di atas!')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Kode', 'Hadiah', 'Terpakai', 'Catatan', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, codes.map((c) => {
+                const rewards = [c.cash > 0 ? shortRp(c.cash) : '', c.xp > 0 ? `+${c.xp} XP` : '', c.bless ? '✨ Berkah' : ''].filter(Boolean).join(' · ');
+                return h('tr', {},
+                  h('td', {}, h('button', {
+                    type: 'button', class: 'tag tag-btn blue mono',
+                    onclick: async () => { try { await navigator.clipboard.writeText(c.code); toast(`Kode ${c.code} tersalin!`); } catch {} },
+                  }, '📋 ' + c.code)),
+                  h('td', { style: 'font-weight:700', text: rewards || '—' }),
+                  h('td', { class: 'num', text: `${num(c.used_count)} / ${num(c.max_uses)}` }),
+                  h('td', { text: c.note || '—' }),
+                  h('td', {}, h('span', { class: 'tag ' + (c.active ? '' : 'gray'), text: c.active ? 'Aktif' : 'Nonaktif' })),
+                  h('td', {},
+                    h('div', { class: 'row' },
+                      h('button', {
+                        type: 'button', class: 'btn ghost sm',
+                        onclick: async () => {
+                          const r = await api('redeem_toggle', { body: { code: c.code, active: !c.active } });
+                          if (r.ok) { toast(c.active ? 'Kode dimatikan.' : 'Kode diaktifkan.'); render(); }
+                        },
+                      }, c.active ? 'Matikan' : 'Aktifkan'),
+                      h('button', {
+                        type: 'button', class: 'btn danger sm',
+                        onclick: async () => {
+                          const ok = await confirmDialog({ title: 'Hapus Kode', message: `Hapus kode voucher "${c.code}"?`, confirmLabel: 'Hapus', danger: true });
+                          if (ok) {
+                            const r = await api('redeem_delete', { body: { code: c.code } });
+                            if (r.ok) { toast('Kode dihapus.'); render(); }
+                          }
+                        },
+                      }, 'Hapus'))));
+              })))))
+  );
+}
+
 // ===== 2. PEMAIN =====
 async function pemain() {
   const wrap = h('div', {});
@@ -1552,6 +1748,8 @@ async function detail(id, initialTab = 'profil') {
   const p = d.profile || {};
   const isOn = online(d.presence?.last_seen);
   const auto = d.autoSummary;
+  const kostDetail = d.kostDetail;
+  const pendingGifts = d.pendingGifts || [];
   let mTab = initialTab;
 
   const runAct = async (action, body, okMsg, nextTab = mTab) => {
@@ -1630,61 +1828,99 @@ async function detail(id, initialTab = 'profil') {
   }
 
   function renderPowerTab() {
+    const liveCashIn = h('input', { type: 'number', min: 0, step: 500000, value: '10000000' });
+    const liveXpIn = h('input', { type: 'number', min: 0, step: 50, value: '0' });
+    const liveMsgIn = h('input', { maxlength: 500, placeholder: 'Pesan ucapan di Inbox pemain (opsional)…' });
+    const liveBlessChk = h('input', { type: 'checkbox', style: 'width:auto' });
+    const liveLoanChk = h('input', { type: 'checkbox', style: 'width:auto' });
+
+    const sendLiveGift = async (payload, label) => {
+      const r = await api('gift_send', { body: { userId: id, ...payload } });
+      if (r.ok) {
+        toast(`⚡ ${label} dikirim real-time! Masuk ke layar pemain ≤ 45 detik.`);
+        detail(id, 'kuasa');
+      } else if (auto && (payload.cash || payload.bless || payload.clearLoans || payload.message)) {
+        // Fallback otomatis ke edit save langsung bila tabel admin_gifts belum dibuat
+        runAct('player_edit_save', {
+          userId: id,
+          cashDelta: payload.cash || 0,
+          xpDelta: payload.xp || 0,
+          bless: Boolean(payload.bless),
+          clearLoans: Boolean(payload.clearLoans),
+          inboxMessage: payload.message || '',
+        }, `${label} diterapkan langsung ke Cloud Save.`, 'kuasa');
+      } else {
+        toast(r.error || 'Gagal mengirim hadiah.', 'err');
+      }
+    };
+
+    const blocks = [
+      h('div', { class: 'sub-box', style: 'border-color:rgba(16,185,129,.4)' },
+        h('div', { class: 'row between' },
+          h('b', { style: 'font-size:.88rem;color:var(--brand)', text: '⚡ Kirim Hadiah Real-Time (Live Gift · Tanpa Bentrok Save)' }),
+          pendingGifts.length ? h('span', { class: 'tag amber', text: `${pendingGifts.length} menunggu diklaim` }) : null),
+        h('small', { style: 'color:var(--muted)', text: 'Langsung muncul di layar pemain yang sedang main + toast hadiah tanpa perlu reload.' }),
+        h('div', { class: 'preset-row' },
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 5_000_000, message: '🎁 Bonus Rp 5.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 5jt') }, '🎁 +Rp 5jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 25_000_000, message: '💎 Bonus Rp 25.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 25jt') }, '💎 +Rp 25jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 100_000_000, message: '👑 Bonus Sultan Rp 100.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 100jt') }, '👑 +Rp 100jt'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ xp: 500, message: '⭐ Bonus +500 XP dari Admin Nge-Kost!' }, '+500 XP') }, '⭐ +500 XP'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ bless: true, message: '✨ Berkah Admin! Semua stok & kondisi kamar 100%.' }, 'Berkah 100%') }, '✨ Berkah 100%'),
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ clearLoans: true, message: '💳 Semua pinjaman/utangmu telah dilunasi oleh Admin!' }, 'Lunasi Utang') }, '💳 Lunasi Utang')),
+        h('div', { class: 'form-grid' },
+          h('div', { class: 'field' }, h('label', { text: 'Kas Custom (Rp)' }), liveCashIn),
+          h('div', { class: 'field' }, h('label', { text: 'XP Custom' }), liveXpIn),
+          h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox' }), liveMsgIn)),
+        h('div', { class: 'row between' },
+          h('div', { class: 'row' },
+            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveBlessChk, '✨ Berkah'),
+            h('label', { class: 'row', style: 'font-size:.78rem;font-weight:700;cursor:pointer' }, liveLoanChk, '💳 Lunasi Utang')),
+          h('button', {
+            type: 'button', class: 'btn sm',
+            onclick: () => sendLiveGift({
+              cash: Number(liveCashIn.value) || 0,
+              xp: Number(liveXpIn.value) || 0,
+              bless: liveBlessChk.checked,
+              clearLoans: liveLoanChk.checked,
+              message: liveMsgIn.value.trim(),
+            }, 'Hadiah Custom'),
+          }, '⚡ Kirim Live Gift'))),
+    ];
+
     if (!auto) {
-      return h('div', { class: 'empty' }, h('span', { class: 'emo', text: '☁️' }), 'Pemain ini belum memiliki Simpanan Cloud (slot auto), sehingga progresnya belum bisa diedit dari server.');
+      blocks.push(h('div', { class: 'empty', style: 'padding:18px 10px' }, 'Belum ada Simpanan Cloud (slot auto) untuk edit langsung. Live Gift di atas akan otomatis masuk saat pemain mulai bermain.'));
+      return h('div', { style: 'display:grid;gap:12px' }, blocks);
     }
+
     const cashIn = h('input', { type: 'number', value: String(auto.cash), step: 100000 });
     const lvIn = h('input', { type: 'number', min: 1, max: 15, value: String(auto.level) });
     const repIn = h('input', { type: 'number', min: 0, max: 100, value: String(auto.reputation) });
     const kostIn = h('input', { maxlength: 30, value: auto.kostName });
-    const inboxIn = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Tulis pesan resmi dari 👑 Admin Nge-Kost yang muncul di tab Pesan pemain…' });
 
-    const quickGift = async (delta, label) => {
-      const ok = await confirmDialog({
-        title: `🎁 Kirim Bonus ${label}`,
-        message: `Tambahkan kas ${rp(delta)} ke "${p.username}" (${auto.kostName}) beserta pesan ucapan di Inbox?`,
-        confirmLabel: `Kirim ${label}`,
-      });
-      if (!ok) return;
-      runAct('player_edit_save', {
-        userId: id,
-        cashDelta: delta,
-        inboxMessage: `Kamu menerima bonus hadiah ${rp(delta)} dari Admin Nge-Kost! Selamat mengembangkan kostmu.`,
-      }, `Bonus ${label} terkirim ke ${p.username}!`, 'kuasa');
-    };
-
-    return h('div', { style: 'display:grid;gap:12px' },
+    blocks.push(
       h('div', { class: 'kv-grid', style: 'margin-bottom:0' },
-        kv('Kas Tunai Saat Ini', rp(auto.cash)),
+        kv('Kas Tunai', rp(auto.cash)),
         kv('Level & XP', `Lv ${auto.level} (${num(auto.xp)} XP)`),
         kv('Reputasi', `${auto.reputation} / 100`),
-        kv('Kost & Kamar', `${auto.kostName} (${auto.rooms} kmr)`)),
+        kv('Kamar & Utang', `${auto.rooms}/20 kmr · Utang ${shortRp(auto.totalDebt || 0)}`)),
 
       h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '💰 Kirim Hadiah Kas Cepat & Berkah Admin' }),
+        h('b', { style: 'font-size:.86rem', text: '🏗️ God Mode Properti & Edit Langsung Cloud Save' }),
         h('div', { class: 'preset-row' },
-          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(5_000_000, '+Rp 5jt') }, '🎁 +Rp 5jt'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(25_000_000, '+Rp 25jt') }, '💎 +Rp 25jt'),
-          h('button', { type: 'button', class: 'btn sm', onclick: () => quickGift(100_000_000, '+Rp 100jt') }, '👑 +Rp 100jt'),
           h('button', {
             type: 'button', class: 'btn ghost sm',
             onclick: async () => {
-              const ok = await confirmDialog({
-                title: '✨ Berkah Admin (100%)',
-                message: `Penuhkan semua stok (Listrik, Galon, Gas, Warung, Usaha) dan rawat semua kamar "${auto.kostName}" menjadi 100% bersih & mulus?`,
-                confirmLabel: '✨ Berikan Berkah',
-              });
-              if (!ok) return;
-              runAct('player_edit_save', {
-                userId: id,
-                bless: true,
-                inboxMessage: '✨ Berkah Admin! Semua stok kebutuhan dan kondisi seluruh kamar kostmu telah dipenuhi 100%.',
-              }, 'Berkah Admin berhasil diterapkan!', 'kuasa');
+              const ok = await confirmDialog({ title: '🏗️ Buka Semua 4 Lantai (20 Kamar)?', message: `Membuka seluruh slot kamar terkunci di "${auto.kostName}" menjadi gedung penuh 4 lantai × 5 kamar (20 kamar)?`, confirmLabel: 'Buka 20 Kamar' });
+              if (ok) runAct('player_edit_save', { userId: id, unlockAllRooms: true, inboxMessage: '🏗️ God Mode Admin: Semua 4 lantai & 20 kamar kostmu kini telah terbuka!' }, 'Semua 4 lantai & 20 kamar dibuka!', 'kuasa');
             },
-          }, '✨ Berkah Admin (Stok & Kamar 100%)'))),
-
-      h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '🎛️ Edit Langsung Progres Cloud Save' }),
+          }, '🏗️ Buka 4 Lantai (20 Kamar)'),
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const ok = await confirmDialog({ title: '💳 Lunasi Semua Utang?', message: `Menghapus seluruh pinjaman/utang (${rp(auto.totalDebt || 0)}) pada "${auto.kostName}"?`, confirmLabel: 'Lunasi Utang' });
+              if (ok) runAct('player_edit_save', { userId: id, clearLoans: true, inboxMessage: '💳 Semua pinjaman/utang kostmu telah dilunasi oleh Admin!' }, 'Semua utang dilunasi!', 'kuasa');
+            },
+          }, '💳 Lunasi Utang di Save')),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field' }, h('label', { text: 'Atur Kas Tunai (Rp)' }), cashIn),
           h('div', { class: 'field' }, h('label', { text: 'Atur Level (1–15)' }), lvIn),
@@ -1699,20 +1935,52 @@ async function detail(id, initialTab = 'profil') {
               levelSet: Number(lvIn.value),
               reputationSet: Number(repIn.value),
               kostName: kostIn.value.trim(),
-            }, 'Progres pemain berhasil diubah!', 'kuasa'),
-          }, '💾 Simpan Perubahan Save'))),
+            }, 'Progres Cloud Save berhasil diubah!', 'kuasa'),
+          }, '💾 Simpan Perubahan Save')))
+    );
+    return h('div', { style: 'display:grid;gap:12px' }, blocks);
+  }
 
-      h('div', { class: 'sub-box' },
-        h('b', { style: 'font-size:.86rem', text: '📩 Kirim Pesan Resmi ke Inbox Dalam Game' }),
-        inboxIn,
-        h('div', { class: 'row', style: 'justify-content:flex-end' },
-          h('button', {
-            type: 'button', class: 'btn sm',
-            onclick: () => {
-              if (!inboxIn.value.trim()) { toast('Tulis isi pesan terlebih dahulu.', 'err'); return; }
-              runAct('player_edit_save', { userId: id, inboxMessage: inboxIn.value.trim() }, 'Pesan resmi terkirim ke Inbox pemain!', 'kuasa');
-            },
-          }, '📨 Kirim Pesan Admin')))
+  function renderInspectTab() {
+    if (!kostDetail) {
+      return h('div', { class: 'empty' }, h('span', { class: 'emo', text: '🏠' }), 'Belum ada data kost di Cloud Save.');
+    }
+    const occ = kostDetail.rooms.filter((r) => r.tenant).length;
+    return h('div', { style: 'display:grid;gap:12px' },
+      h('div', { class: 'kv-grid', style: 'margin-bottom:0' },
+        kv('Hunian Kamar', `${occ} / ${kostDetail.rooms.length} terisi`),
+        kv('Fasilitas Bersama', kostDetail.common.length ? kostDetail.common.join(', ') : 'Belum ada'),
+        kv('Warung & Karyawan', `${kostDetail.warung ? `Warung Lv ${kostDetail.warung.level} (stok ${kostDetail.warung.stock}%)` : 'Belum ada warung'} · ${kostDetail.staffCount} karyawan`),
+        kv('Stok Harian', kostDetail.supplies ? `⚡${Math.round(kostDetail.supplies.token)}% · 💧${Math.round(kostDetail.supplies.galon)}% · 🔥${Math.round(kostDetail.supplies.gas)}%` : '—')),
+
+      h('h3', { style: 'margin:4px 0 0;font-size:.88rem', text: `🚪 Daftar Kamar (${kostDetail.rooms.length})` }),
+      h('div', { class: 'tbl-wrap' },
+        h('table', {},
+          h('thead', {}, h('tr', {}, ['Kamar', 'Lt', 'KM', 'Sewa/bln', 'Penghuni', 'Bersih/Kondisi'].map((x) => h('th', { text: x })))),
+          h('tbody', {}, kostDetail.rooms.map((r) =>
+            h('tr', {},
+              h('td', { style: 'font-weight:700', text: r.name }),
+              h('td', { text: 'Lt ' + r.floor }),
+              h('td', { text: r.bathroom === 'dalam' ? 'Dalam' : 'Luar' }),
+              h('td', { class: 'num', text: rp(r.rent) }),
+              h('td', {}, r.tenant ? h('span', { class: 'tag', text: r.tenant }) : h('span', { class: 'tag gray', text: 'Kosong' })),
+              h('td', { class: 'num', text: `${r.cleanliness}% / ${r.condition}% · ${r.facilities} fas` })))))),
+
+      kostDetail.loans.length
+        ? h('div', {},
+            h('h3', { style: 'margin:6px 0;font-size:.88rem;color:var(--red)', text: `💳 Pinjaman Aktif (${kostDetail.loans.length})` }),
+            h('div', { class: 'tbl-wrap' },
+              h('table', {},
+                h('thead', {}, h('tr', {}, ['Jenis', 'Sisa Pokok', 'Cicilan/bln', 'Sisa Bulan'].map((x) => h('th', { text: x })))),
+                h('tbody', {}, kostDetail.loans.map((l) =>
+                  h('tr', {}, h('td', { text: l.kind }), h('td', { class: 'num', text: rp(l.remaining) }), h('td', { class: 'num', text: rp(l.installment) }), h('td', { text: l.monthsLeft + ' bln' })))))))
+        : null,
+
+      kostDetail.holdings.length
+        ? h('div', {},
+            h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `📍 Kavling & Usaha (${kostDetail.holdings.length})` }),
+            h('div', { class: 'row' }, kostDetail.holdings.map((x) => h('span', { class: 'tag blue', text: `${x.lotId}: ${x.building}${x.level ? ' Lv ' + x.level : ''}` }))))
+        : null
     );
   }
 
@@ -1801,9 +2069,14 @@ async function detail(id, initialTab = 'profil') {
 
   function drawModalTab() {
     setKids(segBar,
-      [['profil', '📋 Profil & Data'], ['kuasa', '👑 Progres & Hadiah'], ['mod', '🛡️ Akun & Moderasi']].map(([k, lbl]) =>
+      [['profil', '📋 Profil'], ['kuasa', '👑 Hadiah & God Mode'], ['kost', '🏠 Intip Kost'], ['mod', '🛡️ Moderasi']].map(([k, lbl]) =>
         h('button', { type: 'button', class: mTab === k ? 'on' : '', onclick: () => { mTab = k; drawModalTab(); } }, lbl)));
-    bodySlot.replaceChildren(mTab === 'kuasa' ? renderPowerTab() : mTab === 'mod' ? renderModTab() : renderProfilTab());
+    bodySlot.replaceChildren(
+      mTab === 'kuasa' ? renderPowerTab()
+        : mTab === 'kost' ? renderInspectTab()
+          : mTab === 'mod' ? renderModTab()
+            : renderProfilTab()
+    );
   }
   drawModalTab();
 
@@ -2135,6 +2408,53 @@ async function laporan() {
     listWrap
   );
   await load();
+  return wrap;
+}
+
+// ===== 5B. LOG AUDIT ADMIN =====
+async function audit() {
+  const r = await api('audit_logs');
+  const wrap = h('div', {});
+  const items = r.items || [];
+  let q = '';
+  const search = h('input', { placeholder: '🔍 Cari aksi, target, atau detail log…', class: 'grow' });
+  const box = h('div', { class: 'card' });
+
+  function draw() {
+    if (r.missing) {
+      setKids(box, h('div', { class: 'err-box', text: 'Tabel admin_logs belum dibuat di Supabase. Buka tab Sistem → klik Salin SQL → jalankan di Supabase SQL Editor.' }));
+      return;
+    }
+    const term = q.trim().toLowerCase();
+    const list = items.filter((x) => !term || `${x.action} ${x.target} ${x.detail}`.toLowerCase().includes(term));
+    setKids(box,
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h3', { text: `📜 Riwayat Aksi Admin (${list.length})` }), h('small', { text: 'Tercatat otomatis untuk setiap aksi inject, hadiah, event, kode, & moderasi' })),
+        h('button', {
+          type: 'button', class: 'btn ghost sm',
+          onclick: () => downloadCsv(
+            'nge-kost-audit-log.csv',
+            ['Waktu', 'Aksi', 'Target', 'Detail'],
+            list.map((x) => [x.created_at, x.action, x.target, x.detail])
+          ),
+        }, '📥 CSV')),
+      list.length === 0
+        ? h('div', { class: 'empty' }, h('span', { class: 'emo', text: '📜' }), 'Belum ada riwayat aksi admin.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Waktu', 'Aksi', 'Target', 'Detail'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, list.map((x) =>
+                h('tr', {},
+                  h('td', { style: 'white-space:nowrap', text: `${ago(x.created_at)} · ${new Date(x.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` }),
+                  h('td', {}, h('span', { class: 'tag ' + (/ban|delete|reset|maint/i.test(x.action) ? 'red' : /gift|airdrop|redeem|event/i.test(x.action) ? 'amber' : 'blue'), text: x.action })),
+                  h('td', { class: 'mono', text: x.target || '—' }),
+                  h('td', { text: x.detail || '—' }))))))
+    );
+  }
+
+  search.oninput = () => { q = search.value; draw(); };
+  draw();
+  wrap.append(h('div', { class: 'card' }, h('div', { class: 'row' }, search)), box);
   return wrap;
 }
 

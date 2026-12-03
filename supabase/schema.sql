@@ -143,3 +143,61 @@ alter table public.activity_days enable row level security;
 alter table public.announcements enable row level security;
 alter table public.reports enable row level security;
 alter table public.bans enable row level security;
+
+-- ============================================================
+-- LiveOps & Kekuasaan Admin: hadiah real-time, kode redeem, event global, audit log
+-- ============================================================
+
+create table if not exists public.admin_gifts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  cash bigint not null default 0,
+  xp integer not null default 0,
+  bless boolean not null default false,
+  clear_loans boolean not null default false,
+  message text not null default '' check (char_length(message) <= 500),
+  claimed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_admin_gifts_pending on public.admin_gifts (user_id, created_at) where claimed_at is null;
+
+create table if not exists public.redeem_codes (
+  code text primary key check (char_length(code) between 3 and 24),
+  cash bigint not null default 0,
+  xp integer not null default 0,
+  bless boolean not null default false,
+  max_uses integer not null default 100,
+  used_count integer not null default 0,
+  note text not null default '' check (char_length(note) <= 200),
+  active boolean not null default true,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.redeem_claims (
+  code text not null references public.redeem_codes(code) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  claimed_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
+
+create table if not exists public.live_config (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_logs (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  target text not null default '',
+  detail text not null default '' check (char_length(detail) <= 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_admin_logs_created on public.admin_logs (created_at desc);
+
+alter table public.admin_gifts enable row level security;
+alter table public.redeem_codes enable row level security;
+alter table public.redeem_claims enable row level security;
+alter table public.live_config enable row level security;
+alter table public.admin_logs enable row level security;

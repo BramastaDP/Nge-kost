@@ -1095,6 +1095,26 @@ function payThr(state) {
 	});
 	return OK;
 }
+// src/online/liveEvent.ts
+const NEUTRAL = {
+	active: false,
+	title: "",
+	rentMult: 1,
+	xpMult: 1,
+	buildDiscountPct: 0,
+	expiresAt: null
+};
+let current = { ...NEUTRAL };
+function getLiveEvent() {
+	if (current.active && current.expiresAt && Date.parse(current.expiresAt) <= Date.now()) current = { ...NEUTRAL };
+	return current;
+}
+/** Diskon biaya bangun/beli kamar & lantai saat Event LiveOps aktif (0% jika tidak ada event). */
+function applyBuildDiscount(cost) {
+	const ev = getLiveEvent();
+	if (!ev.active || ev.buildDiscountPct <= 0) return cost;
+	return Math.max(1e5, Math.round(cost * (100 - ev.buildDiscountPct) / 100 / 5e4) * 5e4);
+}
 // src/systems/billing.ts
 const remaining = (i) => i.amount - i.paid;
 function payDelayDays(ctx, r, chase = 0) {
@@ -1108,10 +1128,11 @@ function payInvoice(state, inv, t) {
 	inv.status = "paid";
 	if (compareDate(state.clock.date, inv.due) <= 0) t.record.onTime += 1;
 	else t.record.late += 1;
+	const ev = getLiveEvent();
 	book(state, {
 		kind: "income",
 		category: "sewa",
-		amount: amt,
+		amount: ev.active && ev.rentMult > 1 ? Math.round(amt * ev.rentMult) : amt,
 		note: t.name
 	});
 }
@@ -5246,7 +5267,7 @@ function addRoomCost(state, bathroom, floor = 1) {
 	const pending = state.projects.filter((p) => p.kind === "room" && p.floor === floor).length;
 	const slotMult = 1 + Math.max(0, onFloor + pending - 2) * .2;
 	const floorMult = floor <= 1 ? 1 : floor === 2 ? 1.2 : floor === 3 ? 1.45 : 1.75;
-	return round100k(base * slotMult * floorMult * inflationFactor(state.clock.elapsedDays));
+	return applyBuildDiscount(round100k(base * slotMult * floorMult * inflationFactor(state.clock.elapsedDays)));
 }
 const FLOOR_BASE_COSTS = {
 	2: 16e6,
@@ -5256,7 +5277,7 @@ const FLOOR_BASE_COSTS = {
 /** Biaya upgrade & membuka lantai ke-n (termasuk 2 kamar awal; makin tinggi makin mahal). */
 function addFloorCost(state, floor = 2) {
 	const base = FLOOR_BASE_COSTS[floor] ?? 45e6 * Math.max(1, floor - 2);
-	return round100k(base * inflationFactor(state.clock.elapsedDays));
+	return applyBuildDiscount(round100k(base * inflationFactor(state.clock.elapsedDays)));
 }
 /** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */
 const builderCapacity = (state) => 1 + (hasStaff(state, "tukang") ? 1 : 0);
@@ -36534,8 +36555,11 @@ function applyCommand(state, cmd) {
 	if (r.ok) {
 		const key = STAT_OF[cmd.type];
 		if (key) bump(state, key);
-		const xp = COMMAND_XP[cmd.type];
-		if (xp) addXp(state, ctx, xp);
+		const baseXp = COMMAND_XP[cmd.type];
+		if (baseXp) {
+			const ev = getLiveEvent();
+			addXp(state, ctx, ev.active && ev.xpMult > 1 ? Math.round(baseXp * ev.xpMult) : baseXp);
+		}
 		if (cmd.type === "buy_lot") addJournal(state, {
 			kind: "keuangan",
 			textKey: "journal.buy_lot",

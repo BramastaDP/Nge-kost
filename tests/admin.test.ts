@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanText, dailySeries, isAdminRequest, median, safeEqual, summarizeSaves, wibDay } from '../api/_lib/adminCore';
 import handler from '../api/admin/[action]';
 import ping from '../api/presence/ping';
+import redeem from '../api/redeem';
+import { applyBuildDiscount, getLiveEvent, setLiveEvent } from '../src/online/liveEvent';
 
 const TOKEN = 'token-admin-yang-panjang-123';
 
@@ -148,12 +150,13 @@ describe('API admin dan kehadiran', () => {
     const h = { authorization: `Bearer ${TOKEN}`, 'x-forwarded-for': '6.6.6.6' };
     const edit = await call(handler, {
       method: 'POST', headers: h, query: { action: 'player_edit_save' },
-      body: { userId: uid, cashDelta: 5_000_000, levelSet: 5, reputationSet: 95, kostName: 'Kost Sultan', bless: true, inboxMessage: 'Bonus dari Admin!' },
+      body: { userId: uid, cashDelta: 5_000_000, levelSet: 5, reputationSet: 95, kostName: 'Kost Sultan', bless: true, clearLoans: true, unlockAllRooms: true, inboxMessage: 'Bonus dari Admin!' },
     });
     expect(edit.status).toBe(200);
-    expect(edit.body).toMatchObject({ ok: true, cash: 15_000_000, netWorth: 25_000_000, level: 5, reputation: 95, kostName: 'Kost Sultan' });
+    expect(edit.body).toMatchObject({ ok: true, cash: 15_000_000, netWorth: 25_000_000, level: 5, reputation: 95, kostName: 'Kost Sultan', roomsAdded: 19 });
     expect(savedPatch.state_json.savedBy).toBe('admin');
     expect(savedPatch.state_json.state.supplies).toEqual({ token: 100, galon: 100, gas: 100 });
+    expect(savedPatch.state_json.state.properties[0].rooms).toHaveLength(20);
     expect(savedPatch.state_json.state.properties[0].rooms[0]).toMatchObject({ cleanliness: 100, condition: 100 });
     expect(savedPatch.state_json.state.inbox[0]).toMatchObject({ from: '👑 Admin Nge-Kost', textKey: 'msg.admin', params: { text: 'Bonus dari Admin!' } });
 
@@ -175,5 +178,37 @@ describe('API admin dan kehadiran', () => {
     expect((await call(ping, { method: 'POST', headers: {} })).status).toBe(401);
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
     expect((await call(ping, { method: 'POST', headers: { authorization: 'Bearer abc' } })).status).toBe(401);
+  });
+
+  it('LiveOps: event multiplier/diskon, kode redeem (berhasil & tolak klaim ganda)', async () => {
+    setLiveEvent({ active: true, title: 'Akhir Pekan', rentMult: 1.5, xpMult: 2, buildDiscountPct: 25, expiresAt: null });
+    expect(getLiveEvent()).toMatchObject({ active: true, rentMult: 1.5, xpMult: 2, buildDiscountPct: 25 });
+    expect(applyBuildDiscount(10_000_000)).toBe(7_500_000);
+    setLiveEvent(null);
+    expect(applyBuildDiscount(10_000_000)).toBe(10_000_000);
+
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    let claimed = false;
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1' }), { status: 200 });
+      if (url.includes('/rest/v1/redeem_codes') && method === 'GET') {
+        return new Response(JSON.stringify([{ code: 'NGEKOST2026', cash: 10_000_000, xp: 200, bless: true, max_uses: 50, used_count: 0, note: 'Promo', active: true, expires_at: null }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/redeem_claims') && method === 'POST') {
+        if (claimed) return new Response('duplicate', { status: 409 });
+        claimed = true;
+        return new Response('[]', { status: 201 });
+      }
+      return new Response('[]', { status: 200 });
+    }));
+
+    const first = await call(redeem, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { code: 'ngekost2026' } });
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ ok: true, reward: { code: 'NGEKOST2026', cash: 10_000_000, xp: 200, bless: true } });
+
+    const second = await call(redeem, { method: 'POST', headers: { authorization: 'Bearer tok' }, body: { code: 'NGEKOST2026' } });
+    expect(second.status).toBe(409);
   });
 });

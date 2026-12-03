@@ -1,4 +1,5 @@
-import { fetchAnnouncements, sendPresence, type Announcement } from '../online/telemetry';
+import { fetchGameConfig, redeemPromoCode, sendPresence, type AdminGift, type Announcement, type RedeemReward } from '../online/telemetry';
+import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
 import { advanceDay } from '../engine/game';
@@ -114,8 +115,11 @@ export class GameStore {
   cloudSyncState: 'idle' | 'syncing' | 'synced' | 'error' = 'idle';
   lastCloudSyncAt: string | null = null;
   isOnline: boolean = typeof navigator === 'undefined' ? true : navigator.onLine;
-  /** Pengumuman dari admin (di-cache server ±30 dtk); tampil sebagai bilah di atas layar. */
+  /** Pengumuman dari admin (di-cache server ±20 dtk); tampil sebagai bilah di atas layar. */
   announcements: Announcement[] = [];
+  /** Event Global LiveOps dari admin (Bonus Sewa, Bonus XP, Diskon Bangun). */
+  liveEvent: LiveEventConfig = getLiveEvent();
+  private pendingGifts: AdminGift[] = [];
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
   private lastAutoLbSubmitAt = 0;
@@ -136,6 +140,76 @@ export class GameStore {
 
   private telemetryOn = false;
 
+  /** Terapkan hadiah real-time dari Admin (atau Kode Redeem) langsung ke state aktif tanpa bentrok save. */
+  private applyRewardPayload(reward: { cash?: number; xp?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
+    const st = this.state;
+    if (!st) return;
+    const cash = Math.max(0, Math.round(Number(reward.cash) || 0));
+    const xp = Math.max(0, Math.round(Number(reward.xp) || 0));
+    if (cash > 0) st.finance.cash += cash;
+    if (xp > 0) st.progress.xp += xp;
+    if (reward.bless) {
+      if (st.supplies) { st.supplies.token = 100; st.supplies.galon = 100; st.supplies.gas = 100; }
+      if (st.warung && st.warung.level > 0) st.warung.stock = 100;
+      for (const h of st.holdings) if (h.building) h.stock = 100;
+      for (const r of allRooms(st)) { r.cleanliness = 100; r.condition = 100; }
+    }
+    if (reward.clear_loans) st.loans = [];
+    const parts: string[] = [];
+    if (cash > 0) parts.push(`+${formatRupiah(cash)}`);
+    if (xp > 0) parts.push(`+${xp} XP`);
+    if (reward.bless) parts.push('✨ Berkah 100%');
+    if (reward.clear_loans) parts.push('💳 Utang Lunas');
+    const summary = parts.join(' · ');
+    const inboxText = reward.message?.trim() || (summary ? `${reward.label ?? 'Hadiah dari Admin'}: ${summary}` : '');
+    if (inboxText) {
+      st.inbox.push({
+        id: `adm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+        date: { ...st.clock.date },
+        from: '👑 Admin Nge-Kost',
+        kind: 'info',
+        textKey: 'msg.admin',
+        params: { text: inboxText },
+        read: false,
+      });
+    }
+    this.invalidateReplay();
+    this.saves.save('auto', st, 'auto');
+    this.audio.play(cash > 0 ? 'coin' : 'level');
+    triggerHaptic('success');
+    this.pushToast(`🎁 ${reward.label ?? 'Hadiah Admin'}${summary ? `: ${summary}` : ''}`, 'pos');
+    this.emit();
+    this.scheduleCloudSync(800);
+  }
+
+  private flushPendingGifts(): void {
+    if (!this.state || this.pendingGifts.length === 0) return;
+    const queue = this.pendingGifts.splice(0, this.pendingGifts.length);
+    for (const g of queue) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
+  }
+
+  /** Tukar kode voucher / redeem dari Admin secara online. */
+  async claimRedeemCode(rawCode: string): Promise<{ ok: boolean; reward?: RedeemReward; error?: string }> {
+    const code = rawCode.trim().toUpperCase();
+    if (code.length < 3) return { ok: false, error: 'Masukkan minimal 3 karakter kode.' };
+    const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
+    if (!u || u.isGuest || !u.accessToken) return { ok: false, error: 'Silakan masuk akun online terlebih dahulu.' };
+    const r = await redeemPromoCode(u.accessToken, code);
+    if (r.ok && r.reward) {
+      const msg = r.reward.note
+        ? `Kode ${r.reward.code} berhasil ditukar! (${r.reward.note})`
+        : `Kode voucher ${r.reward.code} berhasil ditukar!`;
+      this.applyRewardPayload({
+        cash: r.reward.cash,
+        xp: r.reward.xp,
+        bless: r.reward.bless,
+        message: msg,
+        label: `Kode ${r.reward.code}`,
+      });
+    }
+    return r;
+  }
+
   /** Kirim denyut kehadiran ke server (memastikan token segar dulu agar tak diam-diam gagal 401). */
   private pingPresence(force = false): void {
     if (!this.telemetryOn || typeof document === 'undefined') return;
@@ -143,24 +217,44 @@ export class GameStore {
     void (async () => {
       const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
       if (u && !u.isGuest && u.accessToken) {
-        await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
+        const res = await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0);
+        if (res.gifts && res.gifts.length > 0) {
+          if (this.state) {
+            for (const g of res.gifts) this.applyRewardPayload({ ...g, label: 'Hadiah Live Admin' });
+          } else {
+            this.pendingGifts.push(...res.gifts);
+          }
+        }
       }
     })();
   }
 
-  /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman (tiap 5 menit). */
+  /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman + event LiveOps (tiap 2 menit). */
   private startTelemetry(): void {
     this.telemetryOn = true;
     const pull = async (): Promise<void> => {
-      const list = await fetchAnnouncements();
-      if (JSON.stringify(list) !== JSON.stringify(this.announcements)) { this.announcements = list; this.emit(); }
+      const { announcements, liveEvent } = await fetchGameConfig();
+      const nextEv = setLiveEvent(liveEvent);
+      let changed = false;
+      if (JSON.stringify(announcements) !== JSON.stringify(this.announcements)) {
+        this.announcements = announcements;
+        changed = true;
+      }
+      if (JSON.stringify(nextEv) !== JSON.stringify(this.liveEvent)) {
+        this.liveEvent = nextEv;
+        changed = true;
+      }
+      if (changed) this.emit();
     };
     void pull();
     this.pingPresence(true);
     window.setInterval(() => this.pingPresence(false), 45_000);
-    window.setInterval(() => void pull(), 300_000);
+    window.setInterval(() => void pull(), 120_000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.pingPresence(true);
+      if (document.visibilityState === 'visible') {
+        this.pingPresence(true);
+        void pull();
+      }
     });
   }
 
@@ -348,6 +442,7 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
+    this.flushPendingGifts();
     this.pingPresence(true);
     void this.syncCloud('auto', true); // pemain sudah mengonfirmasi menimpa simpanan lama
   }
@@ -364,6 +459,7 @@ export class GameStore {
     this.pendingCloudSync = false;
     this.startClock();
     this.emit();
+    this.flushPendingGifts();
     this.pingPresence(true);
     if (!from) this.catchUp(this.awaySinceLastSeen(s)); // lanjut dari simpanan lokal: hitung waktu selama pemain pergi
   }

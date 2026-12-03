@@ -6,6 +6,7 @@ import { cityOf } from '../data/cities';
 import { inflationFactor } from '../data/economy';
 import { gateOpen, levelOf } from '../data/progress';
 import { addJournal } from './journal';
+import { applyBuildDiscount } from '../online/liveEvent';
 
 export const MAX_ROOMS_PER_FLOOR = 5;
 export const MAX_FLOORS = 4;
@@ -37,7 +38,7 @@ export function addRoomCost(state: GameState, bathroom: 'luar' | 'dalam', floor 
   const slotIndex = Math.max(0, onFloor + pending - FLOOR_STARTER_ROOMS);
   const slotMult = 1 + slotIndex * 0.2;
   const floorMult = floor <= 1 ? 1 : floor === 2 ? 1.2 : floor === 3 ? 1.45 : 1.75;
-  return round100k(base * slotMult * floorMult * inflationFactor(state.clock.elapsedDays));
+  return applyBuildDiscount(round100k(base * slotMult * floorMult * inflationFactor(state.clock.elapsedDays)));
 }
 
 const FLOOR_BASE_COSTS: Record<number, number> = {
@@ -49,7 +50,7 @@ const FLOOR_BASE_COSTS: Record<number, number> = {
 /** Biaya upgrade & membuka lantai ke-n (termasuk 2 kamar awal; makin tinggi makin mahal). */
 export function addFloorCost(state: GameState, floor = 2): number {
   const base = FLOOR_BASE_COSTS[floor] ?? 45_000_000 * Math.max(1, floor - 2);
-  return round100k(base * inflationFactor(state.clock.elapsedDays));
+  return applyBuildDiscount(round100k(base * inflationFactor(state.clock.elapsedDays)));
 }
 
 /** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */

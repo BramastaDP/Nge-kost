@@ -19,6 +19,28 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
   const [claimedReward, setClaimedReward] = useState<DailyRewardItem | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [errMsg, setErrMsg] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoStatus, setPromoStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleRedeem = async () => {
+    const clean = promoCode.trim().toUpperCase();
+    if (clean.length < 3 || promoBusy) return;
+    setPromoBusy(true);
+    setPromoStatus(null);
+    const r = await store.claimRedeemCode(clean);
+    setPromoBusy(false);
+    if (r.ok && r.reward) {
+      const items: string[] = [];
+      if (r.reward.cash > 0) items.push(formatRupiah(r.reward.cash));
+      if (r.reward.xp > 0) items.push(`+${r.reward.xp} XP`);
+      if (r.reward.bless) items.push('✨ Berkah 100%');
+      setPromoCode('');
+      setPromoStatus({ ok: true, text: `Berhasil tukar ${r.reward.code}! Hadiah: ${items.join(' · ')}` });
+    } else {
+      setPromoStatus({ ok: false, text: r.error || 'Kode voucher tidak valid.' });
+    }
+  };
 
   if (!g) return null;
 
@@ -230,6 +252,39 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
             </small>
           </div>
         )}
+
+        {/* Kotak Tukar Kode Redeem / Voucher Event */}
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;display:grid;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <b style="font-size:0.9rem;color:#0f172a;">🎟️ Punya Kode Redeem / Voucher?</b>
+            <small style="color:#64748b;font-size:0.74rem;">Event & Giveaway</small>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input
+              type="text"
+              maxLength={24}
+              value={promoCode}
+              placeholder="Ketik kode (mis. NGEKOST2026)"
+              onInput={(e) => setPromoCode((e.target as HTMLInputElement).value.toUpperCase())}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleRedeem(); }}
+              style="flex:1;padding:8px 12px;border-radius:10px;border:1.5px solid #cbd5e1;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;font-size:0.86rem;"
+            />
+            <button
+              type="button"
+              class="primary"
+              disabled={promoBusy || promoCode.trim().length < 3}
+              onClick={() => void handleRedeem()}
+              style="min-height:40px;padding:0 16px;font-weight:800;white-space:nowrap;"
+            >
+              {promoBusy ? '⏳...' : 'Tukar'}
+            </button>
+          </div>
+          {promoStatus && (
+            <div class={`online-alert ${promoStatus.ok ? 'pos' : 'neg'}`} style="font-size:0.8rem;">
+              {promoStatus.ok ? '🎉 ' : '⚠️ '}{promoStatus.text}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

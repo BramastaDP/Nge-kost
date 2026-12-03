@@ -3,17 +3,26 @@ import { Rest, readEnv } from './_lib/adminCore.js';
 interface ApiReq { method?: string }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void; setHeader?(k: string, v: string): void }
 
-/** Pengumuman dan status pemeliharaan untuk game (publik, hanya-baca, di-cache singkat). */
+/** Pengumuman, status pemeliharaan, dan Event Global LiveOps untuk game (publik, hanya-baca, di-cache singkat). */
 export default async function handler(_req: ApiReq, res: ApiRes): Promise<void> {
-  res.setHeader?.('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+  res.setHeader?.('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
   const env = readEnv();
-  if (!env.url || !env.key) { res.status(200).json({ announcements: [] }); return; }
+  if (!env.url || !env.key) { res.status(200).json({ announcements: [], liveEvent: null }); return; }
   try {
     const db = new Rest(env);
     const nowIso = new Date().toISOString();
-    const r = await db.select<{ id: string; kind: string; message: string }>('announcements', `select=id,kind,message&active=eq.true&or=(expires_at.is.null,expires_at.gt.${nowIso})&order=created_at.desc&limit=3`);
-    res.status(200).json({ announcements: r.ok ? r.rows : [] });
+    const [ann, cfg] = await Promise.all([
+      db.select<{ id: string; kind: string; message: string }>('announcements', `select=id,kind,message&active=eq.true&or=(expires_at.is.null,expires_at.gt.${nowIso})&order=created_at.desc&limit=3`),
+      db.select<{ key: string; value: Record<string, unknown> }>('live_config', 'select=key,value&key=eq.global_event&limit=1'),
+    ]);
+    let liveEvent: Record<string, unknown> | null = null;
+    const raw = cfg.ok ? cfg.rows[0]?.value : null;
+    if (raw && raw.active) {
+      const exp = typeof raw.expiresAt === 'string' && raw.expiresAt ? Date.parse(raw.expiresAt) : null;
+      if (!exp || exp > Date.now()) liveEvent = raw;
+    }
+    res.status(200).json({ announcements: ann.ok ? ann.rows : [], liveEvent });
   } catch {
-    res.status(200).json({ announcements: [] });
+    res.status(200).json({ announcements: [], liveEvent: null });
   }
 }

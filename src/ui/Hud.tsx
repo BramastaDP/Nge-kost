@@ -147,6 +147,23 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
             🌦 {t(`season.${season.id}`)}{season.prospect !== 1 ? ` ×${String(season.prospect).replace('.', ',')}` : ''}
           </button>
         )}
+        {store.liveEvent.active && (
+          <span
+            class="chip"
+            style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b;color:#78350f;"
+            title={[
+              store.liveEvent.title,
+              store.liveEvent.rentMult > 1 ? `Sewa ×${store.liveEvent.rentMult}` : '',
+              store.liveEvent.xpMult > 1 ? `XP ×${store.liveEvent.xpMult}` : '',
+              store.liveEvent.buildDiscountPct > 0 ? `Diskon Bangun ${store.liveEvent.buildDiscountPct}%` : '',
+            ].filter(Boolean).join(' · ')}
+          >
+            🔥 {store.liveEvent.title}
+            {store.liveEvent.rentMult > 1 ? ` · Sewa ×${store.liveEvent.rentMult}` : ''}
+            {store.liveEvent.xpMult > 1 ? ` · XP ×${store.liveEvent.xpMult}` : ''}
+            {store.liveEvent.buildDiscountPct > 0 ? ` · -${store.liveEvent.buildDiscountPct}%` : ''}
+          </span>
+        )}
         {store.sessionExpired && (
           <button class="chip urgent" title={t('toast.session_expired')} onClick={() => open('online')}>
             <HudIcon name="alert" size={14} /> {t('hud.relogin')}

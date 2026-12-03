@@ -20,6 +20,7 @@ import { buyDecor, setFacade, setRoomTheme, setSign, renameKost, upgradeBuilding
 import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
 import { buildWarung, restockWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
+import { getLiveEvent } from '../online/liveEvent';
 import { sweepInbox, type Ctx } from './helpers';
 import { clearFinished } from '../systems/inbox';
 import { holdGathering } from '../systems/social';
@@ -113,8 +114,11 @@ export function applyCommand(state: GameState, cmd: Command): CommandResult {
   if (r.ok) {
     const key = STAT_OF[cmd.type];
     if (key) bump(state, key);
-    const xp = COMMAND_XP[cmd.type];
-    if (xp) addXp(state, ctx, xp);
+    const baseXp = COMMAND_XP[cmd.type];
+    if (baseXp) {
+      const ev = getLiveEvent();
+      addXp(state, ctx, ev.active && ev.xpMult > 1 ? Math.round(baseXp * ev.xpMult) : baseXp);
+    }
     if (cmd.type === 'buy_lot') {
       addJournal(state, { kind: 'keuangan', textKey: 'journal.buy_lot', params: { lot: lotById(cmd.lotId)?.name ?? cmd.lotId } });
     } else if (cmd.type === 'build_on_lot') {
