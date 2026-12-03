@@ -1,5 +1,5 @@
-import type { LeaderboardCategory, LeaderboardEntry } from '../../src/online/types';
-import type { CityId } from '../../src/engine/types';
+import { queryLeaderboardPage } from '../_lib/leaderboardPage.js';
+import type { LeaderboardCategory } from '../../src/online/types';
 
 interface ApiReq {
   method?: string;
@@ -31,35 +31,16 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     ? (rawCat as LeaderboardCategory)
     : 'net_worth';
   const scope = String(req.query?.scope ?? 'all');
-  const order = 'score.desc';
-  const scopeQuery = scope && scope !== 'all' ? `&scope_key=eq.${encodeURIComponent(scope)}` : '';
+  const limit = Number(req.query?.limit ?? 50) || 50;
+  const me = req.query?.me ? String(req.query.me) : undefined;
 
   try {
-    const sb = await fetch(
-      `${url}/rest/v1/leaderboard_entries?category=eq.${encodeURIComponent(category)}${scopeQuery}&order=${order}&limit=50`,
-      { headers: { apikey: key, Authorization: `Bearer ${key}` } },
-    );
-    if (!sb.ok) {
+    const r = await queryLeaderboardPage(fetch, url, { apikey: key, Authorization: `Bearer ${key}` }, { category, scope, limit, me });
+    if (!r.ok) {
       res.status(502).json({ error: 'err.network' });
       return;
     }
-    const rows = (await sb.json()) as Record<string, unknown>[];
-    const entries: LeaderboardEntry[] = rows.map((r) => ({
-      id: String(r.id),
-      userId: String(r.user_id),
-      username: String(r.username),
-      category: r.category as LeaderboardCategory,
-      scopeKey: String(r.scope_key),
-      kostName: String(r.kost_name),
-      cityId: r.city_id as CityId,
-      score: Number(r.score),
-      elapsedDays: Number(r.elapsed_days),
-      level: Number(r.level),
-      reputation: Number(r.reputation),
-      verified: Boolean(r.verified),
-      updatedAt: String(r.updated_at),
-    }));
-    res.status(200).json({ entries });
+    res.status(200).json(r.page);
   } catch {
     res.status(500).json({ error: 'err.network' });
   }

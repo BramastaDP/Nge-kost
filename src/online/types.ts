@@ -51,6 +51,15 @@ export interface LeaderboardEntry {
   updatedAt: string;
 }
 
+/** Satu halaman peringkat: daftar teratas, jumlah peserta, dan posisi pemain sendiri. */
+export interface LeaderboardPage {
+  entries: LeaderboardEntry[];
+  total: number;
+  mine?: { entry: LeaderboardEntry; rank: number };
+  /** Peserta tepat di atas pemain (untuk selisih menuju peringkat berikutnya). */
+  next?: { score: number; username: string; rank: number };
+}
+
 export interface ReplayAction {
   day: number;
   cmd: Command;
@@ -135,5 +144,6 @@ export interface OnlineAdapter {
   downloadCloudSave(slot: string): Promise<OnlineActionResult<GameState>>;
   deleteCloudSave(slot: string): Promise<OnlineActionResult>;
   fetchLeaderboard(category: LeaderboardCategory, scopeKey?: string): Promise<OnlineActionResult<LeaderboardEntry[]>>;
+  fetchLeaderboardPage?(category: LeaderboardCategory, scopeKey?: string, opts?: { limit?: number }): Promise<OnlineActionResult<LeaderboardPage>>;
   submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>>;
 }

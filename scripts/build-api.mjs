@@ -29,4 +29,15 @@ await build({
   },
 });
 
-console.log('✓ api/_lib/validator.js dan warnetReplay.js dibundel');
+await build({
+  input: path.join(root, 'src/online/leaderboardPage.ts'),
+  platform: 'node',
+  logLevel: 'warn',
+  output: {
+    file: path.join(root, 'api/_lib/leaderboardPage.js'),
+    format: 'esm',
+    banner: '// AUTO-GENERATED oleh scripts/build-api.mjs — jangan diedit manual.',
+  },
+});
+
+console.log('✓ api/_lib/validator.js, warnetReplay.js, leaderboardPage.js dibundel');

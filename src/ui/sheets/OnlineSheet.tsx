@@ -7,12 +7,12 @@ import { parseIso } from '../../engine/calendar';
 import type { CityId } from '../../engine/types';
 import { containsProfanity } from '../../online/profanity';
 import {
-  buildSubmissionFromState,
   type CloudSaveMeta,
   type LeaderboardCategory,
   type LeaderboardEntry,
 } from '../../online';
 import { useStore } from '../store';
+import { LeaderboardTab } from './LeaderboardTab';
 
 function GoogleIcon() {
   return (
@@ -51,9 +51,6 @@ export function OnlineSheet({
   const user = s.online.currentUser();
 
   const [tab, setTab] = useState<'peringkat' | 'cloud' | 'akun'>(initialTab);
-  const [cat, setCat] = useState<LeaderboardCategory>('net_worth');
-  const [scope, setScope] = useState<string>('all');
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [cloudSaves, setCloudSaves] = useState<CloudSaveMeta[]>([]);
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
@@ -72,8 +69,6 @@ export function OnlineSheet({
   const [infoModal, setInfoModal] = useState<'about' | 'privacy' | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<(LeaderboardEntry & { rank: number }) | null>(null);
 
-  const effectiveScope = cat === 'legacy_score' ? 'all' : scope;
-
   // Tutup dengan tombol Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -82,15 +77,6 @@ export function OnlineSheet({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
-
-  const refreshLeaderboard = async () => {
-    setLoading(true);
-    setErr('');
-    const r = await s.online.fetchLeaderboard(cat, effectiveScope);
-    setLoading(false);
-    if (!r.ok) setErr(t(r.error ?? 'err.network'));
-    else setEntries(r.data ?? []);
-  };
 
   const refreshCloud = async () => {
     if (!user || user.isGuest) { setCloudSaves([]); return; }
@@ -101,9 +87,8 @@ export function OnlineSheet({
   };
 
   useEffect(() => {
-    if (tab === 'peringkat') void refreshLeaderboard();
-    else if (tab === 'cloud') void refreshCloud();
-  }, [tab, cat, effectiveScope, user?.id]);
+    if (tab === 'cloud') void refreshCloud();
+  }, [tab, user?.id]);
 
   useEffect(() => {
     // Deteksi jika pengguna membuka tautan reset kata sandi dari email
@@ -113,25 +98,6 @@ export function OnlineSheet({
       setMsg(t('auth.reset_title'));
     }
   }, []);
-
-  const handleSubmitScore = async () => {
-    if (!g) return;
-    setMsg('');
-    setErr('');
-    const submitCat: LeaderboardCategory = cat === 'legacy_score' ? 'legacy_score' : 'net_worth';
-    const req = buildSubmissionFromState(g, submitCat, s.getReplayLog());
-    setLoading(true);
-    const r = await s.online.submitScore(req);
-    setLoading(false);
-    if (!r.ok) {
-      setErr(t(r.error ?? 'err.cheat_sanity'));
-      return;
-    }
-    setMsg(r.data?.verified ? t('lb.submitted_verified') : t('lb.submitted'));
-    setCat(submitCat);
-    setScope(submitCat === 'legacy_score' ? 'all' : req.scopeKey);
-    await refreshLeaderboard();
-  };
 
   const handleAuth = async (e: Event) => {
     e.preventDefault();
@@ -642,100 +608,7 @@ export function OnlineSheet({
           {err && <div class="online-alert neg">{err}</div>}
 
           {/* TAB 1: PERINGKAT */}
-          {tab === 'peringkat' && (
-            <section class="stack" style="gap:10px;">
-              {/* Pemilih Kategori */}
-              <div class="online-cat-seg">
-                {(['net_worth', 'legacy_score'] as LeaderboardCategory[]).map((c) => (
-                  <button
-                    type="button"
-                    class={cat === c ? 'active' : ''}
-                    onClick={() => {
-                      setCat(c);
-                      setScope('all');
-                    }}
-                  >
-                    {t(`lb.cat.${c}`)}
-                  </button>
-                ))}
-              </div>
-
-              {cat === 'net_worth' && (
-                <label class="stack-label" style="font-size:0.85rem;color:#475569;font-weight:600;">
-                  {t('lb.filter_city')}
-                  <select
-                    value={scope}
-                    onChange={(e) => setScope((e.target as HTMLSelectElement).value)}
-                    style="margin-top:3px;"
-                  >
-                    <option value="all">{t('lb.all_cities')}</option>
-                    {CITIES.map((c) => (
-                      <option value={c.id}>{t(`city.${c.id}`)}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
-              {/* Tombol Kirim Skor */}
-              {g && (
-                <button
-                  type="button"
-                  class="primary"
-                  style="min-height:44px;font-weight:700;margin-top:2px;"
-                  disabled={loading}
-                  onClick={() => void handleSubmitScore()}
-                >
-                  🚀 {t('lb.submit_btn')}
-                </button>
-              )}
-
-              {loading && <div style="text-align:center;color:#64748b;padding:1rem;"><small>{t('online.loading')}</small></div>}
-              {!loading && entries.length === 0 && <p style="text-align:center;color:#64748b;padding:1.5rem 0;">{t('lb.empty')}</p>}
-
-              {/* Daftar Peserta Peringkat */}
-              <div class="row between" style="margin-top:4px;">
-                <small style="color:#64748b;font-size:0.78rem;">
-                  👆 Ketuk baris juragan untuk mengintip profil kosan juara
-                </small>
-                <small style="color:#0f766e;font-size:0.78rem;font-weight:600;">
-                  Total: {entries.length} Juragan
-                </small>
-              </div>
-
-              <ul class="plain" style="gap:8px;margin-top:2px;">
-                {entries.map((e, i) => {
-                  const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-                  const mine = user && e.userId === user.id;
-                  const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
-                  return (
-                    <li
-                      class={`online-lb-row ${rankClass} ${mine ? 'mine' : ''}`}
-                      style="cursor:pointer;"
-                      onClick={() => setSelectedEntry({ ...e, rank: i + 1 })}
-                    >
-                      <div class="row between" style="align-items:flex-start;">
-                        <div class="row" style="gap:8px;">
-                          <span class="online-lb-rank">{medal}</span>
-                          <div>
-                            <b style="color:#0f172a;font-size:0.95rem;">
-                              {e.username} {e.verified && <span title={t('lb.verified_hint')} style="color:#0284c7;font-weight:bold;">✓</span>}
-                              {mine && <span class="tag-mine">Saya</span>}
-                            </b>
-                            <div style="font-size:0.78rem;color:#64748b;margin-top:1px;">
-                              {e.kostName} · {t(`city.${e.cityId}`)} · Lv {e.level} · {e.elapsedDays}h
-                            </div>
-                          </div>
-                        </div>
-                        <b style="color:#0f766e;font-size:1rem;text-align:right;white-space:nowrap;margin-left:8px;">
-                          {formatScore(e.category, e.score)}
-                        </b>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+          {tab === 'peringkat' && <LeaderboardTab onOpen={(e) => setSelectedEntry(e)} onLogin={() => setTab('akun')} />}
 
           {/* TAB 2: CLOUD SAVE */}
           {tab === 'cloud' && (

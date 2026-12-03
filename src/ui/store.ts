@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { applyCommand, type Command } from '../engine/commands';
 import { advanceDay } from '../engine/game';
 import { allRooms, type CommandResult } from '../engine/helpers';
+import { netWorth } from '../systems/invest';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
 import { SaveManager, type StorageLike } from '../save';
@@ -74,6 +75,19 @@ function safeStorage(): StorageLike {
   }
 }
 
+const LB_LAST_KEY = 'nge-kost:lb:last';
+type LbAuto = { state: 'idle' | 'sending' | 'ok' | 'skip' | 'err'; at: number; score?: number; msg?: string };
+function loadLbLast(): LbAuto {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(LB_LAST_KEY) ?? 'null') as { at?: number; score?: number } | null;
+    if (v && typeof v.at === 'number') return { state: 'ok', at: v.at, score: v.score };
+  } catch { /* penyimpanan tak tersedia */ }
+  return { state: 'idle', at: 0 };
+}
+function saveLbLast(v: { at: number; score?: number }): void {
+  try { window.localStorage.setItem(LB_LAST_KEY, JSON.stringify({ at: v.at, score: v.score })); } catch { /* abaikan */ }
+}
+
 export class GameStore {
   state: GameState | null = null;
   /** Kecepatan yang dipilih pemain (1× atau 2×). Waktu selalu berjalan kecuali sedang ditahan (lihat `holds`). */
@@ -105,6 +119,8 @@ export class GameStore {
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
   private lastAutoLbSubmitAt = 0;
+  /** Status kirim skor otomatis (ditampilkan di tab Peringkat). */
+  lbAuto: { state: 'idle' | 'sending' | 'ok' | 'skip' | 'err'; at: number; score?: number; msg?: string } = loadLbLast();
   private lastHydratedUserId: string | null = null;
   /** True bila sesi login habis saat permainan berjalan: simpanan Cloud berhenti sampai pemain masuk lagi. */
   sessionExpired = false;
@@ -179,7 +195,7 @@ export class GameStore {
           this.hiddenAt = Date.now();
           this.markSeen();
           this.hold('hidden');
-          if (this.state) void this.syncCloud('auto');
+          if (this.state) { void this.syncCloud('auto'); void this.autoSubmitLeaderboard('net_worth', { quiet: true }); }
         } else {
           const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
           this.hiddenAt = null;
@@ -206,20 +222,37 @@ export class GameStore {
     }
   }
 
-  async autoSubmitLeaderboard(category: 'net_worth' | 'legacy_score' = 'net_worth'): Promise<void> {
+  /**
+   * Mengirim skor ke peringkat secara otomatis (tiap awal bulan, tiap pekan, saat aplikasi ditinggalkan,
+   * dan saat naik level). Dibatasi: minimal 2 menit nyata antar kiriman dan hanya bila skor berubah berarti.
+   * `force` (tombol "Perbarui sekarang") melewati pembatasan itu.
+   */
+  async autoSubmitLeaderboard(category: 'net_worth' | 'legacy_score' = 'net_worth', opts: { force?: boolean; quiet?: boolean } = {}): Promise<void> {
     if (!this.state || !this.isOnline) return;
     const u = this.online.currentUser();
     if (!u || u.isGuest) return;
     if (category === 'net_worth' && this.state.clock.elapsedDays < 7) return;
     const now = Date.now();
-    if (category === 'net_worth' && now - this.lastAutoLbSubmitAt < 60_000) return;
+    if (!opts.force && category === 'net_worth' && now - this.lastAutoLbSubmitAt < 120_000) return;
+    const score = category === 'net_worth' ? Math.round(netWorth(this.state)) : this.lbAuto.score ?? 0;
+    const last = this.lbAuto.score;
+    if (!opts.force && category === 'net_worth' && last !== undefined && Math.abs(score - last) < Math.max(100_000, Math.abs(last) * 0.01)) {
+      this.lbAuto = { ...this.lbAuto, state: 'skip' };
+      return;
+    }
     this.lastAutoLbSubmitAt = now;
+    this.lbAuto = { ...this.lbAuto, state: 'sending', at: now };
+    this.emit();
     const req = buildSubmissionFromState(this.state, category, this.getReplayLog());
     const r = await this.online.submitScore(req);
     if (r.ok) {
-      this.pushToast('🏆 Peringkat online diperbarui!', 'pos');
-      this.emit();
+      this.lbAuto = { state: 'ok', at: Date.now(), score: r.data?.score ?? score };
+      saveLbLast(this.lbAuto);
+      if (!opts.quiet) this.pushToast('🏆 Peringkat online diperbarui!', 'pos');
+    } else {
+      this.lbAuto = { state: 'err', at: Date.now(), score: last, msg: r.error };
     }
+    this.emit();
   }
 
   subscribe(fn: () => void): () => void {
@@ -563,8 +596,10 @@ export class GameStore {
       } else if (s.clock.elapsedDays % 7 === 0) {
         // Simpan berkala tiap pekan: lokal selalu, Cloud dibatasi maksimal sekali per 45 detik nyata.
         this.saves.save('auto', s, 'auto');
+        void this.autoSubmitLeaderboard('net_worth', { quiet: true });
         if (Date.now() - this.lastCloudPushAt > 45_000 && !this.sessionExpired) void this.syncCloud('auto');
       }
+      if (out.some((m) => m.textKey.startsWith('msg.level_up'))) void this.autoSubmitLeaderboard('net_worth', { quiet: true });
       if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) {
         this.audio.play('level');
         triggerHaptic('success');

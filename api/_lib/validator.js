@@ -2144,6 +2144,92 @@ const ROOM_THEME_BY_ID = Object.fromEntries([
 ].map((t) => [t.id, t]));
 const ROOM_THEME_COST = 18e4;
 const tierOf = (n) => BUILDING_TIERS[Math.max(0, Math.min(BUILDING_TIERS.length - 1, n ?? 0))];
+// src/systems/market.ts
+/** Kenaikan harga wajar dari fasilitas bersama yang sudah dibangun. */
+const COMMON_RENT_PREMIUM = {
+	wifi_cepat: .03,
+	dapur_bersama: .02,
+	mesin_cuci: .02,
+	parkir: .015,
+	cctv: .01,
+	taman: .01,
+	jemuran: .005
+};
+/** Kenaikan harga wajar dari tingkat bangunan (Sederhana, Nyaman, Premium). */
+const TIER_RENT_PREMIUM = [
+	0,
+	.04,
+	.09
+];
+/** Total kenaikan harga wajar semua kamar karena kualitas bangunan dan fasilitas bersama. */
+function buildingRentPremium(state) {
+	const prop = state.properties[0];
+	if (!prop) return 0;
+	return (prop.common ?? []).reduce((a, id) => a + (COMMON_RENT_PREMIUM[id] ?? 0), 0) + (TIER_RENT_PREMIUM[Math.max(0, Math.min(TIER_RENT_PREMIUM.length - 1, prop.tier ?? 0))] ?? 0);
+}
+// src/systems/reprice.ts
+/** Harga otomatis naik setelah upgrade (bawaan: aktif). */
+const autoRentOn = (state) => state.autoRent !== false;
+const BATH_MULT = 1.3;
+const roundRent = (n) => Math.round(n / 1e4) * 1e4;
+/** Pengali harga wajar sebuah kamar bila peningkatan dipasang (1 = tak berpengaruh). */
+function upgradeFactor(room, up, buildingPremium = 0) {
+	if (up.kind === "bathroom") return room.bathroom === "luar" ? BATH_MULT : 1;
+	if (up.kind === "facility" && up.facility && !room.facilities.includes(up.facility)) {
+		const before = facilityPremium(room.facilities);
+		return (1 + facilityPremium([...room.facilities, up.facility]) + buildingPremium) / (1 + before + buildingPremium);
+	}
+	return 1;
+}
+/**
+* Menaikkan harga pasang kamar sebesar `factor` (menjaga posisi harga terhadap pasar), dan memberi
+* pemberitahuan kenaikan 30 hari ke penghuni yang masih sanggup. Mengembalikan harga lama dan baru.
+*/
+function repriceRoom(state, room, factor) {
+	if (!autoRentOn(state) || factor <= 1.0005) return null;
+	const from = room.rent;
+	const to = roundRent(from * factor);
+	if (to <= from) return null;
+	room.rent = to;
+	const t = room.tenantId ? state.tenants[room.tenantId] : void 0;
+	if (t && t.status === "tinggal" && !t.rentNotice && state.clock.elapsedDays - t.lastRaiseDay >= 60) {
+		const next = roundRent(t.rent * factor);
+		const limit = t.budget * inflationFactor(state.clock.elapsedDays) * 1.15;
+		if (next > t.rent && next <= limit) t.rentNotice = {
+			rent: next,
+			on: addDays(state.clock.date, 30)
+		};
+	}
+	return {
+		from,
+		to
+	};
+}
+function repriceAll(state, factor) {
+	let n = 0;
+	for (const r of allRooms(state)) if (repriceRoom(state, r, factor)) n++;
+	if (n > 0) addJournal(state, {
+		kind: "keuangan",
+		textKey: "journal.reprice_all",
+		params: {
+			n,
+			pct: Math.round((factor - 1) * 100)
+		}
+	});
+	return n;
+}
+function repriceForUpgrade(state, room, factor) {
+	const r = repriceRoom(state, room, factor);
+	if (r) addJournal(state, {
+		kind: "keuangan",
+		textKey: "journal.reprice",
+		params: {
+			room: room.name,
+			from: r.from,
+			to: r.to
+		}
+	});
+}
 // src/online/profanity.ts
 const BLOCKED_WORDS = /* @__PURE__ */ new Set([
 	"anjing",
@@ -2390,7 +2476,9 @@ function upgradeBuilding(state) {
 		note: `tier_${def.id}`,
 		capex: true
 	});
+	const before = buildingRentPremium(state);
 	prop.tier = next;
+	repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
 	addJournal(state, {
 		kind: "bangunan",
 		textKey: "journal.upgrade_building",
@@ -2467,8 +2555,11 @@ function buyUpgrade(state, roomId, upgradeId) {
 		note: `${room.name}: ${up.id}`,
 		capex: true
 	});
-	if (up.days <= 0) applyUpgrade(room, up);
-	else {
+	const factor = upgradeFactor(room, up, buildingRentPremium(state));
+	if (up.days <= 0) {
+		applyUpgrade(room, up);
+		repriceForUpgrade(state, room, factor);
+	} else {
 		room.renovation = {
 			id: up.id,
 			untilDay: state.clock.elapsedDays + up.days
@@ -2491,7 +2582,9 @@ function buildCommon(state, id) {
 		note: id,
 		capex: true
 	});
+	const before = buildingRentPremium(state);
 	prop.common.push(id);
+	repriceAll(state, (1 + buildingRentPremium(state)) / (1 + before));
 	return OK;
 }
 const built = (state) => COMMON.filter((c) => hasCommon(state, c.id));
@@ -2534,7 +2627,9 @@ const facilitiesSystem = {
 			if (day >= rn.untilDay) {
 				const up = UPGRADE_BY_ID[rn.id];
 				if (up) {
+					const factor = upgradeFactor(room, up, buildingRentPremium(state));
 					applyUpgrade(room, up);
+					repriceForUpgrade(state, room, factor);
 					if (up.kind !== "facility") state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
 				}
 				room.renovation = null;
@@ -3875,7 +3970,7 @@ const suppliesSystem = {
 const reputationPremium = (state) => .9 + .2 * (state.reputation / 100);
 /** Harga pasar wajar untuk sebuah kamar saat ini. */
 function marketRentFor(state, sizeM2, inside, facilities = []) {
-	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities));
+	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities)) * (1 + buildingRentPremium(state));
 }
 /** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
 const priceMood = (ratio, hemat = false) => clamp((1 - ratio) * 30 * (hemat ? 1.5 : 1), -18, 10);
@@ -5009,6 +5104,18 @@ const dictionaries = { id: {
 	"toko.days": "{n} hari pengerjaan",
 	"toko.upkeep": "Perawatan {cost|rp}/bulan",
 	"toko.renovating": "Sedang direnovasi: {what|t}, selesai {n} hari lagi.",
+	"toko.auto_rent": "Harga sewa ikut naik otomatis setelah upgrade",
+	"toko.auto_rent_hint": "Harga pasang kamar naik sebanding peningkatan kualitas. Penghuni lama diberi pemberitahuan 30 hari; yang anggarannya tidak cukup tidak dinaikkan.",
+	"toko.gain": "≈ +{gain|rp}/bln · balik modal ±{n} bln",
+	"toko.gain_none": "Tidak menaikkan harga, tetapi menambah kenyamanan.",
+	"toko.gain_manual": "Harga otomatis mati: naikkan harga sendiri agar balik modal.",
+	"toko.common_gain": "Harga wajar semua kamar naik ≈ {pct}%. Harga pasang ikut naik otomatis.",
+	"toast.reprice_one": "{room}: harga naik jadi {to|rp}",
+	"toast.reprice_n": "Harga {n} kamar naik mengikuti upgrade",
+	"invest.capex": "Modal upgrade kost",
+	"invest.capex_hint": "{value|rp} dihitung sebagai aset (75% dari modal yang ditanam).",
+	"invest.payback": "Balik modal seluruh upgrade ±{n} bulan dari laba bersih saat ini.",
+	"invest.payback_none": "Laba bersih bulanan belum positif, jadi balik modal belum bisa diperkirakan.",
 	"toko.occupied_warn": "Kamar berpenghuni: pengerjaan lebih dari 1 hari mengganggu penghuni.",
 	"staffeffect.clean": "+{n} poin kebersihan tiap kamar tiap hari",
 	"staffeffect.repair_cost": "Biaya perbaikan kamar turun {pct}%",
@@ -5263,6 +5370,8 @@ const dictionaries = { id: {
 	"tier.maxed": "Tingkat tertinggi tercapai",
 	"tier.need": "Butuh Level {n}",
 	"err.max_tier": "Bangunan sudah di tingkat tertinggi.",
+	"journal.reprice": "Harga {room} naik otomatis dari {from|rp} jadi {to|rp} setelah upgrade.",
+	"journal.reprice_all": "Harga {n} kamar naik sekitar {pct}% mengikuti peningkatan kualitas kost.",
 	"journal.upgrade_building": "Bangunan kost naik tingkat menjadi {tier|t}.",
 	"theme.title": "Tema kamar",
 	"theme.hint": "Wallpaper dan sprei. Penghuni yang sifatnya cocok lebih puas ({cost|rp} per kamar).",
@@ -35314,6 +35423,9 @@ function run(state, ctx, cmd) {
 		case "negotiate_rent": return negotiateInvoice(state, ctx, cmd.invoiceId, cmd.approach);
 		case "evict": return evictTenant(state, ctx, cmd.tenantId);
 		case "set_rent": return setRent(state, cmd.roomId, cmd.rent);
+		case "set_auto_rent":
+			state.autoRent = cmd.on;
+			return OK;
 		case "clean_room": return cleanRoom(state, cmd.roomId);
 		case "choose_event": return chooseEvent(state, ctx, cmd.pendingId, cmd.choice);
 		case "repair_room": return repairRoom(state, cmd.roomId);

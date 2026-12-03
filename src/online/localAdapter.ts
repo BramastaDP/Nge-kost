@@ -5,6 +5,7 @@ import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
 import { validateSubmission } from './validator';
 import type {
+  LeaderboardPage,
   CloudSaveMeta,
   LeaderboardCategory,
   LeaderboardEntry,
@@ -263,6 +264,21 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     });
     rows.sort((a, b) => b.score - a.score);
     return { ok: true, data: rows.slice(0, 50) };
+  }
+
+  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
+    const db = this.load();
+    const all = db.leaderboard
+      .filter((e) => e.category === category && (scopeKey === 'all' || !scopeKey || e.scopeKey === scopeKey))
+      .sort((a, b) => b.score - a.score);
+    const me = this.currentUser()?.id;
+    const page: LeaderboardPage = { entries: all.slice(0, opts.limit ?? 50), total: all.length };
+    const i = me ? all.findIndex((e) => e.userId === me) : -1;
+    if (i >= 0) {
+      page.mine = { entry: all[i]!, rank: i + 1 };
+      if (i > 0) page.next = { score: all[i - 1]!.score, username: all[i - 1]!.username, rank: i };
+    }
+    return { ok: true, data: page };
   }
 
   async submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>> {

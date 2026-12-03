@@ -3,6 +3,7 @@ import { parseSave, type StorageLike } from '../save';
 import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
 import type {
+  LeaderboardPage,
   CloudSaveMeta,
   DailyRewardSync,
   LeaderboardCategory,
@@ -17,6 +18,7 @@ import type {
   UploadOptions,
 } from './types';
 import { deviceId, isCloudConflict } from './device';
+import { queryLeaderboardPage } from './leaderboardPage';
 
 interface StoredSession {
   user: OnlineUser;
@@ -607,6 +609,24 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
           updatedAt: String(r.updated_at),
         })),
       };
+    } catch {
+      return { ok: false, error: 'err.network' };
+    }
+  }
+
+  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
+    const me = this.currentUser()?.id;
+    const limit = opts.limit ?? 50;
+    try {
+      const q = new URLSearchParams({ category, scope: scopeKey, limit: String(limit) });
+      if (me) q.set('me', me);
+      const res = await fetch(`${this.cfg.apiBase}/leaderboard?${q.toString()}`);
+      if (res.ok) {
+        const body = (await res.json()) as Partial<LeaderboardPage>;
+        if (Array.isArray(body.entries)) return { ok: true, data: { entries: body.entries, total: body.total ?? body.entries.length, mine: body.mine, next: body.next } };
+      }
+      const r = await queryLeaderboardPage(fetch, this.cfg.url, this.headers(), { category, scope: scopeKey, limit, me });
+      return r.ok ? { ok: true, data: r.page } : { ok: false, error: 'err.network' };
     } catch {
       return { ok: false, error: 'err.network' };
     }
