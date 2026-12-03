@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import { img } from './kit';
 import { stationText } from './sceneHelpers';
+import { Gamer, lookOf } from './Gamer';
 import { store, type Pop } from './store';
 import type { Customer, Op, Station, WarnetState } from '../engine/types';
 import { stationLabel } from '../engine/state';
@@ -17,6 +18,14 @@ const AISLE = 50; // lorong antara dinding dan baris bilik
 const Y0 = WALL + AISLE;
 const hash = (id: string): number => { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return Math.abs(h); };
 const variant = (id: string): string => ['', ' v1', ' v2', ' v3'][hash(id) % 4]!;
+
+/** Posisi duduk (tengah-bawah bahu, % sprite 440×400) dan layar monitor per tingkat sprite. */
+const SEAT: Record<string, { x: number; y: number; w: number }> = {
+  bilik_1: { x: 77, y: 63, w: 40 }, bilik_2: { x: 78, y: 54, w: 36 }, bilik_3: { x: 76, y: 58, w: 36 }, bilik_vip: { x: 80, y: 56, w: 38 },
+};
+const SCREEN: Record<string, { x: number; y: number; w: number; h: number; r: number }> = {
+  bilik_1: { x: 42, y: 14, w: 18, h: 15, r: 2 }, bilik_2: { x: 27, y: 9, w: 28, h: 27, r: 0 }, bilik_3: { x: 10, y: 13, w: 57, h: 27, r: 0 }, bilik_vip: { x: 17, y: 10, w: 41, h: 29, r: 0 },
+};
 
 const KIND_IMG: Record<string, string> = { pelajar: 'cust_pelajar', mahasiswa: 'cust_mahasiswa', gamer: 'cust_gamer', bocil: 'cust_bocil' };
 
@@ -61,9 +70,13 @@ function RoomBg({ s, H, vip }: { s: WarnetState; H: number; vip: boolean }) {
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" class="room-bg" aria-hidden="true">
       <defs>
         <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={sk.top} /><stop offset="1" stop-color={sk.bot} /></linearGradient>
+        <radialGradient id="vig" cx="0.5" cy="0.5" r="0.75"><stop offset="0.55" stop-color="#3b2410" stop-opacity="0" /><stop offset="1" stop-color="#3b2410" stop-opacity="0.24" /></radialGradient>
       </defs>
       <rect width={W} height={WALL} fill={vip ? '#e9defa' : '#fff1d0'} />
       {Array.from({ length: 14 }, (_, i) => <rect key={i} x={i * 30} y={0} width={14} height={WALL} fill={vip ? '#dfd2f5' : '#ffe9bd'} opacity={0.6} />)}
+      <rect y={WALL - 52} width={W} height={44} fill={vip ? '#d4c4ee' : '#f4d9a0'} />
+      <rect y={WALL - 54} width={W} height={4} fill={vip ? '#8c6fc0' : '#d9a066'} stroke="#1e293b" stroke-width={1} />
+      {Array.from({ length: 13 }, (_, i) => <line key={i} x1={i * 32 + 16} x2={i * 32 + 16} y1={WALL - 50} y2={WALL - 8} stroke={vip ? '#bfa9e3' : '#e6c487'} stroke-width={1.2} />)}
       <rect y={WALL - 8} width={W} height={10} fill={vip ? '#8c6fc0' : '#c58b52'} stroke="#1e293b" stroke-width={1.5} />
       <rect y={WALL + 2} width={W} height={H - WALL - 2} fill={vip ? '#c9b3ea' : '#ecc68c'} />
       {planks}
@@ -93,6 +106,22 @@ function RoomBg({ s, H, vip }: { s: WarnetState; H: number; vip: boolean }) {
           <path d={`M${x + 33} 30V106M${x} 68H${x + 66}`} stroke="#1e293b" stroke-width={2} />
           {!sk.night && s.hour >= 7 && s.hour < 17 && <ellipse cx={x + 20} cy={46} rx={12} ry={6} fill="#fff" opacity={0.85} />}
           {sk.night && <><circle cx={x + 50} cy={46} r={7} fill="#fde68a" />{stars.filter((p) => p[0]! > x && p[0]! < x + 66).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={1.4} fill="#fff" />)}</>}
+        </g>
+      ))}
+      {/* papan tarif (kapur) */}
+      {!vip && (
+        <g>
+          <rect x={140} y={112} width={122} height={52} rx={4} fill="#24473a" stroke="#8a5a3c" stroke-width={3} />
+          <text x={201} y={127} text-anchor="middle" font-size={9} fill="#e2e8f0" font-family="Fredoka Variable, sans-serif" letter-spacing="1.5">TARIF WARNET</text>
+          <text x={201} y={146} text-anchor="middle" font-size={16} font-weight={700} fill="#fde68a" font-family="JetBrains Mono Variable, monospace">Rp {s.tariff.toLocaleString('id-ID')}<tspan font-size={8} fill="#e2e8f0">/jam</tspan></text>
+          <text x={201} y={158} text-anchor="middle" font-size={8} fill="#bbf7d0" font-family="Plus Jakarta Sans Variable, sans-serif">{s.promos.begadang ? 'Begadang Rp 25rb' : s.promos.pelajar ? 'Paket Pelajar Rp 12rb' : 'Ada promo? Ketuk Promo'}</text>
+        </g>
+      )}
+      {/* tirai jendela */}
+      {[124, 204].map((x) => (
+        <g key={x} opacity={0.88}>
+          <path d={`M${x - 2} 28 L${x + 14} 28 Q${x + 6} 60 ${x + 12} 106 L${x - 2} 106z`} fill={vip ? '#a78bfa' : '#f87171'} stroke="#1e293b" stroke-width={1.5} />
+          <path d={`M${x + 68} 28 L${x + 52} 28 Q${x + 60} 60 ${x + 54} 106 L${x + 68} 106z`} fill={vip ? '#a78bfa' : '#f87171'} stroke="#1e293b" stroke-width={1.5} />
         </g>
       ))}
       {/* pemandangan jalan di jendela */}
@@ -142,6 +171,9 @@ function RoomBg({ s, H, vip }: { s: WarnetState; H: number; vip: boolean }) {
       {has('dispenser') && <g><rect x={266} y={106} width={26} height={60} rx={4} fill="#e2e8f0" stroke="#1e293b" stroke-width={2} /><rect x={270} y={90} width={18} height={22} rx={8} fill="#7dd3fc" stroke="#1e293b" stroke-width={2} /></g>}
       {has('sofa') && <g><rect x={300} y={WALL - 2} width={64} height={26} rx={8} fill="#a78bfa" stroke="#1e293b" stroke-width={2} /><rect x={304} y={WALL - 12} width={56} height={14} rx={6} fill="#c4b5fd" stroke="#1e293b" stroke-width={2} /></g>}
       {s.facilities.includes('cctv') && <g><rect x={236} y={4} width={22} height={11} rx={3} fill="#475569" stroke="#1e293b" stroke-width={2} /><circle cx={250} cy={10} r={3} fill="#dc2626" /></g>}
+      {/* kabel di lantai */}
+      <path d={`M60 ${WALL + 10} C90 ${WALL + 30} 140 ${WALL + 18} 190 ${WALL + 38} S300 ${WALL + 30} 360 ${WALL + 40}`} fill="none" stroke="#475569" stroke-width={2} opacity={0.35} stroke-linecap="round" />
+      <rect width={W} height={H} fill="url(#vig)" />
       <rect width={W} height={H} fill="#1e2a5a" opacity={sk.night ? 0.3 : s.hour === 18 || s.hour === 5 ? 0.12 : 0} />
     </svg>
   );
@@ -168,7 +200,12 @@ function StationView({ s, st, x, y, vipRoom, flip }: { s: WarnetState; st: Stati
         <img class="spr" src={img(tier)} alt="" draggable={false} />
         {!vipRoom && s.gear.input >= 2 && <i class="rgb" />}
         {!vipRoom && s.gear.chair >= 3 && <span class="gold"><Icon n="star" /></span>}
-        {cust && <span class={`bust${mad ? ' mad' : ''}${variant(cust.id)}`} key={cust.id}><img src={img(KIND_IMG[cust.kind]!)} alt="" draggable={false} /></span>}
+        {cust && <i class="scr" style={`left:${SCREEN[tier]!.x}%;top:${SCREEN[tier]!.y}%;width:${SCREEN[tier]!.w}%;height:${SCREEN[tier]!.h}%;--r:${SCREEN[tier]!.r}deg`} />}
+        {cust && (
+          <span class={`gm${mad ? ' mad' : ''}`} key={cust.id} style={`left:${SEAT[tier]!.x - SEAT[tier]!.w / 2}%;top:${SEAT[tier]!.y - SEAT[tier]!.w * (56 / 60) * 1.1}%;width:${SEAT[tier]!.w}%`}>
+            <Gamer look={lookOf(cust.id, cust.kind)} mad={mad} />
+          </span>
+        )}
         {cust?.regular && <span class="reg"><Icon n="star" /></span>}
         <span class="tag num">{stationLabel(s, st).replace('Bilik ', '').replace('VIP ', 'V')}</span>
         {cust && <span class="left num">{cust.hoursLeft}j</span>}

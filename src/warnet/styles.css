@@ -20,7 +20,7 @@ html, body { margin: 0; background: var(--sky); }
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: var(--white); border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink); font: 600 12px/15px var(--f-display); white-space: nowrap; }
 .pill .ic { font-size: 15px; }
 .pill.paused { background: var(--amber); }
-.coach { position: absolute; left: 10px; right: 10px; bottom: 76px; z-index: 8; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 4px 0 #0f172a; font: 500 13px/1.35 var(--f-body); animation: slideUp .25s ease-out; }
+.coach { position: absolute; left: 10px; right: 10px; bottom: 98px; z-index: 8; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 4px 0 #0f172a; font: 500 13px/1.35 var(--f-body); animation: slideUp .25s ease-out; }
 .coach p { margin: 0; flex: 1; } .coach > .ic { font-size: 20px; color: var(--amber); flex: none; }
 .pill button { all: unset; cursor: pointer; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: var(--cyan); border: 1.5px solid var(--ink); padding: 0 6px; font: 700 12px var(--f-display); }
 .pill button:active { transform: translateY(1px); }
@@ -116,7 +116,7 @@ html, body { margin: 0; background: var(--sky); }
 .dock button .ic { font-size: 24px; }
 .dock button.on, .dock button:active { background: var(--sky-soft); border-color: var(--ink); }
 .dock .badge { position: absolute; right: 12%; top: 2px; min-width: 18px; height: 18px; border-radius: 999px; background: var(--red); color: #fff; border: 2px solid var(--ink); font: 700 10px/14px var(--f-display); text-align: center; padding: 0 3px; }
-.floorbtn { position: absolute; left: 8px; top: 48px; z-index: 6; }
+.floorbtn { position: absolute; right: 8px; top: 52px; z-index: 6; }
 
 /* Adegan: animasi dan detail */
 .room .st.flip > img.spr { transform: scaleX(-1); }
@@ -190,3 +190,31 @@ textarea.inp { font: 500 12px var(--f-mono); width: 100%; resize: none; }
 @keyframes bikeby { from { transform: translateX(72px); } to { transform: translateX(-30px); } }
 .room .opfig .nm { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font: 700 9px var(--f-display); background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 4px; white-space: nowrap; }
 .wn-root.lite .walker, .wn-root.lite .walker img, .wn-root.lite .pass { animation: none !important; } .wn-root.lite .walker { left: 40%; }
+
+/* Gamer duduk (SVG) dan layar menyala */
+.room .st .gm { position: absolute; pointer-events: none; animation: walkIn .9s ease-out both; z-index: 2; }
+.room .st .gm svg { width: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 0 #0000002a); }
+.room .st .gm .head { animation: nod 1.6s ease-in-out infinite; transform-origin: 30px 30px; transform-box: view-box; }
+.room .st .gm .body { animation: sway 2.2s ease-in-out infinite; transform-origin: 30px 56px; transform-box: view-box; }
+@keyframes nod { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(1px) rotate(2deg); } 70% { transform: translateY(-.5px) rotate(-2deg); } }
+@keyframes sway { 50% { transform: translateX(.8px) scaleY(.985); } }
+.room .st.flip .gm { transform: scaleX(-1); }
+.room .st .gm.mad svg { filter: drop-shadow(0 0 3px #dc2626); } .room .st .gm.mad::after { content: '!'; position: absolute; right: -4px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px/15px var(--f-display); text-align: center; border: 1.5px solid var(--ink); }
+.room .st .scr { position: absolute; pointer-events: none; mix-blend-mode: screen; opacity: .5; border-radius: 3px; transform: rotate(var(--r)); background: linear-gradient(120deg, #22d3ee, #a78bfa, #34d399, #f472b6, #22d3ee); background-size: 300% 100%; animation: scr 3.2s linear infinite; }
+@keyframes scr { to { background-position: 300% 0; } }
+.room .st.broken .scr { display: none; }
+.wn-root.lite .room .st .gm .head, .wn-root.lite .room .st .gm .body, .wn-root.lite .room .st .scr { animation: none !important; }
+
+/* Polesan UI */
+.sheet .body > * { animation: cardIn .28s ease-out both; }
+.sheet .body > *:nth-child(1) { animation-delay: .02s; } .sheet .body > *:nth-child(2) { animation-delay: .05s; } .sheet .body > *:nth-child(3) { animation-delay: .08s; }
+.sheet .body > *:nth-child(4) { animation-delay: .11s; } .sheet .body > *:nth-child(5) { animation-delay: .14s; } .sheet .body > *:nth-child(n+6) { animation-delay: .17s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.btn:not(:disabled):hover { filter: brightness(1.05); }
+.card { transition: transform .12s ease; }
+.hero img { animation: kenburns 24s ease-in-out infinite alternate; transform-origin: 30% 60%; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.09) translateX(-1.5%); } }
+.logo { animation: logoBob 3.4s ease-in-out infinite; } @keyframes logoBob { 50% { transform: translateY(-3px) rotate(-.6deg); } }
+.pill { transition: background .2s; }
+.dock button { transition: background .12s, transform .1s; } .dock button:active { transform: translateY(2px) scale(.97); }
+.hud .pill b.num { transition: color .3s; }
