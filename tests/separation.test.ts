@@ -25,18 +25,18 @@ describe('pemisahan game', () => {
     }
   });
 
-  it('alamat dipetakan ke game yang benar', () => {
-    expect(gameFromPath('/')).toBe('hub');
+  it('alamat dipetakan langsung ke Nge-Kost di root (tanpa halaman pilih game)', () => {
+    expect(gameFromPath('/')).toBe('kost');
     expect(gameFromPath('/kost')).toBe('kost');
     expect(gameFromPath('/kost/')).toBe('kost');
     expect(gameFromPath('/warnet')).toBe('warnet');
     expect(gameFromPath('/WARNET/x')).toBe('warnet');
-    expect(gameFromPath('/apa-saja')).toBe('hub');
+    expect(gameFromPath('/apa-saja')).toBe('kost');
     expect(gameFromPath('/', '?mulai=1')).toBe('kost');
   });
 
-  it('hasil login yang mendarat di halaman pilih game diarahkan ke Nge-Kost', () => {
-    expect(authHashTarget('/', '#access_token=abc&type=recovery')).toBe('/kost#access_token=abc&type=recovery');
+  it('hasil login di root langsung diproses oleh Nge-Kost tanpa redirect tambahan', () => {
+    expect(authHashTarget('/', '#access_token=abc&type=recovery')).toBeNull();
     expect(authHashTarget('/kost', '#access_token=abc')).toBeNull();
     expect(authHashTarget('/', '')).toBeNull();
   });
@@ -44,6 +44,7 @@ describe('pemisahan game', () => {
   it('main.tsx memuat tiap game lewat import() terpisah (bukan ternary) agar CSS-nya ikut termuat', () => {
     const src = readFileSync('src/main.tsx', 'utf8');
     expect(src).not.toMatch(/\?\s*\(\)\s*=>\s*import\(/);
-    for (const mod of ['./kost/entry', './warnet', './hub']) expect(src).toContain(`import('${mod}')`);
+    for (const mod of ['./kost/entry', './warnet']) expect(src).toContain(`import('${mod}')`);
+    expect(src).not.toContain('./hub');
   });
 });
