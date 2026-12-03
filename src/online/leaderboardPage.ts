@@ -22,7 +22,7 @@ const totalOf = (h: Headers | { get(n: string): string | null }, fallback: numbe
   return m ? Number(m[1]) : fallback;
 };
 
-export interface PageParams { category: string; scope?: string; limit?: number; me?: string }
+export interface PageParams { category: string; scope?: string; limit?: number; me?: string; verifiedOnly?: boolean }
 
 /**
  * Mengambil halaman peringkat dari PostgREST: daftar teratas, jumlah peserta, serta posisi dan peserta
@@ -33,8 +33,9 @@ export async function queryLeaderboardPage(
 ): Promise<{ ok: true; page: LeaderboardPage } | { ok: false }> {
   const cat = `category=eq.${encodeURIComponent(p.category)}`;
   const scope = p.scope && p.scope !== 'all' ? `&scope_key=eq.${encodeURIComponent(p.scope)}` : '';
+  const ver = p.verifiedOnly ? '&verified=eq.true' : '';
   const limit = Math.min(100, Math.max(10, Math.floor(p.limit ?? 50)));
-  const url = (q: string) => `${base}/rest/v1/leaderboard_entries?${cat}${scope}${q}`;
+  const url = (q: string) => `${base}/rest/v1/leaderboard_entries?${cat}${scope}${ver}${q}`;
   const main = await f(url(`&order=score.desc&limit=${limit}`), { headers: { ...headers, Prefer: 'count=exact' } });
   if (!main.ok) return { ok: false };
   const rawEntries = ((await main.json()) as Record<string, unknown>[]).map(mapRow);

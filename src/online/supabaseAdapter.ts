@@ -613,18 +613,19 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     }
   }
 
-  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
+  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number; verifiedOnly?: boolean } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
     const me = this.currentUser()?.id;
     const limit = opts.limit ?? 50;
     try {
       const q = new URLSearchParams({ category, scope: scopeKey, limit: String(limit) });
       if (me) q.set('me', me);
+      if (opts.verifiedOnly) q.set('verified', '1');
       const res = await fetch(`${this.cfg.apiBase}/leaderboard?${q.toString()}`);
       if (res.ok) {
         const body = (await res.json()) as Partial<LeaderboardPage>;
         if (Array.isArray(body.entries)) return { ok: true, data: { entries: body.entries, total: body.total ?? body.entries.length, mine: body.mine, next: body.next } };
       }
-      const r = await queryLeaderboardPage(fetch, this.cfg.url, this.headers(), { category, scope: scopeKey, limit, me });
+      const r = await queryLeaderboardPage(fetch, this.cfg.url, this.headers(), { category, scope: scopeKey, limit, me, verifiedOnly: opts.verifiedOnly });
       return r.ok ? { ok: true, data: r.page } : { ok: false, error: 'err.network' };
     } catch {
       return { ok: false, error: 'err.network' };
@@ -709,27 +710,14 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     }
   }
 
+  /**
+   * Data meta (absen harian, jatah kunjungan, jempol, buku tamu) kini HANYA ditulis server (service_role): kebijakan RLS
+   * `player_meta` hanya mengizinkan pemilik membaca. Klien tidak lagi menulis, supaya jatah tak bisa direset sendiri.
+   */
   async savePlayerMeta(meta: PlayerMetaSync): Promise<OnlineActionResult<PlayerMetaSync>> {
     const u = this.currentUser();
     if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
-    const payload = {
-      user_id: u.id,
-      updated_at: new Date().toISOString(),
-      ...(meta.dailyReward ? { daily_reward: meta.dailyReward } : {}),
-    };
-    try {
-      const wrapped = await this.fetchWithAuth(
-        `${this.cfg.url}/rest/v1/player_meta?on_conflict=user_id`,
-        { method: 'POST', body: JSON.stringify(payload) },
-        { extraHeaders: { Prefer: 'resolution=merge-duplicates' } },
-      );
-      if (!wrapped) return { ok: false, error: 'err.auth_required' };
-      if (wrapped.res.status === 404) return { ok: true, data: meta };
-      if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
-      return { ok: true, data: meta };
-    } catch {
-      return { ok: false, error: 'err.network' };
-    }
+    return { ok: true, data: meta };
   }
 
   async claimServerDailyReward(): Promise<OnlineActionResult<ServerDailyClaimResult>> {

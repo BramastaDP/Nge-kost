@@ -85,9 +85,6 @@ create table if not exists public.player_meta (
 
 alter table public.player_meta enable row level security;
 
-drop policy if exists "player_meta_owner_all" on public.player_meta;
-create policy "player_meta_owner_all" on public.player_meta
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- ============================================================
 -- Dashboard admin: kehadiran pemain, aktivitas harian, pengumuman, laporan, blokir
@@ -200,6 +197,50 @@ alter table public.redeem_codes enable row level security;
 alter table public.redeem_claims enable row level security;
 alter table public.live_config enable row level security;
 alter table public.admin_logs enable row level security;
+
+-- ============================================================
+-- Pengamanan: data meta hanya ditulis server + pembatas kecepatan tahan lintas instance
+-- ============================================================
+
+-- player_meta (absen harian, jatah bonus kunjungan, jempol, buku tamu) kini HANYA bisa DIBACA pemiliknya.
+-- Penulisan dilakukan server (service_role, melewati RLS) agar jatah tidak bisa direset sendiri oleh pemain.
+drop policy if exists "player_meta_owner_all" on public.player_meta;
+drop policy if exists "player_meta_owner_select" on public.player_meta;
+create policy "player_meta_owner_select" on public.player_meta
+  for select using (auth.uid() = user_id);
+
+create table if not exists public.rate_limits (
+  key text primary key,
+  window_start timestamptz not null default now(),
+  hits integer not null default 0
+);
+alter table public.rate_limits enable row level security;
+
+-- true = masih boleh; false = melewati batas. Atomik (satu pernyataan upsert).
+create or replace function public.rate_hit(p_key text, p_window_seconds integer, p_max integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_hits integer;
+begin
+  insert into public.rate_limits as r (key, window_start, hits)
+  values (p_key, now(), 1)
+  on conflict (key) do update set
+    hits = case when r.window_start < now() - make_interval(secs => p_window_seconds) then 1 else r.hits + 1 end,
+    window_start = case when r.window_start < now() - make_interval(secs => p_window_seconds) then now() else r.window_start end
+  returning r.hits into v_hits;
+  if random() < 0.01 then
+    delete from public.rate_limits where window_start < now() - interval '1 day';
+  end if;
+  return v_hits <= p_max;
+end;
+$$;
+
+revoke all on function public.rate_hit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.rate_hit(text, integer, integer) to service_role;
 
 -- Pembersihan fitur Warisan (dihapus): buang entri peringkat Warisan lama dan kolom arsip warisan bila ada.
 delete from public.leaderboard_entries where category = 'legacy_score';

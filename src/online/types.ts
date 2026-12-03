@@ -136,6 +136,6 @@ export interface OnlineAdapter {
   downloadCloudSave(slot: string): Promise<OnlineActionResult<GameState>>;
   deleteCloudSave(slot: string): Promise<OnlineActionResult>;
   fetchLeaderboard(category: LeaderboardCategory, scopeKey?: string): Promise<OnlineActionResult<LeaderboardEntry[]>>;
-  fetchLeaderboardPage?(category: LeaderboardCategory, scopeKey?: string, opts?: { limit?: number }): Promise<OnlineActionResult<LeaderboardPage>>;
+  fetchLeaderboardPage?(category: LeaderboardCategory, scopeKey?: string, opts?: { limit?: number; verifiedOnly?: boolean }): Promise<OnlineActionResult<LeaderboardPage>>;
   submitScore(req: SubmitScoreRequest): Promise<OnlineActionResult<LeaderboardEntry>>;
 }

@@ -32,6 +32,7 @@ Server memverifikasi token, lalu mengisi `presence` (terakhir terlihat) dan `act
 ## Keamanan
 
 - Semua aksi admin lewat `/api/admin/<aksi>` dengan `Authorization: Bearer <ADMIN_TOKEN>`; dibandingkan dalam waktu tetap; tanpa `ADMIN_TOKEN` (≥ 16 karakter) fungsi menolak semuanya.
-- 10 token salah dalam 10 menit dari satu IP → 429 (pembatas di memori per instance; untuk perlindungan kuat tambahkan Vercel Firewall/WAF atau proteksi kata sandi Vercel untuk `/admin`).
+- 10 token salah dalam 10 menit dari satu IP → 429, dan total 120 permintaan/menit per IP (tahan lintas instance bila fungsi SQL `rate_hit` sudah dibuat; selain itu cadangan di memori). Untuk perlindungan kuat tambahkan Vercel Firewall/WAF atau proteksi kata sandi Vercel untuk `/admin`.
+- Halaman `/admin` memakai Content-Security-Policy sendiri, X-Frame-Options DENY, dan HSTS (lihat `vercel.json`).
 - Data pemain ditampilkan sebagai teks (tidak pernah HTML). Hapus akun wajib mengetik nama pengguna.
 - Ganti `ADMIN_TOKEN` bila bocor (lalu Redeploy). Jangan bagikan tautan beserta token.

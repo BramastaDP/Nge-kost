@@ -10,6 +10,10 @@ Semua langkah di bawah dilakukan **sekali**. Urutannya penting.
    `live_config`, `admin_logs`, lengkap dengan Row Level Security.
 2. Buka `/admin/` → tab **Sistem**. Semua tabel harus berstatus ada. Yang merah = SQL belum dijalankan.
 
+> **Pengamanan (sudah ada di `setup.sql`):** tabel `player_meta` hanya bisa dibaca pemiliknya (penulisan oleh server), dan
+> fungsi `rate_hit` + tabel `rate_limits` menjadi pembatas kecepatan yang tahan lintas instance serverless. Jika kamu sudah
+> menjalankan SQL versi lama, jalankan ulang `supabase/setup.sql` (aman diulang) agar kebijakan dan fungsi ini terpasang.
+
 ## 2. Autentikasi (Supabase → Authentication)
 
 - **URL Configuration → Site URL**: `https://nge-kost.vercel.app`

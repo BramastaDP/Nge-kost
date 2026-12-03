@@ -264,10 +264,10 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     return { ok: true, data: rows.slice(0, 50) };
   }
 
-  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
+  async fetchLeaderboardPage(category: LeaderboardCategory, scopeKey = 'all', opts: { limit?: number; verifiedOnly?: boolean } = {}): Promise<OnlineActionResult<LeaderboardPage>> {
     const db = this.load();
     const all = db.leaderboard
-      .filter((e) => e.category === category && (scopeKey === 'all' || !scopeKey || e.scopeKey === scopeKey))
+      .filter((e) => e.category === category && (scopeKey === 'all' || !scopeKey || e.scopeKey === scopeKey) && (!opts.verifiedOnly || e.verified))
       .sort((a, b) => b.score - a.score);
     const me = this.currentUser()?.id;
     const page: LeaderboardPage = { entries: all.slice(0, opts.limit ?? 50), total: all.length };

@@ -62,6 +62,7 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
   const user = s.online.currentUser();
   const loggedIn = !!user && !user.isGuest;
   const cat: LeaderboardCategory = 'net_worth';
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [scope, setScope] = useState('all');
   const [page, setPage] = useState<LeaderboardPage | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,7 +80,7 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
     setErr('');
     const adapter = s.online;
     const r = adapter.fetchLeaderboardPage
-      ? await adapter.fetchLeaderboardPage(cat, eff, { limit: 100 })
+      ? await adapter.fetchLeaderboardPage(cat, eff, { limit: 100, verifiedOnly })
       : await adapter.fetchLeaderboard(cat, eff).then((x) => (x.ok ? { ok: true as const, data: { entries: x.data ?? [], total: (x.data ?? []).length } } : x));
     setLoading(false);
     if (!r.ok || !r.data) { setErr(t((r as { error?: string }).error ?? 'err.network')); return; }
@@ -95,8 +96,8 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
     }
   };
 
-  useEffect(() => { void load(); }, [cat, eff, user?.id]);
-  useEffect(() => { const id = setInterval(() => void load(true), 60_000); return () => clearInterval(id); }, [cat, eff, user?.id]);
+  useEffect(() => { void load(); }, [cat, eff, user?.id, verifiedOnly]);
+  useEffect(() => { const id = setInterval(() => void load(true), 60_000); return () => clearInterval(id); }, [cat, eff, user?.id, verifiedOnly]);
 
   // Deduplikasi cadangan di sisi klien supaya 1 akun tidak pernah tampil ganda.
   const entries = useMemo(() => {
@@ -175,6 +176,11 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
 
   return (
     <section class="stack lb2" style="gap:10px;">
+      <label class="row" style="gap:6px;font-size:.8rem;font-weight:700;cursor:pointer;">
+        <input type="checkbox" checked={verifiedOnly} onChange={(e) => { setVerifiedOnly((e.target as HTMLInputElement).checked); setPage(null); }} />
+        <span>Hanya skor terverifikasi ✓ (dibuktikan server lewat replay)</span>
+      </label>
+
       {/* Filter kota berbentuk pil ringkas */}
       {cat === 'net_worth' && (
         <div class="lb2-cities" role="group" aria-label={t('lb.filter_city')}>

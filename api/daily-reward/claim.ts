@@ -1,4 +1,4 @@
-import { maintenanceState } from '../_lib/adminCore.js';
+import { maintenanceState, rateHit } from '../_lib/adminCore.js';
 interface ApiReq {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;
@@ -51,6 +51,11 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const authUser = (await userRes.json()) as { id?: string };
     if (!authUser.id) {
       res.status(401).json({ error: 'err.auth_required' });
+      return;
+    }
+
+    if (!(await rateHit(url, serviceKey, `daily:${authUser.id}`, 60, 6))) {
+      res.status(429).json({ error: 'err.rate_limit' });
       return;
     }
 

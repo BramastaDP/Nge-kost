@@ -35,7 +35,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   const me = req.query?.me ? String(req.query.me) : undefined;
 
   try {
-    const r = await queryLeaderboardPage(fetch, url, { apikey: key, Authorization: `Bearer ${key}` }, { category, scope, limit, me });
+    const r = await queryLeaderboardPage(fetch, url, { apikey: key, Authorization: `Bearer ${key}` }, { category, scope, limit, me, verifiedOnly: String(req.query?.verified ?? '') === '1' });
     if (!r.ok) {
       res.status(502).json({ error: 'err.network' });
       return;

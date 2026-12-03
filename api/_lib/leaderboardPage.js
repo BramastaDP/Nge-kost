@@ -26,8 +26,9 @@ const totalOf = (h, fallback) => {
 async function queryLeaderboardPage(f, base, headers, p) {
 	const cat = `category=eq.${encodeURIComponent(p.category)}`;
 	const scope = p.scope && p.scope !== "all" ? `&scope_key=eq.${encodeURIComponent(p.scope)}` : "";
+	const ver = p.verifiedOnly ? "&verified=eq.true" : "";
 	const limit = Math.min(100, Math.max(10, Math.floor(p.limit ?? 50)));
-	const url = (q) => `${base}/rest/v1/leaderboard_entries?${cat}${scope}${q}`;
+	const url = (q) => `${base}/rest/v1/leaderboard_entries?${cat}${scope}${ver}${q}`;
 	const main = await f(url(`&order=score.desc&limit=${limit}`), { headers: {
 		...headers,
 		Prefer: "count=exact"

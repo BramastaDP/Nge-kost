@@ -1,4 +1,4 @@
-import { maintenanceState } from '../_lib/adminCore.js';
+import { maintenanceState, rateHit } from '../_lib/adminCore.js';
 interface ApiReq {
   method?: string;
   query?: Record<string, string | string[] | undefined>;
@@ -375,6 +375,10 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         return;
       }
       const senderId = authUser.id;
+      if (!(await rateHit(url, serviceKey, `soc:${senderId}`, 60, 20))) {
+        res.status(429).json({ error: 'Terlalu sering. Coba lagi sebentar.' });
+        return;
+      }
       const body = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body ?? {}) as {
         action?: 'kudos' | 'claim_community' | 'guestbook' | 'visit_bonus';
         targetUserId?: string;

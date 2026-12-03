@@ -156,3 +156,34 @@ export async function maintenanceState(url: string, key: string): Promise<{ on: 
   maintCache = { at: now, on, message };
   return maintCache;
 }
+
+// ---- Pembatas kecepatan: tahan lintas instance lewat fungsi SQL `rate_hit` (Supabase); cadangan di memori bila belum dibuat ----
+const memHits = new Map<string, { n: number; t: number }>();
+
+function memRateHit(key: string, windowSec: number, max: number): boolean {
+  const now = Date.now();
+  const cur = memHits.get(key);
+  const fresh = !cur || now - cur.t > windowSec * 1000;
+  const n = fresh ? 1 : cur.n + 1;
+  memHits.set(key, { n, t: fresh ? now : cur.t });
+  if (memHits.size > 5000) for (const [k, v] of memHits) if (now - v.t > windowSec * 1000) memHits.delete(k);
+  return n <= max;
+}
+
+export function resetRateLimits(): void { memHits.clear(); }
+
+/** true = boleh lanjut; false = terlalu sering. Gagal menghubungi database tidak mengunci pemain (jatuh ke pembatas memori). */
+export async function rateHit(url: string, key: string, name: string, windowSec: number, max: number): Promise<boolean> {
+  try {
+    const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/rate_hit`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_key: name, p_window_seconds: windowSec, p_max: max }),
+    });
+    if (r.ok) {
+      const v = await r.json();
+      if (typeof v === 'boolean') return v;
+    }
+  } catch { /* jatuh ke memori */ }
+  return memRateHit(name, windowSec, max);
+}

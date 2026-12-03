@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanText, dailySeries, isAdminRequest, median, resetMaintenanceCache, safeEqual, summarizeSaves, wibDay } from '../api/_lib/adminCore';
+import { cleanText, dailySeries, isAdminRequest, median, rateHit, resetMaintenanceCache, resetRateLimits, safeEqual, summarizeSaves, wibDay } from '../api/_lib/adminCore';
 import config from '../api/config';
 import submitScore from '../api/leaderboard/submit';
 import dailyClaim from '../api/daily-reward/claim';
@@ -366,4 +366,31 @@ describe('API admin dan kehadiran', () => {
     expect(red2.status).not.toBe(503);
     resetMaintenanceCache();
   });
+
+  it('pembatas kecepatan: fungsi SQL dipakai bila ada, dan jatuh ke memori bila belum dibuat; redeem dibatasi 8/menit', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    resetRateLimits(); resetMaintenanceCache();
+    // 1) rate_hit mengembalikan false -> ditolak
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => String(u).includes('/rpc/rate_hit') ? new Response('false', { status: 200 }) : new Response('[]', { status: 200 })));
+    expect(await rateHit('https://x.supabase.co', 'srv', 'k1', 60, 3)).toBe(false);
+    // 2) fungsi belum ada (404) -> pembatas memori: 3 lolos, ke-4 ditolak
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"code":"PGRST202"}', { status: 404 })));
+    const r = [];
+    for (let i = 0; i < 4; i++) r.push(await rateHit('https://x.supabase.co', 'srv', 'k2', 60, 3));
+    expect(r).toEqual([true, true, true, false]);
+    // 3) redeem: setelah 8 percobaan per menit -> 429
+    resetRateLimits();
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      const url = String(u);
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u9' }), { status: 200 });
+      if (url.includes('/rest/v1/redeem_codes')) return new Response('[]', { status: 200 });
+      return new Response('[]', { status: 200 });
+    }));
+    const codes: number[] = [];
+    for (let i = 0; i < 10; i++) codes.push((await call(redeem, { method: 'POST', headers: { authorization: 'Bearer t' }, body: { code: 'TEBAK' + i } })).status);
+    expect(codes.slice(0, 8).every((c) => c === 404)).toBe(true);
+    expect(codes[8]).toBe(429);
+    resetRateLimits();
+  });
 });
+

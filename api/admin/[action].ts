@@ -1,4 +1,4 @@
-import { Rest, cleanText, dailySeries, isAdminRequest, readEnv, summarizeSaves, wibDay, type SaveRow } from '../_lib/adminCore.js';
+import { Rest, cleanText, rateHit, dailySeries, isAdminRequest, readEnv, summarizeSaves, wibDay, type SaveRow } from '../_lib/adminCore.js';
 
 interface ApiReq {
   method?: string;
@@ -69,6 +69,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
 
   const ip = String((req.headers?.['x-forwarded-for'] as string | undefined) ?? 'local').split(',')[0]!.trim();
   const now = Date.now();
+  // Batas total permintaan per IP (tahan lintas instance bila fungsi SQL rate_hit sudah dibuat).
+  if (env.url && env.key && !(await rateHit(env.url, env.key, `admall:${ip}`, 60, 120))) { res.status(429).json({ ok: false, error: 'Terlalu banyak permintaan. Tunggu sebentar.' }); return; }
   const f = fails.get(ip);
   if (f && now - f.t < WINDOW && f.n >= 10) { res.status(429).json({ ok: false, error: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' }); return; }
   if (!isAdminRequest(req.headers, env.adminToken)) {

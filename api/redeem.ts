@@ -1,4 +1,4 @@
-import { Rest, cleanText, maintenanceState, readEnv } from './_lib/adminCore.js';
+import { Rest, cleanText, maintenanceState, rateHit, readEnv } from './_lib/adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }
@@ -36,6 +36,8 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     if (!ur.ok) { res.status(401).json({ ok: false, error: 'Sesi login berakhir. Silakan muat ulang.' }); return; }
     const user = (await ur.json()) as { id?: string };
     if (!user.id) { res.status(401).json({ ok: false, error: 'Akun tidak ditemukan.' }); return; }
+
+    if (!(await rateHit(env.url, env.key, `redeem:${user.id}`, 60, 8))) { res.status(429).json({ ok: false, error: 'Terlalu sering mencoba. Tunggu semenit lalu coba lagi.' }); return; }
 
     const db = new Rest(env);
     const found = await db.select<CodeRow>('redeem_codes', `select=*&code=eq.${encodeURIComponent(code)}&limit=1`);
