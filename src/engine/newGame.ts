@@ -2,7 +2,7 @@ import { addMonths, type GameDate } from './calendar';
 import { emptyEvents } from './events/types';
 import { clamp, linkNeighbors, pushMessage } from './helpers';
 import { createRngState, Rng } from './rng';
-import type { CityId, Difficulty, GameMode, GameState, LegacyPerkId, PlayerGender, Room, RoomType } from './types';
+import type { CityId, Difficulty, GameMode, GameState, PlayerGender, Room, RoomType } from './types';
 import { CITY_BY_ID, DEFAULT_CITY } from '../data/cities';
 import { DIFFICULTY, ECONOMY } from '../data/economy';
 import { DEFAULT_RULES } from '../data/rules';
@@ -28,8 +28,6 @@ export interface NewGameOptions {
   mode?: GameMode;
   cityId?: CityId;
   startDate?: GameDate;
-  generation?: number;
-  legacyPerks?: LegacyPerkId[];
 }
 
 function buildRooms(type: RoomType, rentMult = 1): Room[] {
@@ -125,12 +123,6 @@ export function createNewGame(opts: NewGameOptions): GameState {
     journal: { entries: [] },
     achievements: { unlocked: {} },
     stories: { completed: {} },
-    legacy: {
-      generation: opts.generation ?? 1,
-      perks: [...(opts.legacyPerks ?? [])],
-      retired: false,
-      record: null,
-    },
     events: emptyEvents(),
     counters: { nextId: 1 },
   };
@@ -156,19 +148,10 @@ export function createNewGame(opts: NewGameOptions): GameState {
     params: { bu: opts.playerGender === 'ibu' ? 'Bu' : 'Pak', kost: kostName, deposit: ECONOMY.depositMonths },
   });
 
-  for (const perk of state.legacy.perks) {
-    if (perk === 'nama_harum') state.reputation = clamp(state.reputation + 10, 0, 100);
-    else if (perk === 'modal_warisan') state.finance.cash += 5_000_000;
-    else if (perk === 'kredit_keluarga') state.credit = clamp(state.credit + 15, 0, 100);
-    else if (perk === 'langganan_tukang') {
-      for (const r of rooms) r.condition = clamp(r.condition + 15, 0, 100);
-    }
-  }
-
   addJournal(state, {
     kind: 'bangunan',
     textKey: 'journal.opened',
-    params: { kost: kostName, gen: state.legacy.generation },
+    params: { kost: kostName },
   });
 
   state.missions.monthly = createMonthlyMission(state);

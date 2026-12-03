@@ -3,7 +3,8 @@ import { applyCommand } from '../src/engine/commands';
 import { advanceDay, makeCtx } from '../src/engine/game';
 import { fireEvent } from '../src/engine/events/runtime';
 import { allRooms, livingTenants } from '../src/engine/helpers';
-import { createNewGame, SAVE_VERSION } from '../src/engine/newGame';
+import { buildSubmissionFromState, validateSubmission } from '../src/online/validator';
+import { SAVE_VERSION } from '../src/engine/newGame';
 import type { GameState } from '../src/engine/types';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 import { EVENT_BY_ID } from '../src/data/events';
@@ -12,10 +13,9 @@ import { STORY_ARCS } from '../src/data/stories';
 import { hasKey } from '../src/i18n';
 import '../src/i18n/format';
 import { migrate, SaveManager, type StorageLike } from '../src/save';
-import { LegacyStore } from '../src/save/legacy';
 import { achievementStatuses } from '../src/systems/achievements';
 import { addJournal, alumniSummary, MAX_JOURNAL } from '../src/systems/journal';
-import { buildLegacyRecord, canRetire, juraganStyle } from '../src/systems/legacy';
+import { juraganStyle } from '../src/systems/style';
 import { storyStatuses } from '../src/systems/stories';
 import { settleAndLeave } from '../src/systems/tenants';
 import { game } from './helpers';
@@ -206,7 +206,7 @@ describe('Pencapaian Bermedali', () => {
   });
 });
 
-describe('Gaya Juragan & Warisan', () => {
+describe('Gaya Juragan', () => {
   it('gaya juragan mencerminkan cara bermain', () => {
     const g = rich(lvl(game(), GATES.cabang));
     g.clock.elapsedDays = 90;
@@ -230,70 +230,18 @@ describe('Gaya Juragan & Warisan', () => {
     expect(juraganStyle(gTegas).id).toBe('juragan_tegas');
   });
 
-  it('pensiun menolak sebelum syarat dan berhasil sesudahnya; LegacyStore menyimpan & membuka bekal', () => {
-    const g = game();
-    expect(canRetire(g)).toBe(false);
-    expect(applyCommand(g, { type: 'retire_kost' })).toMatchObject({ ok: false, error: 'err.cant_retire' });
-
-    g.clock.elapsedDays = 365;
-    g.reputation = 75;
-    g.finance.cash = 70_000_000;
-    g.credit = 70;
-    for (let i = 0; i < 4; i++) g.achievements.unlocked[`a_${i}`] = { ...g.clock.date };
-    expect(canRetire(g)).toBe(true);
-    expect(applyCommand(g, { type: 'retire_kost' }).ok).toBe(true);
-    expect(g.legacy.retired).toBe(true);
-    expect(g.legacy.record).not.toBeNull();
-    expect(applyCommand(g, { type: 'retire_kost' })).toMatchObject({ ok: false, error: 'err.already_retired' });
-
-    const ls = new LegacyStore(memStorage());
-    const archive = ls.record(g.legacy.record!, g);
-    expect(archive.generations).toBe(1);
-    expect(archive.unlockedPerks).toEqual(
-      expect.arrayContaining(['nama_harum', 'modal_warisan', 'kredit_keluarga', 'langganan_tukang']),
-    );
-
-    const g2 = createNewGame({
-      seed: 'gen-2',
-      playerName: 'Pak Budi',
-      playerGender: 'bapak',
-      kostName: 'Kost Melati II',
-      kostType: 'campur',
-      difficulty: 'normal',
-      mode: 'cerita',
-      generation: 2,
-      legacyPerks: archive.unlockedPerks,
-    });
-    const base = createNewGame({
-      seed: 'gen-2',
-      playerName: 'Pak Budi',
-      playerGender: 'bapak',
-      kostName: 'Kost Melati II',
-      kostType: 'campur',
-      difficulty: 'normal',
-      mode: 'cerita',
-    });
-    expect(g2.reputation).toBe(base.reputation + 10);
-    expect(g2.finance.cash).toBe(base.finance.cash + 5_000_000);
-    expect(g2.credit).toBe(base.credit + 15);
-    expect(g2.properties[0]!.rooms[0]!.condition).toBe(base.properties[0]!.rooms[0]!.condition + 15);
-    // RNG deterministik tidak terpengaruh perk warisan
-    expect(g2.rng).toEqual(base.rng);
-    expect(buildLegacyRecord(g).score).toBeGreaterThan(0);
-  });
 });
 
 describe('Save v8 → v9 & Simulasi Panjang', () => {
-  it('migrasi v8 ke v9 mengisi journal, achievements, stories, legacy dengan benar', () => {
+  it('migrasi v8 ke v9 mengisi journal, achievements, stories dengan benar', () => {
     const g = game();
     const old = JSON.parse(JSON.stringify(g)) as Record<string, unknown>;
-    for (const k of ['journal', 'achievements', 'stories', 'legacy']) delete old[k];
+    for (const k of ['journal', 'achievements', 'stories']) delete old[k];
     const out = migrate({ version: 8, state: old }).state;
     expect(out.version).toBe(SAVE_VERSION);
     expect(out.journal).toEqual({ entries: [] });
     expect(out.achievements).toEqual({ unlocked: {} });
     expect(out.stories).toEqual({ completed: {} });
-    expect(out.legacy).toEqual({ generation: 1, perks: [], retired: false, record: null });
     for (let i = 0; i < 30; i++) advanceDay(out);
   });
 
@@ -323,3 +271,22 @@ describe('Save v8 → v9 & Simulasi Panjang', () => {
     expect(Object.keys(g.achievements.unlocked).length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe('fitur Warisan dihapus', () => {
+  it('save lama yang masih membawa bidang legacy tetap termuat dan bisa dimainkan', () => {
+    const g = game();
+    const old = JSON.parse(JSON.stringify(g)) as Record<string, unknown>;
+    old.legacy = { generation: 3, perks: ['nama_harum'], retired: true, record: null };
+    const out = migrate({ version: SAVE_VERSION, state: old }).state;
+    for (let i = 0; i < 20; i++) advanceDay(out);
+    expect(Number.isFinite(out.finance.cash)).toBe(true);
+  });
+
+  it('server menolak kiriman peringkat kategori lama (legacy_score)', () => {
+    const g = game();
+    const req = buildSubmissionFromState(g, 'net_worth');
+    const bad = validateSubmission({ ...req, category: 'legacy_score' as unknown as 'net_worth' });
+    expect(bad.ok).toBe(false);
+  });
+});
+

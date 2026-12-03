@@ -3,12 +3,11 @@ import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { allRooms, livingTenants } from '../../engine/helpers';
 import { netWorth } from '../../systems/invest';
-import { juraganStyle } from '../../systems/legacy';
+import { juraganStyle } from '../../systems/style';
 import { useStore } from '../store';
 import { Tabs } from '../Tabs';
 import { CareerPanel } from '../panels/CareerPanel';
 import { JournalPanel } from '../panels/JournalPanel';
-import { LegacyPanel } from '../panels/LegacyPanel';
 import { ReputationPanel } from '../panels/ReputationPanel';
 import { RulesPanel } from '../panels/RulesPanel';
 import { StaffPanel } from '../panels/StaffPanel';
@@ -16,7 +15,7 @@ import { StaffPanel } from '../panels/StaffPanel';
 export function JuraganSheet({
   initialTab = 'profil',
 }: {
-  initialTab?: 'profil' | 'karier' | 'catatan' | 'warisan' | 'reputasi' | 'aturan' | 'karyawan';
+  initialTab?: 'profil' | 'karier' | 'catatan' | 'reputasi' | 'aturan' | 'karyawan';
 }) {
   const s = useStore();
   const g = s.state!;
@@ -35,7 +34,6 @@ export function JuraganSheet({
         { id: 'profil', label: t('side.juragan') },
         { id: 'karier', label: t('career.title') },
         { id: 'catatan', label: t('tab.catatan') },
-        { id: 'warisan', label: t('tab.warisan') },
         { id: 'reputasi', label: t('tab.reputasi') },
         { id: 'aturan', label: t('tab.aturan'), badge: violations },
         { id: 'karyawan', label: t('tab.karyawan') },
@@ -43,8 +41,7 @@ export function JuraganSheet({
     >
       {tab === 'karier' ? <CareerPanel />
         : tab === 'catatan' ? <JournalPanel />
-        : tab === 'warisan' ? <LegacyPanel />
-          : tab === 'reputasi' ? <ReputationPanel />
+        : tab === 'reputasi' ? <ReputationPanel />
             : tab === 'aturan' ? <RulesPanel />
               : tab === 'karyawan' ? <StaffPanel />
                 : (
@@ -71,10 +68,6 @@ export function JuraganSheet({
                       <div class="bar wide"><span>{t('juragan.style_warmth')}</span><i><b style={{ width: `${style.warmth}%` }} /></i></div>
                       <div class="bar wide"><span>{t('juragan.style_discipline')}</span><i><b style={{ width: `${style.discipline}%` }} /></i></div>
                       <div class="bar wide"><span>{t('juragan.style_business')}</span><i><b style={{ width: `${style.business}%` }} /></i></div>
-                      <small class="hint">
-                        {t('legacy.generation', { n: g.legacy.generation })}
-                        {g.legacy.perks.length > 0 && ` · ${g.legacy.perks.map((p) => t(`perk.${p}`)).join(', ')}`}
-                      </small>
                     </div>
                   </section>
                 )}

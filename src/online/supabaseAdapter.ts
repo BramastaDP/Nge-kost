@@ -8,7 +8,6 @@ import type {
   DailyRewardSync,
   LeaderboardCategory,
   LeaderboardEntry,
-  LegacyArchiveSync,
   OnlineActionResult,
   OnlineAdapter,
   OnlineUser,
@@ -690,21 +689,19 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
     if (!u || !u.accessToken || u.isGuest) return { ok: false, error: 'err.auth_required' };
     try {
       const wrapped = await this.fetchWithAuth(
-        `${this.cfg.url}/rest/v1/player_meta?user_id=eq.${encodeURIComponent(u.id)}&select=daily_reward,legacy_archive`,
+        `${this.cfg.url}/rest/v1/player_meta?user_id=eq.${encodeURIComponent(u.id)}&select=daily_reward`,
       );
       if (!wrapped) return { ok: false, error: 'err.auth_required' };
       if (wrapped.res.status === 404) return { ok: true, data: {} };
       if (!wrapped.res.ok) return { ok: false, error: 'err.network' };
       const rows = (await wrapped.res.json()) as {
         daily_reward?: DailyRewardSync;
-        legacy_archive?: LegacyArchiveSync;
       }[];
       const row = rows[0];
       return {
         ok: true,
         data: {
           dailyReward: row?.daily_reward,
-          legacyArchive: row?.legacy_archive,
         },
       };
     } catch {
@@ -719,7 +716,6 @@ export class SupabaseOnlineAdapter implements OnlineAdapter {
       user_id: u.id,
       updated_at: new Date().toISOString(),
       ...(meta.dailyReward ? { daily_reward: meta.dailyReward } : {}),
-      ...(meta.legacyArchive ? { legacy_archive: meta.legacyArchive } : {}),
     };
     try {
       const wrapped = await this.fetchWithAuth(

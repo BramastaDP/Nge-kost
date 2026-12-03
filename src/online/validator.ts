@@ -5,7 +5,6 @@ import { createNewGame } from '../engine/newGame';
 import type { GameState } from '../engine/types';
 import { levelOf, MAX_LEVEL } from '../data/progress';
 import { netWorth } from '../systems/invest';
-import { legacySummary } from '../systems/legacy';
 import { containsProfanity } from './profanity';
 import type {
   LeaderboardCategory,
@@ -37,21 +36,15 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
     return { ok: false, verified: false, reason: 'err.cheat_sanity' };
   }
 
+  // Hanya kategori kekayaan; kategori lain (mis. peringkat lama) ditolak.
+  if ((req.category as string) !== 'net_worth') return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
+
   switch (req.category) {
     case 'net_worth': {
-      // Plafon kekayaan logis: modal + pinjaman/warisan + apresiasi lahan/cabang/proyek landmark wajar per hari-kamar.
+      // Plafon kekayaan logis: modal + pinjaman + apresiasi lahan/cabang/proyek landmark wajar per hari-kamar.
       const maxPlausible = 150_000_000 + req.elapsedDays * req.roomsCount * 650_000;
       if (req.score < -50_000_000 || req.score > maxPlausible) {
         return { ok: false, verified: false, reason: 'err.cheat_sanity' };
-      }
-      return { ok: true, verified: false };
-    }
-    case 'legacy_score': {
-      if (req.score < 0 || req.score > 1000) {
-        return { ok: false, verified: false, reason: 'err.cheat_sanity' };
-      }
-      if (req.elapsedDays < 365 && req.level < 6) {
-        return { ok: false, verified: false, reason: 'err.cheat_requirement' };
       }
       return { ok: true, verified: false };
     }
@@ -86,14 +79,8 @@ export function verifyReplay(req: SubmitScoreRequest): ValidationResult {
     for (const a of byDay.get(d) ?? []) applyCommand(state, a.cmd);
   }
 
-  let computedScore = 0;
-  if (req.category === 'net_worth') {
-    computedScore = Math.round(netWorth(state));
-  } else if (req.category === 'legacy_score') {
-    computedScore = legacySummary(state).score;
-  }
-
-  const tol = req.category === 'net_worth' ? 5_000 : 0;
+  const computedScore = Math.round(netWorth(state));
+  const tol = 5_000;
   if (Math.abs(computedScore - req.score) > tol) {
     return {
       ok: false,
@@ -122,12 +109,8 @@ export function buildSubmissionFromState(
   const level = levelOf(state.progress.xp);
   const reputation = Math.round(state.reputation);
 
-  let scopeKey: string = state.meta.cityId;
-  let score = Math.round(netWorth(state));
-  if (category === 'legacy_score') {
-    scopeKey = 'all';
-    score = legacySummary(state).score;
-  }
+  const scopeKey: string = state.meta.cityId;
+  const score = Math.round(netWorth(state));
 
   const canAttachReplay =
     !!replay &&

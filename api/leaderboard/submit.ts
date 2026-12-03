@@ -107,8 +107,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     const profs = profRes.ok ? ((await profRes.json()) as { username: string }[]) : [];
     const username = profs[0]?.username ?? authUser.user_metadata?.username ?? 'Juragan';
 
-    // 3. Cek entri sebelumnya untuk rate limit; untuk kategori Warisan pertahankan skor tertinggi,
-    //    sedangkan untuk Paling Kaya selalu perbarui ke kost aktif terkini agar nama & kekayaan selalu sinkron.
+    // 3. Cek entri sebelumnya untuk rate limit; Paling Kaya selalu diperbarui ke kost aktif terkini agar nama & kekayaan sinkron.
     const prevRes = await fetch(
       `${url}/rest/v1/leaderboard_entries?user_id=eq.${encodeURIComponent(authUser.id)}&category=eq.${encodeURIComponent(body.category)}&scope_key=eq.${encodeURIComponent(body.scopeKey)}&select=*`,
       { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } },
@@ -119,26 +118,6 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     if (prev) {
       if (Date.now() - new Date(String(prev.updated_at)).getTime() < 10_000) {
         res.status(429).json({ error: 'err.rate_limit' });
-        return;
-      }
-      const prevScore = Number(prev.score);
-      if (body.category === 'legacy_score' && finalScore < prevScore) {
-        const kept: LeaderboardEntry = {
-          id: String(prev.id),
-          userId: authUser.id,
-          username: String(prev.username),
-          category: body.category,
-          scopeKey: String(prev.scope_key),
-          kostName: String(prev.kost_name),
-          cityId: prev.city_id as CityId,
-          score: prevScore,
-          elapsedDays: Number(prev.elapsed_days),
-          level: Number(prev.level),
-          reputation: Number(prev.reputation),
-          verified: Boolean(prev.verified),
-          updatedAt: String(prev.updated_at),
-        };
-        res.status(200).json({ entry: kept });
         return;
       }
     }

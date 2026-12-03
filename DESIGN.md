@@ -72,7 +72,7 @@ Pemilihan kejadian berbasis **kondisi dunia**, bukan acak murni:
 | M5 | Sosial, konflik, event komunitas | **Selesai** |
 | M6 | Karyawan, renovasi, fasilitas, listrik & air detail | **Selesai** (warung, hias, stok ditunda) |
 | M7 | Ekspansi kota, saingan, ekonomi dinamis, pinjaman | **Selesai** (ekspansi disederhanakan) |
-| M8 | Cerita jangka panjang, buku catatan, achievement, legacy | **Selesai** |
+| M8 | Cerita jangka panjang, buku catatan, achievement (fitur warisan/legacy kemudian dihapus) | **Selesai** |
 | M9 | 300+ kejadian, polesan UI, audio, balancing, tes | **Selesai** |
 | v1.1 | Ekspansi kamar & lantai, Kawasan Baru, stok operasional, misi bulanan, pelatihan & THR | **Selesai** |
 | v1.2 | Pilihan 4 kota awal, 36 kejadian ekspansi + DSL baru, Audio Ambience v2 | **Selesai** |
@@ -386,7 +386,7 @@ Gaji masuk `computeMonthlyBills` (kategori `gaji`; fasilitas bersama = `perawata
 
 **Keterbatasan:** misi hanya sekali selesai, belum ada misi harian atau berantai; level belum membuka kota lain; hasil karyawan dan fasilitas pada ukuran keseimbangan (D11) belum disetel.
 
-## 20. Buku catatan, medali, cerita jangka panjang, dan warisan (M8 lengkap)
+## 20. Buku catatan, medali, dan cerita jangka panjang (M8 lengkap)
 
 **Buku catatan & alumni** (`systems/journal.ts`, `ui/panels/JournalPanel.tsx`): kronik kost (`state.journal.entries`, maks 120 entri) mencatat pembukaan kost, penghuni keluar dengan alasan menonjol (`lulus`, `menikah`, `kabur`, `diusir`, `pindah_saingan`), pembelian lahan/pembangunan, warung, medali, alur cerita, dan pensiun. `alumniSummary` merangkum total penghuni, lulus/menikah vs pergi tak baik, penghuni terlama, serta laba bulanan terbaik; tab **Juragan → Catatan** juga menampilkan daftar mantan penghuni beserta lama tinggal dan kedekatan akhir.
 
@@ -394,16 +394,13 @@ Gaji masuk `computeMonthlyBills` (kategori `gaji`; fasilitas bersama = `perawata
 
 **Cerita jangka panjang** (`data/events/cerita.ts`, `data/stories.ts`, `systems/stories.ts`, `ui/panels/StoriesPanel.tsx`): 4 alur cerita multi-bab (12 kejadian: 4 pemula `once: true` + 8 lanjutan `chain: true`) — *Lampu Kamar Tengah Malam* (mahasiswa skripsi), *Proyek di Ujung Gang* (pembangunan ruko), *Sorotan Media Kota* (liputan wartawan), dan *Paguyuban Juragan* (kerja sama pemilik kost kawasan). Keputusan menentukan cabang dan bendera akhir cerita (`x_story_*_end_*`), tercatat otomatis di tab **Misi → Cerita** dan buku catatan (+50 XP saat tuntas).
 
-**Gaya juragan & warisan** (`data/legacy.ts`, `systems/legacy.ts`, `save/legacy.ts`, `ui/panels/LegacyPanel.tsx`):
-- `juraganStyle` menghitung skor kehangatan, ketegasan, dan naluri bisnis dari cara mengelola kost untuk menetapkan gelar gaya (*Juragan Perintis*, *Pelindung Anak Kost*, *Juragan Tegas*, *Pebisnis Ulung*, *Juragan Merakyat*).
-- Rapor warisan menghitung skor 0–1000 dari kekayaan bersih, reputasi, medali, kisah tuntas, kenangan alumni, dan lama mengelola untuk menentukan gelar (*Perintis Kost* → *Legenda Kost*).
-- Setelah bertahan ≥ 365 hari atau mencapai Level 6, pemain dapat pensiun lewat perintah `retire_kost`. Arsip generasi disimpan terpisah di `LegacyStore` (`nge-kost:legacy`) dan membuka bekal permanen (*Nama Harum*, *Modal Warisan*, *Kepercayaan Bank*, *Tukang Langganan*) yang bisa diaktifkan saat memulai generasi baru di `StartScreen` tanpa mengganggu determinisme RNG.
+**Gaya juragan** (`systems/style.ts`): `juraganStyle` menghitung skor kehangatan, ketegasan, dan naluri bisnis dari cara mengelola kost untuk menetapkan gelar gaya (*Juragan Perintis*, *Pelindung Anak Kost*, *Juragan Tegas*, *Pebisnis Ulung*, *Juragan Merakyat*).
 
-**Migrasi:** `SAVE_VERSION = 9`; `v8to9` menambahkan `journal`, `achievements`, `stories`, dan `legacy`.
+> Fitur **Warisan/pensiun/generasi baru** (rapor, bekal, `retire_kost`, `LegacyStore`, peringkat Warisan) sudah **dihapus**. Save lama yang masih memuat bidang `legacy` tetap terbaca (bidangnya diabaikan).
+
+**Migrasi:** `SAVE_VERSION = 9`; `v8to9` menambahkan `journal`, `achievements`, dan `stories`.
 
 **Keputusan:**
-- D61 – Bekal warisan diterapkan di `createNewGame` sesudah inisialisasi penghuni dan pesan awal tanpa menyentuh `ctx.rng`, agar seed yang sama tetap deterministik dan adil.
-- D62 – Arsip generasi disimpan di kunci penyimpanan terpisah (`LegacyStore`) di luar slot save permainan tunggal, sehingga tetap bertahan meskipun slot permainan di-reset atau dimulai ulang.
 
 ## 21. Polesan akhir, balancing, 300+ kejadian, tantangan, dan audio (M9)
 
@@ -444,7 +441,7 @@ Gaji masuk `computeMonthlyBills` (kategori `gaji`; fasilitas bersama = `perawata
 **Arsitektur Vercel + Supabase** (`supabase/schema.sql`, `vercel.json`, `api/`):
 - **Autentikasi & Profil (`profiles`)**: Daftar/Masuk lewat Supabase Auth (email + kata sandi) dan mode Tamu, dengan fallback otomatis ke `LocalOnlineAdapter` (`src/online/localAdapter.ts`) saat kredensial Supabase belum diisi.
 - **Cloud Save (`cloud_saves`)**: Tetap *offline-first* (`localStorage` + PWA), dengan unggah/unduh/hapus slot save per akun yang dilindungi PostgreSQL Row Level Security (RLS).
-- **Leaderboard Multi-Kategori (`leaderboard_entries`)**: Kategori **Terkaya** (bisa disaring per kota), **Warisan**, **Tantangan** (hari tercepat), dan **Seed Mingguan** (`src/online/weekly.ts`). Penulisan tabel dikunci RLS agar hanya bisa diisi melalui endpoint server `/api/leaderboard/submit` memakai `SUPABASE_SERVICE_ROLE_KEY`.
+- **Leaderboard Multi-Kategori (`leaderboard_entries`)**: Kategori **Terkaya** (bisa disaring per kota), **Tantangan** (hari tercepat), dan **Seed Mingguan** (`src/online/weekly.ts`). Penulisan tabel dikunci RLS agar hanya bisa diisi melalui endpoint server `/api/leaderboard/submit` memakai `SUPABASE_SERVICE_ROLE_KEY`.
 - **Anti-Cheat Server + Verifikasi Replay (`src/online/validator.ts`)**: Menolak angka tidak masuk akal (`validateSanity`) sekaligus merekam aksi pemain (`store.getReplayLog()`) agar server memutar ulang simulasi deterministik dari `seed` (`verifyReplay`) untuk menandai entri terverifikasi (`✓`).
 
 ## 25. Peningkatan visual bertahap (Paket 1–5)

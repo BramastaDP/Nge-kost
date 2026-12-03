@@ -14,7 +14,6 @@ import {
   type ReplayAction,
 } from '../src/online';
 import type { StorageLike } from '../src/save';
-import { LegacyStore } from '../src/save/legacy';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -468,7 +467,6 @@ describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () =
     const sql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8');
     expect(sql).toContain('player_meta');
     expect(sql).toContain('daily_reward');
-    expect(sql).toContain('legacy_archive');
   });
 
   it('LocalOnlineAdapter.updateProfile memvalidasi nama unik, profanity, dan memperbarui sesi', async () => {
@@ -558,7 +556,6 @@ describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () =
         return jsonRes([
           {
             daily_reward: { lastClaimDate: '2026-11-30', streak: 3, totalClaimed: 3 },
-            legacy_archive: { generations: 2, bestScore: 700, unlockedPerks: ['nama_harum'], history: [] },
           },
         ]);
       }),
@@ -577,58 +574,6 @@ describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () =
     const okFetch = await api.fetchPlayerMeta();
     expect(okFetch.ok).toBe(true);
     expect(okFetch.data?.dailyReward?.streak).toBe(3);
-    expect(okFetch.data?.legacyArchive?.generations).toBe(2);
   });
 
-  it('LegacyStore.mergeRemote menggabungkan generasi, bestScore, perks, dan history tanpa duplikat', () => {
-    const legacy = new LegacyStore(memStorage());
-    const rec1 = {
-      id: 'leg-1',
-      generation: 1,
-      kostName: 'Kost Melati',
-      playerName: 'Bu Sri',
-      years: 1,
-      netWorth: 25_000_000,
-      reputation: 70,
-      level: 4,
-      achievements: 2,
-      storiesDone: 1,
-      score: 420,
-      grade: 'terpercaya' as const,
-      style: 'perintis' as const,
-      retiredAt: { y: 2027, m: 1, d: 5 },
-    };
-    legacy.record(rec1);
-
-    const merged = legacy.mergeRemote({
-      generations: 2,
-      bestScore: 680,
-      unlockedPerks: ['modal_warisan'],
-      history: [
-        rec1,
-        {
-          id: 'leg-2',
-          generation: 2,
-          kostName: 'Kost Mawar',
-          playerName: 'Bu Sri',
-          years: 2,
-          netWorth: 65_000_000,
-          reputation: 84,
-          level: 8,
-          achievements: 5,
-          storiesDone: 3,
-          score: 680,
-          grade: 'panutan' as const,
-          style: 'juragan_rakyat' as const,
-          retiredAt: { y: 2029, m: 1, d: 5 },
-        },
-      ],
-    });
-
-    expect(merged.generations).toBe(2);
-    expect(merged.bestScore).toBe(680);
-    expect(merged.unlockedPerks).toContain('nama_harum');
-    expect(merged.unlockedPerks).toContain('modal_warisan');
-    expect(merged.history.length).toBe(2);
-  });
 });

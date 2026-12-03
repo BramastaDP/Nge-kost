@@ -2,7 +2,7 @@ import type { Command } from '../engine/commands';
 import type { NewGameOptions } from '../engine/newGame';
 import type { CityId, GameState } from '../engine/types';
 
-export type LeaderboardCategory = 'net_worth' | 'legacy_score';
+export type LeaderboardCategory = 'net_worth';
 
 export interface OnlineUser {
   id: string;
@@ -104,16 +104,8 @@ export interface DailyRewardSync {
   totalClaimed: number;
 }
 
-export interface LegacyArchiveSync {
-  generations: number;
-  bestScore: number;
-  unlockedPerks: string[];
-  history: unknown[];
-}
-
 export interface PlayerMetaSync {
   dailyReward?: DailyRewardSync;
-  legacyArchive?: LegacyArchiveSync;
 }
 
 export interface ServerDailyClaimResult {

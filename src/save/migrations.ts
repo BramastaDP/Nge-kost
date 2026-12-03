@@ -128,13 +128,12 @@ export const v7to8: Migration = (raw) => {
   return state;
 };
 
-/** v8 → v9 (M8 lengkap): buku catatan, medali pencapaian, cerita jangka panjang, warisan. */
+/** v8 → v9 (M8 lengkap): buku catatan, medali pencapaian, cerita jangka panjang. */
 export const v8to9: Migration = (raw) => {
   const state = structuredClone(raw) as Obj;
   state.journal ??= { entries: [] };
   state.achievements ??= { unlocked: {} };
   state.stories ??= { completed: {} };
-  state.legacy ??= { generation: 1, perks: [], retired: false, record: null };
   return state;
 };
 

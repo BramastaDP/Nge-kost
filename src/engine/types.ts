@@ -342,33 +342,7 @@ export interface StoriesState {
   completed: Record<string, StoryCompletion>;
 }
 
-export type LegacyPerkId = 'nama_harum' | 'modal_warisan' | 'kredit_keluarga' | 'langganan_tukang';
-export type LegacyGrade = 'perintis' | 'terpercaya' | 'panutan' | 'legenda';
 export type JuraganStyleId = 'perintis' | 'pelindung_anak_kost' | 'juragan_tegas' | 'pebisnis_ulung' | 'juragan_rakyat';
-
-export interface LegacyRecord {
-  id: string;
-  generation: number;
-  kostName: string;
-  playerName: string;
-  years: number;
-  netWorth: number;
-  reputation: number;
-  level: number;
-  achievements: number;
-  storiesDone: number;
-  score: number;
-  grade: LegacyGrade;
-  style: JuraganStyleId;
-  retiredAt: GameDate;
-}
-
-export interface LegacyState {
-  generation: number;
-  perks: LegacyPerkId[];
-  retired: boolean;
-  record: LegacyRecord | null;
-}
 
 /** Proyek pembangunan yang dikerjakan tukang: kamar atau lantai baru jadi setelah `untilDay`. */
 export interface ConstructionProject {
@@ -552,7 +526,6 @@ export interface GameState {
   journal: JournalState;
   achievements: AchievementsState;
   stories: StoriesState;
-  legacy: LegacyState;
   events: EventsState;
   counters: { nextId: number };
 }

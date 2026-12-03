@@ -61,7 +61,7 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
   const s = useStore();
   const user = s.online.currentUser();
   const loggedIn = !!user && !user.isGuest;
-  const [cat, setCat] = useState<LeaderboardCategory>('net_worth');
+  const cat: LeaderboardCategory = 'net_worth';
   const [scope, setScope] = useState('all');
   const [page, setPage] = useState<LeaderboardPage | null>(null);
   const [loading, setLoading] = useState(false);
@@ -70,7 +70,7 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
   const [fetchedAt, setFetchedAt] = useState(0);
   const [q, setQ] = useState('');
   const [base, setBase] = useState<Baseline | null>(null);
-  const eff = cat === 'legacy_score' ? 'all' : scope;
+  const eff = scope;
   const fmt = (v: number): string => (cat === 'net_worth' ? formatRupiah(v) : t('lb.pts', { n: v }));
   const fmtShort = (v: number): string => (cat === 'net_worth' ? shortRp(v) : t('lb.pts', { n: v }));
 
@@ -175,20 +175,6 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
 
   return (
     <section class="stack lb2" style="gap:10px;">
-      {/* Kategori: Paling Kaya / Warisan */}
-      <div class="online-cat-seg">
-        {(['net_worth', 'legacy_score'] as LeaderboardCategory[]).map((c) => (
-          <button
-            key={c}
-            type="button"
-            class={cat === c ? 'active' : ''}
-            onClick={() => { setCat(c); setScope('all'); setPage(null); }}
-          >
-            {c === 'net_worth' ? '💎 ' : '🏛️ '}{t(`lb.cat.${c}`)}
-          </button>
-        ))}
-      </div>
-
       {/* Filter kota berbentuk pil ringkas */}
       {cat === 'net_worth' && (
         <div class="lb2-cities" role="group" aria-label={t('lb.filter_city')}>

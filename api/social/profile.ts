@@ -231,7 +231,6 @@ function sanitizeVisitState(stateJson: unknown): Record<string, unknown> | null 
     supplies: { token: 100, galon: 100, gas: 100 },
     journal: [],
     achievements: [],
-    legacy: { perks: [], record: null },
     rng: { s: 1 },
     seq: 1,
   };

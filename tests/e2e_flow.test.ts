@@ -6,7 +6,6 @@ import { allRooms } from '../src/engine/helpers';
 import { parseSave, SaveManager } from '../src/save';
 import { CITIES } from '../src/data/cities';
 import { netWorth } from '../src/systems/invest';
-import { LegacyStore } from '../src/save/legacy';
 import type { GameState } from '../src/engine/types';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }; };
@@ -26,7 +25,7 @@ function play(g: GameState, days: number): void {
 }
 const mk = (cityId: string, kostType: 'putra' | 'putri' | 'campur') => {
   const c = CITIES.find((x) => x.id === cityId)!;
-  return createNewGame({ seed: `E2E-${cityId}-${kostType}`, playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Melati', kostType, difficulty: 'normal', mode: 'cerita', cityId: c.id, generation: 1, legacyPerks: [] });
+  return createNewGame({ seed: `E2E-${cityId}-${kostType}`, playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Melati', kostType, difficulty: 'normal', mode: 'cerita', cityId: c.id });
 };
 
 describe('alur utuh: mulai → main → simpan → muat', () => {
@@ -65,30 +64,6 @@ describe('alur utuh: mulai → main → simpan → muat', () => {
     expect(Number.isFinite(back.finance.cash)).toBe(true);
   }, 60000);
 
-  it('pensiun juragan mencatat warisan dan tidak merusak state', () => {
-    const g = mk('bandung', 'campur');
-    play(g, 400);
-    const r = applyCommand(g, { type: 'retire_kost' });
-    if (r.ok) expect(g.legacy.record).toBeTruthy();
-    expect(() => play(g, 5)).not.toThrow();
-  }, 60000);
-
-  it('generasi berikutnya: pensiun → arsip warisan → kost baru dengan perk tetap valid', () => {
-    const store = mem();
-    const legacy = new LegacyStore(store);
-    const g = mk('surabaya', 'putri');
-    play(g, 500);
-    const r = applyCommand(g, { type: 'retire_kost' });
-    expect(r.ok).toBe(true);
-    legacy.record(g.legacy.record!, g);
-    const arc = legacy.load();
-    expect(arc.generations).toBe(1);
-    const g2 = createNewGame({ seed: 'gen2', playerName: 'Pak Budi', playerGender: 'bapak', kostName: 'Kost Dua', kostType: 'putra', difficulty: 'normal', mode: 'cerita', cityId: 'bandung', generation: arc.generations + 1, legacyPerks: arc.unlockedPerks });
-    expect(g2.legacy.generation).toBe(2);
-    expect(Number.isFinite(g2.finance.cash)).toBe(true);
-    play(g2, 120);
-    expect(JSON.stringify(g2)).not.toMatch(/NaN/);
-  }, 60000);
 });
 
 import { reputationPremium, marketRentFor } from '../src/systems/wellbeing';
@@ -146,7 +121,7 @@ describe('standar kamar dan permintaan', () => {
 import { buildSubmissionFromState, validateSubmission } from '../src/online';
 describe('verifikasi replay leaderboard', () => {
   it('permainan nyata dengan aksi pemain lolos verifikasi replay (terverifikasi)', () => {
-    const options = { seed: 'RPL-1', playerName: 'Bu Sri', playerGender: 'ibu' as const, kostName: 'Kost Melati', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'cerita' as const, cityId: 'bandung' as const, generation: 1, legacyPerks: [] };
+    const options = { seed: 'RPL-1', playerName: 'Bu Sri', playerGender: 'ibu' as const, kostName: 'Kost Melati', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'cerita' as const, cityId: 'bandung' as const };
     const g = createNewGame(options);
     const actions: { day: number; cmd: any }[] = [];
     const act = (cmd: any) => { if (applyCommand(g, cmd).ok) actions.push({ day: g.clock.elapsedDays, cmd }); };
@@ -164,7 +139,7 @@ describe('verifikasi replay leaderboard', () => {
   }, 60000);
 
   it('skor yang dipalsukan ditolak oleh replay', () => {
-    const options = { seed: 'RPL-2', playerName: 'Bu Sri', playerGender: 'ibu' as const, kostName: 'Kost Melati', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'cerita' as const, cityId: 'bandung' as const, generation: 1, legacyPerks: [] };
+    const options = { seed: 'RPL-2', playerName: 'Bu Sri', playerGender: 'ibu' as const, kostName: 'Kost Melati', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'cerita' as const, cityId: 'bandung' as const };
     const g = createNewGame(options);
     for (let i = 0; i < 60; i++) advanceDay(g);
     const req = buildSubmissionFromState(g, 'net_worth', { options, targetDays: 60, actions: [] });

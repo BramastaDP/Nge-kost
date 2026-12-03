@@ -11,7 +11,7 @@ interface ApiRes {
   json(body: unknown): void;
 }
 
-const CATEGORIES = new Set<LeaderboardCategory>(['net_worth', 'legacy_score']);
+const CATEGORIES = new Set<LeaderboardCategory>(['net_worth']);
 
 export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   if (req.method && req.method !== 'GET') {

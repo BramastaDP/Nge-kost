@@ -261,8 +261,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       }
 
       case 'leaderboard': {
-        const cat = q1(req.query?.category) === 'legacy_score' ? 'legacy_score' : 'net_worth';
-        const r = await db.select('leaderboard_entries', `select=id,user_id,username,kost_name,city_id,score,elapsed_days,level,verified,updated_at&category=eq.${cat}&order=score.desc&limit=100`);
+        const r = await db.select('leaderboard_entries', `select=id,user_id,username,kost_name,city_id,score,elapsed_days,level,verified,updated_at&category=eq.net_worth&order=score.desc&limit=100`);
         res.status(200).json({ ok: true, entries: r.rows });
         return;
       }
@@ -420,7 +419,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         const cat = String(body.category ?? 'net_worth');
         const filter = cat === 'all'
           ? 'id=not.is.null'
-          : `category=eq.${cat === 'legacy_score' ? 'legacy_score' : 'net_worth'}`;
+          : 'category=eq.net_worth';
         const r = await db.remove('leaderboard_entries', filter);
         res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
         return;

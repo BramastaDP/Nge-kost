@@ -97,7 +97,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'ekspansi') { title = t('aset.title'); body = <AsetSheet initialTab="aset" open={setSheet} />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('aset.title'); body = <AsetSheet initialTab={sheet === 'bersama' ? 'fasilitas' : 'kamar'} open={setSheet} />; }
   else if (sheet?.startsWith('toko:')) { title = t('aset.title'); body = <AsetSheet initialTab="kamar" roomId={sheet.slice(5)} open={setSheet} />; }
-  else if (sheet === 'juragan' || sheet === 'karier' || sheet === 'catatan' || sheet === 'warisan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
+  else if (sheet === 'juragan' || sheet === 'karier' || sheet === 'catatan' || sheet === 'reputasi' || sheet === 'aturan' || sheet === 'karyawan') {
     title = t('side.juragan');
     body = <JuraganSheet initialTab={sheet === 'juragan' ? 'profil' : sheet} />;
   }
@@ -245,7 +245,6 @@ export function GameScreen() {
         <EndingModal
           g={g}
           onContinue={() => { markEnding(); }}
-          onLegacy={() => { markEnding(); setSheet('warisan'); }}
         />
       )}
       {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}

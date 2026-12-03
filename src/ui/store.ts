@@ -8,7 +8,6 @@ import { netWorth } from '../systems/invest';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
 import { SaveManager, SLOTS, type StorageLike } from '../save';
-import { LegacyStore, type LegacyArchive } from '../save/legacy';
 import { COMMAND_XP } from '../data/progress';
 import { t } from '../i18n';
 import { formatRupiah } from '../i18n/format';
@@ -100,7 +99,6 @@ export class GameStore {
   focusEvent: string | null = null;
   private readonly storage = safeStorage();
   readonly saves = new SaveManager(this.storage);
-  readonly legacy = new LegacyStore(this.storage);
   readonly audio = new SoundEngine(this.storage);
   readonly online = createOnlineClient(this.storage);
   private replayOptions: NewGameOptions | null = null;
@@ -364,7 +362,6 @@ export class GameStore {
     if (!r?.ok) this.lastHydratedUserId = null; // gagal (mis. jaringan): boleh dicoba lagi nanti
     if (r?.ok && r.data) {
       if (r.data.dailyReward) syncDailyRewardFromRemote(r.data.dailyReward);
-      if (r.data.legacyArchive) this.legacy.mergeRemote(r.data.legacyArchive as Partial<LegacyArchive>);
       this.emit();
     }
   }
@@ -374,7 +371,7 @@ export class GameStore {
    * dan saat naik level). Dibatasi: minimal 2 menit nyata antar kiriman dan hanya bila skor berubah berarti.
    * `force` (tombol "Perbarui sekarang") melewati pembatasan itu.
    */
-  async autoSubmitLeaderboard(category: 'net_worth' | 'legacy_score' = 'net_worth', opts: { force?: boolean; quiet?: boolean } = {}): Promise<void> {
+  async autoSubmitLeaderboard(category: 'net_worth' = 'net_worth', opts: { force?: boolean; quiet?: boolean } = {}): Promise<void> {
     if (!this.state || !this.isOnline) return;
     const u = this.online.currentUser();
     if (!u || u.isGuest) return;
@@ -650,7 +647,7 @@ export class GameStore {
           this.audio.play('toktok');
           triggerHaptic('tap');
         }
-      } else if (cmd.type === 'retire_kost' || cmd.type === 'add_floor' || cmd.type === 'unlock_district' || cmd.type === 'open_branch') {
+      } else if (cmd.type === 'add_floor' || cmd.type === 'unlock_district' || cmd.type === 'open_branch') {
         this.audio.play('win');
         triggerHaptic('success');
       } else if (cmd.type === 'add_room' || cmd.type === 'rename_kost' || cmd.type === 'set_sign') {
@@ -688,19 +685,6 @@ export class GameStore {
       }
     }
     this.emit();
-    return r;
-  }
-
-  retire(): CommandResult {
-    const r = this.dispatch({ type: 'retire_kost' });
-    if (r.ok && this.state?.legacy.record) {
-      this.legacy.record(this.state.legacy.record, this.state);
-      this.saves.save('auto', this.state, 'auto');
-      this.emit();
-      void this.online.savePlayerMeta?.({ legacyArchive: this.legacy.load() });
-      void this.syncCloud('auto');
-      void this.autoSubmitLeaderboard('legacy_score');
-    }
     return r;
   }
 

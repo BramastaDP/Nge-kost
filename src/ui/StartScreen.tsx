@@ -19,12 +19,10 @@ function randomSeed(): string {
 
 export function StartScreen() {
   const s = useStore();
-  const archive = s.legacy.load();
   const [gender, setGender] = useState<PlayerGender>('ibu');
   const [name, setName] = useState('Sri');
   const [kost, setKost] = useState('Kost Melati');
   const [type, setType] = useState<RoomType>('putri');
-  const [useLegacy, setUseLegacy] = useState(archive.unlockedPerks.length > 0);
   const [showOnline, setShowOnline] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [err, setErr] = useState('');
@@ -99,8 +97,6 @@ export function StartScreen() {
       difficulty: 'normal',
       mode: 'cerita',
       cityId: START_CITY,
-      generation: archive.generations + 1,
-      legacyPerks: useLegacy ? archive.unlockedPerks : [],
     });
   };
 
@@ -277,41 +273,6 @@ export function StartScreen() {
               </div>
             </section>
 
-            {archive.generations > 0 && (
-              <section class="card start-card legacy-card">
-                <div class="row between">
-                  <h2>{t('legacy.family_title')}</h2>
-                  <span class="tag gold">{t('legacy.generation', { n: archive.generations + 1 })}</span>
-                </div>
-                <small class="hint">{t('legacy.family_best', { score: archive.bestScore })}</small>
-                {archive.unlockedPerks.length > 0 && (
-                  <label class="row">
-                    <input type="checkbox" checked={useLegacy} onChange={(e) => setUseLegacy((e.target as HTMLInputElement).checked)} />
-                    <span>{t('legacy.use_perks')}</span>
-                  </label>
-                )}
-                {archive.unlockedPerks.length > 0 && (
-                  <div class="tags">
-                    {archive.unlockedPerks.map((p) => (
-                      <span class="tag alt" title={t(`perkdesc.${p}`)}>{t(`perk.${p}`)}</span>
-                    ))}
-                  </div>
-                )}
-                {archive.history.length > 0 && (
-                  <details>
-                    <summary>{t('legacy.history_title')} ({archive.history.length})</summary>
-                    <ul class="plain">
-                      {archive.history.map((h) => (
-                        <li class="row between">
-                          <small><b>Gen {h.generation}: {h.kostName}</b> · {t(`grade.${h.grade}`)} · {formatRupiah(h.netWorth)}</small>
-                          <small><b>{h.score}</b></small>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </section>
-            )}
             <section class="card start-card">
               <FeedbackBox compact />
             </section>

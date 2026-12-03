@@ -14,7 +14,6 @@ import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches
 import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
 import { restockEverything, setAutomation } from '../systems/automation';
 import { addJournal } from '../systems/journal';
-import { retireKost } from '../systems/legacy';
 import { repayLoan, takeLoan } from '../systems/loans';
 import { buyDecor, setFacade, setRoomTheme, setSign, renameKost, upgradeBuilding } from '../systems/decor';
 import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
@@ -78,7 +77,6 @@ export type Command =
   | { type: 'care_all' }
   | { type: 'bulk_upgrade'; upgrades: string[] }
   | { type: 'upgrade_common'; id: string }
-  | { type: 'retire_kost' }
   | { type: 'read_message'; id: string }
   | { type: 'read_all' }
   | { type: 'clear_done_messages' }
@@ -187,7 +185,6 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'care_all': return careAll(state);
     case 'bulk_upgrade': return bulkUpgrade(state, cmd.upgrades);
     case 'upgrade_common': return upgradeCommon(state, cmd.id);
-    case 'retire_kost': return retireKost(state, ctx);
     case 'read_message': {
       const m = state.inbox.find((x) => x.id === cmd.id);
       if (!m) return fail('err.no_message');

@@ -29,7 +29,7 @@ create table if not exists public.leaderboard_entries (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
   username text not null,
-  category text not null check (category in ('net_worth', 'legacy_score', 'challenge', 'weekly')),
+  category text not null check (category in ('net_worth', 'challenge', 'weekly')),
   scope_key text not null default 'all',
   kost_name text not null,
   city_id text not null default 'bandung',
@@ -76,11 +76,10 @@ drop policy if exists "leaderboard_select_public" on public.leaderboard_entries;
 create policy "leaderboard_select_public" on public.leaderboard_entries
   for select using (true);
 
--- Player Meta (Absen Harian & Warisan Lintas Perangkat)
+-- Player Meta (Absen Harian lintas perangkat)
 create table if not exists public.player_meta (
   user_id uuid primary key references public.profiles(id) on delete cascade,
   daily_reward jsonb not null default '{"lastClaimDate":"","streak":0,"totalClaimed":0}'::jsonb,
-  legacy_archive jsonb not null default '{"generations":0,"bestScore":0,"unlockedPerks":[],"history":[]}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -201,3 +200,7 @@ alter table public.redeem_codes enable row level security;
 alter table public.redeem_claims enable row level security;
 alter table public.live_config enable row level security;
 alter table public.admin_logs enable row level security;
+
+-- Pembersihan fitur Warisan (dihapus): buang entri peringkat Warisan lama dan kolom arsip warisan bila ada.
+delete from public.leaderboard_entries where category = 'legacy_score';
+alter table if exists public.player_meta drop column if exists legacy_archive;

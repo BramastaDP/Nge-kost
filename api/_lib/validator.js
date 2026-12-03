@@ -7840,7 +7840,6 @@ const dictionaries = { id: {
 	"tab.medali": "Medali",
 	"tab.cerita": "Cerita",
 	"tab.catatan": "Catatan",
-	"tab.warisan": "Warisan",
 	"tier.perunggu": "Perunggu",
 	"tier.perak": "Perak",
 	"tier.emas": "Emas",
@@ -7925,7 +7924,7 @@ const dictionaries = { id: {
 	"jkind.bangunan": "Bangunan",
 	"jkind.cerita": "Kisah",
 	"jkind.prestasi": "Prestasi",
-	"journal.opened": "{kost} mulai beroperasi (Generasi {gen}).",
+	"journal.opened": "{kost} mulai beroperasi.",
 	"journal.tenant_left_good": "{name} berpamitan dengan baik ({reason|t}).",
 	"journal.tenant_left_bad": "{name} meninggalkan kost ({reason|t}).",
 	"journal.buy_lot": "Membeli lahan investasi: {lot}.",
@@ -7935,7 +7934,6 @@ const dictionaries = { id: {
 	"journal.story_start": "Kisah dimulai: {story|t}.",
 	"journal.story_end": "Kisah selesai ({story|t}): {ending|t}",
 	"journal.achievement": "Meraih medali: {name|t}.",
-	"journal.retired": "Menyerahkan estafet kost dengan gelar {grade|t} (skor {score}).",
 	"juragan.style_title": "Gaya mengelola kost",
 	"juragan.style_warmth": "Kehangatan",
 	"juragan.style_discipline": "Ketegasan",
@@ -7950,52 +7948,8 @@ const dictionaries = { id: {
 	"styledesc.pebisnis_ulung": "Jeli membaca peluang warung, lahan, dan pertumbuhan aset.",
 	"style.juragan_rakyat": "Juragan Merakyat",
 	"styledesc.juragan_rakyat": "Harga bersahabat dengan hunian ramai sepanjang bulan.",
-	"legacy.title": "Rapor warisan",
-	"legacy.generation": "Generasi ke-{n}",
-	"legacy.score": "Skor warisan",
-	"legacy.f_wealth": "Kekayaan bersih",
-	"legacy.f_rep": "Reputasi",
-	"legacy.f_ach": "Medali pencapaian",
-	"legacy.f_stories": "Kisah tuntas",
-	"legacy.f_alumni": "Kenangan alumni",
-	"legacy.f_tenure": "Lama mengelola",
-	"legacy.perks_title": "Bekal generasi berikutnya",
-	"legacy.perks_hint": "Syarat yang tercapai saat pensiun membuka bekal permanen untuk permainan baru.",
-	"legacy.perk_active": "Aktif sekarang",
-	"legacy.perk_ready": "Siap diwariskan",
-	"legacy.retire_title": "Serahkan estafet kost",
-	"legacy.retire_hint": "Terbuka setelah {days} hari mengelola atau mencapai Level {level}.",
-	"legacy.retire_btn": "Pensiun & catat warisan",
-	"legacy.retire_confirm": "Yakin pensiun dan catat warisan sekarang?",
-	"legacy.cancel": "Batal",
-	"legacy.retired_title": "Piagam warisan tercatat",
-	"legacy.retired_desc": "Kost diwariskan dengan gelar {grade} (skor {score}) pada {date}.",
-	"legacy.start_next": "Mulai generasi baru",
-	"legacy.history_title": "Riwayat generasi",
-	"legacy.family_title": "Warisan keluarga",
-	"legacy.family_best": "Skor terbaik sebelumnya: {score}/1000",
-	"legacy.use_perks": "Gunakan bekal warisan di generasi baru",
-	"grade.perintis": "Perintis Kost",
-	"grade.terpercaya": "Juragan Terpercaya",
-	"grade.panutan": "Juragan Panutan",
-	"grade.legenda": "Legenda Kost",
-	"perk.nama_harum": "Nama Harum",
-	"perkdesc.nama_harum": "Reputasi awal +10",
-	"perkunlock.nama_harum": "Reputasi ≥ 65",
-	"perk.modal_warisan": "Modal Warisan",
-	"perkdesc.modal_warisan": "Kas awal +Rp5 juta",
-	"perkunlock.modal_warisan": "Kekayaan ≥ Rp50 juta",
-	"perk.kredit_keluarga": "Kepercayaan Bank",
-	"perkdesc.kredit_keluarga": "Skor kredit awal +15",
-	"perkunlock.kredit_keluarga": "Kredit ≥ 65 atau skor ≥ 550",
-	"perk.langganan_tukang": "Tukang Langganan",
-	"perkdesc.langganan_tukang": "Kondisi semua kamar awal +15",
-	"perkunlock.langganan_tukang": "Minimal 4 medali",
 	"msg.achievement_unlocked": "Medali baru terbuka: {name|t} (+{xp} XP).",
 	"msg.story_done": "Kisah tuntas: {story|t}. Lihat ringkasannya di Misi → Cerita.",
-	"msg.retired": "Estafet kost resmi diwariskan dengan gelar {grade|t} (skor {score}).",
-	"err.cant_retire": "Belum memenuhi syarat pensiun (365 hari atau Level 6).",
-	"err.already_retired": "Warisan generasi ini sudah dicatat.",
 	"hud.mute": "Matikan suara",
 	"hud.unmute": "Nyalakan suara",
 	"guide.title": "Panduan awal juragan",
@@ -8217,7 +8171,6 @@ const dictionaries = { id: {
 	"cat.kebersihan": "Kebersihan",
 	"cat.kejadian": "Kejadian",
 	"cat.lain": "Lain-lain",
-	"cat.legacy_score": "Warisan",
 	"cat.listrik": "Listrik",
 	"cat.misi": "Misi",
 	"cat.net_worth": "Kekayaan",
@@ -8316,7 +8269,6 @@ const dictionaries = { id: {
 	"ending.reputation": "Reputasi",
 	"ending.tenants": "Penghuni yang pernah tinggal",
 	"ending.continue": "Lanjut main",
-	"ending.legacy": "Wariskan kost (mulai generasi baru)",
 	"code.title": "Kode simpan lintas perangkat",
 	"code.hint": "Salin kode untuk cadangan atau pindah perangkat, lalu tempel di perangkat lain dan muat. Kode memuat seluruh progres, jadi simpan baik-baik.",
 	"code.make": "Buat & salin kode",
@@ -8399,7 +8351,6 @@ const dictionaries = { id: {
 	"cloud.empty": "Belum ada save tersimpan di Cloud.",
 	"cloud.quick_sync": "Sinkron ke Cloud",
 	"lb.cat.net_worth": "Paling Kaya",
-	"lb.cat.legacy_score": "Warisan",
 	"lb.filter_city": "Saring kota",
 	"lb.all_cities": "Semua kota",
 	"lb.submit_btn": "Kirim Skor Kost Ini",
@@ -36390,129 +36341,6 @@ function advanceDay(state) {
 	sweepInbox(state);
 	return ctx.out;
 }
-// src/data/legacy.ts
-const LEGACY_GRADES = [
-	{
-		minScore: 800,
-		grade: "legenda"
-	},
-	{
-		minScore: 550,
-		grade: "panutan"
-	},
-	{
-		minScore: 300,
-		grade: "terpercaya"
-	},
-	{
-		minScore: 0,
-		grade: "perintis"
-	}
-];
-function gradeForScore(score) {
-	return (LEGACY_GRADES.find((g) => score >= g.minScore) ?? LEGACY_GRADES[LEGACY_GRADES.length - 1]).grade;
-}
-// src/systems/legacy.ts
-function juraganStyle(state) {
-	const active = livingTenants(state).filter((t) => t.status === "tinggal");
-	const avgSat = active.length ? active.reduce((a, t) => a + t.satisfaction, 0) / active.length : 60;
-	const avgComp = active.length ? active.reduce((a, t) => a + t.compliance, 0) / active.length : 60;
-	const openViol = active.reduce((a, t) => a + t.openViolations.length, 0);
-	const evicted = Object.values(state.tenants).filter((t) => t.leaveReason === "diusir").length;
-	const gatherings = state.stats.gatherings ?? 0;
-	const warmth = Math.round(clamp(avgSat * .72 + Math.min(25, gatherings * 5) - evicted * 6, 0, 100));
-	const strictSum = Object.keys(state.rules).reduce((a, k) => a + ruleLevel(state.rules, k), 0);
-	const discipline = Math.round(clamp(strictSum * 6 + avgComp * .45 - openViol * 5, 0, 100));
-	const nw = Math.max(0, netWorth(state));
-	const built = state.holdings.filter((h) => h.building).length;
-	const business = Math.round(clamp(nw / 15e7 * 50 + state.holdings.length * 10 + built * 8 + state.warung.level * 10, 0, 100));
-	const rooms = allRooms(state);
-	const occ = rooms.length ? rooms.filter((r) => r.tenantId).length / rooms.length : 0;
-	const avgRent = playerAvgRent(state);
-	const market = marketAverageRent(state);
-	let id = "perintis";
-	if (state.clock.elapsedDays >= 30) {
-		if (business >= 65 && business >= warmth && business >= discipline) id = "pebisnis_ulung";
-		else if (discipline >= 65 && discipline > warmth) id = "juragan_tegas";
-		else if (warmth >= 65) id = "pelindung_anak_kost";
-		else if (avgRent > 0 && avgRent <= market * 1.02 && occ >= .75) id = "juragan_rakyat";
-	}
-	return {
-		id,
-		warmth,
-		discipline,
-		business
-	};
-}
-function legacySummary(state) {
-	const nw = Math.max(0, netWorth(state));
-	const wealth = Math.min(250, Math.round(nw / 2e8 * 250));
-	const reputation = Math.min(200, Math.round(state.reputation * 2));
-	const achievements = Math.min(210, Object.keys(state.achievements.unlocked).length * 15);
-	const stories = Math.min(140, Object.keys(state.stories.completed).length * 35);
-	const goodLeaves = Object.values(state.tenants).filter((t) => t.status === "pindah" && (t.leaveReason === "lulus" || t.leaveReason === "menikah")).length;
-	const alumni = Math.min(100, goodLeaves * 20);
-	const tenure = Math.min(100, Math.floor(state.clock.elapsedDays / 365 * 40));
-	const score = wealth + reputation + achievements + stories + alumni + tenure;
-	return {
-		wealth,
-		reputation,
-		achievements,
-		stories,
-		alumni,
-		tenure,
-		score,
-		grade: gradeForScore(score)
-	};
-}
-function buildLegacyRecord(state) {
-	const sum = legacySummary(state);
-	const style = juraganStyle(state);
-	return {
-		id: nextId(state, "leg"),
-		generation: state.legacy.generation,
-		kostName: state.properties[0]?.name ?? "",
-		playerName: state.player.name,
-		years: Math.round(state.clock.elapsedDays / 365 * 10) / 10,
-		netWorth: netWorth(state),
-		reputation: Math.round(state.reputation),
-		level: levelOf(state.progress.xp),
-		achievements: Object.keys(state.achievements.unlocked).length,
-		storiesDone: Object.keys(state.stories.completed).length,
-		score: sum.score,
-		grade: sum.grade,
-		style: style.id,
-		retiredAt: { ...state.clock.date }
-	};
-}
-function canRetire(state) {
-	return !state.legacy.retired && (state.clock.elapsedDays >= 365 || levelOf(state.progress.xp) >= 6);
-}
-function retireKost(state, ctx) {
-	if (state.legacy.retired) return fail("err.already_retired");
-	if (!canRetire(state)) return fail("err.cant_retire");
-	const rec = buildLegacyRecord(state);
-	state.legacy.retired = true;
-	state.legacy.record = rec;
-	addJournal(state, {
-		kind: "prestasi",
-		textKey: "journal.retired",
-		params: {
-			grade: `grade.${rec.grade}`,
-			score: rec.score
-		}
-	});
-	pushMessage(state, ctx, {
-		from: "Kabar Kost",
-		kind: "info",
-		textKey: "msg.retired",
-		params: {
-			grade: `grade.${rec.grade}`,
-			score: rec.score
-		}
-	});
-	return OK;
-}
 // src/systems/inbox.ts
 /** Urusan pesan ini sudah selesai (kejadian dijawab/lewat, calon diterima/ditolak/kedaluwarsa, tagihan lunas). */
 function isFinished(state, m) {
@@ -36646,7 +36474,6 @@ function run(state, ctx, cmd) {
 		case "care_all": return careAll(state);
 		case "bulk_upgrade": return bulkUpgrade(state, cmd.upgrades);
 		case "upgrade_common": return upgradeCommon(state, cmd.id);
-		case "retire_kost": return retireKost(state, ctx);
 		case "read_message": {
 			const m = state.inbox.find((x) => x.id === cmd.id);
 			if (!m) return fail("err.no_message");
@@ -36832,12 +36659,6 @@ function createNewGame(opts) {
 		journal: { entries: [] },
 		achievements: { unlocked: {} },
 		stories: { completed: {} },
-		legacy: {
-			generation: opts.generation ?? 1,
-			perks: [...opts.legacyPerks ?? []],
-			retired: false,
-			record: null
-		},
 		events: emptyEvents(),
 		counters: { nextId: 1 }
 	};
@@ -36869,17 +36690,10 @@ function createNewGame(opts) {
 			deposit: ECONOMY.depositMonths
 		}
 	});
-	for (const perk of state.legacy.perks) if (perk === "nama_harum") state.reputation = clamp(state.reputation + 10, 0, 100);
-	else if (perk === "modal_warisan") state.finance.cash += 5e6;
-	else if (perk === "kredit_keluarga") state.credit = clamp(state.credit + 15, 0, 100);
-	else if (perk === "langganan_tukang") for (const r of rooms) r.condition = clamp(r.condition + 15, 0, 100);
 	addJournal(state, {
 		kind: "bangunan",
 		textKey: "journal.opened",
-		params: {
-			kost: kostName,
-			gen: state.legacy.generation
-		}
+		params: { kost: kostName }
 	});
 	state.missions.monthly = createMonthlyMission(state);
 	state.missions.weekly = createWeeklyMission(state);
@@ -36917,6 +36731,11 @@ function validateSanity(req) {
 		verified: false,
 		reason: "err.cheat_sanity"
 	};
+	if (req.category !== "net_worth") return {
+		ok: false,
+		verified: false,
+		reason: "err.cheat_invalid_payload"
+	};
 	switch (req.category) {
 		case "net_worth": {
 			const maxPlausible = 15e7 + req.elapsedDays * req.roomsCount * 65e4;
@@ -36930,21 +36749,6 @@ function validateSanity(req) {
 				verified: false
 			};
 		}
-		case "legacy_score":
-			if (req.score < 0 || req.score > 1e3) return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_sanity"
-			};
-			if (req.elapsedDays < 365 && req.level < 6) return {
-				ok: false,
-				verified: false,
-				reason: "err.cheat_requirement"
-			};
-			return {
-				ok: true,
-				verified: false
-			};
 	}
 }
 /**
@@ -36974,11 +36778,8 @@ function verifyReplay(req) {
 		advanceDay(state);
 		for (const a of byDay.get(d) ?? []) applyCommand(state, a.cmd);
 	}
-	let computedScore = 0;
-	if (req.category === "net_worth") computedScore = Math.round(netWorth(state));
-	else if (req.category === "legacy_score") computedScore = legacySummary(state).score;
-	const tol = req.category === "net_worth" ? 5e3 : 0;
-	if (Math.abs(computedScore - req.score) > tol) return {
+	const computedScore = Math.round(netWorth(state));
+	if (Math.abs(computedScore - req.score) > 5e3) return {
 		ok: false,
 		verified: false,
 		reason: "err.replay_mismatch",
@@ -37001,12 +36802,8 @@ function buildSubmissionFromState(state, category, replay) {
 	const roomsCount = allRooms(state).length;
 	const level = levelOf(state.progress.xp);
 	const reputation = Math.round(state.reputation);
-	let scopeKey = state.meta.cityId;
-	let score = Math.round(netWorth(state));
-	if (category === "legacy_score") {
-		scopeKey = "all";
-		score = legacySummary(state).score;
-	}
+	const scopeKey = state.meta.cityId;
+	const score = Math.round(netWorth(state));
 	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 730 && replay.actions.length <= 2e3;
 	return {
 		category,

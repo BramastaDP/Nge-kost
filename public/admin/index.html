@@ -929,7 +929,6 @@ async function kuasa() {
 
   const resetCat = h('select', {},
     h('option', { value: 'net_worth' }, 'Kategori Paling Kaya saja'),
-    h('option', { value: 'legacy_score' }, 'Kategori Warisan saja'),
     h('option', { value: 'all' }, 'SEMUA Kategori Peringkat'));
 
   const bans = (bl.ok && bl.items) ? bl.items : [];
@@ -1314,7 +1313,7 @@ async function detail(id, initialTab = 'profil') {
               h('thead', {}, h('tr', {}, ['Kategori', 'Skor', 'Hari', 'Verifikasi', ''].map((x) => h('th', { text: x })))),
               h('tbody', {}, d.entries.map((e) =>
                 h('tr', {},
-                  h('td', { text: e.category === 'net_worth' ? 'Paling Kaya' : 'Warisan' }),
+                  h('td', { text: e.category === 'net_worth' ? 'Paling Kaya' : e.category }),
                   h('td', { class: 'num', style: 'font-weight:700', text: e.category === 'net_worth' ? rp(e.score) : num(e.score) }),
                   h('td', { class: 'num', text: e.elapsed_days + ' hr' }),
                   h('td', {},
@@ -1574,7 +1573,7 @@ async function peringkat() {
     const list = entries.filter((e) => !term || `${e.username} ${e.kost_name} ${e.city_id}`.toLowerCase().includes(term));
     setKids(box,
       h('div', { class: 'card-head' },
-        h('div', {}, h('h3', { text: cat === 'net_worth' ? 'Papan Peringkat Paling Kaya' : 'Papan Peringkat Warisan' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri · Klik badge Verifikasi untuk mengubah status` })),
+        h('div', {}, h('h3', { text: 'Papan Peringkat Paling Kaya' }), h('small', { text: `Menampilkan ${list.length} dari ${entries.length} entri · Klik badge Verifikasi untuk mengubah status` })),
         h('div', { class: 'row' },
           cat === 'net_worth' ? h('button', {
             type: 'button', class: 'btn ghost sm',
@@ -1641,16 +1640,9 @@ async function peringkat() {
   }
 
   search.oninput = () => { q = search.value; draw(); };
-  const segWrap = h('div', { class: 'seg' });
-  function drawSeg() {
-    setKids(segWrap,
-      h('button', { type: 'button', class: cat === 'net_worth' ? 'on' : '', onclick: () => { cat = 'net_worth'; drawSeg(); load(); } }, 'Paling Kaya'),
-      h('button', { type: 'button', class: cat === 'legacy_score' ? 'on' : '', onclick: () => { cat = 'legacy_score'; drawSeg(); load(); } }, 'Warisan'));
-  }
-  drawSeg();
 
   wrap.append(
-    h('div', { class: 'card' }, h('div', { class: 'row between' }, segWrap, search)),
+    h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { text: 'Paling Kaya' }), search)),
     box
   );
   await load();

@@ -55,8 +55,6 @@ function initialLeaderboard(): LeaderboardEntry[] {
     { id: 'seed_2', userId: 'npc_2', username: 'Pak_Budi_Jaksel', category: 'net_worth', scopeKey: 'jakarta', kostName: 'Setiabudi Residence', cityId: 'jakarta', score: 245_000_000, elapsedDays: 510, level: 11, reputation: 84, verified: true, updatedAt: now },
     { id: 'seed_3', userId: 'npc_3', username: 'Mbak_Ratna_Jogja', category: 'net_worth', scopeKey: 'yogyakarta', kostName: 'Pondok Pogung', cityId: 'yogyakarta', score: 122_000_000, elapsedDays: 390, level: 8, reputation: 91, verified: true, updatedAt: now },
     { id: 'seed_4', userId: 'npc_4', username: 'Cak_Hendra_Sby', category: 'net_worth', scopeKey: 'surabaya', kostName: 'Kost Rungkut Jaya', cityId: 'surabaya', score: 149_000_000, elapsedDays: 455, level: 9, reputation: 80, verified: true, updatedAt: now },
-    { id: 'seed_5', userId: 'npc_1', username: 'Bu_Hesti_Dago', category: 'legacy_score', scopeKey: 'all', kostName: 'Griya Melati Indah', cityId: 'bandung', score: 785, elapsedDays: 540, level: 10, reputation: 88, verified: true, updatedAt: now },
-    { id: 'seed_6', userId: 'npc_2', username: 'Pak_Budi_Jaksel', category: 'legacy_score', scopeKey: 'all', kostName: 'Setiabudi Residence', cityId: 'jakarta', score: 840, elapsedDays: 680, level: 12, reputation: 89, verified: true, updatedAt: now },
   ];
 }
 
@@ -368,7 +366,6 @@ export class LocalOnlineAdapter implements OnlineAdapter {
     const next: PlayerMetaSync = {
       ...prev,
       ...(meta.dailyReward ? { dailyReward: meta.dailyReward } : {}),
-      ...(meta.legacyArchive ? { legacyArchive: meta.legacyArchive } : {}),
     };
     db.meta[db.session.id] = next;
     this.save(db);

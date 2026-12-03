@@ -19,7 +19,7 @@ Alamat: `https://<domain-game>/admin/` (tidak diindeks mesin pencari, tidak di-c
 |---|---|
 | Ringkasan | Online sekarang (denyut ≤ 2 menit) dan 15 menit, DAU/WAU/MAU, total dan pendaftar baru, grafik 14 hari, sebaran lama bermain, kota, versi game, 10 peringkat teratas. Menyegarkan diri tiap 30 detik. |
 | Pemain | Cari nama; status online, kost, hari, kekayaan, versi. Klik baris: email, penyedia login, simpanan, entri peringkat; **hapus simpanan**, **hapus entri peringkat**, **blokir/buka blokir** (menonaktifkan login Supabase + menghapus entri peringkat + menolak kiriman skor), **hapus akun** (wajib ketik nama pengguna). |
-| Peringkat | Daftar 100 teratas (kekayaan/warisan); hapus entri curang. |
+| Peringkat | Daftar 100 teratas (Paling Kaya); hapus entri curang. |
 | Pengumuman | Terbitkan/matikan/hapus pengumuman (info, peringatan, pemeliharaan) yang tampil di game; bisa diberi waktu berakhir. |
 | Laporan | Laporan masalah dari pemain (pesan + info perangkat); tandai selesai. |
 | Sistem | Status koneksi Supabase dan tabel yang belum dibuat. |

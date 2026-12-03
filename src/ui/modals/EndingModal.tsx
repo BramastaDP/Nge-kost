@@ -5,8 +5,8 @@ import { endingSummary } from '../../systems/career';
 
 export const endingKey = (g: GameState): string => `nge-kost:ending:${g.meta.seed}`;
 
-/** Layar tamat: muncul sekali saat pemain mencapai Juragan Legenda; pilih lanjut main atau wariskan kost. */
-export function EndingModal({ g, onContinue, onLegacy }: { g: GameState; onContinue: () => void; onLegacy: () => void }) {
+/** Layar tamat: muncul sekali saat pemain mencapai Juragan Legenda; lanjut bermain. */
+export function EndingModal({ g, onContinue }: { g: GameState; onContinue: () => void }) {
   const s = endingSummary(g);
   return (
     <div class="online-modal-backdrop">
@@ -23,7 +23,6 @@ export function EndingModal({ g, onContinue, onLegacy }: { g: GameState; onConti
         </ul>
         <div class="stack" style="gap:8px;">
           <button class="primary" onClick={onContinue}>{t('ending.continue')}</button>
-          <button onClick={onLegacy}>{t('ending.legacy')}</button>
         </div>
       </div>
     </div>
