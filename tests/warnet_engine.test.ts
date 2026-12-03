@@ -4,6 +4,7 @@ import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand, expandCost, gearCost, type Command } from '../src/warnet/engine/commands';
 import { topAlert } from '../src/warnet/engine/selectors';
 import { EVENTS } from '../src/warnet/data/events';
+import { replayOf, runReplay, verifyClaim } from '../src/warnet/engine/replay';
 import type { WarnetState } from '../src/warnet/engine/types';
 
 /** Menyelesaikan kejadian apa pun dengan pilihan pertama yang berhasil. */
@@ -310,5 +311,44 @@ describe('Nge-Warnet: mesin inti', () => {
       diligent(s); advanceHour(s);
     }
     expect(seen.size).toBeGreaterThanOrEqual(6);
+  });
+
+  it('replay: memutar ulang rekaman menghasilkan keadaan yang sama persis', () => {
+    const s = newGame({ seed: 'REPLAY' });
+    run(s, 25, (g) => { diligent(g); if (g.hour === 9 && g.day % 4 === 0) applyCommand(g, { type: 'set_speed', value: 4 }); if (g.hour === 10 && g.day % 5 === 0) applyCommand(g, { type: 'grant', amount: 300_000 }); });
+    const log = replayOf(s)!;
+    expect(log.hours).toBe(25 * 24);
+    const r = runReplay(log);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const a = JSON.parse(JSON.stringify(s)); const b = JSON.parse(JSON.stringify(r.state));
+      a.fx = []; b.fx = [];
+      expect(b).toEqual(a);
+    }
+    const v = verifyClaim(log, { score: s.stats.totalCuan });
+    expect(v.ok).toBe(true); expect(v.score).toBe(Math.round(s.stats.totalCuan));
+  });
+
+  it('replay: skor palsu, rekaman diubah, dan aksi ilegal ditolak', () => {
+    const s = newGame({ seed: 'CHEAT' });
+    run(s, 6, diligent);
+    const log = replayOf(s)!;
+    expect(verifyClaim(log, { score: s.stats.totalCuan * 10 }).ok).toBe(false);
+    const forged = { ...log, entries: [[0, { type: 'grant', amount: 99_000_000 }] as [number, never], ...log.entries] };
+    expect(runReplay(forged as never).ok).toBe(false);
+    expect(runReplay({ ...log, hours: 99999 }).ok).toBe(false);
+    expect(runReplay({ ...log, bonus: 99_999_999 }).ok).toBe(false);
+    expect(runReplay({ ...log, entries: [[5, { type: 'expand' }], [3, { type: 'expand' }]] as never }).ok).toBe(false);
+    // Bonus uang sengaja tidak tercatat -> pembelian yang bergantung padanya gagal diputar ulang.
+    const rich = newGame({ seed: 'RICH' }); rich.cash = 90_000_000;
+    for (let i = 0; i < 6; i++) applyCommand(rich, { type: 'expand' });
+    expect(runReplay(replayOf(rich)!).ok).toBe(false);
+  });
+
+  it('save lama tanpa rekaman ditandai tidak bisa diverifikasi', () => {
+    const old = JSON.parse(JSON.stringify(newGame({ seed: 'OLD2' }))) as Record<string, unknown>;
+    delete old.rp;
+    const s = normalize(old as never);
+    expect(replayOf(s)).toBeNull();
   });
 });

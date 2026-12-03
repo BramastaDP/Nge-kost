@@ -8,6 +8,7 @@ export function devStart(q: URLSearchParams): void {
   store.newGame({ seed: q.get('seed') ?? 'DEMO', juragan: 'Boss Rizal', name: 'NGE-WARNET JAYA' });
   const s = store.state!;
   store.sheet = null;
+  s.rp.broken = true; // jalan pintas dev mengubah state langsung: tidak untuk peringkat
   const hours = Number(q.get('hari') ?? 0) * 24;
   for (let i = 0; i < hours; i++) {
     for (const o of [...s.orders]) applyCommand(s, { type: 'deliver', orderId: o.id });

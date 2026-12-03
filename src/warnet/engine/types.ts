@@ -116,6 +116,8 @@ export interface WarnetState {
   /** Efek sesaat untuk UI (angka melayang); tidak disimpan. */
   fx: Fx[];
   evLast: Record<string, number>;
+  /** Rekaman untuk verifikasi peringkat: benih, bonus awal, jumlah jam berjalan, dan aksi pemain per jam. */
+  rp: { seed: string; bonus: number; n: number; entries: [number, unknown][]; broken: boolean };
   journal: { id: number; day: number; hour: number; text: string }[];
   journalRead: number;
   endingSeen: boolean;

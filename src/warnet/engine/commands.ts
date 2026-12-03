@@ -52,6 +52,7 @@ export type Command =
   | { type: 'claim_weekly' }
   | { type: 'claim_title'; id: string }
   | { type: 'set_speed'; value: number }
+  | { type: 'grant'; amount: number }
   | { type: 'claim_achievement'; id: string }
   | { type: 'resolve_event'; choice: string }
   | { type: 'catch'; incidentId: string }
@@ -66,8 +67,21 @@ export const CLEAN_COST = 3_000;
 export const CLEAN_BATCH = 3;
 export const OP_UPGRADE_COST = (lv: number): number => 300_000 * lv;
 
+/** Menjalankan perintah dan merekamnya (bila berhasil) untuk verifikasi ulang. */
 export function applyCommand(s: WarnetState, c: Command): Result {
+  const r = execute(s, c);
+  if (r.ok) s.rp.entries.push([s.rp.n, c]);
+  return r;
+}
+
+export const GRANT_STEPS = [100_000, 200_000, 300_000, 400_000, 500_000, 600_000, 700_000];
+
+function execute(s: WarnetState, c: Command): Result {
   switch (c.type) {
+    case 'grant': {
+      if (!GRANT_STEPS.includes(c.amount)) return fail('Nilai hadiah tidak valid');
+      s.cash += c.amount; return OK;
+    }
     case 'deliver': {
       const o = s.orders.find((x) => x.id === c.orderId);
       if (!o) return fail('Pesanan sudah tidak ada');

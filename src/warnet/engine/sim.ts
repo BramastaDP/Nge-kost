@@ -367,6 +367,7 @@ function dayEnd(s: WarnetState): void {
 
 /** Memajukan permainan satu jam. */
 export function advanceHour(s: WarnetState): void {
+  s.rp.n++;
   opWork(s);
   arrivals(s);
   processQueue(s);

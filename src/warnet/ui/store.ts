@@ -77,7 +77,7 @@ class Store {
   }
   claimDaily(): void {
     const d = this.daily; if (!d || !this.state) return;
-    this.state.cash += d.reward; this.state.stats.totalCuan += d.reward;
+    applyCommand(this.state, { type: 'grant', amount: d.reward });
     try { window.localStorage.setItem(DAILY_KEY, JSON.stringify({ last: new Date().toLocaleDateString('en-CA'), streak: d.streak })); } catch { /* abaikan */ }
     this.daily = null; sound.play('claim'); this.say(`+Rp ${d.reward.toLocaleString('id-ID')} hadiah harian!`);
   }
@@ -95,7 +95,7 @@ class Store {
       if (!raw.startsWith('WN1.')) return { ok: false, err: 'Kode tidak dikenal (harus diawali WN1.)' };
       const s = JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))) as WarnetState;
       if (!s || s.v !== 1 || !Array.isArray(s.stations) || typeof s.cash !== 'number') return { ok: false, err: 'Isi kode rusak atau bukan simpanan Nge-Warnet' };
-      this.state = normalize(s); s.speed = 1; this.speed = 1; this.pops = []; this.welcome = null; this.report = null;
+      this.state = normalize(s); this.speed = 1; applyCommand(s, { type: 'set_speed', value: 1 }); this.pops = []; this.welcome = null; this.report = null;
       this.sheet = null; this.save(); this.start(); this.emit();
       return { ok: true };
     } catch { return { ok: false, err: 'Kode tidak bisa dibaca' }; }
@@ -115,7 +115,7 @@ class Store {
     this.sheet = this.seenGuide() ? null : 'panduan';
     this.floor = 1; this.report = null; this.speed = 1; this.welcome = null; this.pops = [];
     this.state.speed = 1;
-    const bonus = this.legacy().bonus; if (bonus) this.state.cash += bonus;
+    const bonus = this.legacy().bonus; if (bonus) { this.state.cash += bonus; this.state.rp.bonus = bonus; }
     this.ending = false; this.checkDaily();
     this.save(); this.start(); this.emit();
   }
@@ -127,7 +127,7 @@ class Store {
       const { s, t } = JSON.parse(raw) as { s: WarnetState; t: number };
       if (!s || s.v !== 1) return false;
       this.state = normalize(s);
-      s.speed = 1; this.speed = 1;
+      this.speed = 1; applyCommand(s, { type: 'set_speed', value: 1 });
       const away = Math.min(OFFLINE_MAX_HOURS, Math.floor((Date.now() - t) / (HOUR_MS[1]! * 2)));
       const cash0 = s.cash; const served0 = s.stats.pelanggan; const day0 = s.day;
       for (let i = 0; i < away && !s.pendingEvent; i++) advanceHour(s);
@@ -164,8 +164,8 @@ class Store {
   closeEnding(): void { this.ending = false; this.emit(); }
   setFloor(f: 1 | 2): void { this.floor = f; this.emit(); }
   cycleSpeed(): void {
-    const i = SPEEDS.indexOf(this.speed as 1 | 2 | 4); this.speed = SPEEDS[(i + 1) % SPEEDS.length]!;
-    if (this.state) this.state.speed = this.speed;
+    const i = SPEEDS.indexOf(this.speed as 1 | 2 | 4 | 8); this.speed = SPEEDS[(i + 1) % SPEEDS.length]!;
+    if (this.state) applyCommand(this.state, { type: 'set_speed', value: this.speed });
     sound.play('click'); this.emit();
   }
   closeReport(): void { this.report = null; this.emit(); }
