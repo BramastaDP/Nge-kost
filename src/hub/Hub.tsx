@@ -35,7 +35,7 @@ function KostBuilding() {
 function WarnetBuilding() {
   const monitors = [0, 1, 2, 3, 4, 5];
   return (
-    <svg viewBox="0 0 240 262" role="img" aria-label="Ruko warnet dengan spanduk segera buka" class="hub-svg">
+    <svg viewBox="0 0 240 262" role="img" aria-label="Ruko warnet dengan spanduk buka 24 jam" class="hub-svg">
       <defs>
         <filter id="neon" x="-30%" y="-60%" width="160%" height="220%">
           <feGaussianBlur stdDeviation="3" result="b" />
@@ -76,8 +76,8 @@ function WarnetBuilding() {
       <g transform="rotate(-4 120 130)">
         <line x1={8} y1={118} x2={26} y2={134} stroke="#5a3a24" stroke-width={1.6} />
         <line x1={232} y1={146} x2={214} y2={132} stroke="#5a3a24" stroke-width={1.6} />
-        <rect x={20} y={124} width={200} height={26} rx={3} fill="#d83a34" stroke="#8c1f1b" stroke-width={2} />
-        <text x={120} y={143} text-anchor="middle" font-size={15} font-weight={900} fill="#fff" letter-spacing={2}>SEGERA BUKA!</text>
+        <rect x={20} y={124} width={200} height={26} rx={3} fill="#1f9d55" stroke="#14653a" stroke-width={2} />
+        <text x={120} y={143} text-anchor="middle" font-size={15} font-weight={900} fill="#fff" letter-spacing={2}>BUKA 24 JAM!</text>
       </g>
     </svg>
   );
@@ -118,12 +118,12 @@ export function Hub() {
             <em class="go">Masuk</em>
           </div>
         </a>
-        <a class="hub-shop warnet" href="/warnet" aria-label="Lihat Nge-Warnet, segera buka">
+        <a class="hub-shop warnet" href="/warnet" aria-label="Main Nge-Warnet">
           <WarnetBuilding />
           <div class="hub-sign">
             <strong>Juragan Warnet</strong>
             <span>Jaga PC, billing, dan mie instan.</span>
-            <em class="soon">Segera buka</em>
+            <em class="go">Masuk</em>
           </div>
         </a>
       </main>
