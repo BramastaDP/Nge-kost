@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
-import { Bar, Sheet, Stars, Thumb, rupiah } from '../kit';
+import { Bar, Sheet, Stars, Tabs, Thumb, rupiah } from '../kit';
 import { Icon } from '../Icon';
 import { store, useStore } from '../store';
 import { achievementProgress, titleView } from '../../engine/commands';
 import { ACHIEVEMENTS, LEVEL_XP, TITLES } from '../../data/catalog';
 import { level } from '../../engine/state';
+import { OnlineRank } from './Akun';
 
 export function ReviewSheet() {
   const s = useStore(); const g = s.state!;
@@ -70,18 +71,27 @@ const RIVALS = [
   { name: 'Cyber Rakyat Medan', city: 'Medan', cuan: 8_200_000, bilik: 10, rate: 4.4 },
   { name: 'Warnet Gang Mawar', city: 'Surabaya', cuan: 2_600_000, bilik: 6, rate: 4.0 },
 ];
-export function RankSheet() {
+export function RankBody() {
   const s = useStore(); const g = s.state!;
   const me = { name: `${g.name} (Kamu)`, city: `Hari ${g.day}`, cuan: g.stats.totalCuan, bilik: g.stations.length, rate: g.rating, me: true };
   const list = [...RIVALS.map((r) => ({ ...r, me: false })), me].sort((a, b) => b.cuan - a.cuan);
   return (
-    <Sheet title="Peringkat Juragan Nusantara" icon="chart" coin={false}>
-      <p class="small muted" style="margin:0">Peringkat lokal berdasarkan total cuan. Peringkat online antar pemain segera hadir.</p>
+    <>
+      <p class="small muted" style="margin:0">Saingan fiktif untuk seru-seruan. Peringkat antar pemain nyata ada di tab Online.</p>
       {list.map((r, i) => (
         <article class="card" style={r.me ? 'background:#fef3c7' : ''}>
           <div class="row"><div class="thumb fd title" style="font-size:20px">{i + 1}</div><div class="grow"><div class="title">{r.name}</div><div class="small muted">{r.city} • {r.bilik} Bilik • {r.rate.toFixed(1)} ★</div></div><b class="num small">{rupiah(r.cuan)}</b></div>
         </article>
       ))}
+    </>
+  );
+}
+
+export function RankSheet() {
+  const [tab, setTab] = useState<'online' | 'lokal'>('online');
+  return (
+    <Sheet title="Peringkat Juragan Nusantara" icon="chart" coin={false} tabs={<Tabs value={tab} onChange={setTab} items={[{ id: 'online', label: 'Online' }, { id: 'lokal', label: 'Saingan Lokal' }]} />}>
+      {tab === 'online' ? <OnlineRank /> : <RankBody />}
     </Sheet>
   );
 }
@@ -119,6 +129,7 @@ export function SettingSheet() {
         <div class="row"><span class="small grow">Kontras tinggi</span><button type="button" class={`btn sm ${s.settings.contrast ? 'green' : 'white'}`} onClick={() => store.setSetting('contrast', !s.settings.contrast)}>{s.settings.contrast ? 'ON' : 'OFF'}</button></div>
         <div class="row"><span class="small grow">Mode hemat (kurangi animasi){s.batteryLow ? ' • aktif otomatis, baterai rendah' : ''}</span><button type="button" class={`btn sm ${s.settings.lite ? 'green' : 'white'}`} onClick={() => store.setSetting('lite', !s.settings.lite)}>{s.settings.lite ? 'ON' : 'OFF'}</button></div>
       </article>
+      <button type="button" class="btn block cyan" onClick={() => store.openSheet('akun')}><Icon n="user" />Akun & Cloud Save</button>
       <button type="button" class="btn block white" onClick={() => store.openSheet('panduan')}><Icon n="book" />Panduan Juragan</button>
       <button type="button" class="btn block white" onClick={() => store.openSheet('kabar')}><Icon n="bell" />Kabar Warnet</button>
       <button type="button" class="btn block white" onClick={() => store.openSheet('keuangan')}><Icon n="chart" />Keuangan & Grafik</button>

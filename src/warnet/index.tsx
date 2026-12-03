@@ -11,10 +11,12 @@ import './pages.css';
 import { WarnetApp } from './WarnetApp';
 import { devStart } from './dev';
 import { installErrorLog } from './errorLog';
+import { online } from './online';
 
 export function mountWarnet(root: HTMLElement): void {
   document.title = 'Nge-Warnet — Simulator Tycoon';
   installErrorLog();
+  void online.handleHash(window.location.hash);
   if (import.meta.env.DEV) devStart(new URLSearchParams(window.location.search));
   render(<WarnetApp />, root);
 }

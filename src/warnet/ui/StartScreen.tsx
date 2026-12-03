@@ -1,8 +1,10 @@
 import { Icon } from './Icon';
 import { img } from './kit';
-import { store } from './store';
+import { store, useStore } from './store';
+import { online } from '../online';
 
 export function StartScreen() {
+  useStore();
   const has = store.hasSave();
   return (
     <div class="start">
@@ -23,7 +25,7 @@ export function StartScreen() {
           </div>
           {has && <button type="button" class="btn block" onClick={() => { if (!store.load()) store.newGame(); }}><Icon n="play" />LANJUTKAN</button>}
           <button type="button" class={`btn block${has ? ' white' : ''}`} onClick={() => { if (has) store.ask({ title: 'Mulai baru?', text: 'Progres yang tersimpan akan ditimpa.', yes: 'Mulai baru', danger: true, onYes: () => store.newGame() }); else store.newGame(); }}><Icon n={has ? 'refresh' : 'play'} />{has ? 'MULAI BARU' : 'MAIN SEKARANG'}</button>
-          <button type="button" class="btn block white" disabled title="Segera hadir"><Icon n="user" />Masuk dengan Google (segera)</button>
+          <button type="button" class="btn block white" onClick={() => store.openSheet('akun')}><Icon n="user" />{online.user() ? `Akun: ${online.user()!.username} • Cloud Save` : 'Masuk / Daftar (Simpan Progres)'}</button>
           <p class="small muted" style="margin:0;text-align:center">Progres tersimpan otomatis di browser kamu{store.legacy().runs > 0 ? ` • Warisan juragan: +Rp ${store.legacy().bonus.toLocaleString('id-ID')} modal awal` : ''}</p>
         </article>
       </main>

@@ -76,7 +76,8 @@ function h(tag, attrs, ...kids) {
 function setKids(el, ...kids) { el.replaceChildren(...kids.flat().filter((c) => c != null && c !== false)); }
 const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 const num = (n) => (Number(n) || 0).toLocaleString('id-ID');
-function ago(iso) {
+const gv = (v) => (!v ? '—' : /^w/.test(v) ? 'Warnet ' + v.slice(1) : 'Kost v' + v);
+  function ago(iso) {
   if (!iso) return '—';
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
   if (s < 90) return 'baru saja'; if (s < 3600) return Math.round(s / 60) + ' mnt lalu'; if (s < 86400) return Math.round(s / 3600) + ' jam lalu';
@@ -151,7 +152,7 @@ async function ringkasan() {
     h('div', { class: 'grid' },
       h('div', { class: 'card' }, h('h3', { text: 'Lama bermain (simpanan otomatis)' }), h('p', { class: 'muted', text: `Rata-rata ${s.saves.avgDays} hari · median ${s.saves.medianDays} hari · kekayaan rata-rata ${rp(s.saves.avgNetWorth)}` }), hbars(s.saves.byAge)),
       h('div', { class: 'card' }, h('h3', { text: 'Kota' }), hbars(s.saves.byCity)),
-      h('div', { class: 'card' }, h('h3', { text: 'Versi game (7 hari)' }), hbars(s.versions))),
+      h('div', { class: 'card' }, h('h3', { text: 'Versi game (7 hari)' }), hbars(Object.fromEntries(Object.entries(s.versions || {}).map(([k, v]) => [gv(k), v]))))),
     h('div', { class: 'card' }, h('h3', { text: 'Peringkat teratas (kekayaan)' }),
       h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Pemain', 'Kost', 'Skor', 'Hari', 'Terverifikasi'].map((x) => h('th', { text: x })))),
         h('tbody', {}, (s.leaderboard.top || []).map((e, i) => h('tr', {}, h('td', { text: i + 1 }), h('td', { text: e.username }), h('td', { text: e.kost_name }), h('td', { text: rp(e.score) }), h('td', { text: e.elapsed_days }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'ya' : 'belum' }))))))));
@@ -173,7 +174,7 @@ async function pemain() {
           h('td', {}, h('span', { class: 'dot ' + (online(p.lastSeen) ? 'on' : '') }), ago(p.lastSeen)),
           h('td', { text: p.save ? `${p.save.kost_name} · ${p.save.elapsed_days} hr` : '—' }),
           h('td', { text: p.save ? rp(p.save.net_worth) : '—' }),
-          h('td', { text: ago(p.created_at) }), h('td', { text: p.version || '—' }))))),
+          h('td', { text: ago(p.created_at) }), h('td', { text: gv(p.version) }))))),
       r.players.length === 0 ? h('p', { class: 'muted' }, 'Tidak ada pemain.') : null,
       h('div', { class: 'row' }, h('button', { class: 'btn alt', disabled: page === 0, onclick: () => { page--; load(); } }, '← Sebelumnya'), h('button', { class: 'btn alt', disabled: r.players.length < 30, onclick: () => { page++; load(); } }, 'Berikutnya →')));
   }
@@ -190,7 +191,7 @@ async function detail(id) {
   const kv = (k, v) => h('tr', {}, h('th', { text: k }), h('td', { text: v ?? '—' }));
   const act = async (action, body, confirmMsg) => { if (confirmMsg && !confirm(confirmMsg)) return; const r = await api(action, { body }); alert(r.ok ? 'Berhasil.' : 'Gagal: ' + (r.error || '')); detail(id); render(true); };
   const content = h('div', {},
-    h('table', {}, kv('Nama', p.username), kv('Email', d.auth.email), kv('Masuk lewat', d.auth.provider), kv('Terdaftar', d.auth.createdAt && new Date(d.auth.createdAt).toLocaleString('id-ID')), kv('Login terakhir', d.auth.lastSignIn && new Date(d.auth.lastSignIn).toLocaleString('id-ID')), kv('Terlihat', d.presence ? ago(d.presence.last_seen) + ' · hari ke-' + d.presence.game_day + ' · v' + d.presence.client_version + ' · ' + d.presence.platform : '—'), kv('Status', d.ban ? 'DIBLOKIR: ' + (d.ban.reason || '-') : 'normal')),
+    h('table', {}, kv('Nama', p.username), kv('Email', d.auth.email), kv('Masuk lewat', d.auth.provider), kv('Terdaftar', d.auth.createdAt && new Date(d.auth.createdAt).toLocaleString('id-ID')), kv('Login terakhir', d.auth.lastSignIn && new Date(d.auth.lastSignIn).toLocaleString('id-ID')), kv('Terlihat', d.presence ? ago(d.presence.last_seen) + ' · hari ke-' + d.presence.game_day + ' · ' + gv(d.presence.client_version) + ' · ' + d.presence.platform : '—'), kv('Status', d.ban ? 'DIBLOKIR: ' + (d.ban.reason || '-') : 'normal')),
     h('h3', { text: 'Simpanan Cloud' }), d.saves.length ? h('table', {}, d.saves.map((s) => h('tr', {}, h('td', { text: 'slot ' + s.slot }), h('td', { text: s.kost_name }), h('td', { text: s.elapsed_days + ' hari' }), h('td', { text: rp(s.net_worth) }), h('td', { text: 'v' + s.save_version + ' · ' + ago(s.updated_at) })))) : h('p', { class: 'muted', text: 'Tidak ada.' }),
     h('h3', { text: 'Entri peringkat' }), d.entries.length ? h('table', {}, d.entries.map((e) => h('tr', {}, h('td', { text: e.category }), h('td', { text: num(e.score) }), h('td', { text: e.elapsed_days + ' hari' }), h('td', {}, h('span', { class: 'tag ' + (e.verified ? '' : 'gray'), text: e.verified ? 'terverifikasi' : 'belum' })), h('td', {}, h('button', { class: 'btn alt', onclick: () => act('delete_entry', { id: e.id }, 'Hapus entri peringkat ini?') }, 'Hapus'))))) : h('p', { class: 'muted', text: 'Tidak ada.' }));
   const actions = [

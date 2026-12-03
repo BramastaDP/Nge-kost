@@ -80,7 +80,7 @@ describe('Nge-Warnet online: klien', () => {
 
   it('peringkat: memetakan baris dan memakai kategori + scope yang benar', async () => {
     const c = new WarnetOnline(store, CFG);
-    const f = vi.fn(async () => json([{ user_id: 'u', username: 'Budi', kost_name: 'Warnet B', score: 5_000_000, elapsed_days: 12, verified: true, updated_at: 't' }]));
+    const f = vi.fn(async (_u: string) => json([{ user_id: 'u', username: 'Budi', kost_name: 'Warnet B', score: 5_000_000, elapsed_days: 12, verified: true, updated_at: 't' }]));
     vi.stubGlobal('fetch', f);
     const r = await c.ranking();
     expect(r.data![0]).toMatchObject({ username: 'Budi', score: 5_000_000, verified: true });

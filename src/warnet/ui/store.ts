@@ -4,11 +4,13 @@ import { newGame, normalize } from '../engine/state';
 import { applyCommand, type Command } from '../engine/commands';
 import type { DayReport, Fx, Result, WarnetState } from '../engine/types';
 import { sound } from './audio';
+import { online } from '../online';
 
 const SAVE_KEY = 'warnet:save:v1';
 const SEEN_KEY = 'warnet:seen';
 const TIPS_KEY = 'warnet:tips';
 const SETTINGS_KEY = 'warnet:settings';
+const CLOUD_BASE_KEY = 'warnet:cloudbase';
 /** Lama satu jam permainan (ms) untuk tiap kecepatan: 1x ≈ 5 menit per hari. */
 export const HOUR_MS: Record<number, number> = { 1: 12_500, 2: 6_250, 4: 3_125, 8: 1_560 };
 export const SPEEDS = [1, 2, 4, 8] as const;
@@ -19,6 +21,7 @@ const OFFLINE_MAX_HOURS = 24;
 export type SheetId = string;
 export interface Settings { sfx: boolean; music: boolean; notif: boolean; text: 's' | 'm' | 'l'; contrast: boolean; lite: boolean }
 export interface Daily { streak: number; reward: number }
+export interface CloudStatus { state: 'idle' | 'saving' | 'ok' | 'err' | 'conflict'; at: number; msg?: string }
 export interface Pop { id: number; k: Fx['k']; text: string; stationId?: string }
 export interface Confirm { title: string; text: string; yes: string; danger?: boolean; onYes: () => void }
 export interface Welcome { hours: number; cash: number; served: number; day: number }
@@ -36,6 +39,9 @@ class Store {
   daily: Daily | null = null;
   ending = false;
   batteryLow = false;
+  cloud: CloudStatus = { state: 'idle', at: 0 };
+  private lastCloud = 0;
+  private lastPing = 0;
   pops: Pop[] = [];
   confirmBox: Confirm | null = null;
   welcome: Welcome | null = null;
@@ -52,6 +58,7 @@ class Store {
   constructor() {
     try { const raw = window.localStorage.getItem(SETTINGS_KEY); if (raw) this.settings = { ...this.settings, ...JSON.parse(raw) }; } catch { /* abaikan */ }
     sound.set(this.settings.sfx, this.settings.music);
+    online.subscribe(() => this.emit());
     // Hemat otomatis saat baterai tinggal sedikit.
     try {
       const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener: (t: string, f: () => void) => void }> };
@@ -99,6 +106,32 @@ class Store {
       this.sheet = null; this.save(); this.start(); this.emit();
       return { ok: true };
     } catch { return { ok: false, err: 'Kode tidak bisa dibaca' }; }
+  }
+
+  /** Mengunggah simpanan ke Cloud (slot auto). Bentrok antar perangkat tidak menimpa diam-diam. */
+  async cloudSave(force = false): Promise<void> {
+    const s = this.state; if (!s || !online.user()) return;
+    this.cloud = { state: 'saving', at: Date.now() }; this.emit();
+    let base: string | null = null;
+    try { base = window.localStorage.getItem(CLOUD_BASE_KEY); } catch { /* abaikan */ }
+    const r = await online.upload('auto', s, base ?? undefined, force);
+    if (r.ok) { try { window.localStorage.setItem(CLOUD_BASE_KEY, r.data!.updatedAt); } catch { /* abaikan */ } this.cloud = { state: 'ok', at: Date.now() }; }
+    else if (r.error === 'BENTROK') this.cloud = { state: 'conflict', at: Date.now(), msg: 'Simpanan Cloud lebih baru dari perangkat lain.' };
+    else this.cloud = { state: 'err', at: Date.now(), msg: r.error };
+    this.lastCloud = Date.now(); this.emit();
+  }
+
+  /** Mengambil simpanan Cloud dan menjadikannya permainan aktif. */
+  async cloudLoad(slot = 'auto'): Promise<Result> {
+    const r = await online.download(slot);
+    if (!r.ok) return { ok: false, err: r.error ?? 'Gagal memuat' };
+    const list = await online.listSaves();
+    const meta = list.ok ? list.data!.find((x) => x.slot === slot) : undefined;
+    if (meta) { try { window.localStorage.setItem(CLOUD_BASE_KEY, meta.updatedAt); } catch { /* abaikan */ } }
+    this.state = normalize(r.data!); this.speed = 1; applyCommand(this.state, { type: 'set_speed', value: 1 });
+    this.pops = []; this.welcome = null; this.report = null; this.sheet = null; this.ending = false;
+    this.save(); this.start(); this.emit();
+    return { ok: true };
   }
 
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
@@ -239,7 +272,7 @@ class Store {
       if (s.day !== day) {
         if (s.lastReport) this.report = s.lastReport;
         if (s.news) this.say(s.news);
-        this.save(); break;
+        this.save(); if (online.user()) void this.cloudSave(); break;
       }
       if (s.pendingEvent) { sound.play('alarm'); break; }
     }
@@ -251,6 +284,10 @@ class Store {
       this.emit();
     }
     if (now - this.lastSave > 15_000) this.save();
+    if (online.user()) {
+      if (now - this.lastCloud > 180_000) { this.lastCloud = now; void this.cloudSave(); }
+      if (now - this.lastPing > 60_000) { this.lastPing = now; void online.ping(s.day); }
+    }
   }
 }
 
