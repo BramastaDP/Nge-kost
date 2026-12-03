@@ -1227,7 +1227,7 @@ function confirmDialog({ title, message, confirmLabel = 'Ya, Lanjutkan', danger 
     let inp = null;
     const okBtn = h('button', { type: 'button', class: 'btn ' + (danger ? 'danger-solid' : ''), disabled: Boolean(expectExact) }, confirmLabel);
     const body = h('div', { style: 'display:grid;gap:12px' },
-      h('p', { style: 'margin:0;color:var(--ink2);line-height:1.5', text: message }),
+      h('p', { style: 'margin:0;color:var(--ink2);line-height:1.5;white-space:pre-line', text: message }),
       inputLabel ? h('label', { style: 'display:grid;gap:6px;font-size:.82rem;font-weight:700;color:var(--ink2)' },
         inputLabel,
         (inp = h('input', {
