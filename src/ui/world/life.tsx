@@ -65,7 +65,9 @@ export function Birds({ night, rain }: { night: number; rain: number }) {
       {FLOCKS.map((f, i) => (
         <svg key={i} class="flock" viewBox="0 0 60 30" width={60 * f.s} height={30 * f.s} style={`top:${f.top}%;animation-duration:${f.dur}s;animation-delay:${f.delay}s`}>
           {Array.from({ length: f.n }, (_, k) => (
-            <path key={k} class="bird" style={`animation-delay:${k * 0.18}s`} transform={`translate(${6 + k * 15},${8 + (k % 2) * 9})`} d="M0 0 q3.5 -5 7 0 q3.5 -5 7 0" fill="none" stroke="#2b3441" stroke-width={1.4} stroke-linecap="round" />
+            <g key={k} transform={`translate(${6 + k * 15},${8 + (k % 2) * 9})`}>
+              <path class="bird" style={`animation-delay:${k * 0.18}s`} d="M0 0 q3.5 -5 7 0 q3.5 -5 7 0" fill="none" stroke="#2b3441" stroke-width={1.4} stroke-linecap="round" />
+            </g>
           ))}
         </svg>
       ))}

@@ -40,12 +40,14 @@ function Lights({ a, b, n = 14, sag = 5, colors }: { a: Pt; b: Pt; n?: number; s
 
 function Lantern({ x, y, color = '#d9322f' }: { x: number; y: number; color?: string }) {
   return (
-    <g transform={`translate(${x},${y})`} pointer-events="none" class="sway-soft">
-      <line x1={0} y1={0} x2={0} y2={4} stroke="#6b5a46" stroke-width={0.8} />
-      <rect x={-1.8} y={4} width={3.6} height={1.6} fill="#e9b949" />
-      <ellipse cx={0} cy={9.6} rx={4.8} ry={4.4} fill={color} stroke="#00000030" stroke-width={0.5} />
-      <rect x={-1.8} y={13.6} width={3.6} height={1.4} fill="#e9b949" />
-      <line x1={0} y1={15} x2={0} y2={19} stroke="#e9b949" stroke-width={0.9} />
+    <g transform={`translate(${x},${y})`} pointer-events="none">
+      <g class="sway-soft">
+        <line x1={0} y1={0} x2={0} y2={4} stroke="#6b5a46" stroke-width={0.8} />
+        <rect x={-1.8} y={4} width={3.6} height={1.6} fill="#e9b949" />
+        <ellipse cx={0} cy={9.6} rx={4.8} ry={4.4} fill={color} stroke="#00000030" stroke-width={0.5} />
+        <rect x={-1.8} y={13.6} width={3.6} height={1.4} fill="#e9b949" />
+        <line x1={0} y1={15} x2={0} y2={19} stroke="#e9b949" stroke-width={0.9} />
+      </g>
     </g>
   );
 }

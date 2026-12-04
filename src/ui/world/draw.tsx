@@ -209,12 +209,15 @@ export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: bool
   for (const [bx, by, col] of [[12.6, 28.4, '#e67e22'], [32.8, 28.6, '#2a9d8f']] as const) {
     const bp = project(bx, by);
     out.push(
-      <g key={`boat_${bx}`} transform={`translate(${bp.sx.toFixed(1)},${bp.sy.toFixed(1)})`} class="bob-soft" pointer-events="none">
-        <ellipse cx={0} cy={2.4} rx={11} ry={3.2} fill="#e8f7ff" opacity={0.32} />
-        <path d="M-9 0 L-5.5 3.6 L5.5 3.6 L9 0 L5.5 -2.2 L-5.5 -2.2 Z" fill={col} stroke="#1d3540" stroke-width={0.6} />
-        <rect x={-3.4} y={-2} width={6.8} height={2.4} rx={0.6} fill="#f7efe1" />
-        <circle cx={0.8} cy={-3.4} r={1.35} fill="#f3c69f" />
-        <rect x={-0.6} y={-2.2} width={2.8} height={2.4} rx={0.6} fill="#f4c20d" />
+      <g key={`boat_${bx}`} transform={`translate(${bp.sx.toFixed(1)},${bp.sy.toFixed(1)})`} pointer-events="none">
+        {/* animasi di <g> dalam: animasi CSS ber-transform menimpa atribut transform, jadi tak boleh sekelas dengan translate posisi */}
+        <g class="bob-soft">
+          <ellipse cx={0} cy={2.4} rx={11} ry={3.2} fill="#e8f7ff" opacity={0.32} />
+          <path d="M-9 0 L-5.5 3.6 L5.5 3.6 L9 0 L5.5 -2.2 L-5.5 -2.2 Z" fill={col} stroke="#1d3540" stroke-width={0.6} />
+          <rect x={-3.4} y={-2} width={6.8} height={2.4} rx={0.6} fill="#f7efe1" />
+          <circle cx={0.8} cy={-3.4} r={1.35} fill="#f3c69f" />
+          <rect x={-0.6} y={-2.2} width={2.8} height={2.4} rx={0.6} fill="#f4c20d" />
+        </g>
       </g>,
     );
   }
@@ -424,9 +427,11 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
         <polyline points={points([[b.x + 0.1, b.y + b.d, 13.5], [b.x + b.w - 0.1, b.y + b.d, 13.5]])} stroke="#8e6bbf" stroke-width={1.5} />
         <polygon points={points([[b.x + 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 15], [b.x + b.w - 0.45, b.y + b.d, 20], [b.x + 0.45, b.y + b.d, 20]])} fill="#fffaf0" stroke="#8e6bbf" stroke-width={0.7} />
         {bp && (
-          <g class="kbounce" transform={`translate(${bp.sx},${bp.sy})`}>
-            <rect x={-19} y={-8} width={38} height={13} rx={6.5} fill="#e74c3c" stroke="#fff7cc" stroke-width={1} />
-            <text y={1.5} text-anchor="middle" font-size={6.2} font-weight={900} fill="#fff">🔥 PROMO</text>
+          <g transform={`translate(${bp.sx},${bp.sy})`}>
+            <g class="kbounce">
+              <rect x={-19} y={-8} width={38} height={13} rx={6.5} fill="#e74c3c" stroke="#fff7cc" stroke-width={1} />
+              <text y={1.5} text-anchor="middle" font-size={6.2} font-weight={900} fill="#fff">🔥 PROMO</text>
+            </g>
           </g>
         )}
       </g>
@@ -954,9 +959,11 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
           </>
         )}
         {building && incLabel && (
-          <g class="kbounce-soft" transform={`translate(${c.sx + 26},${c.sy - (compact ? 48 : 64)})`}>
-            <rect x={-18} y={-7} width={36} height={12} rx={6} fill="#f4c95d" stroke="#7a5a00" stroke-width={0.8} />
-            <text y={1.5} text-anchor="middle" font-size={5.8} font-weight={900} fill="#3a2b00">{incLabel}</text>
+          <g transform={`translate(${c.sx + 26},${c.sy - (compact ? 48 : 64)})`}>
+            <g class="kbounce-soft">
+              <rect x={-18} y={-7} width={36} height={12} rx={6} fill="#f4c95d" stroke="#7a5a00" stroke-width={0.8} />
+              <text y={1.5} text-anchor="middle" font-size={5.8} font-weight={900} fill="#3a2b00">{incLabel}</text>
+            </g>
           </g>
         )}
         {compact ? (
