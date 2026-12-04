@@ -12,12 +12,29 @@
     <meta property="og:title" content="Nge-Kost — Simulasi Juragan Kost Indonesia" />
     <meta property="og:description" content="Jadi juragan kost: kelola kamar, upgrade lantai, bangun kerajaan properti, dan bersaing di papan peringkat Paling Kaya." />
     <meta property="og:type" content="website" />
+    <link rel="dns-prefetch" href="https://saweria.co" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <style>
+      #app:empty{min-height:100vh;background:linear-gradient(180deg,#5da4d8 0%,#a9d6ec 45%,#fbe1b1 85%,#f4cfa0 100%)}
+      .boot-splash{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,#5da4d8 0%,#a9d6ec 45%,#fbe1b1 85%,#f4cfa0 100%);font-family:system-ui,-apple-system,sans-serif;color:#1f2933}
+      .boot-card{display:grid;gap:6px;justify-items:center;text-align:center;background:#fff6d6;border:3px solid #8a5a3c;border-radius:18px;padding:18px 26px;box-shadow:0 10px 26px #14232a28}
+      .boot-ico{font-size:2.1rem;line-height:1}
+      .boot-card b{color:#1f7a70;font-size:1.1rem;letter-spacing:.02em}
+      .boot-card small{color:#6b5340;font-size:.82rem;font-weight:600}
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot-splash">
+        <div class="boot-card">
+          <div class="boot-ico" aria-hidden="true">🏠</div>
+          <b>NGE-KOST</b>
+          <small>Menyiapkan permainan...</small>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

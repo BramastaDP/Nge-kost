@@ -1,4 +1,4 @@
-import type { JSX } from 'preact';
+import type { FunctionComponent, JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { t } from '../i18n';
@@ -13,7 +13,6 @@ import { AnnouncementBar } from './AnnouncementBar';
 import { CollectSheet } from './sheets/CollectSheet';
 import { phaseToHour } from './scene/activity';
 import { skyAt } from './scene/palette';
-import { Scene } from './scene/Scene';
 import { WorldMap } from './world/WorldMap';
 import { quality } from './world/quality';
 import { Tutorial } from './Tutorial';
@@ -44,6 +43,41 @@ import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, CityMomentSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
 import { DiamondShopSheet } from './sheets/DiamondShopSheet';
 import { FeedbackBox } from './FeedbackBox';
+
+type SceneProps = {
+  g: GameState;
+  hour: number;
+  selectedRoom: string | null;
+  hasSheet?: boolean;
+  onRoom: (id: string) => void;
+  onShop?: (roomId: string) => void;
+  onBuyRoom?: (floor: number) => void;
+  onBuyFloor?: (floor: number) => void;
+};
+let cachedScene: FunctionComponent<SceneProps> | null = null;
+let scenePromise: Promise<FunctionComponent<SceneProps>> | null = null;
+function loadScene(): Promise<FunctionComponent<SceneProps>> {
+  if (cachedScene) return Promise.resolve(cachedScene);
+  if (!scenePromise) {
+    scenePromise = import('./scene/Scene').then((m) => {
+      cachedScene = m.Scene;
+      return m.Scene;
+    });
+  }
+  return scenePromise;
+}
+
+function LazyScene(props: SceneProps) {
+  const [Comp, setComp] = useState<FunctionComponent<SceneProps> | null>(() => cachedScene);
+  useEffect(() => {
+    if (Comp) return;
+    let alive = true;
+    void loadScene().then((c) => { if (alive) setComp(() => c); });
+    return () => { alive = false; };
+  }, [Comp]);
+  if (!Comp) return <div class="boot-splash"><div class="boot-card"><b>🏠 Memuat Tampilan Dalam Kost...</b></div></div>;
+  return <Comp {...props} />;
+}
 
 function initialView(): 'dunia' | 'dalam' {
   try {
@@ -114,8 +148,14 @@ export function GameScreen() {
   const g = s.state!;
   const [sheet, setSheet] = useState<string | null>(initialSheet());
   const [view, setView] = useState<'dunia' | 'dalam'>(initialView());
-  useEffect(() => { if (s.wantView) { setView(s.wantView); s.wantView = null; } });
+  useEffect(() => { if (s.wantView) { setView(s.wantView); s.wantView = null; } }, [s.wantView]);
   const [, frame] = useState(0);
+  // Muat bundel tampilan dalam kost secara diam-diam saat idle agar tombol "Masuk Kost" instan.
+  useEffect(() => {
+    if (cachedScene) return;
+    const id = window.setTimeout(() => { void loadScene(); }, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   // Panduan muncul otomatis di permainan baru (sekali per perangkat) dan bisa dibuka lagi dari HP → Panduan.
   const [guide, setGuide] = useState(() => g.clock.elapsedDays === 0 && !tutorialDone((() => { try { return window.localStorage; } catch { return null; } })()));
   useEffect(() => { if (sheet === 'panduan') { setSheet(null); setGuide(true); } }, [sheet]);
@@ -130,12 +170,16 @@ export function GameScreen() {
     s.focusEvent = null;
     if (sheet === null && !guide && !whatsNew) setSheet(`event:${id}`);
     else store.pushToast(t('toast.new_event'), 'info');
-  });
+  }, [s.focusEvent, sheet, guide, whatsNew]);
 
-  // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan.
+  // Gerakkan jam dan animasi dengan mulus selagi waktu berjalan (hemat render ulang di kecepatan normal & mode hemat).
   useEffect(() => {
     if (!s.running) return;
-    const id = window.setInterval(() => frame((n) => n + 1), quality.low ? 1000 : 500);
+    const stepMs = quality.low ? 1500 : s.speed >= 8 ? 500 : 1000;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      frame((n) => n + 1);
+    }, stepMs);
     return () => window.clearInterval(id);
   }, [s.running, s.speed]);
 
@@ -227,7 +271,7 @@ export function GameScreen() {
       {view === 'dalam' && (
         <div class="view-stage" key="dalam">
           <Gate deps={[s.ver, hourMap, roomId, !!body]}>
-            <Scene
+            <LazyScene
               g={g}
               hour={hourMap}
               selectedRoom={roomId}

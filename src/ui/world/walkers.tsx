@@ -392,11 +392,20 @@ export function walkerBands(w: Walker, occluders: Occluder[]): WalkerBand[] {
   return bands;
 }
 
-interface Node { w: Walker; lo: number; hi: number; el: SVGGElement | null; flip: SVGGElement | null }
+interface Node { w: Walker; lo: number; hi: number; el: SVGGElement | null; flip: SVGGElement | null; shown: boolean; lastTx: string }
 const nodes = new Map<string, Node>();
 /** Badan tiap pejalan, digambar sekali di <defs>; salinan hanya memakainya lewat <use> (jauh lebih hemat simpul). */
 const bodies = new Map<string, SVGGElement>();
-const reduced = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const lastIdle = new Map<string, boolean>();
+let cachedReduced: boolean | null = null;
+const reduced = (): boolean => {
+  if (cachedReduced !== null) return cachedReduced;
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  cachedReduced = mq.matches;
+  mq.addEventListener?.('change', (e) => { cachedReduced = e.matches; });
+  return cachedReduced;
+};
 let t0 = typeof performance !== 'undefined' ? performance.now() : 0;
 let lastFlip = new Map<string, boolean>();
 
@@ -441,48 +450,76 @@ export function presentNow(w: Walker, hour: number, weekend: boolean, rain = clo
   return w.crowd === undefined || crowdAt(hour, weekend) * (1 - 0.6 * Math.min(1, rain)) >= w.crowd;
 }
 
+interface WalkerFrame { x: number; y: number; sx: number; sy: number; depth: number; right: boolean; moving: boolean; inScreen: boolean; tx: string }
+
 /** Perbarui semua salinan pejalan: geser, balik arah hadap, dan tampilkan hanya salinan yang kedalamannya sesuai. */
 export function tickWalkers(ms: number): void {
   const still = reduced();
+  // Hitung posisi tiap pejalan sekali saja per frame (bukan berulang untuk tiap pita kedalaman).
+  const frameCache = new Map<string, WalkerFrame | null>();
   for (const n of nodes.values()) {
     if (!n.el) continue;
     const w = n.w;
-    let x: number, y: number, right: boolean, moving = true;
-    if (w.idle) {
-      if (!presentNow(w, clock.hour, clock.weekend)) { n.el.style.display = 'none'; continue; }
-      x = w.from[0]; y = w.from[1]; right = (w.face ?? 1) > 0; moving = false;
-    } else if (w.once) {
-      const st = onceStatus(w, ms);
-      if (!st) { n.el.style.display = 'none'; continue; }
-      x = st.x; y = st.y; moving = st.moving;
-      right = w.to[0] - w.from[0] - (w.to[1] - w.from[1]) >= 0;
-    } else {
-      const p = walkerPosition(w, still ? t0 + (w.dur * 0.5 + w.delay) * 1000 : ms); // gerak dikurangi: berdiri di tengah jalur
-      const shown = nextPresence(presence.get(w.id), presentNow(w, clock.hour, clock.weekend), p.u);
-      presence.set(w.id, shown);
-      if (!shown) { n.el.style.display = 'none'; continue; }
-      x = p.x; y = p.y;
-      right = (w.to[0] - w.from[0] - (w.to[1] - w.from[1])) * (p.forward ? 1 : -1) >= 0;
+    let st = frameCache.get(w.id);
+    if (st === undefined) {
+      let x: number, y: number, right: boolean, moving = true;
+      let active = true;
+      if (w.idle) {
+        if (!presentNow(w, clock.hour, clock.weekend)) active = false;
+        else { x = w.from[0]; y = w.from[1]; right = (w.face ?? 1) > 0; moving = false; }
+      } else if (w.once) {
+        const os = onceStatus(w, ms);
+        if (!os) active = false;
+        else { x = os.x; y = os.y; moving = os.moving; right = w.to[0] - w.from[0] - (w.to[1] - w.from[1]) >= 0; }
+      } else {
+        const p = walkerPosition(w, still ? t0 + (w.dur * 0.5 + w.delay) * 1000 : ms);
+        const shown = nextPresence(presence.get(w.id), presentNow(w, clock.hour, clock.weekend), p.u);
+        presence.set(w.id, shown);
+        if (!shown) active = false;
+        else {
+          x = p.x; y = p.y;
+          right = (w.to[0] - w.from[0] - (w.to[1] - w.from[1])) * (p.forward ? 1 : -1) >= 0;
+        }
+      }
+      if (!active) {
+        st = null;
+      } else {
+        const s = project(x!, y!);
+        const inScreen = inView(s.sx, s.sy);
+        st = {
+          x: x!, y: y!, sx: s.sx, sy: s.sy,
+          depth: x! + y!, right: right!, moving, inScreen,
+          tx: inScreen ? `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})` : '',
+        };
+      }
+      frameCache.set(w.id, st);
     }
-    const depth = x + y;
-    const visible = depth >= n.lo && depth < n.hi;
-    n.el.style.display = visible ? '' : 'none';
-    if (!visible) continue;
-    const s = project(x, y);
-    if (!inView(s.sx, s.sy)) { n.el.style.display = 'none'; continue; } // di luar layar: tak digambar
-    n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
-    if (n.flip && lastFlip.get(n.w.id + n.lo) !== right) {
-      n.flip.setAttribute('transform', right ? '' : 'scale(-1,1)');
-      lastFlip.set(n.w.id + n.lo, right);
+    if (!st || !st.inScreen || st.depth < n.lo || st.depth >= n.hi) {
+      if (n.shown) { n.el.style.display = 'none'; n.shown = false; }
+      continue;
     }
-    bodies.get(w.id)?.classList.toggle('idle', !moving);
+    if (!n.shown) { n.el.style.display = ''; n.shown = true; }
+    if (n.lastTx !== st.tx) {
+      n.el.setAttribute('transform', st.tx);
+      n.lastTx = st.tx;
+    }
+    const flipKey = n.w.id + n.lo;
+    if (n.flip && lastFlip.get(flipKey) !== st.right) {
+      n.flip.setAttribute('transform', st.right ? '' : 'scale(-1,1)');
+      lastFlip.set(flipKey, st.right);
+    }
+    const wantIdle = !st.moving;
+    if (lastIdle.get(w.id) !== wantIdle) {
+      bodies.get(w.id)?.classList.toggle('idle', wantIdle);
+      lastIdle.set(w.id, wantIdle);
+    }
   }
 }
 
 /** Badan pejalan (ditaruh di <defs>): ayunan kaki dan lompatan kecil berjalan di sini, dibagi semua salinan. */
 function WalkerBody({ w, raining }: { w: Walker; raining: boolean }): JSX.Element {
   return (
-    <g id={`wk_${w.id}`} class="step idle" ref={(el: SVGGElement | null) => { if (el) bodies.set(w.id, el); else bodies.delete(w.id); }}>
+    <g id={`wk_${w.id}`} class="step idle" ref={(el: SVGGElement | null) => { if (el) { bodies.set(w.id, el); lastIdle.set(w.id, true); } else { bodies.delete(w.id); lastIdle.delete(w.id); } }}>
       <g transform={`scale(${PERSON_SCALE})`}>
         {w.kind === 'ondel' ? <Ondel color={w.shirt} /> : w.kind === 'pedagang' ? <Gerobak color={w.shirt} /> : <PersonBody w={w} raining={raining} />}
       </g>
@@ -496,7 +533,7 @@ function WalkerClone({ w, band }: { w: Walker; band: WalkerBand }): JSX.Element 
   return (
     <g
       ref={(el: SVGGElement | null) => {
-        if (el) nodes.set(id, { w, lo: band.lo, hi: band.hi, el, flip: el.querySelector(':scope > g.flip') as SVGGElement | null });
+        if (el) nodes.set(id, { w, lo: band.lo, hi: band.hi, el, flip: el.querySelector(':scope > g.flip') as SVGGElement | null, shown: false, lastTx: '' });
         else nodes.delete(id);
       }}
       pointer-events={w.who ? 'all' : 'none'}

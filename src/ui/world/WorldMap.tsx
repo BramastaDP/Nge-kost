@@ -33,7 +33,7 @@ const WX0 = -WORLD_H * 32 - 60 - SEA;
 const WW = (WORLD_W + WORLD_H) * 32 + 120 + SEA * 2;
 const WH = (WORLD_W + WORLD_H) * 16 + 480 + 180 + SEA;
 /** Margin ekstra di sekeliling layar agar saat menggeser peta tidak terlihat tepi kosong sebelum viewBox disinkronkan. */
-const PAD = 180;
+const PAD = 260;
 
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
@@ -95,7 +95,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     const tx = (sz.w / 2 + PAD) * (1 - s) + (base.x - c.x) * c.zoom;
     const ty = (sz.h / 2 + PAD) * (1 - s) + (base.y - c.y) * c.zoom;
     if (Math.abs(s - 1) < 1e-4 && Math.abs(tx) < 0.05 && Math.abs(ty) < 0.05) return '';
-    return `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${s.toFixed(4)})`;
+    return `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
   };
   useLayoutEffect(() => {
     if (svgRef.current) svgRef.current.style.transform = cssDelta(camRef.current, cam);
@@ -107,9 +107,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(() => {
       settleTimer.current = null;
+      if (ptrs.current.size > 0 || glide.current !== null) return;
       box.current?.classList.remove('moving');
       setCam({ ...camRef.current }); // sinkronkan viewBox, label, dan tingkat detail (hapus scale CSS → tajam 100%)
-    }, 150);
+    }, 140);
   };
   const update = (c: Camera): void => {
     const n = clampCamera(c, BOUNDS);
@@ -124,11 +125,12 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     const ty = (sz.h / 2 + PAD) * (1 - s) + (base.y - n.y) * n.zoom;
     if (svgRef.current) svgRef.current.style.transform = cssDelta(n, base);
     markMoving();
-    // Jika geseran mendekati batas margin PAD atau zoom berubah jauh, perbarui viewBox segera agar tidak pernah terlihat tepi kosong / buram.
-    if (Math.abs(tx) > PAD * 0.78 || Math.abs(ty) > PAD * 0.78 || s > 1.3 || s < 0.75) {
+    // Selama jari masih menyeret atau kamera sedang meluncur, tahan render ulang viewBox kecuali mendekati tepi PAD.
+    const activeGesture = ptrs.current.size > 0 || glide.current !== null;
+    if (Math.abs(tx) > PAD * 0.85 || Math.abs(ty) > PAD * 0.85 || s > 1.38 || s < 0.72) {
       if (commitTimer.current !== null) { window.clearTimeout(commitTimer.current); commitTimer.current = null; }
       setCam({ ...n });
-    } else if (commitTimer.current === null) {
+    } else if (!activeGesture && commitTimer.current === null) {
       commitTimer.current = window.setTimeout(() => { commitTimer.current = null; setCam({ ...camRef.current }); }, 160);
     }
   };
@@ -147,8 +149,8 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     const step = (now: number): void => {
       const k = Math.min(1, (now - t0) / ms);
       const e = 1 - Math.pow(1 - k, 3);
-      update({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, zoom: from.zoom + (to.zoom - from.zoom) * e });
       glide.current = k < 1 ? requestAnimationFrame(step) : null;
+      update({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, zoom: from.zoom + (to.zoom - from.zoom) * e });
     };
     glide.current = requestAnimationFrame(step);
   };
@@ -201,19 +203,22 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const onUp = (e: PointerEvent): void => {
     ptrs.current.delete(e.pointerId);
     start.current.dist = 0;
+    if (ptrs.current.size === 0 && interaction.moved) markMoving();
   };
-  const onWheel = (e: WheelEvent): void => {
+  const wheelRef = useRef<(e: WheelEvent) => void>(() => {});
+  wheelRef.current = (e: WheelEvent): void => {
     e.preventDefault();
     stopGlide();
     const rect = box.current!.getBoundingClientRect();
-    update(zoomAt(camRef.current, Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top, size.w, size.h));
+    update(zoomAt(camRef.current, Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top, sizeRef.current.w, sizeRef.current.h));
   };
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  });
+    const handler = (e: WheelEvent) => wheelRef.current(e);
+    el.addEventListener('wheel', handler, { passive: false });
+    return () => el.removeEventListener('wheel', handler);
+  }, []);
 
   // Gerakkan pejalan kaki (posisi dan urutan kedalaman dihitung per frame, tanpa render ulang) dan
   // mulai perjalanan penghuni begitu jadwal mereka berganti antara di kost dan keluar.
@@ -226,9 +231,23 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const env = useRef({ flood: false, rain: 0 });
   walkerHandlers.onWho = (who) => onWho?.(who);
   useEffect(() => {
+    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 0.72 ? '1' : '0'; } };
+    let ls: Storage | null = null;
+    try { ls = window.localStorage; } catch { ls = null; }
+    applyQualitySetting(loadQualitySetting(ls));
+    paint();
+    window.addEventListener(QUALITY_EVENT, paint);
+    const stopBattery = watchBattery(paint);
+    return () => { stopBattery(); window.removeEventListener(QUALITY_EVENT, paint); };
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
     let raf = 0, last = 0, n = 0;
+    let stopped = false;
+    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 0.72 ? '1' : '0'; } };
     const loop = (now: number): void => {
-      if (pausedRef.current) { raf = requestAnimationFrame(loop); return; } // peta disembunyikan (tampilan dalam kost): jangan menggerakkan apa pun
+      if (stopped || document.visibilityState === 'hidden') { raf = 0; return; }
       // mode hemat: tiap dua frame (30 fps); waktu 8×/24×: tiap tiga frame (20 fps) agar HP tak kewalahan menggambar ulang
       const every = quality.fast ? 3 : quality.low ? 2 : 1;
       if (++n % every === 0) { tickWalkers(now); tickTraffic(now); }
@@ -248,17 +267,20 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       }
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
-    const paint = (): void => { if (box.current) { box.current.dataset.quality = quality.low ? 'low' : 'normal'; box.current.dataset.near = camRef.current.zoom >= 0.72 ? '1' : '0'; } };
-    let ls: Storage | null = null;
-    try { ls = window.localStorage; } catch { ls = null; }
-    applyQualitySetting(loadQualitySetting(ls));
-    paint();
-    window.addEventListener(QUALITY_EVENT, paint);
+    const startLoop = (): void => {
+      if (!stopped && raf === 0 && document.visibilityState !== 'hidden') raf = requestAnimationFrame(loop);
+    };
+    const onVis = (): void => { if (document.visibilityState === 'visible') startLoop(); };
+    document.addEventListener('visibilitychange', onVis);
+    startLoop();
     const stopWatch = watchQuality(paint);
-    const stopBattery = watchBattery(paint);
-    return () => { cancelAnimationFrame(raf); stopWatch(); stopBattery(); window.removeEventListener(QUALITY_EVENT, paint); };
-  }, []);
+    return () => {
+      stopped = true;
+      if (raf) cancelAnimationFrame(raf);
+      stopWatch();
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [paused]);
 
   // Lahan milik pemain, promo saingan, iklan aktif, proyek landmark, & koneksi Warnet ikut menentukan gambar peta.
   const promoIds = g.rivals.filter((r) => r.promoUntilDay > g.clock.elapsedDays).map((r) => r.id);
@@ -299,6 +321,21 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   };
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
   const mrtTrain = useMemo(() => <MrtTrain lit={night > 0.15} />, [night > 0.15]);
+  const mrtViaduct = useMemo(() => <MrtViaduct />, []);
+  const utilityWires = useMemo(() => <UtilityWires />, []);
+  const cloudShadows = useMemo(() => <CloudShadows />, []);
+  const heroRing = useMemo(() => <HeroRing fp={fp} />, [fp.x, fp.y, fp.w, fp.d]);
+  const hasParkir = hasCommon(g, 'parkir');
+  const parkirLv = g.properties[0]?.commonLevel?.parkir ?? 0;
+  const tenantCount = Object.keys(g.tenants).length;
+  const parkingLot = useMemo(() => <ParkingLot g={g} />, [hasParkir, parkirLv, g.clock.elapsedDays, tenantCount]);
+  const parkingSign = useMemo(() => (
+    <ParkingSign
+      label={hasParkir ? t('world.parking_built') : t('world.parking')}
+      hint={hasParkir ? t('world.parking_built_hint') : t('world.parking_hint')}
+    />
+  ), [hasParkir]);
+  const kostZoom = cam.zoom >= 1.05 ? 1.1 : cam.zoom >= 0.8 ? 0.85 : 0.5;
   const cfdActive = isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
   const nightMarketActive = isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
   const moment = cityMomentOf(g);
@@ -312,7 +349,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const vbH = svgH / cam.zoom;
   // Lapisan cahaya seukuran layar (bukan seukuran peta): hanya menggambar lampu yang tampak dan diperbarui saat kamera berhenti.
   const glowView = { x: cam.x - size.w / 2 / cam.zoom, y: cam.y - size.h / 2 / cam.zoom, w: size.w / cam.zoom, h: size.h / cam.zoom };
-  const labels = worldLabels(g, unlockedNorth);
+  const labels = useMemo(
+    () => worldLabels(g, unlockedNorth),
+    [g.clock.elapsedDays, ownKey, unlockedNorth, g.prospects.length, g.events.pending.length, markerCounts.overdue, g.properties[0]?.name, hasParkir, moment?.id],
+  );
   const wide = size.w >= 900 && size.h >= 540;
   const drawer = wide && hasSheet ? Math.min(460, size.w * 0.42) + 16 : 0;
   const inset = wide ? { top: 150, bottom: 100, left: 96, right: 96 + drawer } : { top: 182, bottom: 92, left: 72, right: 72 };
@@ -366,21 +406,21 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
         <g>
           <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={cityTheme.water} />
           {ground}
-          <CloudShadows />
+          {cloudShadows}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
           {weather.flood && <FloodWater />}
-          <HeroRing fp={fp} />
-          <ParkingLot g={g} />
+          {heroRing}
+          {parkingLot}
           {vehicles}
           {cfdActive && <CfdOverlay />}
           {nightMarketActive && <NightMarketOverlay />}
-          <MrtViaduct />
+          {mrtViaduct}
           {mrtTrain}
           {layers.behind}
-          <ParkingSign label={hasCommon(g, 'parkir') ? t('world.parking_built') : t('world.parking')} hint={hasCommon(g, 'parkir') ? t('world.parking_built_hint') : t('world.parking_hint')} />
-          <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
+          {parkingSign}
+          <KostBuilding g={g} hour={hour} night={night} zoom={kostZoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           {layers.front}
-          <UtilityWires />
+          {utilityWires}
           {weather.festive.includes('agustusan') && <StreetBunting />}
           {moment && onMoment && <CityMomentPin x={moment.x} y={moment.y} icon={moment.icon} label={moment.title} onTap={onMoment} />}
         </g>

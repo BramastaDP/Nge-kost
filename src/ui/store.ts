@@ -144,6 +144,7 @@ export class GameStore {
 
   /** Ambil pengumuman, Event LiveOps, dan status pemeliharaan dari server (juga dipanggil tombol "Cek lagi"). */
   async pullConfig(force = false): Promise<void> {
+    if (!this.isOnline) return;
     if (!force && document.visibilityState === 'hidden') return;
     const { announcements, liveEvent, maintenance, saweriaUrl } = await fetchGameConfig();
     if (maintenance === null) return; // server tak terjangkau: biarkan keadaan terakhir
@@ -300,8 +301,8 @@ export class GameStore {
 
   /** Kirim denyut kehadiran ke server (memastikan token segar dulu agar tak diam-diam gagal 401). */
   private pingPresence(force = false): void {
-    if (!this.telemetryOn || typeof document === 'undefined') return;
-    if (!force && document.visibilityState === 'hidden' && !this.state) return;
+    if (!this.telemetryOn || !this.isOnline || typeof document === 'undefined') return;
+    if (!force && document.visibilityState === 'hidden') return;
     void (async () => {
       const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
       if (u && !u.isGuest && u.accessToken) {
@@ -334,8 +335,8 @@ export class GameStore {
     const pull = (): Promise<void> => this.pullConfig();
     void pull();
     this.pingPresence(true);
-    window.setInterval(() => this.pingPresence(false), 60_000);
-    window.setInterval(() => void pull(), 30_000);
+    window.setInterval(() => this.pingPresence(false), 90_000);
+    window.setInterval(() => void pull(), 60_000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.pingPresence(true);

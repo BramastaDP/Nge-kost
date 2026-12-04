@@ -86,7 +86,7 @@ function VehicleSprite({ w, d, color, kind, reverse, lit }: { w: number; d: numb
   );
 }
 
-interface VNode { el: SVGGElement | null; brake: SVGElement | null }
+interface VNode { el: SVGGElement | null; brake: SVGElement | null; shown: boolean; lastTx: string; lastBrake: boolean }
 const nodes = new Map<string, VNode>();
 const sim = new TrafficSim();
 let lastTick = 0;
@@ -106,9 +106,19 @@ export function setTrafficEnv(hour: number, weekend: boolean, flooded: boolean, 
   trafficEnv.cfd = cfd;
 }
 
-const reducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let cachedReduced: boolean | null = null;
+const reducedMotion = (): boolean => {
+  if (cachedReduced !== null) return cachedReduced;
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  cachedReduced = mq.matches;
+  mq.addEventListener?.('change', (e) => { cachedReduced = e.matches; });
+  return cachedReduced;
+};
 
 let mrtTrainEl: SVGGElement | null = null;
+let mrtShown = false;
+let mrtLastTx = '';
 const MRT_CYCLE = 24; // detik per siklus pergi-berhenti-lanjut
 
 /** Hitung posisi x kereta MRT Ratangga di jalur layang (x=18.5..32.5) dengan jeda berhenti di Stasiun MRT Setiabudi (x=25). */
@@ -134,26 +144,39 @@ export function tickTraffic(nowMs: number): void {
   const dt = lastTick ? Math.min(0.1, (nowMs - lastTick) / 1000) : 0;
   lastTick = nowMs;
   const t = nowMs / 1000;
-  if (!reducedMotion()) sim.step(dt, { t, crowd: crowdAt(trafficEnv.hour, trafficEnv.weekend), slow: trafficEnv.slow, cfd: trafficEnv.cfd });
+  const rm = reducedMotion();
+  if (!rm) sim.step(dt, { t, crowd: crowdAt(trafficEnv.hour, trafficEnv.weekend), slow: trafficEnv.slow, cfd: trafficEnv.cfd });
   for (const v of sim.vehicles) {
     const n = nodes.get(v.route.id);
     if (!n?.el) continue;
-    if (!v.active) { n.el.style.display = 'none'; continue; }
+    if (!v.active) {
+      if (n.shown) { n.el.style.display = 'none'; n.shown = false; }
+      continue;
+    }
     const { x, y } = sim.pos(v);
     const s = project(x, y);
-    if (!inView(s.sx, s.sy)) { n.el.style.display = 'none'; continue; } // di luar layar: tak digambar
-    n.el.style.display = '';
-    n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
-    n.brake?.setAttribute('opacity', v.braking || v.v < 0.05 ? '0.95' : '0');
+    if (!inView(s.sx, s.sy)) {
+      if (n.shown) { n.el.style.display = 'none'; n.shown = false; }
+      continue;
+    }
+    if (!n.shown) { n.el.style.display = ''; n.shown = true; }
+    const tx = `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`;
+    if (n.lastTx !== tx) { n.el.setAttribute('transform', tx); n.lastTx = tx; }
+    const braking = v.braking || v.v < 0.05;
+    if (n.brake && n.lastBrake !== braking) {
+      n.brake.setAttribute('opacity', braking ? '0.95' : '0');
+      n.lastBrake = braking;
+    }
   }
   if (mrtTrainEl) {
-    const m = reducedMotion() ? { x: 25, visible: true } : mrtTrainX(t);
+    const m = rm ? { x: 25, visible: true } : mrtTrainX(t);
     const s = project(m.x, 6.85, 20.5);
     if (!m.visible || !inView(s.sx, s.sy)) {
-      mrtTrainEl.style.display = 'none';
+      if (mrtShown) { mrtTrainEl.style.display = 'none'; mrtShown = false; }
     } else {
-      mrtTrainEl.style.display = '';
-      mrtTrainEl.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
+      if (!mrtShown) { mrtTrainEl.style.display = ''; mrtShown = true; }
+      const tx = `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`;
+      if (mrtLastTx !== tx) { mrtTrainEl.setAttribute('transform', tx); mrtLastTx = tx; }
     }
   }
   const sig = signalAt(t);
@@ -174,7 +197,7 @@ export function MrtTrain({ lit }: { lit: boolean }): JSX.Element {
     <g
       pointer-events="none"
       style="display:none"
-      ref={(el: SVGGElement | null) => { mrtTrainEl = el; }}
+      ref={(el: SVGGElement | null) => { mrtTrainEl = el; mrtShown = false; mrtLastTx = ''; }}
     >
       {cars.map((dx, i) => {
         const f = boxFaces(dx - 0.62, -0.24, 1.24, 0.48, 7.5, 0);
@@ -209,7 +232,7 @@ export function Vehicles({ lit }: { lit: boolean }): JSX.Element {
             key={r.id}
             style="display:none"
             ref={(el: SVGGElement | null) => {
-              if (el) nodes.set(r.id, { el, brake: el.querySelector('.brake') });
+              if (el) nodes.set(r.id, { el, brake: el.querySelector('.brake'), shown: false, lastTx: '', lastBrake: false });
               else nodes.delete(r.id);
             }}
           >

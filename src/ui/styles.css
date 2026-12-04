@@ -40,7 +40,7 @@ input[type=checkbox] { width: auto; min-height: 0; }
 .start-grid { display: grid; gap: 1rem; align-items: start; }
 @media (min-width: 860px) { .start-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .95fr); } }
 .start-side { display: grid; gap: 1rem; }
-.start-card { background: #fffaf0f5; color: #2b2b2b; border: 2px solid #e6d7b8; border-radius: 18px; padding: 1.05rem; gap: .75rem; box-shadow: 0 12px 30px #14232a28; backdrop-filter: blur(4px); }
+.start-card { background: #fffaf0fa; color: #2b2b2b; border: 2px solid #e6d7b8; border-radius: 18px; padding: 1.05rem; gap: .75rem; box-shadow: 0 12px 30px #14232a28; }
 .start-card h2 { margin: 0; font-size: 1.15rem; color: #1f7a70; }
 .start-card .hint { color: #666; }
 .start-card input, .start-card button { background: #fff; color: #2b2b2b; border-color: #dfd3ba; }
@@ -121,7 +121,7 @@ body { background: #0e1620; }
 .room-hit.locked-slot:hover, .room-hit.locked-floor:hover { filter: brightness(1.14); }
 .room-hit:focus-visible { outline: 3px solid var(--lampu); }
 
-.hud-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 6; display: flex; flex-direction: column; gap: 6px; padding: 7px 8px; background: #fffcf5f5; backdrop-filter: blur(10px); color: #1f2933; border: 1.5px solid #e5dcc8; border-radius: 18px; box-shadow: 0 6px 20px #0e1e2626; }
+.hud-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 6; display: flex; flex-direction: column; gap: 6px; padding: 7px 8px; background: #fffcf5fa; color: #1f2933; border: 1.5px solid #e5dcc8; border-radius: 18px; box-shadow: 0 6px 20px #0e1e2626; contain: layout style; }
 .hud-id { min-width: 0; background: linear-gradient(135deg, #16665d 0%, #218579 100%); color: #fff; border-radius: 12px; padding: 6px 10px; display: grid; gap: 3px; align-content: center; box-shadow: inset 0 1px 0 #ffffff28; }
 .hud-id-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .hud-id b { font-size: .84rem; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1359,8 +1359,29 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world[data-quality='low'] .beacon-pulse, .world[data-quality='low'] .bob-soft,
 .world[data-quality='low'] .cfd-jog, .world[data-quality='low'] .ferris-spin,
 .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird, .world[data-quality='low'] .rain-drop,
-.world[data-quality='low'] .kbounce { animation: none !important; }
+.world[data-quality='low'] .kbounce, .world[data-quality='low'] .kbounce-soft, .world[data-quality='low'] .hero-ring,
+.world[data-quality='low'] .wifi-wave, .world[data-quality='low'] .flag-wave, .world[data-quality='low'] .steam,
+.world[data-quality='low'] .cshadow, .world[data-quality='low'] .cloud, .world[data-quality='low'] .flock { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }
+
+/* Saat peta sedang digeser/di-zoom: jeda animasi hiasan SVG supaya GPU 100% fokus untuk geseran 60fps mulus */
+.world.moving .tree-sway, .world.moving .veh-ride, .world.moving .step, .world.moving .leg,
+.world.moving .arm, .world.moving .torso-bob, .world.moving .step-shadow, .world.moving .ripple,
+.world.moving .twinkle, .world.moving .beacon-pulse, .world.moving .bob-soft, .world.moving .sway-soft,
+.world.moving .hero-ring, .world.moving .wifi-wave, .world.moving .flag-wave, .world.moving .steam,
+.world.moving .cshadow, .world.moving .cloud, .world.moving .flock, .world.moving .bird,
+.world.moving .cfd-jog, .world.moving .ferris-spin, .world.moving .crane-jib { animation-play-state: paused !important; }
+
+/* Layar sentuh (HP/tablet): matikan mikro-animasi berat yang nyaris tak terlihat agar FPS dan baterai jauh lebih awet */
+@media (pointer: coarse) {
+  .world .tree-sway, .world .veh-ride, .world .step-shadow, .world .eye-blink,
+  .world .cshadow, .world .steam, .world .ripple { animation: none !important; }
+  .world .cshadows { display: none; }
+  .online-modal-backdrop, .hp-backdrop, .fb-modal-backdrop, .visit-bar, .visit-tip, .maint-gate {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
 
 /* panduan bermain: kartu di bawah dan cincin penyorot; tidak menghalangi peta */
 .tut { position: fixed; inset: 0; z-index: 38; pointer-events: none; }
@@ -1663,7 +1684,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 
 /* ===== Watermark & Kotak Masukan ===== */
 .wm-footer { position: relative; z-index: 3; display: grid; justify-items: center; gap: 6px; padding: 14px 12px 22px; text-align: center; }
-.wm-pill { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.78); color: #f8fafc; font-size: .78rem; font-weight: 700; letter-spacing: .01em; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); backdrop-filter: blur(6px); }
+.wm-pill { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: rgba(15, 23, 42, 0.88); color: #f8fafc; font-size: .78rem; font-weight: 700; letter-spacing: .01em; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
 .wm-brand { color: #ffffff; }
 .wm-sep { opacity: .55; }
 .wm-ver { color: #99f6e4; font-weight: 800; }
@@ -1675,7 +1696,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .wm-compact { text-align: center; font-size: .68rem; font-weight: 700; color: #64748b; padding: 8px 4px 2px; letter-spacing: .01em; }
 .hp-frame .wm-compact { color: rgba(255, 255, 255, .62); padding: 10px 4px 0; font-size: .64rem; }
 
-.wm-hud { position: absolute; left: 14px; bottom: 14px; z-index: 12; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 42, .68); color: rgba(255, 255, 255, .92); font-size: .68rem; font-weight: 700; backdrop-filter: blur(5px); box-shadow: 0 2px 8px rgba(0, 0, 0, .22); max-width: calc(100% - 24px); }
+.wm-hud { position: absolute; left: 14px; bottom: 14px; z-index: 12; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 42, .82); color: rgba(255, 255, 255, .92); font-size: .68rem; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, .22); max-width: calc(100% - 24px); contain: layout style; }
 .wm-hud-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wm-hud-fb { all: unset; cursor: pointer; flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(42, 157, 143, .92); color: #fff; font-size: .66rem; font-weight: 800; }
 .wm-hud-fb:hover { background: #1f7a70; }

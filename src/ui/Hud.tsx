@@ -1,6 +1,6 @@
 import { seasonEffects } from '../data/calendar';
 import { daysToNextIncome } from '../systems/billing';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
 import { livingTenants } from '../engine/helpers';
@@ -71,20 +71,23 @@ interface Props {
 
 export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
   const prop = g.properties[0]!;
-  const assets = assetBreakdown(g);
+  const ver = store.ver;
+  const { assets, inc, bills, tip, season, nextIn } = useMemo(() => ({
+    assets: assetBreakdown(g),
+    inc: monthlyIncome(g),
+    bills: monthlyBills(g),
+    tip: currentTip(g),
+    season: seasonEffects(g.clock.date)[0],
+    nextIn: daysToNextIncome(g),
+  }), [g, ver]);
   const cashShown = useCountUp(g.finance.cash);
   const nwShown = useCountUp(assets.netWorth);
-  const inc = monthlyIncome(g);
-  const bills = monthlyBills(g);
   const go = (id: string) => open(sheet === id ? null : id);
   const sp = (s: Speed, label: string) => (
     <button class={speed === s ? 'on' : ''} aria-pressed={speed === s} onClick={() => store.setSpeed(s)}>{label}</button>
   );
-  const tip = currentTip(g);
   const stars = Math.floor(g.reputation / 20);
   const lv = levelProgress(g.progress.xp);
-  const season = seasonEffects(g.clock.date)[0];
-  const nextIn = daysToNextIncome(g);
   const nav: [HudIconName, number?][] = [
     ['peta'], ['kos'], ['calon', prospects], ['penghuni'], ['aset'], ['keuangan'],
   ];
