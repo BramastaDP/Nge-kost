@@ -1,4 +1,3 @@
-import webpush from 'web-push';
 import { Rest, maintenanceState, readEnv, wibDay } from '../adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined> }
@@ -22,6 +21,9 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
   if (!env.url || !env.key || !pub || !priv) { res.status(200).json({ ok: false, skipped: 'unconfigured' }); return; }
   if ((await maintenanceState(env.url, env.key)).on) { res.status(200).json({ ok: true, skipped: 'maintenance' }); return; }
 
+  // Dimuat saat dibutuhkan saja: paket CJS ini tak boleh menjatuhkan endpoint lain yang berbagi fungsi yang sama.
+  const mod = (await import('web-push')) as unknown as { default?: typeof import('web-push').default } & typeof import('web-push').default;
+  const webpush = mod.default ?? mod;
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', pub, priv);
   const db = new Rest(env);
   const subs = await db.select<SubRow>('push_subscriptions', `select=endpoint,user_id,p256dh,auth,last_sent_at&limit=${BATCH}`);
