@@ -401,6 +401,8 @@ export interface WorldState {
   unlockedNorth: boolean;
   /** Proyek landmark kota yang sudah diakuisisi / direvitalisasi pemain. */
   landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
+  /** Hari terakhir pemain mengambil momen acak kota di peta (maks. 1× per hari permainan). */
+  lastMomentDay?: number;
 }
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';

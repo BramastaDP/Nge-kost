@@ -11,14 +11,16 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
   const h = holdingOf(g, lot.id);
   const price = lotValue(g, lot);
   if (!h) {
+    const lockedNorth = !!lot.requiresNorth && !g.world?.unlockedNorth;
     return (
       <div class="stack">
         <div class="kv">
           <span>{t('invest.price')}: <b>{formatRupiah(price)}</b></span>
           <span>{t('world.lot_area', { m2: lot.w * lot.d * 36 })}</span>
         </div>
-        <button class="primary" disabled={g.finance.cash < price} onClick={() => store.dispatch({ type: 'buy_lot', lotId: lot.id })}>
-          {t('invest.buy', { n: price })}
+        {lockedNorth && <small class="neg">🔒 Buka Kawasan Utara terlebih dahulu untuk membeli kavling premium ini.</small>}
+        <button class="primary" disabled={lockedNorth || g.finance.cash < price} onClick={() => store.dispatch({ type: 'buy_lot', lotId: lot.id })}>
+          {lockedNorth ? '🔒 Kawasan Utara Terkunci' : t('invest.buy', { n: price })}
         </button>
       </div>
     );

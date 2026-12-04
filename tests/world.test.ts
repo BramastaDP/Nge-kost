@@ -6,8 +6,12 @@ import { hasKey, t } from '../src/i18n';
 import { currentTip } from '../src/ui/tips';
 import { kostFootprint } from '../src/ui/world/KostBuilding';
 import { worldLabels } from '../src/ui/world/labels';
-import { buildingActivity, NORTH_BUILDINGS, NORTH_EXTRA_TREES, promoHintForBuilding, tenantsAtBuilding } from '../src/ui/world/jakartaInfo';
+import { buildingActivity, isCfdActive, isNightMarketActive, NORTH_BUILDINGS, NORTH_EXTRA_TREES, promoHintForBuilding, tenantsAtBuilding } from '../src/ui/world/jakartaInfo';
 import { destinationOf } from '../src/ui/world/trips';
+import { mrtTrainX } from '../src/ui/world/vehicles';
+import { TrafficSim } from '../src/ui/world/traffic';
+import { cityMomentOf } from '../src/systems/cityMoments';
+import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { game } from './helpers';
 
@@ -274,5 +278,58 @@ describe('poles map Jakarta (Kawasan Utara & aktivitas bangunan)', () => {
     expect(found.some((x) => x.id === tn.id)).toBe(true);
     // Tengah malam jam 2: karyawan sedang di kost
     expect(tenantsAtBuilding(g, dest, 2).some((x) => x.id === tn.id)).toBe(false);
+  });
+
+  it('kavling Kawasan Utara terkunci sebelum unlockedNorth dan bisa dibeli setelah dibuka', () => {
+    const g = game();
+    g.progress.xp = 10_000;
+    g.finance.cash = 500_000_000;
+    const northLots = LOTS.filter((l) => l.requiresNorth);
+    expect(northLots.length).toBe(2);
+    const rLocked = applyCommand(g, { type: 'buy_lot', lotId: northLots[0]!.id });
+    expect(rLocked.ok).toBe(false);
+    expect(rLocked.error).toBe('err.need_north');
+    g.world.unlockedNorth = true;
+    const rOpen = applyCommand(g, { type: 'buy_lot', lotId: northLots[0]!.id });
+    expect(rOpen.ok).toBe(true);
+    expect(g.holdings.some((h) => h.lotId === northLots[0]!.id)).toBe(true);
+  });
+
+  it('momen acak kota deterministik, memberi bonus, dan hanya bisa diklaim 1× per hari permainan', () => {
+    const g = game();
+    g.clock.elapsedDays = 3;
+    const m = cityMomentOf(g);
+    expect(m).not.toBeNull();
+    const cashBefore = g.finance.cash;
+    const xpBefore = g.progress.xp;
+    const r1 = applyCommand(g, { type: 'claim_city_moment' });
+    expect(r1.ok).toBe(true);
+    expect(g.finance.cash).toBe(cashBefore + m!.cash);
+    expect(g.progress.xp).toBeGreaterThanOrEqual(xpBefore + m!.xp);
+    expect(cityMomentOf(g)).toBeNull();
+    const r2 = applyCommand(g, { type: 'claim_city_moment' });
+    expect(r2.ok).toBe(false);
+    expect(r2.error).toBe('err.moment_claimed');
+    // Besok tersedia lagi
+    g.clock.elapsedDays = 4;
+    expect(cityMomentOf(g)).not.toBeNull();
+  });
+
+  it('CFD Minggu pagi, Pasar Malam akhir pekan, dan kereta MRT bekerja sesuai jadwal', () => {
+    // 2026-01-04 = Minggu, 2026-01-03 = Sabtu, 2026-01-05 = Senin
+    expect(isCfdActive({ y: 2026, m: 1, d: 4 }, 8)).toBe(true);
+    expect(isCfdActive({ y: 2026, m: 1, d: 4 }, 11)).toBe(false);
+    expect(isCfdActive({ y: 2026, m: 1, d: 5 }, 8)).toBe(false);
+    expect(isNightMarketActive({ y: 2026, m: 1, d: 3 }, 20)).toBe(true);
+    expect(isNightMarketActive({ y: 2026, m: 1, d: 5 }, 20)).toBe(false);
+    // Kereta MRT berhenti tepat di stasiun (x=25) pada detik ke-9
+    const atStation = mrtTrainX(9);
+    expect(atStation.visible).toBe(true);
+    expect(atStation.x).toBe(25);
+    expect(mrtTrainX(21).visible).toBe(false);
+    // Saat CFD aktif, simulasi lalu lintas tetap berjalan sehat & busway tetap aktif
+    const sim = new TrafficSim();
+    for (let i = 0; i < 40; i++) sim.step(0.5, { t: i * 0.5, crowd: 0.9, slow: 1, cfd: true });
+    expect(sim.vehicles.some((v) => v.route.kind === 'bus' && v.active)).toBe(true);
   });
 });

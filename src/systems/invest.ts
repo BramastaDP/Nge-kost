@@ -140,6 +140,7 @@ export function buyLot(state: GameState, lotId: string): CommandResult {
   if (!gateOpen(state.progress.xp, 'investasi')) return fail('err.need_level');
   const lot = lotById(lotId);
   if (!lot) return fail('err.bad_lot');
+  if (lot.requiresNorth && !state.world?.unlockedNorth) return fail('err.need_north');
   if (holdingOf(state, lotId)) return fail('err.lot_owned');
   const price = lotValue(state, lot);
   if (state.finance.cash < price) return fail('err.no_cash');

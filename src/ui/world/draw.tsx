@@ -156,7 +156,11 @@ export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: bool
           break;
         }
         case 'g': tile(x, y, GROUND.field); break;
-        case 'x': tile(x, y, unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked); break;
+        case 'x': {
+          const isNorthLot = unlockedNorth && LOTS.some((l) => l.requiresNorth && x >= l.x && x < l.x + l.w && y >= l.y && y < l.y + l.d);
+          tile(x, y, isNorthLot ? GROUND.dirt : unlockedNorth ? (alt ? '#c4ddb2' : '#cde4bc') : GROUND.locked);
+          break;
+        }
         default: {
           // Nada rumput sedikit berbeda tiap petak supaya tidak tampak seperti papan catur.
           tile(x, y, shade(theme.grass[alt]!, 0.96 + (hashStr(`gt${x}_${y}`) % 9) / 100));
@@ -1255,6 +1259,47 @@ function ConstructionPile() {
 
 type Item = { key: number; el: JSX.Element };
 
+/** Jalur layang MRT Setiabudi (x=18.5..32.5, y=6.85) tempat kereta MRT Ratangga melintas. */
+export function MrtViaduct() {
+  const deck = boxFaces(18.5, 6.55, 14.0, 0.65, 2.2, 18.2);
+  const piers = [19.3, 22.8, 27.1, 31.6];
+  return (
+    <g pointer-events="none">
+      {piers.map((px, i) => {
+        const pf = boxFaces(px - 0.14, 6.72, 0.28, 0.28, 18.2, 0);
+        return (
+          <g key={`mp_${i}`}>
+            <polygon points={pf.left} fill="#aeb8c2" />
+            <polygon points={pf.right} fill="#8a95a0" />
+          </g>
+        );
+      })}
+      <polygon points={deck.left} fill="#c4cdd6" stroke="#8f9aa6" stroke-width={0.5} />
+      <polygon points={deck.right} fill="#9ea8b3" />
+      <polygon points={deck.top} fill="#dce3ea" stroke="#8f9aa6" stroke-width={0.5} />
+      <polyline points={points([[18.5, 6.76, 20.5], [32.5, 6.76, 20.5]])} stroke="#5c6873" stroke-width={0.9} />
+      <polyline points={points([[18.5, 6.98, 20.5], [32.5, 6.98, 20.5]])} stroke="#5c6873" stroke-width={0.9} />
+    </g>
+  );
+}
+
+/** Pin momen acak kota yang bisa diketuk pemain di peta untuk klaim bonus ringan harian. */
+export function CityMomentPin({ x, y, icon, label, onTap }: { x: number; y: number; icon: string; label: string; onTap: () => void }) {
+  const p = project(x, y, 22);
+  return (
+    <g transform={`translate(${p.sx},${p.sy})`} class="tap" onClick={tap(onTap)}>
+      <g class="kbounce">
+        <ellipse cx={0} cy={26} rx={9} ry={3} fill="#00000034" />
+        <polygon points="-5,17 5,17 0,25" fill="#f59e0b" stroke="#fff" stroke-width={1.2} stroke-linejoin="round" />
+        <circle cx={0} cy={6} r={14} fill="#f59e0b" stroke="#fff7d6" stroke-width={2.2} />
+        <circle class="twinkle" cx={0} cy={6} r={17} fill="none" stroke="#fde047" stroke-width={1.2} opacity={0.75} />
+        <text y={11} text-anchor="middle" font-size={13}>{icon}</text>
+        <title>{label}</title>
+      </g>
+    </g>
+  );
+}
+
 /** Benda berdiri terurut kedalaman, dipisah: di belakang kost dan di depan kost. */
 export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false, raining = false, dynamic: Walker[] = [], site: { guarded?: boolean; building?: boolean } = {}): { behind: JSX.Element[]; front: JSX.Element[]; defs: JSX.Element[] } {
   const items: Item[] = [];
@@ -1265,7 +1310,10 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
   }
   items.push({ key: 28.5 + 37.5, el: <TebetEcoParkBridge key="tebet-link" /> });
   if (!zoom || zoom > 0.6) items.push({ key: 25.5 + 38.4 + 0.5, el: <TebetGazebo key="tebet-gazebo" /> });
-  for (const l of LOTS) items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
+  for (const l of LOTS) {
+    if (l.requiresNorth && !unlockedNorth) continue;
+    items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
+  }
   const far = zoom <= 0.6; // zoom jauh: benda kecil tak terlihat, jadi tak digambar
   if (!far) for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });
   if (!far) for (const p of propList()) items.push({ key: p.x + p.y + 0.1, el: <PropView key={`pr${p.x}_${p.y}`} p={p} /> });

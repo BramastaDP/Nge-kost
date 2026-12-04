@@ -37,6 +37,8 @@ export interface Lot {
   d: number;
   name: string;
   price: number; // Rupiah
+  /** Hanya dapat dibeli dan muncul di peta setelah Kawasan Utara dibuka. */
+  requiresNorth?: boolean;
 }
 
 export interface Landmark {
@@ -65,6 +67,9 @@ export const LOTS: Lot[] = [
   { id: 'lot_tebet1', x: 11, y: 37, w: 2, d: 2, name: 'Kavling Tebet Barat', price: 70_000_000 },
   { id: 'lot_tebet2', x: 14, y: 37, w: 2, d: 2, name: 'Kavling Tebet Tengah', price: 78_000_000 },
   { id: 'lot_tebet3', x: 45, y: 37, w: 2, d: 2, name: 'Kavling Mega Kuningan', price: 115_000_000 },
+  // Kavling premium Kawasan Utara (terbuka setelah Kawasan Utara dibuka)
+  { id: 'lot_utara1', x: 3, y: 2, w: 2, d: 2, name: 'Kavling Menteng Utara', price: 105_000_000, requiresNorth: true },
+  { id: 'lot_utara2', x: 13, y: 2, w: 2, d: 2, name: 'Kavling Boulevard Utara', price: 125_000_000, requiresNorth: true },
 ];
 
 /** Lahan parkir milik kost (belum dibangun). */
@@ -236,7 +241,7 @@ export function buildGrid(): string[][] {
   fill(23, 37, 11, 3, 'p'); // Taman Tebet Eco Park selatan
   fill(0, 19, 4, 4, 'g'); // lapangan Gang Mawar
   fill(0, 37, 5, 3, 'g'); // lapangan Tebet Selatan
-  for (const l of LOTS) fill(l.x, l.y, l.w, l.d, 'd');
+  for (const l of LOTS) if (!l.requiresNorth) fill(l.x, l.y, l.w, l.d, 'd');
   fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, 'd');
   return g;
 }

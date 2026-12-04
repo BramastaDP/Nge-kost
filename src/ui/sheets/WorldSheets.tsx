@@ -11,6 +11,7 @@ import { CITY_PROJECTS, districtUnlockCost, hasLandmark, NORTH_MIN_REP } from '.
 import { commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
+import { cityMomentOf } from '../../systems/cityMoments';
 import { buildingActivity, NORTH_BUILDINGS, promoHintForBuilding, tenantsAtBuilding } from '../world/jakartaInfo';
 
 function hasWarnetSave(): boolean {
@@ -223,6 +224,44 @@ export function ParkingSheet() {
           {t('world.parking_build', { cost })}
         </button>
       )}
+    </div>
+  );
+}
+
+export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
+  const s = useStore();
+  const g = s.state!;
+  const m = cityMomentOf(g);
+  if (!m) {
+    return (
+      <div class="card">
+        <h3>✨ Momen Kota Hari Ini Selesai</h3>
+        <p>Kamu sudah mengambil momen acak Jakarta hari ini. Tunggu esok hari untuk kejutan baru di sudut kota lainnya!</p>
+      </div>
+    );
+  }
+  return (
+    <div class="card active">
+      <div class="row between">
+        <h3>{m.icon} {m.title}</h3>
+        <span class="tag gold">Momen Harian</span>
+      </div>
+      <span class="tag alt">📍 {m.place}</span>
+      <p>{m.desc}</p>
+      <div class="tags">
+        {m.cash > 0 && <span class="tag gold">💰 +{formatRupiah(m.cash)}</span>}
+        {m.rep > 0 && <span class="tag alt">⭐ +{m.rep} Reputasi</span>}
+        {m.xp > 0 && <span class="tag alt">✨ +{m.xp} XP</span>}
+      </div>
+      <button
+        class="primary"
+        onClick={() => {
+          const r = store.dispatch({ type: 'claim_city_moment' });
+          if (r.ok) onClose?.();
+        }}
+      >
+        ✨ Ambil Momen Kota
+      </button>
     </div>
   );
 }

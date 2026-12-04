@@ -2860,6 +2860,26 @@ const LOTS = [
 		d: 2,
 		name: "Kavling Mega Kuningan",
 		price: 115e6
+	},
+	{
+		id: "lot_utara1",
+		x: 3,
+		y: 2,
+		w: 2,
+		d: 2,
+		name: "Kavling Menteng Utara",
+		price: 105e6,
+		requiresNorth: true
+	},
+	{
+		id: "lot_utara2",
+		x: 13,
+		y: 2,
+		w: 2,
+		d: 2,
+		name: "Kavling Boulevard Utara",
+		price: 125e6,
+		requiresNorth: true
 	}
 ];
 /** Lahan parkir milik kost (belum dibangun). */
@@ -3890,7 +3910,7 @@ function buildGrid() {
 	fill(23, 37, 11, 3, "p");
 	fill(0, 19, 4, 4, "g");
 	fill(0, 37, 5, 3, "g");
-	for (const l of LOTS) fill(l.x, l.y, l.w, l.d, "d");
+	for (const l of LOTS) if (!l.requiresNorth) fill(l.x, l.y, l.w, l.d, "d");
 	fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, "d");
 	return g;
 }
@@ -6524,6 +6544,7 @@ function buyLot(state, lotId) {
 	if (!gateOpen(state.progress.xp, "investasi")) return fail("err.need_level");
 	const lot = lotById(lotId);
 	if (!lot) return fail("err.bad_lot");
+	if (lot.requiresNorth && !state.world?.unlockedNorth) return fail("err.need_north");
 	if (holdingOf(state, lotId)) return fail("err.lot_owned");
 	const price = lotValue(state, lot);
 	if (state.finance.cash < price) return fail("err.no_cash");
@@ -7615,6 +7636,8 @@ const dictionaries = { id: {
 	"err.over_limit": "Melebihi batas pinjaman.",
 	"err.no_loan": "Pinjaman tidak ditemukan.",
 	"err.bad_lot": "Lahan itu tidak dikenal.",
+	"err.need_north": "Buka Kawasan Utara terlebih dahulu untuk membeli kavling ini.",
+	"err.moment_claimed": "Momen kota hari ini sudah diambil.",
 	"err.lot_owned": "Lahan itu sudah kamu miliki.",
 	"err.not_owned": "Lahan itu bukan milikmu.",
 	"err.bad_building": "Jenis bangunan tidak dikenal.",
@@ -7944,6 +7967,7 @@ const dictionaries = { id: {
 	"journal.tenant_left_good": "{name} berpamitan dengan baik ({reason|t}).",
 	"journal.tenant_left_bad": "{name} meninggalkan kost ({reason|t}).",
 	"journal.buy_lot": "Membeli lahan investasi: {lot}.",
+	"journal.city_moment": "Momen kota: {title}.",
 	"journal.build_on_lot": "Membangun {kind|t} di {lot}.",
 	"journal.build_warung": "Membuka warung kost untuk kebutuhan penghuni.",
 	"journal.upgrade_warung": "Meningkatkan warung kost ke Level {level}.",
@@ -36396,6 +36420,124 @@ function advanceDay(state) {
 	sweepInbox(state);
 	return ctx.out;
 }
+// src/systems/cityMoments.ts
+const MOMENTS = [
+	{
+		id: "bakso_gang",
+		icon: "🍜",
+		title: "Gerobak Bakso Lewat Gang",
+		place: "Gang Mawar",
+		desc: "Abang bakso langganan lewat depan gang! Ngobrol sebentar dan traktir warga bikin suasana gang makin akrab.",
+		x: 10.5,
+		y: 12.2,
+		cash: 25e4,
+		rep: 1,
+		xp: 8
+	},
+	{
+		id: "calon_mrt",
+		icon: "🧳",
+		title: "Perantau Baru di MRT Setiabudi",
+		place: "Stasiun MRT Setiabudi",
+		desc: "Beberapa pekerja baru turun di MRT sambil cari hunian sekitar. Bagi kartu nama kost biar makin dikenal!",
+		x: 25,
+		y: 9.2,
+		cash: 0,
+		rep: 2,
+		xp: 10
+	},
+	{
+		id: "ondel_tugu",
+		icon: "🎭",
+		title: "Atraksi Ondel-Ondel Bundaran",
+		place: "Taman Tugu",
+		desc: "Rombongan ondel-ondel menghibur warga sekitar bundaran. Ikut meramaikan sekaligus mempromosikan lingkungan kost.",
+		x: 26,
+		y: 12.4,
+		cash: 0,
+		rep: 2,
+		xp: 12
+	},
+	{
+		id: "promo_warteg",
+		icon: "🍛",
+		title: "Promo Kilat Warteg Bahari",
+		place: "Warteg Bahari",
+		desc: "Pemilik Warteg Bahari mengajak kerja sama kupon makan anak kost dengan bagi hasil harian yang lumayan!",
+		x: 17,
+		y: 13.2,
+		cash: 35e4,
+		rep: 0,
+		xp: 8
+	},
+	{
+		id: "olahraga_tebet",
+		icon: "🌳",
+		title: "Komunitas Lari Tebet Eco Park",
+		place: "Tebet Eco Park",
+		desc: "Kenalan dengan komunitas lari pagi di jembatan oranye Eco Park — banyak anak muda Jaksel yang tertarik dengan kostmu.",
+		x: 28.5,
+		y: 33.2,
+		cash: 0,
+		rep: 2,
+		xp: 10
+	},
+	{
+		id: "kopi_scbd",
+		icon: "☕",
+		title: "Ngopi Bareng Pekerja SCBD",
+		place: "SCBD Timur",
+		desc: "Jejaring dengan pekerja kantoran di kafe Rasuna menghasilkan rujukan penyewa baru dan komisi referensi.",
+		x: 47.5,
+		y: 13.2,
+		cash: 45e4,
+		rep: 1,
+		xp: 12
+	}
+];
+const NORTH_MOMENT = {
+	id: "startup_utara",
+	icon: "💼",
+	title: "Meetup Startup Kawasan Utara",
+	place: "Menara Inovasi Utara",
+	desc: "Acara komunitas startup di Kawasan Utara ramai dihadiri pekerja remote. Kerja sama rekomendasi kost langsung membuahkan hasil!",
+	x: 11,
+	y: 3.6,
+	cash: 55e4,
+	rep: 2,
+	xp: 14
+};
+/** Momen acak deterministik untuk hari ini (maks. 1× per hari permainan, mulai hari ke-2). Null bila sudah diambil atau belum waktunya. */
+function cityMomentOf(state) {
+	const day = state.clock.elapsedDays;
+	if (day < 1) return null;
+	if (state.world?.lastMomentDay === day) return null;
+	let h = day * 97;
+	for (const ch of String(state.meta.seed)) h = h * 31 + ch.charCodeAt(0) | 0;
+	const seed = Math.abs(h);
+	const pool = state.world?.unlockedNorth ? [...MOMENTS, NORTH_MOMENT] : MOMENTS;
+	return pool[seed % pool.length] ?? MOMENTS[0];
+}
+/** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
+function claimCityMoment(state, ctx) {
+	const moment = cityMomentOf(state);
+	if (!moment) return fail("err.moment_claimed");
+	state.world.lastMomentDay = state.clock.elapsedDays;
+	if (moment.cash > 0) book(state, {
+		kind: "income",
+		category: "lainnya",
+		amount: moment.cash,
+		note: `momen_${moment.id}`
+	});
+	if (moment.rep > 0) state.reputation = clamp(state.reputation + moment.rep, 0, 100);
+	if (moment.xp > 0) addXp(state, ctx, moment.xp);
+	addJournal(state, {
+		kind: "cerita",
+		textKey: "journal.city_moment",
+		params: { title: moment.title }
+	});
+	return OK;
+}
 // src/systems/inbox.ts
 /** Urusan pesan ini sudah selesai (kejadian dijawab/lewat, calon diterima/ditolak/kedaluwarsa, tagihan lunas). */
 function isFinished(state, m) {
@@ -36604,6 +36746,7 @@ function run(state, ctx, cmd) {
 		case "claim_seasonal_mission": return claimSeasonalMission(state, ctx);
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "pay_thr": return payThr(state);
+		case "claim_city_moment": return claimCityMoment(state, ctx);
 	}
 }
 // src/engine/events/types.ts

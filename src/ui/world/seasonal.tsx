@@ -224,3 +224,109 @@ export function KostMarkers({ fp, H, counts, onOpen }: { fp: { x: number; y: num
     </g>
   );
 }
+
+/** Suasana Car Free Day (CFD) Minggu pagi di Jl. Sudirman: kerucut pembatas, pelari/pesepeda, dan gapura CFD. */
+export function CfdOverlay() {
+  const archL = project(16.5, 13.8, 0);
+  const archR = project(16.5, 17.1, 0);
+  const archMid = project(16.5, 15.45, 22);
+  const runners: [number, number, string, number][] = [
+    [6.5, 14.4, '#e76f51', 0],
+    [11.2, 16.4, '#2a9d8f', 0.4],
+    [14.8, 14.5, '#f4a261', 0.8],
+    [19.2, 16.5, '#3b82f6', 1.1],
+    [24.4, 14.5, '#ec4899', 0.3],
+    [28.2, 16.4, '#10b981', 0.7],
+  ];
+  const cones: [number, number][] = [[8.6, 14.2], [8.6, 16.8], [19.6, 14.2], [19.6, 16.8], [22.4, 14.2], [22.4, 16.8]];
+  return (
+    <g pointer-events="none">
+      {cones.map(([x, y], i) => {
+        const p = project(x, y);
+        return (
+          <g key={`cone_${i}`} transform={`translate(${p.sx},${p.sy})`}>
+            <ellipse cx={0} cy={1} rx={3.2} ry={1.4} fill="#00000028" />
+            <polygon points="-2.5,1 2.5,1 0,-5.5" fill="#f97316" stroke="#c2410c" stroke-width={0.4} />
+            <line x1={-1.2} y1={-1.8} x2={1.2} y2={-1.8} stroke="#fff" stroke-width={0.9} />
+          </g>
+        );
+      })}
+      {runners.map(([x, y, shirt, d], i) => {
+        const p = project(x, y);
+        return (
+          <g key={`cfd_r_${i}`} transform={`translate(${p.sx},${p.sy})`}>
+            <g class="cfd-jog" style={`animation-delay:${d}s`}>
+              <ellipse cx={0} cy={1.2} rx={4.2} ry={1.5} fill="#00000026" />
+              <line x1={-1.5} y1={-2} x2={-2.8} y2={0.8} stroke="#2b3441" stroke-width={1.2} />
+              <line x1={1.5} y1={-2} x2={2.8} y2={0.6} stroke="#2b3441" stroke-width={1.2} />
+              <rect x={-2.2} y={-7.5} width={4.4} height={5.6} rx={1.6} fill={shirt} />
+              <circle cx={0} cy={-9.6} r={2} fill="#f1c29b" />
+            </g>
+          </g>
+        );
+      })}
+      <line x1={archL.sx} y1={archL.sy} x2={archL.sx} y2={archL.sy - 20} stroke="#2a9d8f" stroke-width={2.4} />
+      <line x1={archR.sx} y1={archR.sy} x2={archR.sx} y2={archR.sy - 20} stroke="#2a9d8f" stroke-width={2.4} />
+      <path d={`M${archL.sx} ${archL.sy - 20} Q${archMid.sx} ${archMid.sy - 14} ${archR.sx} ${archR.sy - 20}`} fill="none" stroke="#2a9d8f" stroke-width={3.6} />
+      <g transform={`translate(${archMid.sx},${archMid.sy - 14})`}>
+        <rect x={-28} y={-7} width={56} height={12} rx={6} fill="#1f7a70" stroke="#fff" stroke-width={1} />
+        <text y={1.5} text-anchor="middle" font-size={5.8} font-weight={900} fill="#fff">🏃 CAR FREE DAY</text>
+      </g>
+    </g>
+  );
+}
+
+/** Pasar Malam akhir pekan di Lapangan Gang Mawar (x: 0..4, y: 19..23): tenda warna-warni, untaian lampu, dan bianglala mini. */
+export function NightMarketOverlay() {
+  const tents: [number, number, string][] = [
+    [0.9, 20.0, '#e63946'],
+    [2.9, 19.9, '#f4a261'],
+    [0.9, 22.1, '#2a9d8f'],
+    [2.9, 22.0, '#8e6bbf'],
+  ];
+  const center = project(2.0, 21.0, 0);
+  const wheel = project(1.95, 20.6, 16);
+  const la = project(0.3, 19.4, 14);
+  const lb = project(3.7, 22.5, 14);
+  const lc = project(3.7, 19.4, 14);
+  const ld = project(0.3, 22.5, 14);
+  return (
+    <g pointer-events="none">
+      <ellipse cx={center.sx} cy={center.sy} rx={66} ry={34} fill="#ffd166" opacity={0.16} />
+      {tents.map(([x, y, col], i) => {
+        const p = project(x, y);
+        return (
+          <g key={`pm_t_${i}`} transform={`translate(${p.sx},${p.sy})`}>
+            <ellipse cx={0} cy={2} rx={12} ry={4.2} fill="#00000030" />
+            <rect x={-9} y={-11} width={1.2} height={11} fill="#8a6040" />
+            <rect x={7.8} y={-11} width={1.2} height={11} fill="#8a6040" />
+            <rect x={-9} y={-6} width={18} height={5} rx={0.8} fill="#fff3d6" stroke="#a06c45" stroke-width={0.6} />
+            <polygon points="-11,-11 11,-11 0,-18" fill={col} stroke="#fff" stroke-width={0.7} />
+            <circle class="twinkle" style={`animation-delay:${i * 0.3}s`} cx={0} cy={-18.5} r={1.8} fill="#ffe9a0" />
+          </g>
+        );
+      })}
+      <g transform={`translate(${wheel.sx},${wheel.sy})`}>
+        <line x1={-7} y1={14} x2={0} y2={0} stroke="#cbd5e1" stroke-width={1.6} />
+        <line x1={7} y1={14} x2={0} y2={0} stroke="#cbd5e1" stroke-width={1.6} />
+        <g class="ferris-spin">
+          <circle cx={0} cy={0} r={11} fill="none" stroke="#f4c95d" stroke-width={1.4} />
+          {[0, 60, 120, 180, 240, 300].map((deg, idx) => {
+            const rad = (deg * Math.PI) / 180;
+            const gx = Math.cos(rad) * 11;
+            const gy = Math.sin(rad) * 11;
+            return (
+              <g key={`sp_${idx}`}>
+                <line x1={0} y1={0} x2={gx} y2={gy} stroke="#e2e8f0" stroke-width={0.7} />
+                <circle cx={gx} cy={gy} r={2.2} fill={['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#a855f7'][idx]!} stroke="#fff" stroke-width={0.5} />
+              </g>
+            );
+          })}
+        </g>
+        <circle cx={0} cy={0} r={2} fill="#fff" />
+      </g>
+      <Lights a={la} b={lb} n={10} sag={4} colors={['#ff595e', '#ffca3a', '#8ac926', '#1982c4']} />
+      <Lights a={lc} b={ld} n={10} sag={4} colors={['#ffca3a', '#ff595e', '#c77dff', '#5efce8']} />
+    </g>
+  );
+}

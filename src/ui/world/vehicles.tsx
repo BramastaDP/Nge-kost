@@ -98,21 +98,43 @@ export function registerSignal(key: string, el: SVGGElement | null, phase: numbe
 }
 
 /** Keadaan lingkungan untuk simulasi lalu lintas (diisi WorldMap). */
-export const trafficEnv = { hour: 12, weekend: false, slow: 1 };
-export function setTrafficEnv(hour: number, weekend: boolean, flooded: boolean, rain: number): void {
+export const trafficEnv = { hour: 12, weekend: false, slow: 1, cfd: false };
+export function setTrafficEnv(hour: number, weekend: boolean, flooded: boolean, rain: number, cfd = false): void {
   trafficEnv.hour = hour;
   trafficEnv.weekend = weekend;
   trafficEnv.slow = flooded ? 0.5 : 1 - Math.min(0.25, rain * 0.3);
+  trafficEnv.cfd = cfd;
 }
 
 const reducedMotion = (): boolean => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Majukan simulasi dan perbarui posisi, lampu rem, dan lampu lalu lintas. */
+let mrtTrainEl: SVGGElement | null = null;
+const MRT_CYCLE = 24; // detik per siklus pergi-berhenti-lanjut
+
+/** Hitung posisi x kereta MRT Ratangga di jalur layang (x=18.5..32.5) dengan jeda berhenti di Stasiun MRT Setiabudi (x=25). */
+export function mrtTrainX(tSec: number): { x: number; visible: boolean } {
+  const c = ((tSec % MRT_CYCLE) + MRT_CYCLE) % MRT_CYCLE;
+  // 0..7s: masuk dari barat (18.5 -> 25.0), 7..11.5s: berhenti di stasiun (25.0), 11.5..18.5s: melaju ke timur (25.0 -> 32.5), 18.5..24s: jeda antarkereta
+  if (c < 7) {
+    const k = c / 7;
+    const ease = 1 - Math.pow(1 - k, 2);
+    return { x: 18.5 + (25.0 - 18.5) * ease, visible: true };
+  }
+  if (c < 11.5) return { x: 25.0, visible: true };
+  if (c < 18.5) {
+    const k = (c - 11.5) / 7;
+    const ease = k * k;
+    return { x: 25.0 + (32.5 - 25.0) * ease, visible: true };
+  }
+  return { x: 33, visible: false };
+}
+
+/** Majukan simulasi dan perbarui posisi, lampu rem, kereta MRT, dan lampu lalu lintas. */
 export function tickTraffic(nowMs: number): void {
   const dt = lastTick ? Math.min(0.1, (nowMs - lastTick) / 1000) : 0;
   lastTick = nowMs;
   const t = nowMs / 1000;
-  if (!reducedMotion()) sim.step(dt, { t, crowd: crowdAt(trafficEnv.hour, trafficEnv.weekend), slow: trafficEnv.slow });
+  if (!reducedMotion()) sim.step(dt, { t, crowd: crowdAt(trafficEnv.hour, trafficEnv.weekend), slow: trafficEnv.slow, cfd: trafficEnv.cfd });
   for (const v of sim.vehicles) {
     const n = nodes.get(v.route.id);
     if (!n?.el) continue;
@@ -124,6 +146,16 @@ export function tickTraffic(nowMs: number): void {
     n.el.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
     n.brake?.setAttribute('opacity', v.braking || v.v < 0.05 ? '0.95' : '0');
   }
+  if (mrtTrainEl) {
+    const m = reducedMotion() ? { x: 25, visible: true } : mrtTrainX(t);
+    const s = project(m.x, 6.85, 20.5);
+    if (!m.visible || !inView(s.sx, s.sy)) {
+      mrtTrainEl.style.display = 'none';
+    } else {
+      mrtTrainEl.style.display = '';
+      mrtTrainEl.setAttribute('transform', `translate(${s.sx.toFixed(1)},${s.sy.toFixed(1)})`);
+    }
+  }
   const sig = signalAt(t);
   for (const l of signals.values()) {
     const st = l.phase === 0 ? sig.a : sig.b;
@@ -133,6 +165,36 @@ export function tickTraffic(nowMs: number): void {
     l.el.querySelector('.sig-y')?.setAttribute('opacity', st === 'yellow' ? '1' : '0.16');
     l.el.querySelector('.sig-g')?.setAttribute('opacity', st === 'green' ? '1' : '0.16');
   }
+}
+
+/** Kereta MRT Ratangga 3 gerbong melintas di jalur layang Stasiun MRT Setiabudi. */
+export function MrtTrain({ lit }: { lit: boolean }): JSX.Element {
+  const cars = [-1.45, 0, 1.45];
+  return (
+    <g
+      pointer-events="none"
+      style="display:none"
+      ref={(el: SVGGElement | null) => { mrtTrainEl = el; }}
+    >
+      {cars.map((dx, i) => {
+        const f = boxFaces(dx - 0.62, -0.24, 1.24, 0.48, 7.5, 0);
+        const stripe = boxFaces(dx - 0.62, -0.24, 1.24, 0.48, 2.1, 2.2);
+        const win = boxFaces(dx - 0.52, -0.24, 1.04, 0.48, 2.4, 4.4);
+        return (
+          <g key={`car_${i}`}>
+            <polygon points={f.left} fill="#e9eff4" stroke="#9eb0be" stroke-width={0.45} />
+            <polygon points={f.right} fill="#cdd8e0" stroke="#8a9daa" stroke-width={0.45} />
+            <polygon points={f.top} fill="#f8fbfd" stroke="#b6c6d2" stroke-width={0.45} />
+            <polygon points={stripe.left} fill="#1d5fa8" />
+            <polygon points={stripe.right} fill="#154780" />
+            <polygon points={win.left} fill={lit ? '#ffe9a0' : '#4a7a9b'} opacity={0.92} />
+            <polygon points={win.right} fill={lit ? '#ffd670' : '#355f7c'} opacity={0.92} />
+          </g>
+        );
+      })}
+      {lit && <polygon points="50,24 72,33 66,40 46,29" fill="#ffe9a0" opacity={0.34} />}
+    </g>
+  );
 }
 
 /** Semua kendaraan peta: dibuat sekali; geraknya lewat `tickTraffic`. */

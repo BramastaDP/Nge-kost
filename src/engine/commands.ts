@@ -9,6 +9,7 @@ import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
 import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
+import { claimCityMoment } from '../systems/cityMoments';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
@@ -96,7 +97,8 @@ export type Command =
   | { type: 'claim_weekly_mission' }
   | { type: 'claim_seasonal_mission' }
   | { type: 'train_staff'; staffId: string }
-  | { type: 'pay_thr' };
+  | { type: 'pay_thr' }
+  | { type: 'claim_city_moment' };
 
 /** Penghitung tindakan yang dipakai misi. */
 const STAT_OF: Partial<Record<Command['type'], string>> = {
@@ -214,5 +216,6 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'pay_thr': return payThr(state);
+    case 'claim_city_moment': return claimCityMoment(state, ctx);
   }
 }

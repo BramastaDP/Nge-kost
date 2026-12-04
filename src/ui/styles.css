@@ -257,6 +257,8 @@ body { background: #0e1620; }
 .district-jumps button { min-height: 30px; padding: 3px 9px; border-radius: 99px; background: #fffaf0eb; color: #2b2b2b; border: 1.5px solid var(--line); font-size: .74rem; font-weight: 800; box-shadow: 0 2px 5px #0003; cursor: pointer; }
 .district-jumps button.on { background: var(--tosca); color: #fff; border-color: var(--tosca); }
 .district-jumps button.promo-jump { background: #fee2e2; color: #b91c1c; border-color: #f87171; }
+.district-jumps button.moment-jump { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.district-jumps button.event-jump { background: #d1fae5; color: #065f46; border-color: #34d399; }
 .minimap { background: #1e2833e8; padding: 6px 6px 5px; border-radius: 12px; border: 2px solid #fffaf0cc; box-shadow: 0 6px 18px #0006; display: grid; gap: 4px; justify-items: center; }
 .minimap svg { display: block; border-radius: 7px; cursor: crosshair; }
 .minimap-legend { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 160px; }
@@ -1133,13 +1135,17 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 @keyframes beaconPulse { 0%, 100% { opacity: 1; } 50% { opacity: .18; } }
 .bob-soft { animation: bobSoft 3.8s ease-in-out infinite; }
 @keyframes bobSoft { 50% { transform: translateY(-1.6px); } }
+.cfd-jog { animation: cfdJog 1.1s ease-in-out infinite; }
+@keyframes cfdJog { 50% { transform: translate(3px, -2px); } }
+.ferris-spin { animation: ferrisSpin 18s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ferrisSpin { to { transform: rotate(360deg); } }
 .sway-soft { animation: swaysoft 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
 @keyframes swaysoft { 50% { transform: rotate(4deg); } }
 .flag-wave { animation: wave 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
 @keyframes wave { 50% { transform: skewY(5deg) scaleX(.93); } }
 .kbounce { animation: kbounce 1.1s ease-in-out infinite; }
 @keyframes kbounce { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { .twinkle, .beacon-pulse, .bob-soft, .sway-soft, .flag-wave, .kbounce, .world .lightning { animation: none; } .bshadow { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .twinkle, .beacon-pulse, .bob-soft, .cfd-jog, .ferris-spin, .sway-soft, .flag-wave, .kbounce, .world .lightning { animation: none; } .bshadow { transition: none; } }
 
 /* ===== Paket 3 (tampakkan progres) ===== */
 .hero-ring { opacity: .22; animation: heroPulse 3.6s ease-in-out infinite; }
@@ -1351,6 +1357,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world[data-quality='low'] .sway, .world[data-quality='low'] .sway-soft, .world[data-quality='low'] .tree-sway,
 .world[data-quality='low'] .veh-ride, .world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle,
 .world[data-quality='low'] .beacon-pulse, .world[data-quality='low'] .bob-soft,
+.world[data-quality='low'] .cfd-jog, .world[data-quality='low'] .ferris-spin,
 .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird, .world[data-quality='low'] .rain-drop,
 .world[data-quality='low'] .kbounce { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }

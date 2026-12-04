@@ -50,6 +50,8 @@ export interface SimContext {
   crowd: number;
   /** Pengali kecepatan (banjir/hujan lebat memperlambat). */
   slow: number;
+  /** Car Free Day aktif: kendaraan pribadi di Jl. Sudirman (lajur 14 & 16) berhenti melintas; busway tetap beroperasi. */
+  cfd?: boolean;
 }
 
 export class TrafficSim {
@@ -102,7 +104,8 @@ export class TrafficSim {
   step(dt: number, ctx: SimContext): void {
     const sig = signalAt(ctx.t);
     for (const v of this.vehicles) {
-      const shouldRun = ctx.crowd >= v.threshold;
+      const blockedByCfd = !!ctx.cfd && v.route.axis === 'x' && v.route.kind !== 'bus' && (Math.abs(v.route.lane - 14.5) < 0.7 || Math.abs(v.route.lane - 16.5) < 0.7);
+      const shouldRun = !blockedByCfd && ctx.crowd >= v.threshold;
       if (!shouldRun && v.active) {
         // berhenti di luar layar: hanya dinonaktifkan setelah keluar dari peta
         if (v.p < v.route.from - 0.5 || v.p > v.route.to + 0.5) v.active = false;

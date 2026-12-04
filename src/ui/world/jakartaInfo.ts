@@ -1,4 +1,5 @@
 import type { GameState, Tenant } from '../../engine/types';
+import { weekday, type GameDate } from '../../engine/calendar';
 import { isWeekend } from '../../engine/helpers';
 import type { WorldBuilding } from '../../data/world';
 import { tenantVisual } from '../scene/activity';
@@ -81,11 +82,24 @@ export const NORTH_EXTRA_TREES: readonly [number, number][] = [
   [6, 1],
   [9, 2],
   [12, 2],
-  [4, 3],
+  [5, 2],
   [6, 3],
-  [14, 3],
+  [15, 2],
   [18, 2],
 ];
+
+/** Car Free Day Jl. Sudirman: Minggu pukul 06.00 – 10.00. */
+export function isCfdActive(date: GameDate, hour: number): boolean {
+  const h = ((hour % 24) + 24) % 24;
+  return weekday(date) === 0 && h >= 6 && h < 10;
+}
+
+/** Pasar Malam Lapangan Gang Mawar: Jumat & Sabtu malam pukul 18.00 – 23.00. */
+export function isNightMarketActive(date: GameDate, hour: number): boolean {
+  const h = ((hour % 24) + 24) % 24;
+  const w = weekday(date);
+  return (w === 5 || w === 6) && h >= 18 && h < 23;
+}
 
 export interface BuildingActivity {
   level: 'ramai' | 'sedang' | 'sepi';

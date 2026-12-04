@@ -7,16 +7,18 @@ import type { Walker, WorldBuilding } from '../../data/world';
 import { skyAt } from '../scene/palette';
 import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
 import { cityThemeOf } from '../../data/cityThemes';
-import { Vehicles, setTrafficEnv, tickTraffic } from './vehicles';
+import { Vehicles, MrtTrain, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
 import { quality, watchQuality, watchBattery, loadQualitySetting, applyQualitySetting, QUALITY_EVENT } from './quality';
 import { compareDate } from '../../engine/calendar';
-import { FloodWater, StreetBunting, WetRoads, type Marker } from './seasonal';
+import { CfdOverlay, FloodWater, NightMarketOverlay, StreetBunting, WetRoads, type Marker } from './seasonal';
 import { HeroRing, ParkingLot } from './progressDeco';
 import { gradeAt, sunAt, tintSky, weatherAt } from './weather';
 import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
-import { Ground, LampGlows, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
+import { cityMomentOf } from '../../systems/cityMoments';
+import { isCfdActive, isNightMarketActive } from './jakartaInfo';
+import { CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { MapLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
@@ -53,11 +55,12 @@ interface Props {
   onBuilding: (b: WorldBuilding) => void;
   onLot: (id: string) => void;
   onParking: () => void;
+  onMoment?: () => void;
   /** Ketuk penghuni, calon penghuni, atau juragan yang tampil di peta. */
   onWho?: (who: NonNullable<Walker['who']>) => void;
 }
 
-export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onWho }: Props) {
+export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onMoment, onWho }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 800 });
   const fp = kostFootprint(g);
@@ -234,7 +237,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
         const { g: gg, hour: hh } = live.current;
         setWorldClock(hh, isWeekend(gg.clock.date), env.current.rain);
         tickAmbient(hh, isWeekend(gg.clock.date));
-        setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain);
+        setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain, isCfdActive(gg.clock.date, hh));
         const f = kostFootprint(gg);
         const door = kostDoor(f);
         if (!quality.fast) { // saat dipercepat, perjalanan penghuni ditahan (tak ada yang sempat terlihat) dan peta tak dibangun ulang
@@ -295,6 +298,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     overdue: g.invoices.filter((i) => i.status === 'open' && compareDate(i.due, g.clock.date) < 0).length,
   };
   const vehicles = useMemo(() => <Vehicles lit={night > 0.15} />, [night > 0.15]);
+  const mrtTrain = useMemo(() => <MrtTrain lit={night > 0.15} />, [night > 0.15]);
+  const cfdActive = isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
+  const nightMarketActive = isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
+  const moment = cityMomentOf(g);
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
   const svgW = size.w + PAD * 2;
@@ -365,12 +372,17 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           <HeroRing fp={fp} />
           <ParkingLot g={g} />
           {vehicles}
+          {cfdActive && <CfdOverlay />}
+          {nightMarketActive && <NightMarketOverlay />}
+          <MrtViaduct />
+          {mrtTrain}
           {layers.behind}
           <ParkingSign label={hasCommon(g, 'parkir') ? t('world.parking_built') : t('world.parking')} hint={hasCommon(g, 'parkir') ? t('world.parking_built_hint') : t('world.parking_hint')} />
           <KostBuilding g={g} hour={hour} night={night} zoom={cam.zoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           {layers.front}
           <UtilityWires />
           {weather.festive.includes('agustusan') && <StreetBunting />}
+          {moment && onMoment && <CityMomentPin x={moment.x} y={moment.y} icon={moment.icon} label={moment.title} onTap={onMoment} />}
         </g>
       </svg>
       <div class="grade" style={{ background: `rgba(${grade.color},${grade.alpha.toFixed(3)})` }} />
@@ -461,12 +473,14 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
                 <rect x={28} y={33} width={1.4} height={5} fill="#e86f34" />
                 <circle cx={26} cy={11} r={1.3} fill="#38bdf8" stroke="#fff" stroke-width={0.4} />
                 {/* kavling & saingan */}
-                {LOTS.map((l) => (
+                {LOTS.filter((l) => !l.requiresNorth || unlockedNorth).map((l) => (
                   <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />
                 ))}
                 {BUILDINGS.filter((b) => b.type === 'rival').map((b) => (
                   <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />
                 ))}
+                {/* momen acak kota */}
+                {moment && <circle cx={moment.x} cy={moment.y} r={1.8} fill="#fde047" stroke="#b45309" stroke-width={0.6} />}
                 {/* kost pemain */}
                 <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
                 {/* posisi kamera saat ini */}
@@ -489,6 +503,30 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           <button type="button" onClick={() => { const p = project(9, 2, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.95 }); }}>{unlockedNorth ? '✨' : '🔒'} <span>Utara</span></button>
           <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ <span>{cityTheme.jumps.east}</span></button>
           <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 <span>{cityTheme.jumps.south}</span></button>
+          {cfdActive && (
+            <button type="button" class="event-jump" title="Lihat Car Free Day Jl. Sudirman" onClick={() => { const p = project(17, 15.5, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.05 }); }}>
+              🏃 <span>CFD</span>
+            </button>
+          )}
+          {nightMarketActive && (
+            <button type="button" class="event-jump" title="Lihat Pasar Malam Gang Mawar" onClick={() => { const p = project(2, 21, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.25 }); }}>
+              🎡 <span>Pasar Malam</span>
+            </button>
+          )}
+          {moment && onMoment && (
+            <button
+              type="button"
+              class="moment-jump"
+              title={`Lihat momen kota: ${moment.title}`}
+              onClick={() => {
+                const p = project(moment.x, moment.y, 18);
+                glideTo({ x: p.sx, y: p.sy, zoom: 1.2 });
+                onMoment();
+              }}
+            >
+              {moment.icon} <span>Momen!</span>
+            </button>
+          )}
           {promoIds.length > 0 && (() => {
             const rvB = BUILDINGS.find((b) => b.id === promoIds[0]);
             if (!rvB) return null;
