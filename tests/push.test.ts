@@ -13,8 +13,8 @@ vi.mock('web-push', () => ({
   },
 }));
 
-import subscribe from '../api/push/subscribe';
-import send from '../api/push/send';
+import subscribe from '../api/_lib/h/push-subscribe';
+import send from '../api/_lib/h/push-send';
 
 function call(h: (req: never, res: never) => Promise<void>, req: Record<string, unknown>): Promise<{ status: number; body: any }> {
   return new Promise((resolve) => {

@@ -1,4 +1,4 @@
-import { Rest, rateHit, readEnv } from '../_lib/adminCore.js';
+import { Rest, rateHit, readEnv } from '../adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }

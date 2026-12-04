@@ -1,4 +1,4 @@
-import { Rest, cleanText, readEnv, wibDay } from '../_lib/adminCore.js';
+import { Rest, cleanText, readEnv, wibDay } from '../adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }

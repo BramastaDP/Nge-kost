@@ -3,7 +3,7 @@ import { WarnetOnline, RANK_CATEGORY, RANK_SCOPE } from '../src/warnet/online/cl
 import { startGame as newGame } from '../src/warnet/engine/sim';
 import { advanceHour } from '../src/warnet/engine/sim';
 import { applyCommand } from '../src/warnet/engine/commands';
-import submit from '../api/warnet/submit';
+import submit from '../api/_lib/h/warnet-submit';
 
 const mem = new Map<string, string>();
 const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };

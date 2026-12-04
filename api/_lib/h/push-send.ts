@@ -1,5 +1,5 @@
 import webpush from 'web-push';
-import { Rest, maintenanceState, readEnv, wibDay } from '../_lib/adminCore.js';
+import { Rest, maintenanceState, readEnv, wibDay } from '../adminCore.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined> }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }

@@ -1,5 +1,5 @@
-import { maintenanceState } from '../_lib/adminCore.js';
-import { verifyClaim } from '../_lib/warnetReplay.js';
+import { maintenanceState } from '../adminCore.js';
+import { verifyClaim } from '../warnetReplay.js';
 
 interface ApiReq { method?: string; headers?: Record<string, string | string[] | undefined>; body?: unknown }
 interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }

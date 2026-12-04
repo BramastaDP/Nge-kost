@@ -28,7 +28,7 @@ function memStorage(): StorageLike {
 
 describe('v1.3: Infrastruktur Vercel + Supabase', () => {
   it('berkas konfigurasi deploy & SQL tersedia lengkap', () => {
-    for (const rel of ['vercel.json', '.env.example', 'supabase/schema.sql', 'api/health.ts', 'api/leaderboard/index.ts', 'api/leaderboard/submit.ts']) {
+    for (const rel of ['vercel.json', '.env.example', 'supabase/schema.sql', 'api/health.ts', 'api/leaderboard/index.ts', 'api/_lib/h/leaderboard-submit.ts', 'api/svc.ts']) {
       expect(existsSync(join(ROOT, rel)), rel).toBe(true);
     }
     const sql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8');
@@ -462,8 +462,8 @@ describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () =
     });
   }
 
-  it('schema.sql menyertakan player_meta dan endpoint api/daily-reward/claim.ts tersedia', () => {
-    expect(existsSync(join(ROOT, 'api/daily-reward/claim.ts'))).toBe(true);
+  it('schema.sql menyertakan player_meta dan endpoint api/_lib/h/daily-claim.ts tersedia', () => {
+    expect(existsSync(join(ROOT, 'api/_lib/h/daily-claim.ts'))).toBe(true);
     const sql = readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8');
     expect(sql).toContain('player_meta');
     expect(sql).toContain('daily_reward');

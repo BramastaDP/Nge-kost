@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanText, dailySeries, isAdminRequest, median, rateHit, resetMaintenanceCache, resetRateLimits, safeEqual, summarizeSaves, wibDay } from '../api/_lib/adminCore';
 import config from '../api/config';
-import eventHandler from '../api/event';
-import deleteAccount from '../api/account/delete';
-import submitScore from '../api/leaderboard/submit';
-import dailyClaim from '../api/daily-reward/claim';
+import eventHandler from '../api/_lib/h/event';
+import deleteAccount from '../api/_lib/h/account-delete';
+import submitScore from '../api/_lib/h/leaderboard-submit';
+import dailyClaim from '../api/_lib/h/daily-claim';
 import handler from '../api/admin/[action]';
-import ping from '../api/presence/ping';
-import redeem from '../api/redeem';
-import socialProfile from '../api/social/profile';
+import ping from '../api/_lib/h/presence-ping';
+import redeem from '../api/_lib/h/redeem';
+import socialProfile from '../api/_lib/h/social-profile';
 import { applyBuildDiscount, getLiveEvent, setLiveEvent } from '../src/online/liveEvent';
 
 const TOKEN = 'token-admin-yang-panjang-123';

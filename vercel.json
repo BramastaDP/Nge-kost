@@ -76,21 +76,62 @@
   ],
   "rewrites": [
     {
+      "source": "/api/event",
+      "destination": "/api/svc?fn=event"
+    },
+    {
+      "source": "/api/redeem",
+      "destination": "/api/svc?fn=redeem"
+    },
+    {
+      "source": "/api/report",
+      "destination": "/api/svc?fn=report"
+    },
+    {
+      "source": "/api/account/delete",
+      "destination": "/api/svc?fn=account-delete"
+    },
+    {
+      "source": "/api/daily-reward/claim",
+      "destination": "/api/svc?fn=daily-claim"
+    },
+    {
+      "source": "/api/presence/ping",
+      "destination": "/api/svc?fn=presence-ping"
+    },
+    {
+      "source": "/api/push/subscribe",
+      "destination": "/api/svc?fn=push-subscribe"
+    },
+    {
+      "source": "/api/push/send",
+      "destination": "/api/svc?fn=push-send"
+    },
+    {
+      "source": "/api/leaderboard/submit",
+      "destination": "/api/svc?fn=leaderboard-submit"
+    },
+    {
+      "source": "/api/warnet/submit",
+      "destination": "/api/svc?fn=warnet-submit"
+    },
+    {
+      "source": "/api/social/profile",
+      "destination": "/api/svc?fn=social-profile"
+    },
+    {
       "source": "/((?!api/|admin|assets/|manifest\\.webmanifest|sw\\.js|push-sw\\.js|icon\\.svg|.*\\.png$|.*\\.html$).*)",
       "destination": "/index.html"
     }
   ],
   "functions": {
-    "api/leaderboard/submit.ts": {
-      "maxDuration": 30
-    },
-    "api/warnet/submit.ts": {
+    "api/svc.ts": {
       "maxDuration": 30
     }
   },
   "crons": [
     {
-      "path": "/api/push/send",
+      "path": "/api/svc?fn=push-send",
       "schedule": "0 4 * * *"
     }
   ]

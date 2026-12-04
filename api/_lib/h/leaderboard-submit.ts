@@ -1,7 +1,7 @@
-import { hasGrants, validateSanity, validateSubmission, type GrantTruth } from '../_lib/validator.js';
-import { maintenanceState } from '../_lib/adminCore.js';
-import type { LeaderboardEntry, SubmitScoreRequest } from '../../src/online/types';
-import type { CityId } from '../../src/engine/types';
+import { hasGrants, validateSanity, validateSubmission, type GrantTruth } from '../validator.js';
+import { maintenanceState } from '../adminCore.js';
+import type { LeaderboardEntry, SubmitScoreRequest } from '../../../src/online/types';
+import type { CityId } from '../../../src/engine/types';
 
 interface ApiReq {
   method?: string;

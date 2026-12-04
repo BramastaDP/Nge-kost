@@ -1,4 +1,4 @@
-import { maintenanceState, rateHit } from '../_lib/adminCore.js';
+import { maintenanceState, rateHit } from '../adminCore.js';
 interface ApiReq {
   method?: string;
   query?: Record<string, string | string[] | undefined>;
