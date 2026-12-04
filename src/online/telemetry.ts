@@ -16,6 +16,7 @@ export interface AdminGift {
   id: string;
   cash: number;
   xp: number;
+  diamonds?: number;
   bless: boolean;
   clear_loans: boolean;
   message: string;
@@ -37,16 +38,16 @@ export interface Announcement { id: string; kind: 'info' | 'warn' | 'maintenance
 export interface MaintenanceInfo { active: boolean; message: string }
 export const NO_MAINTENANCE: MaintenanceInfo = { active: false, message: '' };
 
-export async function fetchGameConfig(): Promise<{ announcements: Announcement[]; liveEvent: LiveEventConfig | null; maintenance: MaintenanceInfo | null }> {
+export async function fetchGameConfig(): Promise<{ announcements: Announcement[]; liveEvent: LiveEventConfig | null; maintenance: MaintenanceInfo | null; saweriaUrl?: string | null }> {
   try {
     const r = await fetch(`${apiBase()}/config`);
     if (!r.ok) return { announcements: [], liveEvent: null, maintenance: null };
-    const b = (await r.json()) as { announcements?: Announcement[]; liveEvent?: LiveEventConfig | null; maintenance?: Partial<MaintenanceInfo> };
+    const b = (await r.json()) as { announcements?: Announcement[]; liveEvent?: LiveEventConfig | null; maintenance?: Partial<MaintenanceInfo>; saweriaUrl?: string | null };
     const announcements = Array.isArray(b.announcements)
       ? b.announcements.filter((a) => a && typeof a.message === 'string').slice(0, 3)
       : [];
     const maintenance: MaintenanceInfo = { active: Boolean(b.maintenance?.active), message: String(b.maintenance?.message ?? '') };
-    return { announcements, liveEvent: b.liveEvent ?? null, maintenance };
+    return { announcements, liveEvent: b.liveEvent ?? null, maintenance, saweriaUrl: b.saweriaUrl ?? null };
   } catch {
     // Gagal menjangkau server (null): jangan mengubah status pemeliharaan yang sudah diketahui.
     return { announcements: [], liveEvent: null, maintenance: null };
@@ -61,6 +62,7 @@ export interface RedeemReward {
   code: string;
   cash: number;
   xp: number;
+  diamonds?: number;
   bless: boolean;
   note: string;
 }

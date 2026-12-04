@@ -119,6 +119,8 @@ export class GameStore {
   liveEvent: LiveEventConfig = getLiveEvent();
   /** Mode pemeliharaan dari admin: selama aktif, game diblokir dan waktu ditahan; setelah mati, pemain bisa lanjut. */
   maintenance: MaintenanceInfo = NO_MAINTENANCE;
+  /** URL halaman dukungan Saweria dari server (/api/config). */
+  saweriaUrl = 'https://saweria.co/BramBakwan';
   private pendingGifts: AdminGift[] = [];
   private cloudSyncTimer: number | null = null;
   private pendingCloudSync = false;
@@ -143,10 +145,14 @@ export class GameStore {
   /** Ambil pengumuman, Event LiveOps, dan status pemeliharaan dari server (juga dipanggil tombol "Cek lagi"). */
   async pullConfig(force = false): Promise<void> {
     if (!force && document.visibilityState === 'hidden') return;
-    const { announcements, liveEvent, maintenance } = await fetchGameConfig();
+    const { announcements, liveEvent, maintenance, saweriaUrl } = await fetchGameConfig();
     if (maintenance === null) return; // server tak terjangkau: biarkan keadaan terakhir
     const nextEv = setLiveEvent(liveEvent);
     let changed = false;
+    if (saweriaUrl && saweriaUrl !== this.saweriaUrl) {
+      this.saweriaUrl = saweriaUrl;
+      changed = true;
+    }
     if (JSON.stringify(announcements) !== JSON.stringify(this.announcements)) {
       const prevIds = new Set(this.announcements.map((a) => a.id));
       const hasNew = announcements.some((a) => !prevIds.has(a.id));
@@ -179,24 +185,26 @@ export class GameStore {
    * Terapkan hadiah luar-mesin (absen, hadiah admin, redeem, bonus kunjungan) sebagai perintah `grant` yang ikut direkam,
    * sehingga skor tetap bisa diverifikasi server (yang mencocokkannya dengan catatan resmi).
    */
-  grantReward(g: Omit<GrantPayload, 'rep' | 'bless' | 'clearLoans'> & Partial<Pick<GrantPayload, 'rep' | 'bless' | 'clearLoans'>>): boolean {
+  grantReward(g: Omit<GrantPayload, 'rep' | 'bless' | 'clearLoans'> & Partial<Pick<GrantPayload, 'rep' | 'diamonds' | 'bless' | 'clearLoans'>>): boolean {
     const st = this.state;
     if (!st) return false;
-    const cmd: Command = { type: 'grant', source: g.source, ref: g.ref, cash: Math.max(0, Math.round(g.cash)), xp: Math.max(0, Math.round(g.xp)), rep: g.rep ?? 0, bless: !!g.bless, clearLoans: !!g.clearLoans };
+    const cmd: Command = { type: 'grant', source: g.source, ref: g.ref, cash: Math.max(0, Math.round(g.cash)), xp: Math.max(0, Math.round(g.xp)), rep: g.rep ?? 0, diamonds: Math.max(0, Math.round(g.diamonds ?? 0)), bless: !!g.bless, clearLoans: !!g.clearLoans };
     const r = applyCommand(st, cmd);
     if (!r.ok) return false;
     this.logReplay(cmd);
     return true;
   }
 
-  /** Terapkan hadiah real-time dari Admin (atau Kode Redeem / bonus kunjungan) ke state aktif tanpa bentrok save. */
-  private applyRewardPayload(reward: { source: GrantPayload['source']; ref: string; cash?: number; xp?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
+  /** Terapkan hadiah real-time dari Admin / Saweria (atau Kode Redeem / bonus kunjungan) ke state aktif tanpa bentrok save. */
+  private applyRewardPayload(reward: { source: GrantPayload['source']; ref: string; cash?: number; xp?: number; diamonds?: number; bless?: boolean; clear_loans?: boolean; message?: string; label?: string }): void {
     const st = this.state;
     if (!st) return;
     const cash = Math.max(0, Math.round(Number(reward.cash) || 0));
     const xp = Math.max(0, Math.round(Number(reward.xp) || 0));
-    if (!this.grantReward({ source: reward.source, ref: reward.ref, cash, xp, bless: !!reward.bless, clearLoans: !!reward.clear_loans })) return;
+    const diamonds = Math.max(0, Math.round(Number(reward.diamonds) || 0));
+    if (!this.grantReward({ source: reward.source, ref: reward.ref, cash, xp, diamonds, bless: !!reward.bless, clearLoans: !!reward.clear_loans })) return;
     const parts: string[] = [];
+    if (diamonds > 0) parts.push(`+💎 ${diamonds} Berlian`);
     if (cash > 0) parts.push(`+${formatRupiah(cash)}`);
     if (xp > 0) parts.push(`+${xp} XP`);
     if (reward.bless) parts.push('✨ Berkah 100%');
@@ -258,12 +266,36 @@ export class GameStore {
         ref: r.reward.code,
         cash: r.reward.cash,
         xp: r.reward.xp,
+        diamonds: r.reward.diamonds ?? 0,
         bless: r.reward.bless,
         message: msg,
         label: `Kode ${r.reward.code}`,
       });
     }
     return r;
+  }
+
+  /** Cek manual hadiah/berlian masuk dari server (mis. sesaat setelah dukungan Saweria). */
+  async checkPendingGifts(): Promise<{ ok: boolean; count: number; diamonds: number; error?: string }> {
+    const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
+    if (!u || u.isGuest || !u.accessToken) {
+      return { ok: false, count: 0, diamonds: 0, error: 'Masuk akun online dulu untuk mengecek kiriman Berlian.' };
+    }
+    const res = await sendPresence(u.accessToken, this.state?.clock.elapsedDays ?? 0, Boolean(this.state));
+    if (!res.ok) return { ok: false, count: 0, diamonds: 0, error: 'Gagal menghubungi server. Coba lagi sebentar.' };
+    const gifts = res.gifts ?? [];
+    let totalDiamonds = 0;
+    if (gifts.length > 0) {
+      for (const g of gifts) {
+        totalDiamonds += Number(g.diamonds) || 0;
+        if (this.state) {
+          this.applyRewardPayload({ ...g, source: 'gift', ref: g.id, label: (g.diamonds ?? 0) > 0 && !g.cash ? 'Berlian Saweria / Admin' : 'Hadiah Live Admin' });
+        } else {
+          this.pendingGifts.push(g);
+        }
+      }
+    }
+    return { ok: true, count: gifts.length, diamonds: totalDiamonds };
   }
 
   /** Kirim denyut kehadiran ke server (memastikan token segar dulu agar tak diam-diam gagal 401). */

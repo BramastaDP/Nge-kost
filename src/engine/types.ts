@@ -318,6 +318,8 @@ export interface DecorState {
   ownedSigns?: string[];
   /** Tema kamar yang sudah pernah dibeli (pasang kembali gratis di kamar mana saja). */
   ownedThemes?: string[];
+  /** Lencana eksklusif Juragan Sultan dari Toko Berlian. */
+  supporterBadge?: boolean;
 }
 
 export type JournalKind = 'penghuni' | 'keuangan' | 'bangunan' | 'cerita' | 'prestasi';

@@ -365,6 +365,7 @@ const TABS = [
   ['ringkasan', 'Ringkasan', 'Statistik langsung, pertumbuhan pemain & 10 besar'],
   ['kuasa', 'Kekuasaan Admin', 'Mode maintenance (memblokir game), airdrop live massal, kontrol peringkat & daftar blokir'],
   ['liveops', 'Kode & Event', 'Buat Kode Redeem / Voucher & atur Event Global (Bonus Sewa, XP, Diskon)'],
+  ['saweria', 'Saweria & Berlian', 'Pantau webhook Saweria, salurkan Berlian tertunda & status integrasi'],
   ['pemain', 'Pemain', 'Cari akun, kirim Hadiah Live, intip kamar & moderasi'],
   ['peringkat', 'Peringkat', 'Kelola papan peringkat, toggle verifikasi & bersihkan duplikat'],
   ['pengumuman', 'Pengumuman', 'Kirim banner info atau peringatan ke semua pemain (pemeliharaan lewat Kekuasaan Admin)'],
@@ -378,6 +379,7 @@ const ICONS = {
   ringkasan: '<path d="M3 13h4v8H3zM10 3h4v18h-4zM17 8h4v13h-4z"/>',
   kuasa: '<path d="M2 18h20l-2-10-4.5 4L12 5l-3.5 7L4 8l-2 10Z"/><path d="M3 21h18"/>',
   liveops: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+  saweria: '<polygon points="12 2 22 9 12 22 2 9 12 2"/>',
   pemain: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   peringkat: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   pengumuman: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
@@ -741,7 +743,7 @@ async function render(silent) {
   const view = $('#view');
   if (!silent) view.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i'), h('i')));
   try {
-    const fn = { ringkasan, kuasa, liveops, pemain, peringkat, pengumuman, laporan, analitik, audit, sistem }[tab] || ringkasan;
+    const fn = { ringkasan, kuasa, liveops, saweria, pemain, peringkat, pengumuman, laporan, analitik, audit, sistem }[tab] || ringkasan;
     view.replaceChildren(await fn());
     $('#stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (err) {
@@ -1071,6 +1073,7 @@ async function liveops() {
   const codeIn = h('input', { maxlength: 24, placeholder: 'Mis. NGEKOST2026', style: 'text-transform:uppercase;font-weight:800;letter-spacing:.05em' });
   const cashIn = h('input', { type: 'number', min: 0, step: 500000, value: '10000000' });
   const xpCodeIn = h('input', { type: 'number', min: 0, step: 50, value: '150' });
+  const diaCodeIn = h('input', { type: 'number', min: 0, step: 5, value: '0' });
   const maxIn = h('input', { type: 'number', min: 1, value: '100' });
   const noteIn = h('input', { maxlength: 200, placeholder: 'Keterangan (mis. Giveaway TikTok)' });
   const expCodeIn = h('input', { type: 'datetime-local' });
@@ -1106,6 +1109,7 @@ async function liveops() {
         h('div', { class: 'field' }, h('label', { text: 'Kode Voucher' }), codeIn),
         h('div', { class: 'field' }, h('label', { text: 'Hadiah Kas (Rp)' }), cashIn),
         h('div', { class: 'field' }, h('label', { text: 'Hadiah XP' }), xpCodeIn),
+        h('div', { class: 'field' }, h('label', { text: 'Hadiah Berlian (💎)' }), diaCodeIn),
         h('div', { class: 'field' }, h('label', { text: 'Kuota Maksimal Pemain' }), maxIn),
         h('div', { class: 'field' }, h('label', { text: 'Catatan / Promo' }), noteIn),
         h('div', { class: 'field' }, h('label', { text: 'Kedaluwarsa (Opsional)' }), expCodeIn)),
@@ -1117,7 +1121,7 @@ async function liveops() {
             const c = codeIn.value.trim().toUpperCase();
             if (c.length < 3) { toast('Kode minimal 3 karakter.', 'err'); return; }
             const r = await api('redeem_save', {
-              body: { code: c, cash: Number(cashIn.value) || 0, xp: Number(xpCodeIn.value) || 0, bless: blessChk.checked, maxUses: Number(maxIn.value) || 100, note: noteIn.value.trim(), expiresAt: expCodeIn.value || null },
+              body: { code: c, cash: Number(cashIn.value) || 0, xp: Number(xpCodeIn.value) || 0, diamonds: Number(diaCodeIn.value) || 0, bless: blessChk.checked, maxUses: Number(maxIn.value) || 100, note: noteIn.value.trim(), expiresAt: expCodeIn.value || null },
             });
             if (r.ok) { toast(`Kode ${r.code} berhasil dibuat!`); render(); }
             else toast(r.error || 'Gagal membuat kode.', 'err');
@@ -1132,7 +1136,7 @@ async function liveops() {
             h('table', {},
               h('thead', {}, h('tr', {}, ['Kode', 'Hadiah', 'Terpakai', 'Catatan', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
               h('tbody', {}, codes.map((c) => {
-                const rewards = [c.cash > 0 ? shortRp(c.cash) : '', c.xp > 0 ? `+${c.xp} XP` : '', c.bless ? 'Berkah' : ''].filter(Boolean).join(' · ');
+                const rewards = [c.diamonds > 0 ? `💎 ${c.diamonds}` : '', c.cash > 0 ? shortRp(c.cash) : '', c.xp > 0 ? `+${c.xp} XP` : '', c.bless ? 'Berkah' : ''].filter(Boolean).join(' · ');
                 return h('tr', {},
                   h('td', {}, h('button', {
                     type: 'button', class: 'tag tag-btn blue mono',
@@ -1340,6 +1344,7 @@ async function detail(id, initialTab = 'profil') {
   function renderPowerTab() {
     const liveCashIn = h('input', { type: 'number', min: 0, step: 500000, value: '10000000' });
     const liveXpIn = h('input', { type: 'number', min: 0, step: 50, value: '0' });
+    const liveDiaIn = h('input', { type: 'number', min: 0, step: 5, value: '0' });
     const liveMsgIn = h('input', { maxlength: 500, placeholder: 'Pesan ucapan di Inbox pemain (opsional)…' });
     const liveBlessChk = h('input', { type: 'checkbox', style: 'width:auto' });
     const liveLoanChk = h('input', { type: 'checkbox', style: 'width:auto' });
@@ -1364,11 +1369,14 @@ async function detail(id, initialTab = 'profil') {
           h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 5_000_000, message: 'Bonus Rp 5.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 5jt') }, '+Rp 5jt'),
           h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 25_000_000, message: 'Bonus Rp 25.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 25jt') }, '+Rp 25jt'),
           h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ cash: 100_000_000, message: 'Bonus Sultan Rp 100.000.000 dari Admin Nge-Kost!' }, 'Bonus +Rp 100jt') }, '+Rp 100jt'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ diamonds: 25, message: 'Bonus +25 💎 Berlian dari Admin Nge-Kost!' }, 'Bonus +25 💎') }, '+25 💎'),
+          h('button', { type: 'button', class: 'btn sm', onclick: () => sendLiveGift({ diamonds: 100, message: 'Bonus Sultan +100 💎 Berlian dari Admin Nge-Kost!' }, 'Bonus +100 💎') }, '+100 💎'),
           h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ xp: 500, message: 'Bonus +500 XP dari Admin Nge-Kost!' }, '+500 XP') }, '+500 XP'),
           h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ bless: true, message: 'Berkah Admin! Semua stok & kondisi kamar 100%.' }, 'Berkah 100%') }, 'Berkah 100%'),
           h('button', { type: 'button', class: 'btn ghost sm', onclick: () => sendLiveGift({ clearLoans: true, message: 'Semua pinjaman/utangmu telah dilunasi oleh Admin!' }, 'Lunasi Utang') }, 'Lunasi Utang')),
         h('div', { class: 'form-grid' },
           h('div', { class: 'field' }, h('label', { text: 'Kas Custom (Rp)' }), liveCashIn),
+          h('div', { class: 'field' }, h('label', { text: 'Berlian Custom (💎)' }), liveDiaIn),
           h('div', { class: 'field' }, h('label', { text: 'XP Custom' }), liveXpIn),
           h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox' }), liveMsgIn)),
         h('div', { class: 'row between' },
@@ -1379,6 +1387,7 @@ async function detail(id, initialTab = 'profil') {
             type: 'button', class: 'btn sm',
             onclick: () => sendLiveGift({
               cash: Number(liveCashIn.value) || 0,
+              diamonds: Number(liveDiaIn.value) || 0,
               xp: Number(liveXpIn.value) || 0,
               bless: liveBlessChk.checked,
               clearLoans: liveLoanChk.checked,
@@ -1969,6 +1978,83 @@ async function analitik() {
   wrap.append(h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { text: 'Rentang waktu' }), seg)), box);
   await load();
   return wrap;
+}
+
+// ===== SAWERIA & BERLIAN =====
+async function saweria() {
+  const r = await api('saweria_list');
+  const items = r.items || [];
+  const webhookUrl = location.origin + '/api/saweria-webhook';
+  const totalRp = items.filter((x) => x.status !== 'test').reduce((a, x) => a + (Number(x.amount_raw) || 0), 0);
+  const totalDia = items.filter((x) => x.status === 'delivered').reduce((a, x) => a + (Number(x.diamonds) || 0), 0);
+  const unmatched = items.filter((x) => x.status === 'unmatched').length;
+
+  return h('div', {},
+    r.missing
+      ? h('div', { class: 'err-box', text: 'Tabel saweria_donations belum dibuat di Supabase. Jalankan ulang supabase/setup.sql di Supabase SQL Editor.' })
+      : null,
+    h('div', { class: 'hero-strip' },
+      h('div', { class: 'kpi ' + (r.configured ? 'accent-brand' : 'accent-red') },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Webhook Saweria' })),
+        h('div', { class: 'kpi-val', style: 'font-size:1.3rem', text: r.configured ? 'Siap & Terverifikasi' : 'Belum Set Stream Key' }),
+        h('div', { class: 'kpi-sub', text: r.configured ? 'SAWERIA_STREAM_KEY aktif di Vercel' : 'Tambahkan SAWERIA_STREAM_KEY di Vercel Env' })),
+      h('div', { class: 'kpi accent-blue' },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Total Dukungan' })),
+        h('div', { class: 'kpi-val num', text: shortRp(totalRp) }),
+        h('div', { class: 'kpi-sub', text: `${num(totalDia)} 💎 Berlian tersalurkan` })),
+      h('div', { class: 'kpi ' + (unmatched ? 'accent-amber' : 'accent-purple') },
+        h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Perlu Disalurkan Manual' })),
+        h('div', { class: 'kpi-val num', text: num(unmatched) }),
+        h('div', { class: 'kpi-sub', text: unmatched ? 'Pemain lupa tulis kode NK-username' : 'Semua donasi otomatis masuk!' }))),
+
+    h('div', { class: 'power-card gold', style: 'margin-bottom:16px' },
+      h('div', { class: 'row between' },
+        h('div', {},
+          h('h3', { style: 'margin:0', text: 'Konfigurasi Webhook Saweria' }),
+          h('small', { style: 'color:var(--muted)', text: 'Tempel URL di bawah ke Dashboard Saweria → Integration → Webhook → Simpan' })),
+        h('button', {
+          type: 'button', class: 'btn sm',
+          onclick: async () => { try { await navigator.clipboard.writeText(webhookUrl); toast('Webhook URL tersalin!'); } catch {} },
+        }, 'Salin Webhook URL')),
+      h('div', { class: 'mono', style: 'padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:.86rem;word-break:break-all', text: webhookUrl }),
+      h('small', { style: 'color:var(--muted)', text: `Halaman Saweria aktif di game: ${r.saweriaUrl || '—'} (ubah via env SAWERIA_URL di Vercel).` })),
+
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' }, h('h3', { text: `Riwayat Transaksi Saweria (${items.length})` }), h('small', { text: '100 transaksi terbaru' })),
+      items.length === 0
+        ? h('div', { class: 'empty' }, 'Belum ada webhook Saweria yang masuk. Klik "Munculkan Notifikasi" di Dashboard Saweria untuk mengetes koneksi!')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Waktu', 'Donatur', 'Nominal', 'Pesan', 'Berlian', 'Penerima', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, items.map((x) => h('tr', {},
+                h('td', { text: ago(x.created_at) }),
+                h('td', { style: 'font-weight:700', text: x.donator_name || '—' }),
+                h('td', { class: 'num', text: rp(x.amount_raw) }),
+                h('td', { style: 'max-width:220px;word-break:break-word', text: x.message || '—' }),
+                h('td', { class: 'num', style: 'font-weight:800', text: x.diamonds > 0 ? `💎 ${x.diamonds}` : '—' }),
+                h('td', { class: 'mono', text: x.matched_username || '—' }),
+                h('td', {}, h('span', { class: 'tag ' + (x.status === 'delivered' ? '' : x.status === 'test' ? 'blue' : 'amber'), text: x.status === 'delivered' ? '✓ Terkirim' : x.status === 'test' ? 'Test OK' : 'Belum Cocok' })),
+                h('td', {},
+                  x.status === 'unmatched'
+                    ? h('button', {
+                        type: 'button', class: 'btn sm',
+                        onclick: async () => {
+                          const uname = await confirmDialog({
+                            title: 'Salurkan Berlian Saweria',
+                            message: `Transaksi ${rp(x.amount_raw)} (💎 ${x.diamonds}) dari ${x.donator_name}.\nPesan: "${x.message}"`,
+                            inputLabel: 'Masukkan Username Pemain Nge-kost:',
+                            inputPlaceholder: 'Mis. bramasta',
+                            confirmLabel: 'Kirim Berlian',
+                          });
+                          if (!uname || typeof uname !== 'string') return;
+                          const res = await api('saweria_assign', { body: { id: x.id, username: uname.trim(), diamonds: x.diamonds } });
+                          if (res.ok) { toast(`💎 ${res.diamonds} Berlian dikirim ke ${res.username}!`); render(); }
+                          else toast(res.error || 'Gagal menyalurkan.', 'err');
+                        },
+                      }, 'Salurkan')
+                    : h('span', { style: 'color:var(--muted)', text: '—' }))
+              ))))))
+  );
 }
 
 // ===== 6. SISTEM =====

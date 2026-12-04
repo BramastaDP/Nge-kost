@@ -58,6 +58,7 @@ function gate(state: GameState): string | null {
 export function buyDecor(state: GameState, id: string): CommandResult {
   const d = DECOR_BY_ID[id];
   if (!d) return fail('err.bad_decor');
+  if (d.exclusive) return fail('err.diamond_only');
   const g = gate(state);
   if (g) return fail(g);
   if (hasDecor(state, id)) return fail('err.already_has');
@@ -71,12 +72,14 @@ export function buyDecor(state: GameState, id: string): CommandResult {
 }
 
 export function setFacade(state: GameState, color: string): CommandResult {
-  if (!FACADE_BY_ID[color]) return fail('err.bad_decor');
+  const def = FACADE_BY_ID[color];
+  if (!def) return fail('err.bad_decor');
   const g = gate(state);
   if (g) return fail(g);
   if (state.decor.facade === color) return fail('err.already_has');
   const owned = hasFacade(state, color);
   if (!owned) {
+    if (def.exclusive) return fail('err.diamond_only');
     const cost = facadeCost(state);
     if (state.finance.cash < cost) return fail('err.no_cash');
     book(state, { kind: 'expense', category: 'hias', amount: cost, note: `cat_${color}` });
@@ -90,12 +93,14 @@ export function setFacade(state: GameState, color: string): CommandResult {
 }
 
 export function setSign(state: GameState, style: string): CommandResult {
-  if (!SIGN_BY_ID[style]) return fail('err.bad_decor');
+  const def = SIGN_BY_ID[style];
+  if (!def) return fail('err.bad_decor');
   const g = gate(state);
   if (g) return fail(g);
   if (state.decor.sign === style) return fail('err.already_has');
   const owned = hasSign(state, style);
   if (!owned) {
+    if (def.exclusive) return fail('err.diamond_only');
     const cost = signCost(state);
     if (state.finance.cash < cost) return fail('err.no_cash');
     book(state, { kind: 'expense', category: 'hias', amount: cost, note: `papan_${style}` });
@@ -150,10 +155,12 @@ export function nextTierCost(state: GameState): number | null {
 export function setRoomTheme(state: GameState, roomId: string, theme: string): CommandResult {
   const room = state.properties[0]?.rooms.find((r) => r.id === roomId);
   if (!room) return fail('err.no_room');
-  if (!ROOM_THEME_BY_ID[theme]) return fail('err.bad_decor');
+  const def = ROOM_THEME_BY_ID[theme];
+  if (!def) return fail('err.bad_decor');
   if ((room.theme ?? 'polos') === theme) return fail('err.already_has');
   const owned = hasRoomTheme(state, theme);
   if (!owned) {
+    if (def.exclusive) return fail('err.diamond_only');
     const cost = roomThemeCost(state);
     if (state.finance.cash < cost) return fail('err.no_cash');
     book(state, { kind: 'expense', category: 'hias', amount: cost, note: `tema_${roomId}_${theme}` });

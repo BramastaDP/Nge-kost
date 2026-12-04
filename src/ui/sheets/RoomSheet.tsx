@@ -91,18 +91,20 @@ function ThemePicker({ g, room }: { g: GameState; room: Room }) {
   const cur = room.theme ?? 'polos';
   return (
     <div class="theme-picker">
-      <small class="hint">{t('theme.title')} · Buka tema baru {formatRupiah(cost)} (bertanda ✓ gratis pasang)</small>
+      <small class="hint">{t('theme.title')} · Buka tema baru {formatRupiah(cost)} (✓ gratis · 💎 eksklusif Berlian)</small>
       <div class="row wrap">
         {ROOM_THEMES.map((th) => {
           const owned = hasRoomTheme(g, th.id);
+          const lockedDiamond = !!th.exclusive && !owned;
           return (
             <button
               class={`theme-chip ${cur === th.id ? 'on' : ''}`}
               style={{ background: th.wall, borderColor: th.accent }}
-              disabled={cur === th.id || (!owned && g.finance.cash < cost)}
+              disabled={cur === th.id || lockedDiamond || (!owned && g.finance.cash < cost)}
+              title={lockedDiamond ? 'Hanya bisa dibuka di Toko Berlian (💎)' : undefined}
               onClick={() => store.dispatch({ type: 'set_room_theme', roomId: room.id, theme: th.id })}
             >
-              <i style={{ background: th.accent }} /> {owned ? '✓ ' : ''}{t(`theme.${th.id}`)}
+              <i style={{ background: th.accent }} /> {lockedDiamond ? '💎 ' : owned ? '✓ ' : ''}{t(`theme.${th.id}`)}
             </button>
           );
         })}

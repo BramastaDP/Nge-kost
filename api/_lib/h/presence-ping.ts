@@ -7,6 +7,7 @@ interface GiftRow {
   id: string;
   cash: number;
   xp: number;
+  diamonds?: number;
   bless: boolean;
   clear_loans: boolean;
   message: string;
@@ -36,7 +37,10 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     // dan pakai update atomik return=representation agar mustahil hangus di Lobby atau terklaim ganda.
     const gifts: GiftRow[] = [];
     if (b.inGame === true) {
-      const pend = await db.select<GiftRow>('admin_gifts', `select=id,cash,xp,bless,clear_loans,message&user_id=eq.${user.id}&claimed_at=is.null&order=created_at.asc&limit=10`);
+      let pend = await db.select<GiftRow>('admin_gifts', `select=id,cash,xp,diamonds,bless,clear_loans,message&user_id=eq.${user.id}&claimed_at=is.null&order=created_at.asc&limit=10`);
+      if (!pend.ok) {
+        pend = await db.select<GiftRow>('admin_gifts', `select=id,cash,xp,bless,clear_loans,message&user_id=eq.${user.id}&claimed_at=is.null&order=created_at.asc&limit=10`);
+      }
       if (pend.ok && pend.rows.length > 0) {
         const claimIso = new Date(now).toISOString();
         for (const g of pend.rows) {

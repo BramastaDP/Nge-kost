@@ -7,6 +7,7 @@ import pushSend from './_lib/h/push-send.js';
 import pushSubscribe from './_lib/h/push-subscribe.js';
 import redeem from './_lib/h/redeem.js';
 import report from './_lib/h/report.js';
+import saweriaWebhook from './_lib/h/saweria-webhook.js';
 import socialProfile from './_lib/h/social-profile.js';
 import warnetSubmit from './_lib/h/warnet-submit.js';
 
@@ -27,6 +28,7 @@ const HANDLERS: Record<string, (req: never, res: never) => Promise<void>> = {
   'push-subscribe': pushSubscribe,
   redeem,
   report,
+  'saweria-webhook': saweriaWebhook,
   'social-profile': socialProfile,
   'warnet-submit': warnetSubmit,
 };

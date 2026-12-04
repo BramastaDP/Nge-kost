@@ -31,7 +31,7 @@ describe('dispatcher fungsi (batas 12 fungsi paket Hobby)', () => {
   it('endpoint lama dipetakan ke dispatcher lewat vercel.json dan semuanya punya handler', async () => {
     const cfg = JSON.parse(readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[]; crons: { path: string }[] };
     const mapped = cfg.rewrites.filter((r) => r.destination.startsWith('/api/svc?fn='));
-    expect(mapped.length).toBe(11);
+    expect(mapped.length).toBe(12);
     for (const r of mapped) {
       const fn = r.destination.split('fn=')[1]!;
       const res = await call({ fn });

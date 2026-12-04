@@ -1748,6 +1748,24 @@ const DECOR_BY_ID = Object.fromEntries([
 		cost: 15e5,
 		appeal: 1.5,
 		sat: .5
+	},
+	{
+		id: "air_mancur_sultan",
+		icon: "⛲",
+		cost: 0,
+		appeal: 4.5,
+		sat: 1.4,
+		prospect: 1.07,
+		exclusive: true
+	},
+	{
+		id: "patung_juragan",
+		icon: "🗽",
+		cost: 0,
+		appeal: 5.5,
+		sat: 1.5,
+		prospect: 1.1,
+		exclusive: true
 	}
 ].map((d) => [d.id, d]));
 const FACADE_BY_ID = Object.fromEntries([
@@ -1813,6 +1831,25 @@ const FACADE_BY_ID = Object.fromEntries([
 		wall: "#d9b88f",
 		dark: "#6b4a2b",
 		pattern: "kayu"
+	},
+	{
+		id: "marmer",
+		wall: "#f5f2eb",
+		dark: "#b8964c",
+		exclusive: true
+	},
+	{
+		id: "cyber",
+		wall: "#243447",
+		dark: "#06b6d4",
+		exclusive: true
+	},
+	{
+		id: "sultan",
+		wall: "#f5df9c",
+		dark: "#a16207",
+		pattern: "garis",
+		exclusive: true
 	}
 ].map((f) => [f.id, f]));
 const SIGN_BY_ID = Object.fromEntries([
@@ -1859,6 +1896,24 @@ const SIGN_BY_ID = Object.fromEntries([
 		title: "#fef08a",
 		sub: "#ca8a04",
 		glow: "rgba(234,179,8,0.4)"
+	},
+	{
+		id: "neon_sultan",
+		bg: "#090d16",
+		border: "#facc15",
+		title: "#fde047",
+		sub: "#38bdf8",
+		glow: "rgba(250,204,21,0.65)",
+		exclusive: true
+	},
+	{
+		id: "marmer_emas",
+		bg: "#fdfbf5",
+		border: "#ca8a04",
+		title: "#854d0e",
+		sub: "#a16207",
+		glow: "rgba(202,138,4,0.35)",
+		exclusive: true
 	}
 ].map((s) => [s.id, s]));
 const FACADE_COST = 7e5;
@@ -1925,6 +1980,30 @@ const ROOM_THEME_BY_ID = Object.fromEntries([
 		wall: "#ece4f4",
 		accent: "#8e6bbf",
 		likes: ["nokturnal", "ramah"]
+	},
+	{
+		id: "japandi",
+		wall: "#f2eadc",
+		accent: "#9c6644",
+		likes: [
+			"rapi",
+			"pendiam",
+			"hemat",
+			"religius"
+		],
+		exclusive: true
+	},
+	{
+		id: "suite_hotel",
+		wall: "#e6ecf5",
+		accent: "#c59b27",
+		likes: [
+			"ramah",
+			"boros",
+			"rapi",
+			"nokturnal"
+		],
+		exclusive: true
 	}
 ].map((t) => [t.id, t]));
 const ROOM_THEME_COST = 18e4;
@@ -2196,7 +2275,9 @@ function gate(state) {
 	return gateOpen(state.progress.xp, "hias") ? null : "err.need_level";
 }
 function buyDecor(state, id) {
-	if (!DECOR_BY_ID[id]) return fail("err.bad_decor");
+	const d = DECOR_BY_ID[id];
+	if (!d) return fail("err.bad_decor");
+	if (d.exclusive) return fail("err.diamond_only");
 	const g = gate(state);
 	if (g) return fail(g);
 	if (hasDecor(state, id)) return fail("err.already_has");
@@ -2213,11 +2294,13 @@ function buyDecor(state, id) {
 	return OK;
 }
 function setFacade(state, color) {
-	if (!FACADE_BY_ID[color]) return fail("err.bad_decor");
+	const def = FACADE_BY_ID[color];
+	if (!def) return fail("err.bad_decor");
 	const g = gate(state);
 	if (g) return fail(g);
 	if (state.decor.facade === color) return fail("err.already_has");
 	if (!hasFacade(state, color)) {
+		if (def.exclusive) return fail("err.diamond_only");
 		const cost = facadeCost(state);
 		if (state.finance.cash < cost) return fail("err.no_cash");
 		book(state, {
@@ -2235,11 +2318,13 @@ function setFacade(state, color) {
 	return OK;
 }
 function setSign(state, style) {
-	if (!SIGN_BY_ID[style]) return fail("err.bad_decor");
+	const def = SIGN_BY_ID[style];
+	if (!def) return fail("err.bad_decor");
 	const g = gate(state);
 	if (g) return fail(g);
 	if (state.decor.sign === style) return fail("err.already_has");
 	if (!hasSign(state, style)) {
+		if (def.exclusive) return fail("err.diamond_only");
 		const cost = signCost(state);
 		if (state.finance.cash < cost) return fail("err.no_cash");
 		book(state, {
@@ -2305,9 +2390,11 @@ function upgradeBuilding(state) {
 function setRoomTheme(state, roomId, theme) {
 	const room = state.properties[0]?.rooms.find((r) => r.id === roomId);
 	if (!room) return fail("err.no_room");
-	if (!ROOM_THEME_BY_ID[theme]) return fail("err.bad_decor");
+	const def = ROOM_THEME_BY_ID[theme];
+	if (!def) return fail("err.bad_decor");
 	if ((room.theme ?? "polos") === theme) return fail("err.already_has");
 	if (!hasRoomTheme(state, theme)) {
+		if (def.exclusive) return fail("err.diamond_only");
 		const cost = roomThemeCost(state);
 		if (state.finance.cash < cost) return fail("err.no_cash");
 		book(state, {
@@ -7700,6 +7787,7 @@ const dictionaries = { id: {
 	"err.no_projects": "Belum ada proyek tukang yang sedang berjalan.",
 	"err.no_vacant_room": "Belum ada kamar kosong yang tersedia.",
 	"err.bad_item": "Item Toko Berlian tidak dikenal.",
+	"err.diamond_only": "Item eksklusif ini hanya dapat dibuka di Toko Berlian (💎).",
 	"err.lot_owned": "Lahan itu sudah kamu miliki.",
 	"err.not_owned": "Lahan itu bukan milikmu.",
 	"err.bad_building": "Jenis bangunan tidak dikenal.",
@@ -7874,10 +7962,14 @@ const dictionaries = { id: {
 	"decoritem.pot_tanaman": "Pot tanaman",
 	"decoritem.lampu_taman": "Lampu taman",
 	"decoritem.mural": "Mural dinding",
+	"decoritem.air_mancur_sultan": "Air Mancur Halaman Sultan",
+	"decoritem.patung_juragan": "Patung Maskot Juragan Emas",
 	"decordesc.poster_aturan": "Penghuni lebih patuh (kepatuhan +5) dan pelanggaran berkurang.",
 	"decordesc.pot_tanaman": "Kost tampak asri, penghuni sedikit lebih betah.",
 	"decordesc.lampu_taman": "Terang di malam hari: lebih aman dan lebih menarik.",
 	"decordesc.mural": "Dinding berseni, daya tarik kost naik cukup besar.",
+	"decordesc.air_mancur_sultan": "Eksklusif 💎 · Air mancur mewah di halaman kost (+4,5 daya tarik, +1,4 kepuasan, +7% calon).",
+	"decordesc.patung_juragan": "Eksklusif 💎 · Monumen emas maskot juragan (+5,5 daya tarik, +1,5 kepuasan, +10% calon).",
 	"facade.mint": "Hijau mint",
 	"facade.krem": "Krem",
 	"facade.biru": "Biru langit",
@@ -7890,6 +7982,9 @@ const dictionaries = { id: {
 	"facade.garis_biru": "Garis biru modern",
 	"facade.bata_ekspos": "Bata ekspos",
 	"facade.kayu_hangat": "Papan kayu hangat",
+	"facade.marmer": "Marmer Mewah",
+	"facade.cyber": "Cyber Midnight",
+	"facade.sultan": "Emas Sultan",
 	"tier.sederhana": "Sederhana",
 	"tier.nyaman": "Nyaman",
 	"tier.premium": "Premium",
@@ -7910,12 +8005,16 @@ const dictionaries = { id: {
 	"theme.laut": "Laut",
 	"theme.hijau": "Hijau",
 	"theme.ungu": "Ungu",
+	"theme.japandi": "Japandi Estetik",
+	"theme.suite_hotel": "Suite Hotel VIP",
 	"sign.klasik": "Klasik",
 	"sign.modern": "Modern",
 	"sign.kayu": "Kayu ukir",
 	"sign.neon": "Neon gemerlap",
 	"sign.akrilik": "Akrilik bening",
 	"sign.emas_elite": "Plat kuningan emas",
+	"sign.neon_sultan": "Neon Sultan",
+	"sign.marmer_emas": "Marmer Emas",
 	"decor.rename_title": "Papan Nama Kosan",
 	"decor.rename_desc": "Sesuaikan nama kosan yang terpampang di plang atas bangunan dan papan peringkat.",
 	"decor.rename_btn": "Pasang Plang Baru",
@@ -35448,34 +35547,108 @@ const prospectsSystem = {
 };
 const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 	{
-		id: "cash_small",
-		icon: "💰",
-		name: "Kantong Kas Cepat",
-		cost: 5,
-		tag: "Tukar Uang",
-		desc: "Tukar berlian menjadi dana segar langsung masuk kas tunai kost.",
-		baseCash: 5e6
-	},
-	{
-		id: "cash_medium",
-		icon: "💼",
-		name: "Modal Ekspansi",
+		id: "facade_marmer",
+		category: "eksklusif",
+		icon: "🏛️",
+		name: "Cat Fasad Marmer Mewah",
 		cost: 15,
-		tag: "Hemat 20%",
-		desc: "Paket dana pengembangan usaha dengan nilai tukar lebih menguntungkan.",
-		baseCash: 18e6
+		tag: "Fasad Eksklusif",
+		desc: "Warna dinding marmer putih berbingkai emas — eksklusif Berlian, langsung terpasang & gratis gonta-ganti.",
+		oneTime: true
 	},
 	{
-		id: "cash_large",
-		icon: "🏦",
-		name: "Brankas Juragan",
+		id: "facade_cyber",
+		category: "eksklusif",
+		icon: "🌃",
+		name: "Cat Fasad Cyber Midnight",
+		cost: 20,
+		tag: "Fasad Eksklusif",
+		desc: "Tampilan dinding biru malam modern beraksen neon cyan — mencolok di peta kota & kunjungan teman.",
+		oneTime: true
+	},
+	{
+		id: "facade_sultan",
+		category: "eksklusif",
+		icon: "✨",
+		name: "Cat Fasad Emas Sultan",
+		cost: 25,
+		tag: "Fasad Sultan",
+		desc: "Fasad bergaris elegan bernuansa emas kerajaan — simbol kost termewah di Jakarta.",
+		oneTime: true
+	},
+	{
+		id: "sign_neon_sultan",
+		category: "eksklusif",
+		icon: "⚡",
+		name: "Papan Nama Neon Sultan",
+		cost: 18,
+		tag: "Papan Eksklusif",
+		desc: "Papan nama hitam menyala dengan pendar neon emas & biru elektrik.",
+		oneTime: true
+	},
+	{
+		id: "sign_marmer_emas",
+		category: "eksklusif",
+		icon: "👑",
+		name: "Papan Nama Marmer Emas",
+		cost: 22,
+		tag: "Papan Sultan",
+		desc: "Papan nama marmer klasik berbingkai emas megah yang langsung mengangkat pamor kost.",
+		oneTime: true
+	},
+	{
+		id: "theme_japandi",
+		category: "eksklusif",
+		icon: "🎋",
+		name: "Tema Kamar Japandi Estetik",
+		cost: 15,
+		tag: "Tema Kamar",
+		desc: "Desain kamar kayu hangat minimalis — gratis dipasang di semua kamar & disukai banyak tipe penghuni.",
+		oneTime: true
+	},
+	{
+		id: "theme_suite_hotel",
+		category: "eksklusif",
+		icon: "🛎️",
+		name: "Tema Kamar Suite Hotel VIP",
+		cost: 25,
+		tag: "Tema VIP",
+		desc: "Wallpaper & sprei kelas hotel bintang lima — gratis dipasang di semua kamar kost.",
+		oneTime: true
+	},
+	{
+		id: "decor_air_mancur",
+		category: "eksklusif",
+		icon: "⛲",
+		name: "Air Mancur Halaman Sultan",
+		cost: 30,
+		tag: "Dekor Eksklusif",
+		desc: "Air mancur mewah di depan kost (+4,5 daya tarik, +1,4 kepuasan, +7% calon penghuni).",
+		oneTime: true
+	},
+	{
+		id: "decor_patung",
+		category: "eksklusif",
+		icon: "🗽",
+		name: "Patung Maskot Juragan Emas",
+		cost: 40,
+		tag: "Dekor Legenda",
+		desc: "Monumen emas ikonik di pekarangan kost (+5,5 daya tarik, +1,5 kepuasan, +10% calon penghuni).",
+		oneTime: true
+	},
+	{
+		id: "sultan_badge",
+		category: "eksklusif",
+		icon: "💎",
+		name: "Lencana Juragan Sultan",
 		cost: 35,
-		tag: "Hemat 40%",
-		desc: "Suntikan modal besar untuk buka lantai baru, kavling, atau kota cabang.",
-		baseCash: 5e7
+		tag: "Lencana Profil",
+		desc: "Tampilkan lencana eksklusif \"👑 Sultan\" di samping nama kostmu pada HUD & profil.",
+		oneTime: true
 	},
 	{
 		id: "rush_projects",
+		category: "utilitas",
 		icon: "⚡",
 		name: "Percepat Semua Tukang",
 		cost: 8,
@@ -35484,6 +35657,7 @@ const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 	},
 	{
 		id: "vip_prospects",
+		category: "utilitas",
 		icon: "🌟",
 		name: "Iklan VIP Instan",
 		cost: 10,
@@ -35492,6 +35666,7 @@ const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 	},
 	{
 		id: "sparkle_kost",
+		category: "utilitas",
 		icon: "✨",
 		name: "Perawatan Total + Pamor",
 		cost: 12,
@@ -35500,6 +35675,7 @@ const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 	},
 	{
 		id: "builder_slot",
+		category: "utilitas",
 		icon: "👷",
 		name: "+1 Slot Proyek Tukang",
 		cost: 20,
@@ -35523,27 +35699,104 @@ function missionDiamonds(def) {
 	if (def.xp >= 25 || def.cash >= 5e5) return 5;
 	return 3;
 }
-/** Nominal kas aktual untuk item penukaran uang di Toko Berlian (mengikuti inflasi). */
-function diamondCashAmount(state, item) {
-	if (!item.baseCash) return 0;
-	return Math.round(item.baseCash * inflationFactor(state.clock.elapsedDays) / 1e5) * 1e5;
+/** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
+function ownsDiamondItem(state, itemId) {
+	switch (itemId) {
+		case "facade_marmer": return hasFacade(state, "marmer");
+		case "facade_cyber": return hasFacade(state, "cyber");
+		case "facade_sultan": return hasFacade(state, "sultan");
+		case "sign_neon_sultan": return hasSign(state, "neon_sultan");
+		case "sign_marmer_emas": return hasSign(state, "marmer_emas");
+		case "theme_japandi": return hasRoomTheme(state, "japandi");
+		case "theme_suite_hotel": return hasRoomTheme(state, "suite_hotel");
+		case "decor_air_mancur": return hasDecor(state, "air_mancur_sultan");
+		case "decor_patung": return hasDecor(state, "patung_juragan");
+		case "sultan_badge": return !!state.decor.supporterBadge;
+		default: return false;
+	}
 }
-/** Tukar Berlian (💎) di Toko Berlian — deterministik & aman terhadap replay server. */
+function unlockFacade(state, id) {
+	const prev = state.decor.facade;
+	const list = state.decor.ownedFacades ??= ["mint"];
+	if (!list.includes(prev)) list.push(prev);
+	if (!list.includes(id)) list.push(id);
+	state.decor.facade = id;
+}
+function unlockSign(state, id) {
+	const prev = state.decor.sign;
+	const list = state.decor.ownedSigns ??= ["klasik"];
+	if (!list.includes(prev)) list.push(prev);
+	if (!list.includes(id)) list.push(id);
+	state.decor.sign = id;
+}
+function unlockTheme(state, id) {
+	const list = state.decor.ownedThemes ??= ["polos"];
+	if (!list.includes(id)) list.push(id);
+}
+/** Tukar Berlian (💎) di Toko Berlian — 100% eksklusif, deterministik & aman terhadap replay server. */
 function redeemDiamond(state, ctx, itemId) {
 	const item = DIAMOND_SHOP_BY_ID[itemId];
 	if (!item) return fail("err.bad_item");
+	if (item.oneTime && ownsDiamondItem(state, itemId)) return fail("err.already_has");
 	if (diamondsOf(state) < item.cost) return fail("err.no_diamonds");
-	if (item.baseCash) {
-		const amount = diamondCashAmount(state, item);
+	if (itemId === "facade_marmer" || itemId === "facade_cyber" || itemId === "facade_sultan") {
 		state.diamonds = diamondsOf(state) - item.cost;
-		book(state, {
-			kind: "income",
-			category: "lainnya",
-			amount,
-			note: `berlian_${item.id}`
-		});
+		unlockFacade(state, itemId.slice(7));
 		addJournal(state, {
-			kind: "keuangan",
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "sign_neon_sultan" || itemId === "sign_marmer_emas") {
+		state.diamonds = diamondsOf(state) - item.cost;
+		unlockSign(state, itemId.slice(5));
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "theme_japandi" || itemId === "theme_suite_hotel") {
+		state.diamonds = diamondsOf(state) - item.cost;
+		unlockTheme(state, itemId.slice(6));
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "decor_air_mancur" || itemId === "decor_patung") {
+		state.diamonds = diamondsOf(state) - item.cost;
+		const decId = itemId === "decor_air_mancur" ? "air_mancur_sultan" : "patung_juragan";
+		if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "sultan_badge") {
+		state.diamonds = diamondsOf(state) - item.cost;
+		state.decor.supporterBadge = true;
+		addJournal(state, {
+			kind: "prestasi",
 			textKey: "journal.redeem_diamond",
 			params: {
 				item: item.name,
@@ -36838,6 +37091,7 @@ function clearFinished(state) {
 const VISIT_BONUS_CASH = 1e5;
 const MAX_CASH = 1e9;
 const MAX_XP = 5e4;
+const MAX_DIAMONDS = 1e5;
 /** Isi Berkah: stok dan kondisi kamar penuh. Deterministik (tanpa acak). */
 function applyBless(st) {
 	if (st.supplies) {
@@ -36854,12 +37108,13 @@ function applyBless(st) {
 }
 /**
 * Terapkan hadiah luar-mesin sebagai perintah deterministik, sehingga bisa ikut diputar ulang server.
-* Server mengganti angkanya dengan data resmi (absen, hadiah admin, kode redeem, bonus kunjungan) sebelum memutar.
+* Server mengganti angkanya dengan data resmi (absen, hadiah admin, Saweria, kode redeem, bonus kunjungan) sebelum memutar.
 */
 function applyGrant(state, g) {
 	const cash = Math.round(Number(g.cash));
 	const xp = Math.round(Number(g.xp));
 	const rep = Math.round(Number(g.rep));
+	const diamonds = Math.round(Number(g.diamonds ?? 0));
 	if (![
 		"daily",
 		"gift",
@@ -36869,16 +37124,18 @@ function applyGrant(state, g) {
 	if (![
 		cash,
 		xp,
-		rep
-	].every(Number.isFinite) || cash < 0 || xp < 0 || rep < 0 || cash > MAX_CASH || xp > MAX_XP || rep > 10) return fail("err.grant_invalid");
+		rep,
+		diamonds
+	].every(Number.isFinite) || cash < 0 || xp < 0 || rep < 0 || diamonds < 0 || cash > MAX_CASH || xp > MAX_XP || rep > 10 || diamonds > MAX_DIAMONDS) return fail("err.grant_invalid");
 	if (cash > 0) book(state, {
 		kind: "income",
-		category: "lain",
+		category: "lainnya",
 		amount: cash,
 		note: `hadiah_${g.source}`
 	});
 	if (xp > 0) state.progress.xp += xp;
 	if (rep > 0) state.reputation = clamp(state.reputation + rep, 0, 100);
+	if (diamonds > 0) state.diamonds = Math.max(0, Math.floor(state.diamonds ?? 0)) + diamonds;
 	if (g.bless) applyBless(state);
 	if (g.clearLoans) state.loans = [];
 	return OK;
@@ -37315,21 +37572,23 @@ function sanitizeGrants(actions, truth) {
 		if (g.source === "daily") {
 			daily++;
 			const r = DAILY_REWARDS.find((x) => x.cash === g.cash && x.xp === g.xp && (x.rep ?? 0) === g.rep);
-			if (!r || g.bless || g.clearLoans || daily > truth.dailyTotal) return null;
+			if (!r || g.bless || g.clearLoans || (g.diamonds ?? 0) > 0 || daily > truth.dailyTotal) return null;
 			fixed = {
 				cash: r.cash,
 				xp: r.xp,
 				rep: r.rep ?? 0,
+				diamonds: 0,
 				bless: false,
 				clearLoans: false
 			};
 		} else if (g.source === "visit") {
 			visit++;
-			if (g.cash !== 1e5 || g.xp !== 5 || g.rep !== 0 || g.bless || g.clearLoans || visit > truth.visitTotal) return null;
+			if (g.cash !== 1e5 || g.xp !== 5 || g.rep !== 0 || (g.diamonds ?? 0) > 0 || g.bless || g.clearLoans || visit > truth.visitTotal) return null;
 			fixed = {
 				cash: VISIT_BONUS_CASH,
 				xp: 5,
 				rep: 0,
+				diamonds: 0,
 				bless: false,
 				clearLoans: false
 			};
@@ -37340,6 +37599,7 @@ function sanitizeGrants(actions, truth) {
 				cash: t.cash,
 				xp: t.xp,
 				rep: 0,
+				diamonds: t.diamonds ?? 0,
 				bless: t.bless,
 				clearLoans: t.clearLoans
 			};
@@ -37350,6 +37610,7 @@ function sanitizeGrants(actions, truth) {
 				cash: t.cash,
 				xp: t.xp,
 				rep: 0,
+				diamonds: t.diamonds ?? 0,
 				bless: t.bless,
 				clearLoans: false
 			};

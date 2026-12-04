@@ -94,6 +94,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         <div class="hud-id">
           <div class="hud-id-head">
             <b>{prop.name.toUpperCase()}</b>
+            {g.decor.supporterBadge && <span class="hud-lv-pill" style="background:linear-gradient(135deg,#fef08a,#eab308);color:#422006;" title="Lencana Eksklusif Juragan Sultan">👑 Sultan</span>}
             <span class="hud-lv-pill" title={t('hud.level', { n: lv.level, into: lv.into, need: lv.need })}>Lv {lv.level}</span>
           </div>
           <small>{g.player.name} · {prop.city}</small>

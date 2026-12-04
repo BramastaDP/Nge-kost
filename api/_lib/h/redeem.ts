@@ -7,6 +7,7 @@ interface CodeRow {
   code: string;
   cash: number;
   xp: number;
+  diamonds?: number;
   bless: boolean;
   max_uses: number;
   used_count: number;
@@ -83,6 +84,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         code: row.code,
         cash: Number(row.cash) || 0,
         xp: Number(row.xp) || 0,
+        diamonds: Number(row.diamonds) || 0,
         bless: Boolean(row.bless),
         note: row.note || '',
       },

@@ -96,7 +96,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           'profiles', 'cloud_saves', 'leaderboard_entries',
           'presence', 'activity_days', 'announcements', 'reports', 'bans',
           'admin_gifts', 'redeem_codes', 'redeem_claims', 'live_config', 'admin_logs',
-          'player_meta', 'rate_limits', 'game_events', 'push_subscriptions',
+          'player_meta', 'rate_limits', 'game_events', 'push_subscriptions', 'saweria_donations',
         ];
         const counts: Record<string, number> = {};
         for (const t of tables) counts[t] = await db.count(t);
@@ -467,30 +467,32 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         }
         const cash = typeof body.cash === 'number' && Number.isFinite(body.cash) ? Math.max(0, Math.min(1_000_000_000, Math.round(body.cash))) : 0;
         const xp = typeof body.xp === 'number' && Number.isFinite(body.xp) ? Math.max(0, Math.min(50_000, Math.round(body.xp))) : 0;
+        const diamonds = typeof body.diamonds === 'number' && Number.isFinite(body.diamonds) ? Math.max(0, Math.min(100_000, Math.round(body.diamonds))) : 0;
         const bless = Boolean(body.bless);
         const clearLoans = Boolean(body.clearLoans);
         const message = cleanText(body.message, 500);
-        if (cash === 0 && xp === 0 && !bless && !clearLoans && !message) {
+        if (cash === 0 && xp === 0 && diamonds === 0 && !bless && !clearLoans && !message) {
           res.status(400).json({ ok: false, error: 'Pilih minimal satu hadiah atau pesan.' });
           return;
         }
+        const giftRow = (pid: string) => ({ user_id: pid, cash, xp, ...(diamonds > 0 ? { diamonds } : {}), bless, clear_loans: clearLoans, message });
         if (targetAll) {
           const ids = await allProfileIds(db);
           let sent = 0;
           for (let i = 0; i < ids.length; i += 20) {
-            const rs = await Promise.all(ids.slice(i, i + 20).map((pid) => db.insert('admin_gifts', { user_id: pid, cash, xp, bless, clear_loans: clearLoans, message })));
+            const rs = await Promise.all(ids.slice(i, i + 20).map((pid) => db.insert('admin_gifts', giftRow(pid))));
             for (const x of rs) if (x.ok) sent++;
           }
-          await logAdmin(db, 'gift_all', 'ALL', `sent=${sent} cash=${cash} xp=${xp} bless=${bless} clearLoans=${clearLoans}`);
+          await logAdmin(db, 'gift_all', 'ALL', `sent=${sent} cash=${cash} xp=${xp} diamonds=${diamonds} bless=${bless} clearLoans=${clearLoans}`);
           res.status(200).json({ ok: true, sent, total: ids.length });
           return;
         }
-        const ins = await db.insert('admin_gifts', { user_id: uid, cash, xp, bless, clear_loans: clearLoans, message });
+        const ins = await db.insert('admin_gifts', giftRow(uid));
         if (!ins.ok) {
-          res.status(503).json({ ok: false, error: 'Tabel admin_gifts belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          res.status(503).json({ ok: false, error: 'Tabel/kolom admin_gifts belum diperbarui di Supabase. Jalankan ulang setup.sql.' });
           return;
         }
-        await logAdmin(db, 'gift_send', uid, `cash=${cash} xp=${xp} bless=${bless} clearLoans=${clearLoans} msg=${message.slice(0, 80)}`);
+        await logAdmin(db, 'gift_send', uid, `cash=${cash} xp=${xp} diamonds=${diamonds} bless=${bless} clearLoans=${clearLoans} msg=${message.slice(0, 80)}`);
         res.status(200).json({ ok: true, sent: 1 });
         return;
       }
@@ -506,22 +508,23 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         if (code.length < 3) { res.status(400).json({ ok: false, error: 'Kode minimal 3 karakter (huruf/angka).' }); return; }
         const cash = Math.max(0, Math.min(1_000_000_000, Math.round(Number(body.cash) || 0)));
         const xp = Math.max(0, Math.min(50_000, Math.round(Number(body.xp) || 0)));
+        const diamonds = Math.max(0, Math.min(100_000, Math.round(Number(body.diamonds) || 0)));
         const bless = Boolean(body.bless);
         const maxUses = Math.max(1, Math.min(100_000, Math.round(Number(body.maxUses) || 100)));
         const note = cleanText(body.note, 200);
         const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)).toISOString() : null;
-        if (cash === 0 && xp === 0 && !bless) {
-          res.status(400).json({ ok: false, error: 'Isi minimal satu hadiah (Kas, XP, atau Berkah).' });
+        if (cash === 0 && xp === 0 && diamonds === 0 && !bless) {
+          res.status(400).json({ ok: false, error: 'Isi minimal satu hadiah (Kas, XP, Berlian, atau Berkah).' });
           return;
         }
         const ins = await db.insert('redeem_codes', {
-          code, cash, xp, bless, max_uses: maxUses, note, active: true, expires_at: expiresAt,
+          code, cash, xp, ...(diamonds > 0 ? { diamonds } : {}), bless, max_uses: maxUses, note, active: true, expires_at: expiresAt,
         }, { upsert: 'code' });
         if (!ins.ok) {
-          res.status(503).json({ ok: false, error: 'Tabel redeem_codes belum dibuat di Supabase. Buka tab Sistem → Salin SQL.' });
+          res.status(503).json({ ok: false, error: 'Tabel/kolom redeem_codes belum diperbarui di Supabase. Jalankan ulang setup.sql.' });
           return;
         }
-        await logAdmin(db, 'redeem_save', code, `cash=${cash} xp=${xp} bless=${bless} maxUses=${maxUses}`);
+        await logAdmin(db, 'redeem_save', code, `cash=${cash} xp=${xp} diamonds=${diamonds} bless=${bless} maxUses=${maxUses}`);
         res.status(200).json({ ok: true, code });
         return;
       }
@@ -552,6 +555,53 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         const r = await db.remove('redeem_codes', `code=eq.${encodeURIComponent(code)}`);
         if (r.ok) await logAdmin(db, 'redeem_delete', code, 'dihapus');
         res.status(r.ok ? 200 : 500).json({ ok: r.ok, error: r.error });
+        return;
+      }
+
+      case 'saweria_list': {
+        const r = await db.select<{
+          id: string; donator_name: string; donator_email: string; amount_raw: number; cut: number;
+          message: string; diamonds: number; matched_user_id: string | null; matched_username: string;
+          status: string; created_at: string;
+        }>('saweria_donations', 'select=*&order=created_at.desc&limit=100');
+        const configured = Boolean((process.env.SAWERIA_STREAM_KEY || '').trim());
+        const saweriaUrl = (process.env.SAWERIA_URL || 'https://saweria.co/BramBakwan').trim();
+        res.status(200).json({ ok: true, items: r.rows, missing: !r.ok, configured, saweriaUrl });
+        return;
+      }
+
+      case 'saweria_assign': {
+        const txId = cleanText(body.id, 80);
+        const username = cleanText(body.username, 40).replace(/^@+/, '');
+        if (!txId || !username) { res.status(400).json({ ok: false, error: 'ID transaksi dan username wajib diisi.' }); return; }
+        const tx = await db.select<{ id: string; status: string; amount_raw: number; diamonds: number }>('saweria_donations', `select=id,status,amount_raw,diamonds&id=eq.${encodeURIComponent(txId)}&limit=1`);
+        const row = tx.rows[0];
+        if (!row) { res.status(404).json({ ok: false, error: 'Transaksi Saweria tidak ditemukan.' }); return; }
+        if (row.status === 'delivered') { res.status(409).json({ ok: false, error: 'Berlian untuk transaksi ini sudah dikirim.' }); return; }
+        const prof = await db.select<{ id: string; username: string }>('profiles', `select=id,username&username=ilike.${encodeURIComponent(username)}&limit=1`);
+        const user = prof.rows[0];
+        if (!user) { res.status(404).json({ ok: false, error: `Username "${username}" tidak ditemukan.` }); return; }
+        const diamonds = Math.max(1, Math.round(Number(body.diamonds) || Number(row.diamonds) || 0));
+        const gift = await db.insert('admin_gifts', {
+          user_id: user.id,
+          cash: 0,
+          xp: 0,
+          diamonds,
+          bless: false,
+          clear_loans: false,
+          message: `💎 Apresiasi Saweria (Rp ${Number(row.amount_raw).toLocaleString('id-ID')}) telah disalurkan admin: +${diamonds} Berlian!`,
+        });
+        if (!gift.ok) { res.status(500).json({ ok: false, error: 'Gagal mengirim hadiah berlian ke admin_gifts.' }); return; }
+        const giftId = Array.isArray(gift.rows) && gift.rows[0] ? String((gift.rows[0] as { id?: string }).id ?? '') : null;
+        await db.update('saweria_donations', `id=eq.${encodeURIComponent(txId)}`, {
+          matched_user_id: user.id,
+          matched_username: user.username,
+          diamonds,
+          status: 'delivered',
+          gift_id: giftId,
+        });
+        await logAdmin(db, 'saweria_assign', user.id, `tx=${txId} user=${user.username} diamonds=${diamonds}`);
+        res.status(200).json({ ok: true, username: user.username, diamonds });
         return;
       }
 

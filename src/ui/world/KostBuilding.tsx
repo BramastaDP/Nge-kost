@@ -348,6 +348,30 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
           </g>
         );
       })}
+      {/* Dekor eksklusif Toko Berlian: Air Mancur Halaman Sultan & Patung Maskot Juragan Emas */}
+      {g.decor.owned.includes('air_mancur_sultan') && (() => {
+        const fn = project(fp.x + fp.w * 0.5, fp.y + fp.d + 0.65, 0);
+        return (
+          <g transform={`translate(${fn.sx},${fn.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1.4} rx={12} ry={5.5} fill="#efe7d4" stroke="#ca8a04" stroke-width={1} />
+            <ellipse cx={0} cy={0.8} rx={9.5} ry={4.2} fill="#38bdf8" />
+            <rect x={-1.8} y={-8} width={3.6} height={8} rx={1} fill="#f4d57a" stroke="#a16207" stroke-width={0.5} />
+            <path class="twinkle" d="M0 -8 Q-6 -14 -7 -2 M0 -8 Q6 -14 7 -2" fill="none" stroke="#e0f7ff" stroke-width={1.1} stroke-linecap="round" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('patung_juragan') && (() => {
+        const st = project(fp.x + fp.w - 0.55, fp.y + fp.d + 0.6, 0);
+        return (
+          <g transform={`translate(${st.sx},${st.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1.6} rx={6.5} ry={2.6} fill="#00000030" />
+            <rect x={-4.5} y={-5} width={9} height={6} rx={1} fill="#f5f2eb" stroke="#b8964c" stroke-width={0.8} />
+            <rect x={-2.2} y={-13} width={4.4} height={8} rx={1.6} fill="#facc15" stroke="#a16207" stroke-width={0.6} />
+            <circle cx={0} cy={-15.4} r={2.3} fill="#fde047" stroke="#a16207" stroke-width={0.6} />
+            <polygon points="-2.5,-17.8 0,-21 2.5,-17.8" fill="#eab308" />
+          </g>
+        );
+      })()}
       {bikes}
       {wins}
       {laundry}

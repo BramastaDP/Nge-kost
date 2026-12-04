@@ -283,3 +283,27 @@ alter table public.push_subscriptions enable row level security;
 -- Pembersihan fitur Warisan (dihapus): buang entri peringkat Warisan lama dan kolom arsip warisan bila ada.
 delete from public.leaderboard_entries where category = 'legacy_score';
 alter table if exists public.player_meta drop column if exists legacy_archive;
+
+-- ============================================================
+-- Sistem Berlian (💎) & Webhook Saweria (anti-duplikat + audit admin)
+-- ============================================================
+alter table if exists public.admin_gifts add column if not exists diamonds integer not null default 0;
+alter table if exists public.redeem_codes add column if not exists diamonds integer not null default 0;
+
+create table if not exists public.saweria_donations (
+  id text primary key,
+  donator_name text not null default '',
+  donator_email text not null default '',
+  amount_raw integer not null default 0,
+  cut integer not null default 0,
+  message text not null default '',
+  diamonds integer not null default 0,
+  matched_user_id uuid references public.profiles(id) on delete set null,
+  matched_username text not null default '',
+  status text not null default 'unmatched' check (status in ('delivered', 'unmatched', 'test')),
+  gift_id uuid references public.admin_gifts(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_saweria_created on public.saweria_donations (created_at desc);
+create index if not exists idx_saweria_status on public.saweria_donations (status, created_at desc);
+alter table public.saweria_donations enable row level security;

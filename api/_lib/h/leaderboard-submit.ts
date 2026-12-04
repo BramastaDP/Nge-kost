@@ -35,19 +35,21 @@ async function loadGrantTruth(url: string, key: string, uid: string): Promise<Gr
   const h = { apikey: key, Authorization: `Bearer ${key}` };
   const q = encodeURIComponent(uid);
   try {
-    const [meta, gifts, claims] = await Promise.all([
+    const [meta, giftsTry, claimsTry] = await Promise.all([
       fetch(`${url}/rest/v1/player_meta?user_id=eq.${q}&select=daily_reward`, { headers: h }),
-      fetch(`${url}/rest/v1/admin_gifts?user_id=eq.${q}&claimed_at=not.is.null&select=id,cash,xp,bless,clear_loans&limit=2000`, { headers: h }),
-      fetch(`${url}/rest/v1/redeem_claims?user_id=eq.${q}&select=code,redeem_codes(cash,xp,bless)&limit=2000`, { headers: h }),
+      fetch(`${url}/rest/v1/admin_gifts?user_id=eq.${q}&claimed_at=not.is.null&select=id,cash,xp,diamonds,bless,clear_loans&limit=2000`, { headers: h }),
+      fetch(`${url}/rest/v1/redeem_claims?user_id=eq.${q}&select=code,redeem_codes(cash,xp,diamonds,bless)&limit=2000`, { headers: h }),
     ]);
+    const gifts = giftsTry.ok ? giftsTry : await fetch(`${url}/rest/v1/admin_gifts?user_id=eq.${q}&claimed_at=not.is.null&select=id,cash,xp,bless,clear_loans&limit=2000`, { headers: h });
+    const claims = claimsTry.ok ? claimsTry : await fetch(`${url}/rest/v1/redeem_claims?user_id=eq.${q}&select=code,redeem_codes(cash,xp,bless)&limit=2000`, { headers: h });
     if (!meta.ok || !gifts.ok || !claims.ok) return undefined;
     const m = ((await meta.json()) as { daily_reward?: { totalClaimed?: number; _social?: { visitTotal?: number } } }[])[0]?.daily_reward;
     const truth: GrantTruth = { dailyTotal: Number(m?.totalClaimed ?? 0), visitTotal: Number(m?._social?.visitTotal ?? 0), gifts: {}, redeems: {} };
-    for (const g of (await gifts.json()) as { id: string; cash: number; xp: number; bless: boolean; clear_loans: boolean }[]) {
-      truth.gifts[String(g.id)] = { cash: Number(g.cash) || 0, xp: Number(g.xp) || 0, bless: !!g.bless, clearLoans: !!g.clear_loans };
+    for (const g of (await gifts.json()) as { id: string; cash: number; xp: number; diamonds?: number; bless: boolean; clear_loans: boolean }[]) {
+      truth.gifts[String(g.id)] = { cash: Number(g.cash) || 0, xp: Number(g.xp) || 0, diamonds: Number(g.diamonds) || 0, bless: !!g.bless, clearLoans: !!g.clear_loans };
     }
-    for (const c of (await claims.json()) as { code: string; redeem_codes?: { cash: number; xp: number; bless: boolean } | null }[]) {
-      if (c.redeem_codes) truth.redeems[String(c.code)] = { cash: Number(c.redeem_codes.cash) || 0, xp: Number(c.redeem_codes.xp) || 0, bless: !!c.redeem_codes.bless };
+    for (const c of (await claims.json()) as { code: string; redeem_codes?: { cash: number; xp: number; diamonds?: number; bless: boolean } | null }[]) {
+      if (c.redeem_codes) truth.redeems[String(c.code)] = { cash: Number(c.redeem_codes.cash) || 0, xp: Number(c.redeem_codes.xp) || 0, diamonds: Number(c.redeem_codes.diamonds) || 0, bless: !!c.redeem_codes.bless };
     }
     return truth;
   } catch {

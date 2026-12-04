@@ -22,8 +22,9 @@ export default async function handler(_req: ApiReq, res: ApiRes): Promise<void> 
       if (!exp || exp > Date.now()) liveEvent = raw;
     }
     const maint = await maintenanceState(env.url, env.key);
-    res.status(200).json({ announcements: ann.ok ? ann.rows : [], liveEvent, maintenance: { active: maint.on, message: maint.message }, vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null });
+    const saweriaUrl = (process.env.SAWERIA_URL || 'https://saweria.co/BramBakwan').trim() || null;
+    res.status(200).json({ announcements: ann.ok ? ann.rows : [], liveEvent, maintenance: { active: maint.on, message: maint.message }, vapidPublicKey: process.env.VAPID_PUBLIC_KEY || null, saweriaUrl });
   } catch {
-    res.status(200).json({ announcements: [], liveEvent: null, maintenance: { active: false, message: '' } });
+    res.status(200).json({ announcements: [], liveEvent: null, maintenance: { active: false, message: '' }, saweriaUrl: (process.env.SAWERIA_URL || 'https://saweria.co/BramBakwan').trim() || null });
   }
 }

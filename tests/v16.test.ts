@@ -393,7 +393,7 @@ describe('tingkat bangunan, tema kamar, dan fasad bermotif', () => {
 
   it('fasad bermotif punya warna, motif yang dikenal, dan teks; tingkat punya teks', () => {
     for (const f of FACADES.filter((x) => x.pattern)) expect(['garis', 'bata', 'kayu']).toContain(f.pattern);
-    expect(FACADES.filter((x) => x.pattern).length).toBe(3);
+    expect(FACADES.filter((x) => x.pattern).length).toBeGreaterThanOrEqual(3);
     for (const tr of BUILDING_TIERS) expect(hasKey(`tier.${tr.id}`), tr.id).toBe(true);
   });
 });

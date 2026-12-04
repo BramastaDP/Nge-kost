@@ -1,8 +1,9 @@
 import { addDays } from '../engine/calendar';
-import { allRooms, book, clamp, fail, nextId, OK, playerTitle, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
+import { allRooms, clamp, fail, nextId, OK, playerTitle, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { inflationFactor } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
+import { hasDecor, hasFacade, hasRoomTheme, hasSign } from './decor';
 import { addJournal } from './journal';
 import { rushAllProjects } from './expansion';
 import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
@@ -14,56 +15,184 @@ export const LEVEL_UP_DIAMONDS = 2;
 export const CITY_MOMENT_DIAMONDS = 1;
 export const MAX_EXTRA_BUILDER_SLOTS = 2;
 
+export interface SaweriaPackage {
+  id: string;
+  amount: number;
+  diamonds: number;
+  label: string;
+  bonus?: string;
+}
+
+/** Paket apresiasi dukungan kreator via Saweria (100% single-source-of-truth klien & server webhook). */
+export const SAWERIA_PACKAGES: readonly SaweriaPackage[] = [
+  { id: 'santai', amount: 10_000, diamonds: 25, label: 'Paket Santai' },
+  { id: 'populer', amount: 25_000, diamonds: 70, label: 'Paket Populer', bonus: 'Bonus +12%' },
+  { id: 'sultan', amount: 50_000, diamonds: 150, label: 'Paket Sultan', bonus: 'Bonus +20%' },
+  { id: 'juragan', amount: 100_000, diamonds: 330, label: 'Paket Juragan', bonus: 'Bonus +32%' },
+];
+
+/** Hitung jumlah 💎 apresiasi dari nominal Saweria (`amount_raw` dalam Rupiah). */
+export function diamondsForSaweriaAmount(amountRaw: number): number {
+  const amt = Math.max(0, Math.floor(Number(amountRaw) || 0));
+  if (amt <= 0) return 0;
+  let rem = amt;
+  let total = 0;
+  for (const pkg of [...SAWERIA_PACKAGES].sort((a, b) => b.amount - a.amount)) {
+    if (rem >= pkg.amount) {
+      const n = Math.floor(rem / pkg.amount);
+      total += n * pkg.diamonds;
+      rem -= n * pkg.amount;
+    }
+  }
+  if (rem >= 5_000) {
+    total += 10;
+    rem -= 5_000;
+  }
+  if (rem > 0) {
+    total += Math.floor(rem / 500);
+  }
+  return Math.max(1, total);
+}
+
 export type DiamondShopItemId =
-  | 'cash_small'
-  | 'cash_medium'
-  | 'cash_large'
+  | 'facade_marmer'
+  | 'facade_cyber'
+  | 'facade_sultan'
+  | 'sign_neon_sultan'
+  | 'sign_marmer_emas'
+  | 'theme_japandi'
+  | 'theme_suite_hotel'
+  | 'decor_air_mancur'
+  | 'decor_patung'
+  | 'sultan_badge'
   | 'rush_projects'
   | 'vip_prospects'
   | 'sparkle_kost'
   | 'builder_slot';
 
+export type DiamondCategory = 'eksklusif' | 'utilitas';
+
 export interface DiamondShopItem {
   id: DiamondShopItemId;
+  category: DiamondCategory;
   icon: string;
   name: string;
   cost: number;
   tag: string;
   desc: string;
-  /** Nominal dasar kas untuk item tukar uang (skala inflasi). */
-  baseCash?: number;
+  oneTime?: boolean;
 }
 
+/**
+ * Katalog Toko Berlian 100% Eksklusif — seluruh item di sini TIDAK bisa dibeli dengan uang Rupiah biasa.
+ * Tidak ada penukaran berlian ke kas tunai agar Peringkat Paling Kaya tetap adil (anti Pay-to-Win).
+ */
 export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
+  // ---- Kosmetik & Dekorasi Eksklusif ----
   {
-    id: 'cash_small',
-    icon: '💰',
-    name: 'Kantong Kas Cepat',
-    cost: 5,
-    tag: 'Tukar Uang',
-    desc: 'Tukar berlian menjadi dana segar langsung masuk kas tunai kost.',
-    baseCash: 5_000_000,
-  },
-  {
-    id: 'cash_medium',
-    icon: '💼',
-    name: 'Modal Ekspansi',
+    id: 'facade_marmer',
+    category: 'eksklusif',
+    icon: '🏛️',
+    name: 'Cat Fasad Marmer Mewah',
     cost: 15,
-    tag: 'Hemat 20%',
-    desc: 'Paket dana pengembangan usaha dengan nilai tukar lebih menguntungkan.',
-    baseCash: 18_000_000,
+    tag: 'Fasad Eksklusif',
+    desc: 'Warna dinding marmer putih berbingkai emas — eksklusif Berlian, langsung terpasang & gratis gonta-ganti.',
+    oneTime: true,
   },
   {
-    id: 'cash_large',
-    icon: '🏦',
-    name: 'Brankas Juragan',
-    cost: 35,
-    tag: 'Hemat 40%',
-    desc: 'Suntikan modal besar untuk buka lantai baru, kavling, atau kota cabang.',
-    baseCash: 50_000_000,
+    id: 'facade_cyber',
+    category: 'eksklusif',
+    icon: '🌃',
+    name: 'Cat Fasad Cyber Midnight',
+    cost: 20,
+    tag: 'Fasad Eksklusif',
+    desc: 'Tampilan dinding biru malam modern beraksen neon cyan — mencolok di peta kota & kunjungan teman.',
+    oneTime: true,
   },
+  {
+    id: 'facade_sultan',
+    category: 'eksklusif',
+    icon: '✨',
+    name: 'Cat Fasad Emas Sultan',
+    cost: 25,
+    tag: 'Fasad Sultan',
+    desc: 'Fasad bergaris elegan bernuansa emas kerajaan — simbol kost termewah di Jakarta.',
+    oneTime: true,
+  },
+  {
+    id: 'sign_neon_sultan',
+    category: 'eksklusif',
+    icon: '⚡',
+    name: 'Papan Nama Neon Sultan',
+    cost: 18,
+    tag: 'Papan Eksklusif',
+    desc: 'Papan nama hitam menyala dengan pendar neon emas & biru elektrik.',
+    oneTime: true,
+  },
+  {
+    id: 'sign_marmer_emas',
+    category: 'eksklusif',
+    icon: '👑',
+    name: 'Papan Nama Marmer Emas',
+    cost: 22,
+    tag: 'Papan Sultan',
+    desc: 'Papan nama marmer klasik berbingkai emas megah yang langsung mengangkat pamor kost.',
+    oneTime: true,
+  },
+  {
+    id: 'theme_japandi',
+    category: 'eksklusif',
+    icon: '🎋',
+    name: 'Tema Kamar Japandi Estetik',
+    cost: 15,
+    tag: 'Tema Kamar',
+    desc: 'Desain kamar kayu hangat minimalis — gratis dipasang di semua kamar & disukai banyak tipe penghuni.',
+    oneTime: true,
+  },
+  {
+    id: 'theme_suite_hotel',
+    category: 'eksklusif',
+    icon: '🛎️',
+    name: 'Tema Kamar Suite Hotel VIP',
+    cost: 25,
+    tag: 'Tema VIP',
+    desc: 'Wallpaper & sprei kelas hotel bintang lima — gratis dipasang di semua kamar kost.',
+    oneTime: true,
+  },
+  {
+    id: 'decor_air_mancur',
+    category: 'eksklusif',
+    icon: '⛲',
+    name: 'Air Mancur Halaman Sultan',
+    cost: 30,
+    tag: 'Dekor Eksklusif',
+    desc: 'Air mancur mewah di depan kost (+4,5 daya tarik, +1,4 kepuasan, +7% calon penghuni).',
+    oneTime: true,
+  },
+  {
+    id: 'decor_patung',
+    category: 'eksklusif',
+    icon: '🗽',
+    name: 'Patung Maskot Juragan Emas',
+    cost: 40,
+    tag: 'Dekor Legenda',
+    desc: 'Monumen emas ikonik di pekarangan kost (+5,5 daya tarik, +1,5 kepuasan, +10% calon penghuni).',
+    oneTime: true,
+  },
+  {
+    id: 'sultan_badge',
+    category: 'eksklusif',
+    icon: '💎',
+    name: 'Lencana Juragan Sultan',
+    cost: 35,
+    tag: 'Lencana Profil',
+    desc: 'Tampilkan lencana eksklusif "👑 Sultan" di samping nama kostmu pada HUD & profil.',
+    oneTime: true,
+  },
+  // ---- Utilitas Eksklusif ----
   {
     id: 'rush_projects',
+    category: 'utilitas',
     icon: '⚡',
     name: 'Percepat Semua Tukang',
     cost: 8,
@@ -72,6 +201,7 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
   },
   {
     id: 'vip_prospects',
+    category: 'utilitas',
     icon: '🌟',
     name: 'Iklan VIP Instan',
     cost: 10,
@@ -80,6 +210,7 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
   },
   {
     id: 'sparkle_kost',
+    category: 'utilitas',
     icon: '✨',
     name: 'Perawatan Total + Pamor',
     cost: 12,
@@ -88,6 +219,7 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
   },
   {
     id: 'builder_slot',
+    category: 'utilitas',
     icon: '👷',
     name: '+1 Slot Proyek Tukang',
     cost: 20,
@@ -117,23 +249,84 @@ export function missionDiamonds(def: { cash: number; xp: number }): number {
   return 3;
 }
 
-/** Nominal kas aktual untuk item penukaran uang di Toko Berlian (mengikuti inflasi). */
-export function diamondCashAmount(state: GameState, item: DiamondShopItem): number {
-  if (!item.baseCash) return 0;
-  return Math.round((item.baseCash * inflationFactor(state.clock.elapsedDays)) / 100_000) * 100_000;
+/** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
+export function ownsDiamondItem(state: GameState, itemId: DiamondShopItemId): boolean {
+  switch (itemId) {
+    case 'facade_marmer': return hasFacade(state, 'marmer');
+    case 'facade_cyber': return hasFacade(state, 'cyber');
+    case 'facade_sultan': return hasFacade(state, 'sultan');
+    case 'sign_neon_sultan': return hasSign(state, 'neon_sultan');
+    case 'sign_marmer_emas': return hasSign(state, 'marmer_emas');
+    case 'theme_japandi': return hasRoomTheme(state, 'japandi');
+    case 'theme_suite_hotel': return hasRoomTheme(state, 'suite_hotel');
+    case 'decor_air_mancur': return hasDecor(state, 'air_mancur_sultan');
+    case 'decor_patung': return hasDecor(state, 'patung_juragan');
+    case 'sultan_badge': return !!state.decor.supporterBadge;
+    default: return false;
+  }
 }
 
-/** Tukar Berlian (💎) di Toko Berlian — deterministik & aman terhadap replay server. */
+function unlockFacade(state: GameState, id: string): void {
+  const prev = state.decor.facade;
+  const list = (state.decor.ownedFacades ??= ['mint']);
+  if (!list.includes(prev)) list.push(prev);
+  if (!list.includes(id)) list.push(id);
+  state.decor.facade = id;
+}
+
+function unlockSign(state: GameState, id: string): void {
+  const prev = state.decor.sign;
+  const list = (state.decor.ownedSigns ??= ['klasik']);
+  if (!list.includes(prev)) list.push(prev);
+  if (!list.includes(id)) list.push(id);
+  state.decor.sign = id;
+}
+
+function unlockTheme(state: GameState, id: string): void {
+  const list = (state.decor.ownedThemes ??= ['polos']);
+  if (!list.includes(id)) list.push(id);
+}
+
+/** Tukar Berlian (💎) di Toko Berlian — 100% eksklusif, deterministik & aman terhadap replay server. */
 export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopItemId): CommandResult {
   const item = DIAMOND_SHOP_BY_ID[itemId];
   if (!item) return fail('err.bad_item');
+  if (item.oneTime && ownsDiamondItem(state, itemId)) return fail('err.already_has');
   if (diamondsOf(state) < item.cost) return fail('err.no_diamonds');
 
-  if (item.baseCash) {
-    const amount = diamondCashAmount(state, item);
+  if (itemId === 'facade_marmer' || itemId === 'facade_cyber' || itemId === 'facade_sultan') {
     state.diamonds = diamondsOf(state) - item.cost;
-    book(state, { kind: 'income', category: 'lainnya', amount, note: `berlian_${item.id}` });
-    addJournal(state, { kind: 'keuangan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    unlockFacade(state, itemId.slice('facade_'.length));
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'sign_neon_sultan' || itemId === 'sign_marmer_emas') {
+    state.diamonds = diamondsOf(state) - item.cost;
+    unlockSign(state, itemId.slice('sign_'.length));
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'theme_japandi' || itemId === 'theme_suite_hotel') {
+    state.diamonds = diamondsOf(state) - item.cost;
+    unlockTheme(state, itemId.slice('theme_'.length));
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'decor_air_mancur' || itemId === 'decor_patung') {
+    state.diamonds = diamondsOf(state) - item.cost;
+    const decId = itemId === 'decor_air_mancur' ? 'air_mancur_sultan' : 'patung_juragan';
+    if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'sultan_badge') {
+    state.diamonds = diamondsOf(state) - item.cost;
+    state.decor.supporterBadge = true;
+    addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
@@ -154,7 +347,6 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     for (let i = 0; i < count; i++) {
       const room = vacant[i]!;
       const profile = generateProfile(ctx.rng, state, { karyawan: 1.8, freelancer: 1.3 });
-      // Pastikan cocok dengan tipe kamar (putra/putri) dan punya anggaran serta keandalan bayar prima.
       if (room.type === 'putra') profile.gender = 'L';
       else if (room.type === 'putri') profile.gender = 'P';
       profile.payReliability = clamp(Math.max(profile.payReliability, 0.82), 0.82, 1);

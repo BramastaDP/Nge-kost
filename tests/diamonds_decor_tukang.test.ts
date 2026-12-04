@@ -1,22 +1,31 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { allRooms } from '../src/engine/helpers';
-import { hasFacade, hasRoomTheme, hasSign } from '../src/systems/decor';
+import { hasDecor, hasFacade, hasRoomTheme, hasSign } from '../src/systems/decor';
 import { builderCapacity } from '../src/systems/expansion';
 import { MAX_TUKANG, staffCount } from '../src/systems/staff';
 import {
+  diamondsForSaweriaAmount,
   diamondsOf,
   MAX_EXTRA_BUILDER_SLOTS,
   missionDiamonds,
   MONTHLY_MISSION_DIAMONDS,
+  ownsDiamondItem,
   WEEKLY_MISSION_DIAMONDS,
 } from '../src/systems/diamonds';
 import { MISSION_BY_ID } from '../src/systems/progress';
 import { MAX_PROSPECTS } from '../src/systems/prospects';
+import { sanitizeGrants } from '../src/online/grants';
+import {
+  computeSaweriaDiamonds,
+  extractUsernameCandidates,
+  verifySaweriaSignature,
+} from '../api/_lib/h/saweria-webhook';
 import { game } from './helpers';
 
-describe('perbaikan Hias Kost (beli sekali, gratis gonta-ganti)', () => {
+describe('perbaikan Hias Kost (beli sekali, gratis gonta-ganti & eksklusivitas Berlian)', () => {
   it('cat kost: bayar sekali untuk warna baru, ganti balik ke warna dimiliki selalu gratis meski kas 0', () => {
     const g = game();
     g.progress.xp = 5000;
@@ -24,19 +33,16 @@ describe('perbaikan Hias Kost (beli sekali, gratis gonta-ganti)', () => {
     expect(hasFacade(g, 'mint')).toBe(true);
     expect(hasFacade(g, 'bata')).toBe(false);
 
-    // Beli warna baru 'bata' -> bayar sekali
     const cash0 = g.finance.cash;
     expect(applyCommand(g, { type: 'set_facade', color: 'bata' }).ok).toBe(true);
     expect(g.finance.cash).toBeLessThan(cash0);
     expect(hasFacade(g, 'bata')).toBe(true);
 
-    // Habiskan kas -> ganti balik ke 'mint' dan lagi ke 'bata' harus tetap GRATIS dan berhasil!
     g.finance.cash = 0;
     expect(applyCommand(g, { type: 'set_facade', color: 'mint' }).ok).toBe(true);
     expect(g.finance.cash).toBe(0);
     expect(applyCommand(g, { type: 'set_facade', color: 'bata' }).ok).toBe(true);
     expect(g.finance.cash).toBe(0);
-    // Warna yang sedang dipakai tetap ditolak
     expect(applyCommand(g, { type: 'set_facade', color: 'bata' })).toMatchObject({ ok: false, error: 'err.already_has' });
   });
 
@@ -52,13 +58,44 @@ describe('perbaikan Hias Kost (beli sekali, gratis gonta-ganti)', () => {
     expect(applyCommand(g, { type: 'set_room_theme', roomId: rooms[0]!.id, theme: 'hangat' }).ok).toBe(true);
     expect(hasRoomTheme(g, 'hangat')).toBe(true);
 
-    // Kas 0: tetap bisa ganti balik papan nama & pasang tema 'hangat' di kamar lain secara gratis
     g.finance.cash = 0;
     expect(applyCommand(g, { type: 'set_sign', style: 'klasik' }).ok).toBe(true);
     expect(applyCommand(g, { type: 'set_sign', style: 'kayu' }).ok).toBe(true);
     expect(applyCommand(g, { type: 'set_room_theme', roomId: rooms[1]!.id, theme: 'hangat' }).ok).toBe(true);
     expect(applyCommand(g, { type: 'set_room_theme', roomId: rooms[0]!.id, theme: 'polos' }).ok).toBe(true);
     expect(g.finance.cash).toBe(0);
+  });
+
+  it('item eksklusif Berlian tidak bisa dibeli dengan uang Rupiah, tetapi bisa dibuka via Toko Berlian lalu bebas diganti', () => {
+    const g = game();
+    g.progress.xp = 5000;
+    g.finance.cash = 999_000_000;
+    const room = allRooms(g)[0]!;
+
+    expect(applyCommand(g, { type: 'set_facade', color: 'sultan' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+    expect(applyCommand(g, { type: 'set_sign', style: 'neon_sultan' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'japandi' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+    expect(applyCommand(g, { type: 'buy_decor', id: 'air_mancur_sultan' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+
+    // Buka lewat Toko Berlian
+    g.diamonds = 200;
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'facade_sultan' }).ok).toBe(true);
+    expect(g.decor.facade).toBe('sultan');
+    expect(ownsDiamondItem(g, 'facade_sultan')).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'facade_sultan' })).toMatchObject({ ok: false, error: 'err.already_has' });
+
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'sign_neon_sultan' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'theme_japandi' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'decor_air_mancur' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'sultan_badge' }).ok).toBe(true);
+    expect(hasDecor(g, 'air_mancur_sultan')).toBe(true);
+    expect(g.decor.supporterBadge).toBe(true);
+
+    // Setelah dibuka via Berlian, gonta-ganti gratis meski kas 0
+    g.finance.cash = 0;
+    expect(applyCommand(g, { type: 'set_facade', color: 'mint' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'set_facade', color: 'sultan' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'japandi' }).ok).toBe(true);
   });
 });
 
@@ -79,12 +116,11 @@ describe('multi-tukang & kapasitas proyek', () => {
       expect(builderCapacity(g)).toBe(1 + i);
     }
 
-    // Setelah 3 tukang, panggil tukang baru ditolak
     expect(applyCommand(g, { type: 'call_tukang' })).toMatchObject({ ok: false, error: 'err.role_filled' });
   });
 });
 
-describe('sistem Berlian (💎) & Toko Berlian', () => {
+describe('sistem Berlian (💎), Utilitas Eksklusif & Integrasi Saweria', () => {
   it('misi utama, mingguan, dan bulanan memberikan Berlian (💎)', () => {
     const g = game();
     g.stats.campaigns = 1;
@@ -93,32 +129,24 @@ describe('sistem Berlian (💎) & Toko Berlian', () => {
     expect(r.ok).toBe(true);
     expect(diamondsOf(g)).toBeGreaterThanOrEqual(before + missionDiamonds(MISSION_BY_ID.pasang_iklan!));
 
-    // Misi mingguan
     g.missions.weekly = { period: 'w1', kind: 'care_actions', goal: 1, baseline: 0, cash: 250_000, xp: 5, claimed: false };
     g.stats.roomManaged = 2;
     const beforeW = diamondsOf(g);
     expect(applyCommand(g, { type: 'claim_weekly_mission' }).ok).toBe(true);
     expect(diamondsOf(g)).toBeGreaterThanOrEqual(beforeW + WEEKLY_MISSION_DIAMONDS);
 
-    // Misi bulanan
     g.missions.monthly = { period: '2026-01', kind: 'care_actions', goal: 1, baseline: 0, cash: 500_000, xp: 5, claimed: false };
     const beforeM = diamondsOf(g);
     expect(applyCommand(g, { type: 'claim_monthly_mission' }).ok).toBe(true);
     expect(diamondsOf(g)).toBeGreaterThanOrEqual(beforeM + MONTHLY_MISSION_DIAMONDS);
   });
 
-  it('Toko Berlian: tukar uang, percepat tukang, iklan VIP, perawatan total, dan slot tukang permanen', () => {
+  it('Toko Berlian utilitas eksklusif: percepat tukang, iklan VIP, perawatan total, dan slot tukang permanen', () => {
     const g = game();
     g.diamonds = 0;
-    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'cash_small' })).toMatchObject({ ok: false, error: 'err.no_diamonds' });
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'sparkle_kost' })).toMatchObject({ ok: false, error: 'err.no_diamonds' });
 
     g.diamonds = 100;
-    const cash0 = g.finance.cash;
-    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'cash_small' }).ok).toBe(true);
-    expect(g.finance.cash).toBeGreaterThan(cash0);
-    expect(diamondsOf(g)).toBe(95);
-
-    // Percepat proyek tukang
     expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'rush_projects' })).toMatchObject({ ok: false, error: 'err.no_projects' });
     g.progress.xp = 5000;
     g.finance.cash = 100_000_000;
@@ -129,26 +157,64 @@ describe('sistem Berlian (💎) & Toko Berlian', () => {
     expect(g.projects.length).toBe(0);
     expect(allRooms(g).length).toBe(roomsBefore + 1);
 
-    // Iklan VIP instan mendatangkan calon penghuni berkualitas ke kamar kosong
     g.prospects = [];
     expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'vip_prospects' }).ok).toBe(true);
     expect(g.prospects.length).toBeGreaterThanOrEqual(1);
     expect(g.prospects[0]!.source).toBe('vip_berlian');
 
-    // Perawatan total + reputasi
     for (const r of allRooms(g)) { r.cleanliness = 40; r.condition = 50; }
     const rep0 = g.reputation;
     expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'sparkle_kost' }).ok).toBe(true);
     expect(allRooms(g).every((r) => r.cleanliness === 100 && r.condition === 100)).toBe(true);
     expect(g.reputation).toBeGreaterThanOrEqual(Math.min(100, rep0 + 5));
 
-    // Slot tukang permanen (maks 2×)
     const cap0 = builderCapacity(g);
     for (let i = 1; i <= MAX_EXTRA_BUILDER_SLOTS; i++) {
       expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'builder_slot' }).ok).toBe(true);
       expect(builderCapacity(g)).toBe(cap0 + i);
     }
     expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'builder_slot' })).toMatchObject({ ok: false, error: 'err.maxed' });
+  });
+
+  it('grant Berlian dari Saweria/Admin terverifikasi penuh pada replay server', () => {
+    const g = game();
+    const r = applyCommand(g, { type: 'grant', source: 'gift', ref: 'gift_saweria_1', cash: 0, xp: 0, rep: 0, diamonds: 70, bless: false, clearLoans: false });
+    expect(r.ok).toBe(true);
+    expect(diamondsOf(g)).toBe(70);
+
+    const sanitized = sanitizeGrants(
+      [{ day: 1, cmd: { type: 'grant', source: 'gift', ref: 'gift_saweria_1', cash: 999999, xp: 0, rep: 0, diamonds: 9999, bless: false, clearLoans: false } as never }],
+      { dailyTotal: 0, visitTotal: 0, gifts: { gift_saweria_1: { cash: 0, xp: 0, diamonds: 70, bless: false, clearLoans: false } }, redeems: {} },
+    );
+    expect(sanitized).not.toBeNull();
+    expect((sanitized![0]!.cmd as unknown as { diamonds: number; cash: number })).toMatchObject({ cash: 0, diamonds: 70 });
+  });
+
+  it('Saweria Webhook: verifikasi HMAC-SHA256, konversi paket berlian, dan parsing kode username', () => {
+    const key = 'secret-stream-key-123';
+    const payload = {
+      version: '2022.01',
+      id: 'tx-abc-123',
+      amount_raw: 25000,
+      donator_name: 'Budi',
+      donator_email: 'budi@example.com',
+      message: 'Semangat dev! NK-bramasta',
+    };
+    const msg = `${payload.version}${payload.id}${payload.amount_raw}${payload.donator_name}${payload.donator_email}`;
+    const goodSig = createHmac('sha256', key).update(msg, 'utf8').digest('hex');
+
+    expect(verifySaweriaSignature(payload, goodSig, key)).toBe(true);
+    expect(verifySaweriaSignature({ ...payload, amount_raw: 999999 }, goodSig, key)).toBe(false);
+    expect(verifySaweriaSignature(payload, 'invalid', key)).toBe(false);
+
+    for (const [amt, expected] of [[10_000, 25], [25_000, 70], [50_000, 150], [100_000, 330]] as const) {
+      expect(diamondsForSaweriaAmount(amt)).toBe(expected);
+      expect(computeSaweriaDiamonds(amt)).toBe(expected);
+    }
+
+    expect(extractUsernameCandidates('Semangat dev! NK-Bramasta')).toContain('bramasta');
+    expect(extractUsernameCandidates('Halo @juragan_99 makasih')).toContain('juragan_99');
+    expect(extractUsernameCandidates('bramasta')).toContain('bramasta');
   });
 
   it('antrean calon penghuni lebih longgar (maks 4) dan calon datang lebih lancar', () => {

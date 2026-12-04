@@ -84,6 +84,10 @@
       "destination": "/api/svc?fn=redeem"
     },
     {
+      "source": "/api/saweria-webhook",
+      "destination": "/api/svc?fn=saweria-webhook"
+    },
+    {
       "source": "/api/report",
       "destination": "/api/svc?fn=report"
     },

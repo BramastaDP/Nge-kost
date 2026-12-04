@@ -108,6 +108,7 @@ export function DecorSheet() {
         {SIGNS.map((x) => {
           const owned = hasSign(g, x.id);
           const active = g.decor.sign === x.id;
+          const lockedDiamond = !!x.exclusive && !owned;
           return (
             <button
               class={`swatch sign ${active ? 'on' : ''}`}
@@ -117,36 +118,37 @@ export function DecorSheet() {
                 color: x.title,
                 boxShadow: x.glow ? `0 0 6px ${x.glow}` : undefined,
               }}
-              disabled={!open || active || (!owned && g.finance.cash < signCost(g))}
-              title={`${t(`sign.${x.id}`)} · ${active ? 'Sedang dipakai' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(signCost(g))}`}
+              disabled={!open || active || lockedDiamond || (!owned && g.finance.cash < signCost(g))}
+              title={`${t(`sign.${x.id}`)} · ${active ? 'Sedang dipakai' : lockedDiamond ? 'Eksklusif Toko Berlian (💎)' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(signCost(g))}`}
               onClick={() => store.dispatch({ type: 'set_sign', style: x.id })}
             >
-              <b>{owned ? '✓ ' : ''}{t(`sign.${x.id}`)}</b>
+              <b>{lockedDiamond ? '💎 ' : owned ? '✓ ' : ''}{t(`sign.${x.id}`)}</b>
             </button>
           );
         })}
       </div>
-      <small class="hint">Buka gaya baru {formatRupiah(signCost(g))} sekali saja — gaya bertanda ✓ gratis gonta-ganti kapan saja.</small>
+      <small class="hint">Buka gaya baru {formatRupiah(signCost(g))} sekali saja — gaya bertanda ✓ gratis gonta-ganti. Bertanda 💎 eksklusif Toko Berlian.</small>
 
       <h3>{t('decor.facade')}</h3>
       <div class="swatches">
         {FACADES.map((f) => {
           const owned = hasFacade(g, f.id);
           const active = g.decor.facade === f.id;
+          const lockedDiamond = !!f.exclusive && !owned;
           return (
             <button
               class={`swatch ${active ? 'on' : ''}`}
-              style={{ background: f.wall, borderColor: f.dark }}
-              disabled={!open || active || (!owned && g.finance.cash < facadeCost(g))}
-              title={`${t(`facade.${f.id}`)} · ${active ? 'Sedang dipakai' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(facadeCost(g))}`}
+              style={{ background: f.wall, borderColor: f.dark, color: f.id === 'cyber' ? '#e2f1ff' : undefined }}
+              disabled={!open || active || lockedDiamond || (!owned && g.finance.cash < facadeCost(g))}
+              title={`${t(`facade.${f.id}`)} · ${active ? 'Sedang dipakai' : lockedDiamond ? 'Eksklusif Toko Berlian (💎)' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(facadeCost(g))}`}
               onClick={() => store.dispatch({ type: 'set_facade', color: f.id })}
             >
-              <small>{owned ? '✓ ' : ''}{t(`facade.${f.id}`)}</small>
+              <small>{lockedDiamond ? '💎 ' : owned ? '✓ ' : ''}{t(`facade.${f.id}`)}</small>
             </button>
           );
         })}
       </div>
-      <small class="hint">Buka warna cat baru {formatRupiah(facadeCost(g))} sekali saja — warna bertanda ✓ gratis gonta-ganti kapan saja.</small>
+      <small class="hint">Buka warna cat baru {formatRupiah(facadeCost(g))} sekali saja — warna bertanda ✓ gratis gonta-ganti. Bertanda 💎 eksklusif Toko Berlian.</small>
 
       <ul class="plain">
         {DECOR_ITEMS.map((d) => {
@@ -154,9 +156,19 @@ export function DecorSheet() {
           const cost = decorCost(g, d.id);
           return (
             <li class={`card ${has ? 'active' : ''}`}>
-              <div class="row between"><b>{d.icon} {t(`decoritem.${d.id}`)}</b>{has && <span class="tag">{t('decor.owned')}</span>}</div>
+              <div class="row between">
+                <b>{d.icon} {t(`decoritem.${d.id}`)}</b>
+                {has ? <span class="tag">{t('decor.owned')}</span> : d.exclusive ? <span class="tag gold">💎 Eksklusif</span> : null}
+              </div>
               <small class="hint">{t(`decordesc.${d.id}`)}</small>
-              {!has && <button class="primary" disabled={!open || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_decor', id: d.id })}>{t('decor.buy', { cost })}</button>}
+              {!has && !d.exclusive && (
+                <button class="primary" disabled={!open || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'buy_decor', id: d.id })}>
+                  {t('decor.buy', { cost })}
+                </button>
+              )}
+              {!has && d.exclusive && (
+                <small class="hint">🔒 Hanya bisa dibuka melalui <b>💎 Toko Berlian</b>.</small>
+              )}
             </li>
           );
         })}
