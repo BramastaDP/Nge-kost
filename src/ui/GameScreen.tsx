@@ -37,6 +37,7 @@ import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
 import { RedeemModal } from './modals/RedeemModal';
 import { WhatsNewModal } from './modals/WhatsNewModal';
+import { track } from '../online/analytics';
 import { seenVersion, shouldShowWhatsNew } from '../data/changelog';
 import { UsahaSheet } from './sheets/UsahaSheet';
 import { EventSheet } from './sheets/EventSheet';
@@ -158,6 +159,11 @@ export function GameScreen() {
     const ls = (() => { try { return window.localStorage; } catch { return null; } })();
     if (shouldShowWhatsNew(seenVersion(ls), g.clock.elapsedDays)) setWhatsNew(true);
   }, [guide, sheet === null, !!s.cloudConflict, showEnding]);
+
+  // Fitur apa yang dibuka pemain (hanya nama panel umum, tanpa id kamar/penghuni).
+  useEffect(() => {
+    if (sheet) track('sheet_open', { s: sheet.split(':')[0]! }, { day: g.clock.elapsedDays });
+  }, [sheet]);
 
   // Modal informasi menjeda waktu supaya pemain tidak kehilangan hari saat membaca atau mengetik kode.
   const infoModal = whatsNew || sheet === 'whatsnew' || sheet === 'redeem' || sheet === 'hadiah';

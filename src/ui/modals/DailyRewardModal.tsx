@@ -8,6 +8,7 @@ import {
   isDailyRewardClaimable,
   saveDailyRewardState,
 } from '../../systems/dailyReward';
+import { track } from '../../online/analytics';
 import { store, useStore } from '../store';
 import { triggerHaptic } from '../audio';
 
@@ -97,6 +98,7 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
       if (!s.online.claimServerDailyReward) store.invalidateReplay(); // jalur lokal tanpa server tak bisa dibuktikan
       setClaimedReward(granted);
       setRewardState(getDailyRewardState());
+      track('daily_claim', { streak: rewardState.streak }, { day: g.clock.elapsedDays });
       store.audio.play('tingting');
       triggerHaptic('coin');
       store.pushToast(`🎁 Klaim Berhasil! +${formatRupiah(granted.cash)} & +${granted.xp} XP`, 'pos');

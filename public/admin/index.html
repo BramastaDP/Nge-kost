@@ -369,6 +369,7 @@ const TABS = [
   ['peringkat', 'Peringkat', 'Kelola papan peringkat, toggle verifikasi & bersihkan duplikat'],
   ['pengumuman', 'Pengumuman', 'Kirim banner info atau peringatan ke semua pemain (pemeliharaan lewat Kekuasaan Admin)'],
   ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
+  ['analitik', 'Analitik', 'Perilaku pemain: corong tutorial sampai hari ke-100, fitur terpakai, dan galat dari perangkat pemain'],
   ['audit', 'Log Admin', 'Riwayat audit seluruh aksi admin (inject, airdrop, blokir, event, kode)'],
   ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan 13 tabel'],
 ];
@@ -381,6 +382,7 @@ const ICONS = {
   peringkat: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   pengumuman: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   laporan: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  analitik: '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
   audit: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
   sistem: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
 };
@@ -739,7 +741,7 @@ async function render(silent) {
   const view = $('#view');
   if (!silent) view.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i'), h('i')));
   try {
-    const fn = { ringkasan, kuasa, liveops, pemain, peringkat, pengumuman, laporan, audit, sistem }[tab] || ringkasan;
+    const fn = { ringkasan, kuasa, liveops, pemain, peringkat, pengumuman, laporan, analitik, audit, sistem }[tab] || ringkasan;
     view.replaceChildren(await fn());
     $('#stamp').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (err) {
@@ -1913,6 +1915,59 @@ async function audit() {
   search.oninput = () => { q = search.value; draw(); };
   draw();
   wrap.append(h('div', { class: 'card' }, h('div', { class: 'row' }, search)), box);
+  return wrap;
+}
+
+// ===== ANALITIK =====
+const EVENT_LABEL = {
+  tutorial_done: 'Selesai tutorial', first_rent: 'Menerima penghuni pertama', day_7: 'Bertahan sampai hari ke-7', day_30: 'Hari ke-30', day_100: 'Hari ke-100', day_365: 'Hari ke-365',
+  level_up: 'Naik level', daily_claim: 'Klaim absen harian', redeem: 'Tukar kode redeem', visit: 'Bonus kunjungan', sheet_open: 'Membuka panel', client_error: 'Galat di perangkat pemain',
+};
+async function analitik() {
+  const wrap = h('div', {});
+  let days = 14;
+  const box = h('div', {});
+  const seg = h('div', { class: 'seg' });
+
+  async function load() {
+    setKids(box, h('div', { class: 'skel' }, h('i'), h('i')));
+    const r = await api('analytics', { query: { days: String(days) } });
+    setKids(seg, [7, 14, 30].map((d) => h('button', { type: 'button', class: d === days ? 'on' : '', onclick: () => { days = d; load(); } }, d + ' hari')));
+    if (!r.ok) { setKids(box, h('div', { class: 'err-box', text: r.error || 'Gagal memuat analitik.' })); return; }
+    if (r.missing) { setKids(box, h('div', { class: 'err-box', text: 'Tabel game_events belum dibuat. Jalankan ulang supabase/setup.sql di SQL Editor.' })); return; }
+    const acc = Math.max(1, r.accounts || 1);
+    const first = r.funnel.find((f) => f.users > 0)?.users || 0;
+    setKids(box,
+      h('div', { class: 'hero-strip' }, r.funnel.map((f, i) => {
+        const prev = i === 0 ? null : r.funnel[i - 1].users;
+        const sub = prev ? `${Math.round((f.users / prev) * 100)}% dari langkah sebelumnya` : `${Math.round((f.users / acc) * 100)}% dari ${num(r.accounts)} akun`;
+        return h('div', { class: 'kpi' }, h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: EVENT_LABEL[f.name] || f.name })), h('div', { class: 'kpi-val num', text: num(f.users) }), h('div', { class: 'kpi-sub', text: sub }));
+      })),
+      h('div', { class: 'grid-2' },
+        h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('h3', { text: 'Semua Peristiwa' }), h('small', { text: `${num(r.events)} peristiwa · ${days} hari` })),
+          r.byName.length === 0 ? h('div', { class: 'empty', text: 'Belum ada peristiwa. Data mulai terkumpul setelah pemain memuat versi terbaru.' })
+            : h('div', { class: 'tbl-wrap' }, h('table', {},
+              h('thead', {}, h('tr', {}, ['Peristiwa', 'Jumlah', 'Pemain unik'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, r.byName.map((x) => h('tr', {}, h('td', { text: EVENT_LABEL[x.name] || x.name }), h('td', { class: 'num', text: num(x.count) }), h('td', { class: 'num', text: num(x.users) }))))))),
+        h('div', { class: 'card' },
+          h('div', { class: 'card-head' }, h('h3', { text: 'Panel Paling Sering Dibuka' }), h('small', { text: 'Menunjukkan fitur yang dipakai' })),
+          r.sheets.length === 0 ? h('div', { class: 'empty', text: 'Belum ada data.' })
+            : h('div', { class: 'tbl-wrap' }, h('table', {},
+              h('thead', {}, h('tr', {}, ['Panel', 'Dibuka'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, r.sheets.map((x) => h('tr', {}, h('td', { class: 'mono', text: x.s }), h('td', { class: 'num', text: num(x.count) }))))))))
+      ,
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: `Galat dari Perangkat Pemain (${r.errors.length})` }), h('small', { text: 'Dikelompokkan berdasarkan pesan' })),
+        r.errors.length === 0 ? h('div', { class: 'empty', text: 'Tidak ada galat tercatat.' })
+          : h('div', { class: 'tbl-wrap' }, h('table', {},
+            h('thead', {}, h('tr', {}, ['Pesan', 'Lokasi', 'Kali', 'Versi', 'Terakhir'].map((x) => h('th', { text: x })))),
+            h('tbody', {}, r.errors.map((x) => h('tr', {}, h('td', { text: x.msg || '—' }), h('td', { class: 'mono', text: x.where || '—' }), h('td', { class: 'num', text: num(x.count) }), h('td', { text: x.version || '—' }), h('td', { text: ago(x.last) }))))))),
+      first === 0 ? null : h('small', { style: 'color:var(--muted)', text: 'Corong dihitung dari pemain unik yang masuk akun; pemain tamu tidak terhitung.' })
+    );
+  }
+  wrap.append(h('div', { class: 'card' }, h('div', { class: 'row between' }, h('b', { text: 'Rentang waktu' }), seg)), box);
+  await load();
   return wrap;
 }
 

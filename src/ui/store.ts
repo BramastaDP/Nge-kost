@@ -1,6 +1,7 @@
 import { fetchGameConfig, NO_MAINTENANCE, redeemPromoCode, sendPresence, type AdminGift, type Announcement, type MaintenanceInfo, type RedeemReward } from '../online/telemetry';
 import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
+import { installAnalytics, track } from '../online/analytics';
 import { applyCommand, type Command } from '../engine/commands';
 import type { GrantPayload } from '../systems/grant';
 import { advanceDay } from '../engine/game';
@@ -9,7 +10,7 @@ import { netWorth } from '../systems/invest';
 import { createNewGame, type NewGameOptions } from '../engine/newGame';
 import { weekday } from '../engine/calendar';
 import { SaveManager, SLOTS, type StorageLike } from '../save';
-import { COMMAND_XP } from '../data/progress';
+import { COMMAND_XP, levelOf } from '../data/progress';
 import { t } from '../i18n';
 import { formatRupiah } from '../i18n/format';
 import { syncDailyRewardFromRemote } from '../systems/dailyReward';
@@ -229,6 +230,7 @@ export class GameStore {
 
   /** Hadiah kunjungan harian ke kost pemain lain (maks 3×/hari, terverifikasi server). */
   grantVisitBonus(cash: number, xp: number, kostName: string): void {
+    track('visit', undefined, { day: this.state?.clock.elapsedDays ?? 0 });
     this.applyRewardPayload({
       source: 'visit',
       ref: `${kostName}@${Date.now().toString(36)}`,
@@ -250,6 +252,7 @@ export class GameStore {
       const msg = r.reward.note
         ? `Kode ${r.reward.code} berhasil ditukar! (${r.reward.note})`
         : `Kode voucher ${r.reward.code} berhasil ditukar!`;
+      track('redeem', { code: r.reward.code }, { day: this.state?.clock.elapsedDays ?? 0 });
       this.applyRewardPayload({
         source: 'redeem',
         ref: r.reward.code,
@@ -291,6 +294,10 @@ export class GameStore {
 
   /** Mulai denyut kehadiran (tiap 45 detik saat pemain masuk) dan ambil pengumuman + event LiveOps live (tiap 20 detik). */
   private startTelemetry(): void {
+    installAnalytics(async () => {
+      const u = (await this.online.ensureValidSession?.()) ?? this.online.currentUser();
+      return u && !u.isGuest && u.accessToken ? u.accessToken : null;
+    });
     this.telemetryOn = true;
     const pull = (): Promise<void> => this.pullConfig();
     void pull();
@@ -642,6 +649,7 @@ export class GameStore {
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
       if (cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') this.logReplay(cmd);
+      if (cmd.type === 'accept_prospect') track('first_rent', undefined, { day: this.state.clock.elapsedDays, once: `${this.state.meta.seed}:first_rent` });
       if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission' || cmd.type === 'claim_seasonal_mission') {
         this.audio.play('coin');
         triggerHaptic('coin');
@@ -752,7 +760,13 @@ export class GameStore {
         void this.autoSubmitLeaderboard('net_worth', { quiet: true });
         if (Date.now() - this.lastCloudPushAt > 45_000 && !this.sessionExpired) void this.syncCloud('auto');
       }
-      if (out.some((m) => m.textKey.startsWith('msg.level_up'))) void this.autoSubmitLeaderboard('net_worth', { quiet: true });
+      if (out.some((m) => m.textKey.startsWith('msg.level_up'))) {
+        void this.autoSubmitLeaderboard('net_worth', { quiet: true });
+        track('level_up', { lv: levelOf(s.progress.xp) }, { day: s.clock.elapsedDays });
+      }
+      for (const [d, name] of [[7, 'day_7'], [30, 'day_30'], [100, 'day_100'], [365, 'day_365']] as const) {
+        if (s.clock.elapsedDays === d) track(name, undefined, { day: d, once: `${s.meta.seed}:${name}` });
+      }
       if (out.some((m) => m.textKey.startsWith('msg.level_up') || m.textKey === 'msg.achievement_unlocked')) {
         this.audio.play('level');
         triggerHaptic('success');

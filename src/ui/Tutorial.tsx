@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n';
+import { track } from '../online/analytics';
 import { TUTORIAL_STEPS, markTutorialDone, type TutorialStep } from './tutorialSteps';
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -28,7 +29,7 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
     return () => { window.clearInterval(id); window.removeEventListener('resize', measure); };
   }, [i]);
 
-  const finish = (): void => { markTutorialDone(storage()); onClose(); };
+  const finish = (): void => { markTutorialDone(storage()); track('tutorial_done', { step: String(step) }, { once: 'tutorial_done' }); onClose(); };
   const next = (): void => (i >= steps.length - 1 ? finish() : setI(i + 1));
 
   return (

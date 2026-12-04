@@ -57,7 +57,37 @@ const Trend = ({ delta }: { delta: number | null }) => {
     : <span class="lb2-trend down" title={`Turun ${-delta} peringkat`}>▼{-delta}</span>;
 };
 
-export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => void; onLogin: () => void }) {
+export interface VisitTarget { targetUserId: string; username: string; kostName: string; cityId: string }
+const RECENT_KEY = 'nge-kost:recent-visits';
+export function readRecentVisits(): VisitTarget[] {
+  try { const v = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]'); return Array.isArray(v) ? v.slice(0, 5) : []; } catch { return []; }
+}
+export function rememberVisit(v: VisitTarget): void {
+  try { window.localStorage.setItem(RECENT_KEY, JSON.stringify([v, ...readRecentVisits().filter((x) => x.targetUserId !== v.targetUserId)].slice(0, 5))); } catch { /* abaikan */ }
+}
+
+export function LeaderboardTab({ onOpen, onLogin, onVisit }: { onOpen: (e: Ranked) => void; onLogin: () => void; onVisit?: (v: VisitTarget) => void }) {
+  const [friend, setFriend] = useState('');
+  const [friendBusy, setFriendBusy] = useState(false);
+  const [friendErr, setFriendErr] = useState('');
+  const [recent, setRecent] = useState<VisitTarget[]>(() => readRecentVisits());
+  const findFriend = async (): Promise<void> => {
+    const name = friend.trim();
+    if (name.length < 2 || friendBusy || !onVisit) return;
+    setFriendBusy(true);
+    setFriendErr('');
+    try {
+      const r = await fetch(`/api/social/profile?username=${encodeURIComponent(name)}`);
+      const d = (await r.json().catch(() => ({}))) as { userId?: string; username?: string; kostName?: string; cityId?: string; error?: string };
+      if (!r.ok || !d.userId) { setFriendErr(d.error || 'Pemain tidak ditemukan.'); }
+      else {
+        const target = { targetUserId: d.userId, username: d.username ?? name, kostName: d.kostName || `Kost ${d.username ?? name}`, cityId: d.cityId ?? 'bandung' };
+        rememberVisit(target); setRecent(readRecentVisits()); setFriend('');
+        onVisit(target);
+      }
+    } catch { setFriendErr('Koneksi terputus.'); }
+    setFriendBusy(false);
+  };
   const s = useStore();
   const user = s.online.currentUser();
   const loggedIn = !!user && !user.isGuest;
@@ -176,6 +206,25 @@ export function LeaderboardTab({ onOpen, onLogin }: { onOpen: (e: Ranked) => voi
 
   return (
     <section class="stack lb2" style="gap:10px;">
+      {onVisit && (
+        <div class="card" style="display:grid;gap:6px;">
+          <b style="font-size:.86rem;">Kunjungi kost teman</b>
+          <div class="row" style="gap:6px;">
+            <input type="text" maxLength={24} value={friend} placeholder="Ketik username temanmu…" style="flex:1;min-width:0;"
+              onInput={(e) => setFriend((e.target as HTMLInputElement).value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void findFriend(); }} />
+            <button type="button" class="primary" disabled={friendBusy || friend.trim().length < 2} onClick={() => void findFriend()}>{friendBusy ? '…' : 'Cari'}</button>
+          </div>
+          {friendErr && <small class="hint" style="color:#b91c1c;font-weight:700;">{friendErr}</small>}
+          {recent.length > 0 && (
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <small class="hint">Terakhir:</small>
+              {recent.map((v) => <button type="button" key={v.targetUserId} class="tag" onClick={() => onVisit(v)}>{v.username}</button>)}
+            </div>
+          )}
+        </div>
+      )}
+
       <label class="row" style="gap:6px;font-size:.8rem;font-weight:700;cursor:pointer;">
         <input type="checkbox" checked={verifiedOnly} onChange={(e) => { setVerifiedOnly((e.target as HTMLInputElement).checked); setPage(null); }} />
         <span>Hanya skor terverifikasi ✓ (dibuktikan server lewat replay)</span>

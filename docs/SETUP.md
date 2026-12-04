@@ -5,9 +5,9 @@ Semua langkah di bawah dilakukan **sekali**. Urutannya penting.
 ## 1. Database (Supabase → SQL Editor)
 
 1. Buka berkas `supabase/setup.sql`, salin seluruh isinya, tempel di **SQL Editor → New query → Run**.
-   Aman dijalankan berulang. Ia membuat 14 tabel (Nge-Warnet ditunda, jadi `supabase/warnet.sql` tidak perlu dijalankan): `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
+   Aman dijalankan berulang. Ia membuat 16 tabel (Nge-Warnet ditunda, jadi `supabase/warnet.sql` tidak perlu dijalankan): `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
    `presence`, `activity_days`, `announcements`, `reports`, `bans`, `admin_gifts`, `redeem_codes`, `redeem_claims`,
-   `live_config`, `admin_logs`, lengkap dengan Row Level Security.
+   `live_config`, `admin_logs`, `rate_limits`, `game_events`, lengkap dengan Row Level Security.
 2. Buka `/admin/` → tab **Sistem**. Semua tabel harus berstatus ada. Yang merah = SQL belum dijalankan.
 
 > **Pengamanan (sudah ada di `setup.sql`):** tabel `player_meta` hanya bisa dibaca pemiliknya (penulisan oleh server), dan

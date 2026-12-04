@@ -8,6 +8,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6',
+    date: '2026-12-05',
+    title: 'Target Legenda, cari teman, dan akunmu di tanganmu',
+    items: [
+      '7 medali Legenda baru sebagai tujuan jangka panjang setelah Juragan Legenda: Miliarder Kost, Taipan Properti, Lima Tahun Setia, Raja Cabang, Gedung Penuh Sesak, Kost Sempurna, dan Kaya Tanpa Utang (+150 XP tiap medali).',
+      'Kunjungi kost teman lewat username: buka Peringkat, ketik username di kotak "Kunjungi kost teman". Lima kunjungan terakhir tersimpan.',
+      'Skor terverifikasi (✓) kini tetap sah setelah kamu menutup game atau pindah perangkat, dan absen harian, hadiah admin, serta kode redeem tidak lagi membatalkannya. Mulai permainan baru agar skormu bisa terverifikasi.',
+      'Akunmu milikmu: di tab Akun ada tombol "Unduh data saya" dan "Hapus akun saya".',
+      'Perbaikan: klaim absen harian tidak lagi menghapus buku tamu dan jempol di kostmu.',
+    ],
+  },
+  {
     version: '1.5',
     date: '2026-12-04',
     title: 'Berkunjung, kode hadiah, dan banyak perbaikan',

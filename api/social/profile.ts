@@ -261,6 +261,19 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
     if (req.method === 'GET') {
       const me = String(req.query?.me ?? '') === '1';
       const full = String(req.query?.full ?? '') === '1';
+      // Cari teman lewat username (untuk fitur Berkunjung tanpa harus masuk peringkat).
+      const byName = String(req.query?.username ?? '').trim().replace(/[%*,()\\]/g, '').slice(0, 24);
+      if (byName) {
+        const ip = String(req.headers?.['x-forwarded-for'] ?? 'local').split(',')[0]!.trim();
+        if (!(await rateHit(url, serviceKey, `usr:${ip}`, 60, 30))) { res.status(429).json({ error: 'Terlalu sering mencari. Coba lagi sebentar.' }); return; }
+        const pr = await fetch(`${url}/rest/v1/profiles?username=ilike.${encodeURIComponent(byName.replace(/_/g, '\\_'))}&select=id,username,city_id&limit=1`, { headers: hdrs });
+        const prow = pr.ok ? ((await pr.json()) as { id: string; username: string; city_id: string }[])[0] : undefined;
+        if (!prow) { res.status(404).json({ error: 'Pemain dengan username itu tidak ditemukan.' }); return; }
+        const sv = await fetch(`${url}/rest/v1/cloud_saves?user_id=eq.${encodeURIComponent(prow.id)}&select=kost_name,city_id&order=updated_at.desc&limit=1`, { headers: hdrs });
+        const srow = sv.ok ? ((await sv.json()) as { kost_name: string; city_id: string }[])[0] : undefined;
+        res.status(200).json({ ok: true, userId: prow.id, username: prow.username, kostName: srow?.kost_name ?? '', cityId: srow?.city_id ?? prow.city_id });
+        return;
+      }
       let targetId = String(req.query?.userId ?? '').trim();
       let viewerId: string | null = null;
       const tok = readToken(req);

@@ -8,6 +8,7 @@ const TIER_CLASS: Record<AchievementTier, string> = {
   perunggu: 'bronze',
   perak: 'silver',
   emas: 'gold',
+  legenda: 'gold',
 };
 
 export function AchievementsPanel() {

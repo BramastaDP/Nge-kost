@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanText, dailySeries, isAdminRequest, median, rateHit, resetMaintenanceCache, resetRateLimits, safeEqual, summarizeSaves, wibDay } from '../api/_lib/adminCore';
 import config from '../api/config';
+import eventHandler from '../api/event';
+import deleteAccount from '../api/account/delete';
 import submitScore from '../api/leaderboard/submit';
 import dailyClaim from '../api/daily-reward/claim';
 import handler from '../api/admin/[action]';
@@ -391,6 +393,75 @@ describe('API admin dan kehadiran', () => {
     expect(codes.slice(0, 8).every((c) => c === 404)).toBe(true);
     expect(codes[8]).toBe(429);
     resetRateLimits();
+  });
+
+  it('analitik: hanya nama peristiwa dikenal yang disimpan, props dibersihkan, admin merangkum corong & galat', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    resetRateLimits();
+    const stored: any[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string; body?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1' }), { status: 200 });
+      if (url.includes('/rest/v1/game_events') && method === 'POST') { stored.push(JSON.parse(init?.body ?? '{}')); return new Response('[]', { status: 201 }); }
+      if (url.includes('/rest/v1/game_events') && method === 'GET') {
+        return new Response(JSON.stringify([
+          { name: 'tutorial_done', user_id: 'a', props: {}, day: 0, version: '1.5', created_at: new Date().toISOString() },
+          { name: 'tutorial_done', user_id: 'b', props: {}, day: 0, version: '1.5', created_at: new Date().toISOString() },
+          { name: 'day_7', user_id: 'a', props: {}, day: 7, version: '1.5', created_at: new Date().toISOString() },
+          { name: 'sheet_open', user_id: 'a', props: { s: 'toko' }, day: 3, version: '1.5', created_at: new Date().toISOString() },
+          { name: 'client_error', user_id: 'b', props: { msg: 'x is undefined', where: 'a.js:1' }, day: 3, version: '1.5', created_at: new Date().toISOString() },
+          { name: 'client_error', user_id: 'a', props: { msg: 'x is undefined', where: 'a.js:1' }, day: 4, version: '1.5', created_at: new Date().toISOString() },
+        ]), { status: 200 });
+      }
+      return new Response('[]', { status: 200, headers: { 'content-range': '*/7' } });
+    }));
+    const ev = await call(eventHandler, { method: 'POST', headers: { authorization: 'Bearer t' }, body: { version: '1.5', events: [
+      { name: 'day_7', day: 7 }, { name: 'drop_table', day: 1 }, { name: 'client_error', props: { msg: 'boom', where: 'x', evil: { a: 1 } }, day: 2 },
+    ] } });
+    expect(ev.body).toMatchObject({ ok: true, stored: 2 }); // 'drop_table' tak dikenal -> dibuang
+    expect(stored[0]).toMatchObject({ user_id: 'u1', name: 'day_7', day: 7 });
+    expect(stored[1].props).toEqual({ msg: 'boom', where: 'x' }); // objek bersarang dibuang
+
+    const h = { authorization: `Bearer ${TOKEN}`, 'x-forwarded-for': '11.22.33.44' };
+    const an = await call(handler, { method: 'GET', headers: h, query: { action: 'analytics', days: '14' } });
+    expect(an.status).toBe(200);
+    const b = an.body as any;
+    expect(b.funnel.find((f: any) => f.name === 'tutorial_done').users).toBe(2);
+    expect(b.funnel.find((f: any) => f.name === 'day_7').users).toBe(1);
+    expect(b.sheets[0]).toEqual({ s: 'toko', count: 1 });
+    expect(b.errors[0]).toMatchObject({ msg: 'x is undefined', count: 2 });
+  });
+
+  it('cari teman lewat username dan hapus akun mandiri (wajib ketik username persis)', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    resetRateLimits(); resetMaintenanceCache();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      calls.push(`${method} ${url}`);
+      if (url.includes('/auth/v1/user')) return new Response(JSON.stringify({ id: 'u1' }), { status: 200 });
+      if (url.includes('/rest/v1/profiles') && url.includes('ilike')) {
+        return new Response(JSON.stringify(url.includes('Bram') ? [{ id: 'u2', username: 'Bram', city_id: 'jakarta' }] : []), { status: 200 });
+      }
+      if (url.includes('/rest/v1/profiles')) return new Response(JSON.stringify([{ username: 'Bram' }]), { status: 200 });
+      if (url.includes('/rest/v1/cloud_saves')) return new Response(JSON.stringify([{ kost_name: 'Kost Melati', city_id: 'jakarta' }]), { status: 200 });
+      return new Response('[]', { status: 200 });
+    }));
+    const found = await call(socialProfile, { method: 'GET', query: { username: 'Bram' } });
+    expect(found.body).toMatchObject({ ok: true, userId: 'u2', username: 'Bram', kostName: 'Kost Melati' });
+    const none = await call(socialProfile, { method: 'GET', query: { username: 'Hantu' } });
+    expect(none.status).toBe(404);
+
+    const bad = await call(deleteAccount, { method: 'POST', headers: { authorization: 'Bearer t' }, body: { confirm: 'salah' } });
+    expect(bad.status).toBe(400);
+    expect(calls.some((c) => c.startsWith('DELETE') && c.includes('/auth/v1/admin/users/u1'))).toBe(false);
+    const ok = await call(deleteAccount, { method: 'POST', headers: { authorization: 'Bearer t' }, body: { confirm: 'bram' } });
+    expect(ok.status).toBe(200);
+    expect(calls.some((c) => c.startsWith('DELETE') && c.includes('/auth/v1/admin/users/u1'))).toBe(true);
+    const noTok = await call(deleteAccount, { method: 'POST', headers: {}, body: { confirm: 'bram' } });
+    expect(noTok.status).toBe(401);
   });
 });
 

@@ -7844,8 +7844,9 @@ const dictionaries = { id: {
 	"tier.perunggu": "Perunggu",
 	"tier.perak": "Perak",
 	"tier.emas": "Emas",
+	"tier.legenda": "Legenda",
 	"ach.summary": "Medali terbuka: {done} / {total}",
-	"ach.intro": "Prestasi seumur hidup mengelola kost. Tiap medali memberi bonus XP saat terbuka.",
+	"ach.intro": "Prestasi seumur hidup mengelola kost. Tiap medali memberi bonus XP; medali Legenda adalah target jangka panjang setelah Juragan Legenda.",
 	"ach.xp": "+{xp} XP",
 	"ach.locked": "Terkunci",
 	"ach.penuh_pertama": "Rumah Penuh",
@@ -7876,6 +7877,20 @@ const dictionaries = { id: {
 	"achdesc.penulis_cerita": "Selesaikan 2 alur cerita jangka panjang.",
 	"ach.legenda_kost": "Legenda Anak Kost",
 	"achdesc.legenda_kost": "Capai Level 10, kekayaan bersih Rp150 juta, dan reputasi 85.",
+	"ach.miliarder": "Miliarder Kost",
+	"achdesc.miliarder": "Kekayaan bersih mencapai Rp1 miliar.",
+	"ach.taipan": "Taipan Properti",
+	"achdesc.taipan": "Kekayaan bersih mencapai Rp5 miliar.",
+	"ach.lima_tahun": "Lima Tahun Setia",
+	"achdesc.lima_tahun": "Kelola kost selama 5 tahun dengan reputasi minimal 80.",
+	"ach.cabang_tiga": "Raja Cabang",
+	"achdesc.cabang_tiga": "Miliki 3 kost cabang sekaligus.",
+	"ach.gedung_penuh": "Gedung Penuh Sesak",
+	"achdesc.gedung_penuh": "Isi seluruh 20 kamar dengan penghuni sekaligus.",
+	"ach.kost_sempurna": "Kost Sempurna",
+	"achdesc.kost_sempurna": "Minimal 10 kamar, 8 penghuni, kepuasan rata-rata 90, dan reputasi 90.",
+	"ach.mandiri_kaya": "Kaya Tanpa Utang",
+	"achdesc.mandiri_kaya": "Kekayaan Rp500 juta, bebas utang, skor kredit minimal 80.",
 	"story.summary": "Kisah tuntas: {done} / {total}",
 	"story.intro": "Kisah berseri yang berkembang lewat keputusanmu selama mengelola kost.",
 	"story.ending_label": "Akhir kisah",
@@ -36026,7 +36041,8 @@ const storiesSystem = {
 const TIER_XP = {
 	perunggu: 20,
 	perak: 40,
-	emas: 80
+	emas: 80,
+	legenda: 150
 };
 const ACHIEVEMENTS = [
 	{
@@ -36115,6 +36131,44 @@ const ACHIEVEMENTS = [
 		check: (state) => levelOf(state.progress.xp) >= 10 && netWorth(state) >= 15e7 && state.reputation >= 85
 	}
 ];
+/** Target Legenda: sasaran jangka panjang setelah Juragan Legenda, supaya pemain lama tetap punya tujuan. */
+ACHIEVEMENTS.push({
+	id: "miliarder",
+	tier: "legenda",
+	check: (state) => netWorth(state) >= 1e9
+}, {
+	id: "taipan",
+	tier: "legenda",
+	check: (state) => netWorth(state) >= 5e9
+}, {
+	id: "lima_tahun",
+	tier: "legenda",
+	check: (state) => state.clock.elapsedDays >= 1825 && state.reputation >= 80
+}, {
+	id: "cabang_tiga",
+	tier: "legenda",
+	check: (state) => state.holdings.filter((h) => h.building === "cabang").length >= 3
+}, {
+	id: "gedung_penuh",
+	tier: "legenda",
+	check(state) {
+		const rooms = allRooms(state);
+		return rooms.length >= 20 && rooms.every((r) => !!r.tenantId);
+	}
+}, {
+	id: "kost_sempurna",
+	tier: "legenda",
+	check(state) {
+		if (allRooms(state).length < 10 || state.reputation < 90) return false;
+		const active = livingTenants(state).filter((t) => t.status === "tinggal");
+		if (active.length < 8) return false;
+		return active.reduce((a, t) => a + t.satisfaction, 0) / active.length >= 90;
+	}
+}, {
+	id: "mandiri_kaya",
+	tier: "legenda",
+	check: (state) => netWorth(state) >= 5e8 && state.loans.length === 0 && state.credit >= 80
+});
 Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 // src/systems/achievements.ts
 function checkAchievements(state, ctx) {

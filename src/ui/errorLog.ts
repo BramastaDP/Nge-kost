@@ -1,4 +1,5 @@
 import { SAVE_VERSION } from '../engine/newGame';
+import { track } from '../online/analytics';
 import type { GameState } from '../engine/types';
 
 const KEY = 'nge-kost:errors';
@@ -12,6 +13,7 @@ export function readErrors(storage: Storage | null): Entry[] {
 }
 
 export function logError(storage: Storage | null, msg: string, where = ''): void {
+  track('client_error', { msg: String(msg).slice(0, 160), where: String(where).slice(0, 80) });
   try {
     const list = readErrors(storage);
     list.push({ at: new Date().toISOString(), msg: String(msg).slice(0, 300), where: String(where).slice(0, 200) });

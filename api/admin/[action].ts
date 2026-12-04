@@ -96,7 +96,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           'profiles', 'cloud_saves', 'leaderboard_entries',
           'presence', 'activity_days', 'announcements', 'reports', 'bans',
           'admin_gifts', 'redeem_codes', 'redeem_claims', 'live_config', 'admin_logs',
-          'player_meta',
+          'player_meta', 'rate_limits', 'game_events',
         ];
         const counts: Record<string, number> = {};
         for (const t of tables) counts[t] = await db.count(t);
@@ -577,6 +577,44 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
         }
         await logAdmin(db, 'live_event', ev.title, `active=${ev.active} rent=x${ev.rentMult} xp=x${ev.xpMult} disc=${ev.buildDiscountPct}%`);
         res.status(200).json({ ok: true, event: ev });
+        return;
+      }
+
+      case 'analytics': {
+        const days = Math.max(1, Math.min(60, Number(q1(req.query?.days)) || 14));
+        const since = new Date(Date.now() - days * 86_400_000).toISOString();
+        const [ev, total] = await Promise.all([
+          db.select<{ name: string; user_id: string | null; props: Record<string, unknown>; day: number; version: string; created_at: string }>('game_events', `select=name,user_id,props,day,version,created_at&created_at=gte.${since}&order=created_at.desc&limit=20000`),
+          db.count('profiles'),
+        ]);
+        if (!ev.ok) { res.status(200).json({ ok: true, missing: true, days, accounts: total, byName: [], funnel: [], sheets: [], errors: [] }); return; }
+        const byName = new Map<string, { count: number; users: Set<string> }>();
+        const sheets = new Map<string, number>();
+        const errs = new Map<string, { msg: string; where: string; count: number; last: string; version: string }>();
+        for (const e of ev.rows) {
+          const b = byName.get(e.name) ?? { count: 0, users: new Set<string>() };
+          b.count++;
+          if (e.user_id) b.users.add(e.user_id);
+          byName.set(e.name, b);
+          if (e.name === 'sheet_open') { const k = String(e.props?.s ?? '?'); sheets.set(k, (sheets.get(k) ?? 0) + 1); }
+          if (e.name === 'client_error') {
+            const msg = String(e.props?.msg ?? ''), where = String(e.props?.where ?? '');
+            const k = `${msg}|${where}`;
+            const cur = errs.get(k);
+            if (cur) cur.count++; else errs.set(k, { msg, where, count: 1, last: e.created_at, version: e.version });
+          }
+        }
+        const order = ['tutorial_done', 'first_rent', 'day_7', 'day_30', 'day_100', 'day_365'];
+        res.status(200).json({
+          ok: true,
+          days,
+          accounts: total,
+          events: ev.rows.length,
+          byName: [...byName.entries()].map(([name, v]) => ({ name, count: v.count, users: v.users.size })).sort((a, b) => b.count - a.count),
+          funnel: order.map((name) => ({ name, users: byName.get(name)?.users.size ?? 0 })),
+          sheets: [...sheets.entries()].map(([s, count]) => ({ s, count })).sort((a, b) => b.count - a.count).slice(0, 15),
+          errors: [...errs.values()].sort((a, b) => b.count - a.count).slice(0, 20),
+        });
         return;
       }
 

@@ -21,6 +21,7 @@ Alamat: `https://<domain-game>/admin/` (tidak diindeks mesin pencari, tidak di-c
 | Pemain | Cari nama; status online, kost, hari, kekayaan, versi. Klik baris: email, penyedia login, simpanan, entri peringkat; **hapus simpanan**, **hapus entri peringkat**, **blokir/buka blokir** (menonaktifkan login Supabase + menghapus entri peringkat + menolak kiriman skor), **hapus akun** (wajib ketik nama pengguna). |
 | Peringkat | Daftar 100 teratas (Paling Kaya); hapus entri curang. |
 | Pengumuman | Terbitkan/matikan/hapus pengumuman (info, peringatan, pemeliharaan) yang tampil di game; bisa diberi waktu berakhir. |
+| Analitik | Corong pemain (tutorial → penghuni pertama → hari 7/30/100/365), semua peristiwa, panel yang paling sering dibuka, dan galat yang dikirim dari perangkat pemain. Data berasal dari tabel `game_events` (tanpa pelacak pihak ketiga). |
 | Laporan | Laporan masalah dari pemain (pesan + info perangkat); tandai selesai. |
 | Sistem | Status koneksi Supabase dan tabel yang belum dibuat. |
 

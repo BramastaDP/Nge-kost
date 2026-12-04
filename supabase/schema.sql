@@ -242,6 +242,22 @@ $$;
 revoke all on function public.rate_hit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.rate_hit(text, integer, integer) to service_role;
 
+-- ============================================================
+-- Analitik perilaku pemain (ringan, tanpa pelacak pihak ketiga) — hanya ditulis/dibaca server
+-- ============================================================
+create table if not exists public.game_events (
+  id bigserial primary key,
+  user_id uuid references public.profiles(id) on delete set null,
+  name text not null check (char_length(name) between 1 and 40),
+  props jsonb not null default '{}'::jsonb,
+  day integer not null default 0,
+  version text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_game_events_name_time on public.game_events (name, created_at desc);
+create index if not exists idx_game_events_user on public.game_events (user_id, created_at desc);
+alter table public.game_events enable row level security;
+
 -- Pembersihan fitur Warisan (dihapus): buang entri peringkat Warisan lama dan kolom arsip warisan bila ada.
 delete from public.leaderboard_entries where category = 'legacy_score';
 alter table if exists public.player_meta drop column if exists legacy_archive;

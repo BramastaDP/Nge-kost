@@ -14,7 +14,8 @@ import {
   type LeaderboardEntry,
 } from '../../online';
 import { useStore } from '../store';
-import { LeaderboardTab } from './LeaderboardTab';
+import { LeaderboardTab, rememberVisit } from './LeaderboardTab';
+import { track } from '../../online/analytics';
 import { VisitKostView, type VisitKostProps } from '../VisitKostView';
 
 function GoogleIcon() {
@@ -312,6 +313,45 @@ export function OnlineSheet({
     setMsg(t('auth.reset_success'));
     setNewPassword('');
     setAuthMode('login');
+  };
+
+  const [delOpen, setDelOpen] = useState(false);
+  const [delName, setDelName] = useState('');
+  const [delBusy, setDelBusy] = useState(false);
+  const [delErr, setDelErr] = useState('');
+
+  /** Unduh semua data milik pemain yang tersimpan: profil dan simpanan Cloud (hak akses data pribadi). */
+  const handleExportData = async () => {
+    const slots = ['auto', '1', '2', '3'];
+    const saves: Record<string, unknown> = {};
+    for (const sl of slots) {
+      const r = await s.online.downloadCloudSave(sl);
+      if (r.ok && r.data) saves[sl] = r.data;
+    }
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), username: user?.username ?? '', saves }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'nge-kost-data-saya.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const handleDeleteAccount = async () => {
+    const u = (await s.online.ensureValidSession?.()) ?? s.online.currentUser();
+    if (!u || u.isGuest || !u.accessToken) { setDelErr('Sesi berakhir. Masuk lagi lalu coba ulang.'); return; }
+    setDelBusy(true); setDelErr('');
+    try {
+      const r = await fetch('/api/account/delete', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${u.accessToken}` }, body: JSON.stringify({ confirm: delName }) });
+      const d = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!r.ok || !d.ok) { setDelErr(d.error || 'Gagal menghapus akun.'); setDelBusy(false); return; }
+      track('account_deleted');
+      await s.online.signOut();
+      s.quit();
+      setDelOpen(false);
+      setMsg('Akunmu sudah dihapus. Terima kasih sudah bermain!');
+      s.notifyOnline();
+    } catch { setDelErr('Koneksi terputus.'); }
+    setDelBusy(false);
   };
 
   const handleLogout = async () => {
@@ -742,7 +782,7 @@ export function OnlineSheet({
           {err && <div class="online-alert neg">{err}</div>}
 
           {/* TAB 1: PERINGKAT */}
-          {tab === 'peringkat' && <LeaderboardTab onOpen={(e) => setSelectedEntry(e)} onLogin={() => setTab('akun')} />}
+          {tab === 'peringkat' && <LeaderboardTab onOpen={(e) => setSelectedEntry(e)} onLogin={() => setTab('akun')} onVisit={(v) => { setVisiting({ ...v }); }} />}
 
           {/* TAB 2: CLOUD SAVE */}
           {tab === 'cloud' && (
@@ -946,6 +986,22 @@ export function OnlineSheet({
                   >
                     🚪 {t('auth.logout')}
                   </button>
+                  <div style="display:grid;gap:8px;margin-top:14px;">
+                    <button type="button" style="width:100%;min-height:40px;font-weight:700;" onClick={() => void handleExportData()}>⬇ Unduh data saya</button>
+                    {!delOpen ? (
+                      <button type="button" style="width:100%;min-height:40px;font-weight:700;color:#b91c1c;" onClick={() => setDelOpen(true)}>Hapus akun saya</button>
+                    ) : (
+                      <div class="card" style="display:grid;gap:8px;border-color:#fca5a5;">
+                        <small class="hint" style="color:#b91c1c;font-weight:700;">Semua progres, simpanan Cloud, dan peringkatmu akan dihapus permanen dan tidak bisa dikembalikan. Ketik username <b>{user?.username}</b> untuk mengonfirmasi.</small>
+                        <input type="text" value={delName} maxLength={40} placeholder="Ketik username" onInput={(e) => setDelName((e.target as HTMLInputElement).value)} />
+                        {delErr && <small class="hint" style="color:#b91c1c;font-weight:700;">{delErr}</small>}
+                        <div class="row" style="gap:8px;">
+                          <button type="button" style="flex:1;" onClick={() => { setDelOpen(false); setDelName(''); setDelErr(''); }}>Batal</button>
+                          <button type="button" class="danger" style="flex:1;font-weight:800;" disabled={delBusy || delName.trim().length < 2} onClick={() => void handleDeleteAccount()}>{delBusy ? 'Menghapus…' : 'Hapus permanen'}</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
@@ -1144,6 +1200,7 @@ export function OnlineSheet({
                             cityId: selectedEntry.cityId,
                             rank: selectedEntry.rank,
                           };
+                          rememberVisit({ targetUserId: target.targetUserId, username: target.username, kostName: target.kostName, cityId: target.cityId });
                           setSelectedEntry(null);
                           setVisiting(target);
                         }}

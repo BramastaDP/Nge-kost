@@ -4,12 +4,13 @@ import type { GameState } from '../engine/types';
 import { levelOf } from './progress';
 import { netWorth } from '../systems/invest';
 
-export type AchievementTier = 'perunggu' | 'perak' | 'emas';
+export type AchievementTier = 'perunggu' | 'perak' | 'emas' | 'legenda';
 
 export const TIER_XP: Record<AchievementTier, number> = {
   perunggu: 20,
   perak: 40,
   emas: 80,
+  legenda: 150,
 };
 
 export interface AchievementDef {
@@ -111,5 +112,37 @@ export const ACHIEVEMENTS: AchievementDef[] = [
       levelOf(state.progress.xp) >= 10 && netWorth(state) >= 150_000_000 && state.reputation >= 85,
   },
 ];
+
+/** Target Legenda: sasaran jangka panjang setelah Juragan Legenda, supaya pemain lama tetap punya tujuan. */
+ACHIEVEMENTS.push(
+  { id: 'miliarder', tier: 'legenda', check: (state) => netWorth(state) >= 1_000_000_000 },
+  { id: 'taipan', tier: 'legenda', check: (state) => netWorth(state) >= 5_000_000_000 },
+  { id: 'lima_tahun', tier: 'legenda', check: (state) => state.clock.elapsedDays >= 1825 && state.reputation >= 80 },
+  { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
+  {
+    id: 'gedung_penuh',
+    tier: 'legenda',
+    check(state) {
+      const rooms = allRooms(state);
+      return rooms.length >= 20 && rooms.every((r) => !!r.tenantId);
+    },
+  },
+  {
+    id: 'kost_sempurna',
+    tier: 'legenda',
+    check(state) {
+      const rooms = allRooms(state);
+      if (rooms.length < 10 || state.reputation < 90) return false;
+      const active = livingTenants(state).filter((t) => t.status === 'tinggal');
+      if (active.length < 8) return false;
+      return active.reduce((a, t) => a + t.satisfaction, 0) / active.length >= 90;
+    },
+  },
+  {
+    id: 'mandiri_kaya',
+    tier: 'legenda',
+    check: (state) => netWorth(state) >= 500_000_000 && state.loans.length === 0 && state.credit >= 80,
+  },
+);
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a])) as Record<string, AchievementDef>;
