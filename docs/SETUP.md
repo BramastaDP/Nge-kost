@@ -5,9 +5,9 @@ Semua langkah di bawah dilakukan **sekali**. Urutannya penting.
 ## 1. Database (Supabase → SQL Editor)
 
 1. Buka berkas `supabase/setup.sql`, salin seluruh isinya, tempel di **SQL Editor → New query → Run**.
-   Aman dijalankan berulang. Ia membuat 16 tabel (Nge-Warnet ditunda, jadi `supabase/warnet.sql` tidak perlu dijalankan): `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
+   Aman dijalankan berulang. Ia membuat 17 tabel (Nge-Warnet ditunda, jadi `supabase/warnet.sql` tidak perlu dijalankan): `profiles`, `cloud_saves`, `leaderboard_entries`, `player_meta`,
    `presence`, `activity_days`, `announcements`, `reports`, `bans`, `admin_gifts`, `redeem_codes`, `redeem_claims`,
-   `live_config`, `admin_logs`, `rate_limits`, `game_events`, lengkap dengan Row Level Security.
+   `live_config`, `admin_logs`, `rate_limits`, `game_events`, `push_subscriptions`, lengkap dengan Row Level Security.
 2. Buka `/admin/` → tab **Sistem**. Semua tabel harus berstatus ada. Yang merah = SQL belum dijalankan.
 
 > **Pengamanan (sudah ada di `setup.sql`):** tabel `player_meta` hanya bisa dibaca pemiliknya (penulisan oleh server), dan
@@ -35,6 +35,18 @@ Semua langkah di bawah dilakukan **sekali**. Urutannya penting.
 | `VITE_API_BASE` | `/api` | opsional |
 
 Setelah mengubah variabel: **Redeploy**.
+
+## 3b. Pengingat harian (opsional, Web Push)
+
+Pemain bisa mengaktifkan pengingat hadiah harian di HP juragan → Pengaturan. Agar tombolnya muncul dan notifikasi terkirim:
+
+1. Jalankan `npm run vapid` di Terminal proyek. Ia mencetak `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, dan `CRON_SECRET`.
+2. Pasang keempatnya di Vercel → Environment Variables (Production). `VAPID_SUBJECT` diisi `mailto:` emailmu. Kunci privat dan `CRON_SECRET` rahasia: jangan masuk repo.
+3. Redeploy. Vercel Cron (`vercel.json` → `crons`) memanggil `/api/push/send` tiap hari pukul 11.00 WIB dan otomatis mengirim `CRON_SECRET`.
+4. Pengingat hanya dikirim ke pemain berlangganan yang belum mengklaim hadiah hari itu dan sudah ≥ 8 jam tidak bermain, maksimal sekali sehari. Langganan yang sudah mati dihapus otomatis.
+5. Tabel `push_subscriptions` sudah ada di `setup.sql` (jalankan ulang bila belum).
+
+Di iPhone, notifikasi web hanya jalan bila game ditambahkan ke Layar Utama (Add to Home Screen).
 
 ## 4. Pemeriksaan akhir
 

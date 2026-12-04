@@ -29,7 +29,7 @@ export function Tutorial({ onClose }: { onClose: () => void }) {
     return () => { window.clearInterval(id); window.removeEventListener('resize', measure); };
   }, [i]);
 
-  const finish = (): void => { markTutorialDone(storage()); track('tutorial_done', { step: String(step) }, { once: 'tutorial_done' }); onClose(); };
+  const finish = (): void => { markTutorialDone(storage()); track('tutorial_done', { step: step.id }, { once: 'tutorial_done' }); onClose(); };
   const next = (): void => (i >= steps.length - 1 ? finish() : setI(i + 1));
 
   return (

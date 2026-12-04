@@ -16,6 +16,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Kunjungi kost teman lewat username: buka Peringkat, ketik username di kotak "Kunjungi kost teman". Lima kunjungan terakhir tersimpan.',
       'Skor terverifikasi (✓) kini tetap sah setelah kamu menutup game atau pindah perangkat, dan absen harian, hadiah admin, serta kode redeem tidak lagi membatalkannya. Mulai permainan baru agar skormu bisa terverifikasi.',
       'Akunmu milikmu: di tab Akun ada tombol "Unduh data saya" dan "Hapus akun saya".',
+      'Fasilitas baru kini terlihat di kostmu: ruang tamu, pojok gym, mushola, lift, dan rooftop, baik di tampilan dalam maupun di peta.',
+      'Pengingat hadiah harian (opsional): aktifkan di HP juragan → Pengaturan → Pengingat hadiah harian.',
       'Perbaikan: klaim absen harian tidak lagi menghapus buku tamu dan jempol di kostmu.',
     ],
   },

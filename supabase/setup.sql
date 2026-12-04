@@ -266,6 +266,20 @@ create index if not exists idx_game_events_name_time on public.game_events (name
 create index if not exists idx_game_events_user on public.game_events (user_id, created_at desc);
 alter table public.game_events enable row level security;
 
+-- ============================================================
+-- Pengingat harian (Web Push): langganan perangkat, hanya diakses server
+-- ============================================================
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  last_sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_push_user on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+
 -- Pembersihan fitur Warisan (dihapus): buang entri peringkat Warisan lama dan kolom arsip warisan bila ada.
 delete from public.leaderboard_entries where category = 'legacy_score';
 alter table if exists public.player_meta drop column if exists legacy_archive;

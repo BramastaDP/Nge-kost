@@ -7,6 +7,7 @@ import { HudIcon } from './icons';
 import { formatClock } from './scene/palette';
 import { phoneApps, phoneBadge } from './phoneApps';
 import { store } from './store';
+import { disablePush, enablePush, fetchVapidKey, isPushEnabled, pushSupported } from '../online/push';
 import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
 import { applyContrast, applyTextSize, loadContrast, loadTextSize, type TextSize } from './textSize';
 import { Watermark } from './Watermark';
@@ -38,6 +39,24 @@ export function PhoneMenu({ g, hour, open }: Props) {
     let ls: Storage | null = null;
     try { ls = window.localStorage; } catch { ls = null; }
     applyContrast(!hc, ls); setHc(!hc);
+  };
+  // Pengingat harian (opsional): muncul hanya bila peramban mendukung, server punya kunci VAPID, dan pemain masuk akun.
+  const [pushOn, setPushOn] = useState(false);
+  const [pushAvail, setPushAvail] = useState(false);
+  const [pushNote, setPushNote] = useState('');
+  useEffect(() => {
+    if (page !== 'pengaturan' || !pushSupported()) return;
+    let alive = true;
+    void (async () => { const [k, on] = await Promise.all([fetchVapidKey(), isPushEnabled()]); if (alive) { setPushAvail(!!k); setPushOn(on); } })();
+    return () => { alive = false; };
+  }, [page, shown]);
+  const togglePush = async (): Promise<void> => {
+    const u = (await store.online.ensureValidSession?.()) ?? store.online.currentUser();
+    if (!u || u.isGuest || !u.accessToken) { setPushNote('Masuk ke akun online dulu untuk mengaktifkan pengingat.'); return; }
+    setPushNote('');
+    if (pushOn) { await disablePush(u.accessToken); setPushOn(false); return; }
+    const r = await enablePush(u.accessToken);
+    if (r.ok) setPushOn(true); else setPushNote(r.error ?? 'Gagal.');
   };
   const apps = phoneApps(g, isDailyRewardClaimable());
   const badge = phoneBadge(apps);
@@ -121,6 +140,12 @@ export function PhoneMenu({ g, hour, open }: Props) {
                 <button class={`hp-toggle ${hc ? 'on' : ''}`} role="switch" aria-checked={hc} onClick={toggleContrast}>
                   <span>{t('hp.contrast')}</span><b>{hc ? t('hp.on') : t('hp.off')}</b>
                 </button>
+                {pushAvail && (
+                  <button class={`hp-toggle ${pushOn ? 'on' : ''}`} role="switch" aria-checked={pushOn} onClick={() => void togglePush()}>
+                    <span>Pengingat hadiah harian</span><b>{pushOn ? t('hp.on') : t('hp.off')}</b>
+                  </button>
+                )}
+                {pushNote && <small class="hp-gfx-note" style="color:#b91c1c;font-weight:700;">{pushNote}</small>}
                 <small class="hp-gfx-note">{t('hp.gfx_note')}</small>
                 <button class="hp-back" onClick={() => setPage('home')}>← {t('hp.back')}</button>
               </div>

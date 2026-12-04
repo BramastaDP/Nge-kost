@@ -78,5 +78,11 @@
     "api/warnet/submit.ts": {
       "maxDuration": 30
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/push/send",
+      "schedule": "0 4 * * *"
+    }
+  ]
 }

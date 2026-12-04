@@ -1,27 +1,49 @@
 <!doctype html>
 <html lang="id"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Kebijakan Privasi — Nge Kost & Nge-Warnet</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;color:#222;background:#fffaf0}h1{color:#1f7a70}h2{margin-top:1.6em}a{color:#1f7a70}small{color:#666}</style></head>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;color:#222;background:#fffaf0}h1{color:#1f7a70}h2{margin-top:1.6em}a{color:#1f7a70}small{color:#666}li{margin:.25em 0}</style></head>
 <body><p><a href="./">← Kembali ke game</a></p>
 <h1>Kebijakan Privasi</h1>
 
-<p>Nge Kost dan Nge-Warnet adalah game simulasi yang berjalan di peramban Anda. Berikut data yang dipakai dan ke mana perginya.</p>
-<p><b>Nge-Warnet</b> menyimpan progres dan pengaturannya di perangkat Anda (localStorage). Bila Anda masuk dengan akun yang sama seperti Nge Kost, Nge-Warnet juga mengirim: simpanan Cloud (tabel khusus Warnet), denyut kehadiran (versi "w1.0"), dan, bila Anda menekan "Kirim skor", rekaman aksi permainan Anda agar server dapat memverifikasi skor lewat pemutaran ulang. Nama juragan, nama warnet, dan skor tampil di peringkat. Tanpa masuk, tidak ada data Nge-Warnet yang dikirim ke server.</p>
-<h2>Data yang disimpan di perangkat Anda</h2>
-<ul><li>Progres permainan, pengaturan (suara, kualitas grafis), dan penanda panduan awal disimpan di penyimpanan lokal peramban (localStorage/IndexedDB).</li>
-<li>Catatan galat singkat (maksimal 20 entri) disimpan lokal untuk membantu laporan masalah. Tidak dikirim otomatis.</li></ul>
-<h2>Data yang dikirim ke server</h2>
-<ul><li><b>Akun:</b> alamat email atau akun Google yang Anda pakai untuk masuk, dikelola oleh Supabase (penyedia autentikasi).</li>
-<li><b>Cloud Save:</b> salinan progres permainan Anda agar bisa dilanjutkan di perangkat lain.</li>
-<li><b>Kehadiran:</b> saat Anda masuk dan game terbuka, game mengirim denyut tiap menit berisi waktu terakhir terlihat, hari permainan, versi game, dan jenis perangkat (ponsel/desktop). Dipakai untuk statistik pemain dan menjaga game; tidak berisi isi permainan Anda.</li>
-<li><b>Laporan masalah:</b> bila Anda memilih "Kirim ke pengelola", pesan dan info perangkat Anda disimpan agar pengelola dapat menindaklanjuti.</li>
-<li><b>Peringkat:</b> nama panggilan, nama kost, kota, skor, dan jumlah hari bermain yang Anda kirim ke papan peringkat. Data ini dapat dilihat pemain lain.</li></ul>
-<h2>Yang tidak kami lakukan</h2>
-<ul><li>Tidak ada iklan, pelacak pihak ketiga, atau analitik perilaku.</li><li>Tidak menjual data Anda.</li></ul>
-<h2>Menghapus data</h2>
-<p>Anda dapat menghapus simpanan Cloud dari menu Simpan di dalam game. Untuk menghapus akun dan seluruh data, hubungi pengelola game melalui menu "Lapor masalah".</p>
-<h2>Nama panggilan</h2>
-<p>Gunakan nama panggilan yang santun dan bukan data pribadi (tanpa nomor telepon, alamat, atau nama lengkap orang lain).</p>
+<p>Nge Kost dan Nge-Warnet adalah game simulasi yang berjalan di peramban Anda. Halaman ini menjelaskan data apa yang dipakai, untuk apa, dan ke mana perginya. Tanpa masuk akun, game tetap bisa dimainkan dan hampir tidak ada data yang dikirim ke server (lihat bagian "Tanpa akun").</p>
 
-<p><small>Terakhir diperbarui: 1 Desember 2026. Dokumen ini adalah ringkasan apa adanya tentang cara game bekerja; pemilik game perlu meninjaunya bersama penasihat hukum sebelum rilis luas.</small></p>
+<h2>Data yang disimpan di perangkat Anda</h2>
+<ul>
+<li>Progres permainan, pengaturan (suara, kualitas grafis, ukuran teks), penanda panduan awal, daftar kunjungan terakhir, dan versi "Yang Baru" yang sudah dibaca, di penyimpanan lokal peramban (localStorage/IndexedDB).</li>
+<li>Catatan galat singkat (maksimal 20 entri) untuk membantu laporan masalah. Bila Anda memakai versi produksi, ringkasan galat (pesan singkat dan lokasi berkas) juga dikirim ke server sebagai peristiwa analitik (lihat di bawah).</li>
+</ul>
+
+<h2>Data yang dikirim ke server (saat Anda masuk akun)</h2>
+<ul>
+<li><b>Akun:</b> alamat email atau akun Google yang Anda pakai masuk, dikelola oleh Supabase (penyedia autentikasi).</li>
+<li><b>Cloud Save:</b> salinan progres permainan agar bisa dilanjutkan di perangkat lain. Salinan ini juga memuat rekaman aksi permainan yang dipakai server untuk memverifikasi skor lewat pemutaran ulang.</li>
+<li><b>Kehadiran:</b> saat game terbuka, game mengirim denyut sekitar tiap menit berisi waktu terakhir terlihat, hari permainan, versi game, dan jenis perangkat (ponsel/desktop), serta catatan aktivitas harian. Dipakai untuk statistik pemain; tidak berisi isi permainan Anda.</li>
+<li><b>Analitik perilaku sederhana:</b> peristiwa penting seperti menyelesaikan panduan, mencapai hari ke-7/30/100/365, naik level, panel yang dibuka (hanya nama panel), klaim hadiah harian, penukaran kode, kunjungan, dan galat. Tidak berisi isi permainan, kata sandi, atau pesan Anda. Peristiwa dikirim ke server kami sendiri; tidak ada layanan analitik pihak ketiga. Peristiwa dikaitkan dengan akun bila Anda masuk, dan tanpa akun bila tidak.</li>
+<li><b>Peringkat:</b> nama panggilan, nama kost, kota, skor, level, reputasi, dan jumlah hari bermain yang Anda kirim. Data ini dapat dilihat pemain lain.</li>
+<li><b>Fitur sosial:</b> pemain lain dapat melihat tampilan kost Anda (denah, kamar, dan penghuni fiktif) saat berkunjung, memberi jempol, dan menulis di buku tamu. Pesan buku tamu, jumlah jempol, serta catatan jatah kunjungan dan hadiah harian disimpan di server.</li>
+<li><b>Hadiah dan kode:</b> catatan hadiah dari admin yang Anda terima dan kode redeem yang Anda tukarkan.</li>
+<li><b>Laporan masalah:</b> bila Anda memilih "Kirim ke pengelola", pesan dan info perangkat disimpan agar pengelola dapat menindaklanjuti.</li>
+<li><b>Alamat IP:</b> dipakai sesaat untuk membatasi permintaan berlebihan (anti-penyalahgunaan) dan disimpan sementara pada tabel pembatas.</li>
+</ul>
+
+<h2>Tanpa akun</h2>
+<p>Bila Anda tidak masuk, progres hanya tersimpan di perangkat. Peristiwa analitik dan galat tetap dapat terkirim tanpa dikaitkan ke akun.</p>
+
+<h2>Pihak ketiga</h2>
+<p>Supabase (basis data dan autentikasi), Vercel (hosting), dan Google (hanya bila Anda memilih masuk dengan Google). Tidak ada iklan dan tidak ada pelacak pengiklan. Data Anda tidak dijual.</p>
+
+<h2>Hak Anda atas data</h2>
+<ul>
+<li><b>Mengunduh data:</b> menu Peringkat → tab Akun → "Unduh data saya" mengunduh simpanan Cloud Anda dalam berkas JSON.</li>
+<li><b>Menghapus akun:</b> tab Akun → "Hapus akun saya" (wajib mengetik username). Akun beserta profil, simpanan Cloud, entri peringkat, catatan kehadiran, hadiah, dan klaim kode dihapus permanen. Peristiwa analitik dan laporan masalah yang sudah terkirim tetap ada tetapi tidak lagi terkait dengan akun Anda.</li>
+<li><b>Pertanyaan atau permintaan lain:</b> hubungi pengelola lewat menu "Kotak Masukan" di dalam game.</li>
+</ul>
+
+<h2>Nge-Warnet</h2>
+<p>Nge-Warnet menyimpan progres dan pengaturannya di perangkat Anda. Bila Anda masuk dengan akun yang sama, Nge-Warnet juga dapat mengirim simpanan Cloud (tabel khusus Warnet), denyut kehadiran, dan, bila Anda menekan "Kirim skor", rekaman aksi permainan agar server dapat memverifikasi skor. Nama juragan, nama warnet, dan skor tampil di peringkat.</p>
+
+<h2>Nama panggilan</h2>
+<p>Gunakan nama panggilan yang santun dan bukan data pribadi (tanpa nomor telepon, alamat, atau nama lengkap orang lain). Jangan menulis data pribadi di buku tamu.</p>
+
+<p><small>Terakhir diperbarui: 5 Desember 2026. Dokumen ini adalah ringkasan apa adanya tentang cara game bekerja; pemilik game perlu meninjaunya bersama penasihat hukum sebelum rilis luas.</small></p>
 </body></html>

@@ -96,7 +96,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
           'profiles', 'cloud_saves', 'leaderboard_entries',
           'presence', 'activity_days', 'announcements', 'reports', 'bans',
           'admin_gifts', 'redeem_codes', 'redeem_claims', 'live_config', 'admin_logs',
-          'player_meta', 'rate_limits', 'game_events',
+          'player_meta', 'rate_limits', 'game_events', 'push_subscriptions',
         ];
         const counts: Record<string, number> = {};
         for (const t of tables) counts[t] = await db.count(t);
