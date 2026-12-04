@@ -10,6 +10,7 @@ import type { CityId } from '../../engine/types';
 import { walkerItems } from './walkers';
 import { registerSignal } from './vehicles';
 import { registerStall, registerTower } from './ambient';
+import { NORTH_BUILDINGS, NORTH_EXTRA_TREES } from './jakartaInfo';
 
 export const GROUND = {
   grass: ['#9bd37a', '#93cb72'], sidewalk: '#ebe6d8', road: '#4b4f58', water: '#6fa39a', sand: '#cfd3cb',
@@ -32,7 +33,17 @@ export const ownership: {
   incomeByLot: Record<string, number>;
   promoRivals: Set<string>;
   warnetLinked: boolean;
-} = { byLot: {}, levelByLot: {}, incomeByLot: {}, promoRivals: new Set(), warnetLinked: false };
+  activePromoName: string | null;
+  ownedLandmarks: Set<'bioskop' | 'jembatan'>;
+} = {
+  byLot: {},
+  levelByLot: {},
+  incomeByLot: {},
+  promoRivals: new Set(),
+  warnetLinked: false,
+  activePromoName: null,
+  ownedLandmarks: new Set(),
+};
 
 const tap = (fn: () => void) => () => {
   if (!interaction.moved) fn();
@@ -170,6 +181,39 @@ export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: bool
   }
   for (const [col, d] of dots) out.push(<path key={`d${col}`} d={d} fill={col} />);
   out.push(...ripples);
+  // Lintasan jogging terakota di Taman Tebet Eco Park (utara & selatan) + perahu kecil di Kanal Banjir
+  out.push(
+    <polygon
+      key="ecopark-track-n"
+      points={points([[23.5, 32.35, 0], [32.5, 32.35, 0], [32.5, 33.65, 0], [23.5, 33.65, 0]])}
+      fill="none"
+      stroke="#d9895b"
+      stroke-width={2.1}
+      stroke-linejoin="round"
+      opacity={0.78}
+    />,
+    <polygon
+      key="ecopark-track-s"
+      points={points([[23.6, 37.35, 0], [33.4, 37.35, 0], [33.4, 39.55, 0], [23.6, 39.55, 0]])}
+      fill="none"
+      stroke="#d9895b"
+      stroke-width={2.1}
+      stroke-linejoin="round"
+      opacity={0.78}
+    />,
+  );
+  for (const [bx, by, col] of [[12.6, 28.4, '#e67e22'], [32.8, 28.6, '#2a9d8f']] as const) {
+    const bp = project(bx, by);
+    out.push(
+      <g key={`boat_${bx}`} transform={`translate(${bp.sx.toFixed(1)},${bp.sy.toFixed(1)})`} class="bob-soft" pointer-events="none">
+        <ellipse cx={0} cy={2.4} rx={11} ry={3.2} fill="#e8f7ff" opacity={0.32} />
+        <path d="M-9 0 L-5.5 3.6 L5.5 3.6 L9 0 L5.5 -2.2 L-5.5 -2.2 Z" fill={col} stroke="#1d3540" stroke-width={0.6} />
+        <rect x={-3.4} y={-2} width={6.8} height={2.4} rx={0.6} fill="#f7efe1" />
+        <circle cx={0.8} cy={-3.4} r={1.35} fill="#f3c69f" />
+        <rect x={-0.6} y={-2.2} width={2.8} height={2.4} rx={0.6} fill="#f4c20d" />
+      </g>,
+    );
+  }
   // garis lapangan: tiap area 'g' terhubung digambar kotak lapangan, garis tengah, dan lingkaran tengahnya sendiri
   const seenField = new Set<string>();
   let fieldIdx = 0;
@@ -214,20 +258,11 @@ export function Pill({ x, y, z, text, sub, tone = 'dark' }: { x: number; y: numb
   );
 }
 
-const NORTH_WALLS: Record<string, string> = {
-  lk1: '#f3d9b1',
-  lk2: '#cbe2e8',
-  lk3: '#e4d4ea',
-  lk4: '#d4e6c9',
-  lk5: '#f2cfc2',
-  lk6: '#d6e3f0',
-  lk7: '#f4e3b8',
-};
-
 function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: boolean }) {
   const f = boxFaces(b.x, b.y, b.w, b.d, b.h);
   const locked = b.type === 'locked' && !unlockedNorth;
-  const wallColor = b.type === 'locked' && unlockedNorth ? (NORTH_WALLS[b.id] ?? '#e6decb') : b.wall;
+  const northInfo = b.type === 'locked' && unlockedNorth ? NORTH_BUILDINGS[b.id] : undefined;
+  const wallColor = northInfo ? northInfo.wall : b.wall;
   const rows = Math.max(1, Math.floor(b.h / 14));
   const cls = (face: string, r: number, c: number): string =>
     locked ? 'win dark' : hashStr(`${b.id}${face}${r}${c}`) % 100 < 42 ? 'win lit' : 'win';
@@ -236,7 +271,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
   const win: JSX.Element[] = [];
   if (b.type === 'halte' || b.type === 'mrt' || b.type === 'kolonial') {
     // kaca khusus digambar di bagian detail tipe
-  } else if (b.type === 'tower') {
+  } else if (b.type === 'tower' || northInfo?.style === 'tower') {
     // gedung kaca: pita jendela per lantai dan sirip vertikal, jauh lebih hemat daripada jendela satuan
     const floors = Math.max(3, Math.floor(b.h / 9));
     for (let r = 0; r < floors; r++) {
@@ -294,13 +329,89 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
       </g>
     );
   } else if (b.type === 'cinema' || b.type === 'mall') {
+    const ownedBioskop = b.id === 'bioskop' && ownership.ownedLandmarks.has('bioskop');
+    const bp = ownedBioskop ? project(b.x + b.w / 2, b.y + b.d / 2, b.h + 2) : null;
     extras = (
       <g pointer-events="none">
         {/* lobi kaca lantai bawah & strip marquee */}
         <polygon class="win lit" points={points([[b.x + 0.2, b.y + b.d, 1], [b.x + b.w - 0.2, b.y + b.d, 1], [b.x + b.w - 0.2, b.y + b.d, 8.5], [b.x + 0.2, b.y + b.d, 8.5]])} stroke="#415d78" stroke-width={0.8} />
-        <polygon points={points([[b.x, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h], [b.x, b.y + b.d, b.h]])} fill="#e76f51" />
+        <polygon points={points([[b.x, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h], [b.x, b.y + b.d, b.h]])} fill={ownedBioskop ? '#f4c95d' : '#e76f51'} />
+        {ownedBioskop && bp && (
+          <g transform={`translate(${bp.sx},${bp.sy})`}>
+            {/* sorot lampu VIP di atap bioskop milik juragan */}
+            <polygon class="sway-soft" points="-14,0 -44,-54 -20,-58 -8,0" fill="#ffe9a0" opacity={0.22} />
+            <polygon class="sway-soft" points="14,0 20,-58 44,-54 8,0" fill="#ffe9a0" opacity={0.22} />
+            <rect x={-26} y={-15} width={52} height={11} rx={3} fill="#1d2b3a" stroke="#f4c95d" stroke-width={1.1} />
+            <text y={-7.5} text-anchor="middle" font-size={5.6} font-weight={900} fill="#f4c95d">★ VIP JURAGAN</text>
+          </g>
+        )}
       </g>
     );
+  } else if (northInfo) {
+    const cx = b.x + b.w / 2, cy = b.y + b.d / 2;
+    const topC = project(cx, cy, b.h + 2);
+    if (northInfo.style === 'tower') {
+      const ant = project(cx, cy, b.h + 10);
+      const crown = boxFaces(b.x + 0.24, b.y + 0.24, b.w - 0.48, b.d - 0.48, 8, b.h);
+      const hasHeli = b.h >= 80;
+      const hp = project(cx, cy, b.h + 8.5);
+      extras = (
+        <g pointer-events="none">
+          <polygon points={crown.left} fill={shade(wallColor, 0.9)} />
+          <polygon points={crown.right} fill={shade(wallColor, 0.72)} />
+          <polygon points={crown.top} fill={shade(wallColor, 1.12)} stroke={northInfo.accent} stroke-width={0.9} />
+          {hasHeli && (
+            <g transform={`translate(${hp.sx},${hp.sy})`}>
+              <ellipse cx={0} cy={0} rx={11} ry={5.5} fill="#36414d" stroke="#f4c95d" stroke-width={1} />
+              <text y={2.1} text-anchor="middle" font-size={5.8} font-weight={900} fill="#fff7d6">H</text>
+            </g>
+          )}
+          <line x1={ant.sx} y1={ant.sy} x2={ant.sx} y2={ant.sy - 18} stroke="#4e5d6c" stroke-width={1.1} />
+          <circle class="beacon-pulse" cx={ant.sx} cy={ant.sy - 19} r={1.8} fill="#ff4d4d" />
+        </g>
+      );
+    } else if (northInfo.style === 'flat') {
+      // Apartemen hijau: garis balkon + taman atap rindang
+      extras = (
+        <g pointer-events="none">
+          {[14, 28, 42].map((z) => (
+            <polyline key={`nb${z}`} points={points([[b.x + 0.08, b.y + b.d + 0.06, z], [b.x + b.w - 0.08, b.y + b.d + 0.06, z]])} stroke={northInfo.accent} stroke-width={1.4} />
+          ))}
+          <polygon points={points([[b.x + 0.25, b.y + 0.25, b.h + 0.6], [b.x + b.w - 0.25, b.y + 0.25, b.h + 0.6], [b.x + b.w - 0.25, b.y + b.d - 0.25, b.h + 0.6], [b.x + 0.25, b.y + b.d - 0.25, b.h + 0.6]])} fill="#5cb86a" stroke="#2f7d4f" stroke-width={0.8} />
+          <circle cx={topC.sx - 8} cy={topC.sy - 1} r={4.5} fill="#3a9a5a" />
+          <circle cx={topC.sx + 7} cy={topC.sy + 1} r={4} fill="#4aa664" />
+        </g>
+      );
+    } else if (northInfo.style === 'mall') {
+      extras = (
+        <g pointer-events="none">
+          <polygon class="win lit" points={points([[b.x + 0.2, b.y + b.d, 1], [b.x + b.w - 0.2, b.y + b.d, 1], [b.x + b.w - 0.2, b.y + b.d, 10], [b.x + 0.2, b.y + b.d, 10]])} stroke="#415d78" stroke-width={0.8} />
+          <polygon points={points([[b.x, b.y + b.d, b.h - 5], [b.x + b.w, b.y + b.d, b.h - 5], [b.x + b.w, b.y + b.d, b.h], [b.x, b.y + b.d, b.h]])} fill={northInfo.accent} />
+        </g>
+      );
+    } else if (northInfo.style === 'wellness') {
+      const sign = project(b.x + b.w / 2, b.y + b.d + 0.03, b.h - 8);
+      extras = (
+        <g pointer-events="none">
+          <polygon points={points([[b.x, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h - 4], [b.x + b.w, b.y + b.d, b.h], [b.x, b.y + b.d, b.h]])} fill={northInfo.accent} />
+          <g transform={`translate(${sign.sx},${sign.sy})`}>
+            <circle cx={0} cy={0} r={5.4} fill="#ffffff" stroke={northInfo.accent} stroke-width={1.1} />
+            <rect x={-1.1} y={-3.4} width={2.2} height={6.8} fill={northInfo.accent} />
+            <rect x={-3.4} y={-1.1} width={6.8} height={2.2} fill={northInfo.accent} />
+          </g>
+        </g>
+      );
+    } else {
+      // Co-working & Kafe Utara: papan nama warna aksen + awning bergaris
+      extras = (
+        <g pointer-events="none">
+          <polygon points={points([[b.x + 0.06, b.y + b.d + 0.02, 11], [b.x + b.w - 0.06, b.y + b.d + 0.02, 11], [b.x + b.w - 0.06, b.y + b.d + 0.02, 16], [b.x + 0.06, b.y + b.d + 0.02, 16]])} fill={northInfo.accent} stroke="#fff" stroke-width={0.6} />
+          {Array.from({ length: Math.max(3, Math.floor(b.w * 4)) }, (_, i) => (
+            <polygon key={`naw${i}`} points={points([[b.x + i * 0.25, b.y + b.d, 10], [b.x + (i + 1) * 0.25, b.y + b.d, 10], [b.x + (i + 1) * 0.25, b.y + b.d + 0.22, 7.6], [b.x + i * 0.25, b.y + b.d + 0.22, 7.6]])} fill={i % 2 ? '#ffffff' : northInfo.accent} />
+          ))}
+        </g>
+      );
+    }
   } else if (b.type === 'rival') {
     const promo = ownership.promoRivals.has(b.id);
     const bp = promo ? project(b.x + b.w / 2, b.y + b.d / 2, b.h + 24) : null;
@@ -327,13 +438,26 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
   } else if (b.type === 'tower') {
     const ant = project(b.x + b.w / 2, b.y + b.d / 2, b.h + 10);
     const crown = boxFaces(b.x + 0.28, b.y + 0.28, b.w - 0.56, b.d - 0.56, 10, b.h);
+    const tall = b.h >= 120;
+    const hp = tall ? project(b.x + b.w / 2, b.y + b.d / 2, b.h + 10.4) : null;
+    const c1 = tall ? project(b.x + 0.25, b.y + 0.25, b.h + 1) : null;
+    const c2 = tall ? project(b.x + b.w - 0.25, b.y + b.d - 0.25, b.h + 1) : null;
     extras = (
       <g pointer-events="none">
         <polygon points={crown.left} fill={shade(wallColor, 0.9)} />
         <polygon points={crown.right} fill={shade(wallColor, 0.72)} />
         <polygon points={crown.top} fill={shade(wallColor, 1.15)} stroke={shade(wallColor, 0.6)} stroke-width={0.6} />
-        <line x1={ant.sx} y1={ant.sy} x2={ant.sx} y2={ant.sy - 22} stroke="#4e5d6c" stroke-width={1.2} />
-        <circle class="twinkle" cx={ant.sx} cy={ant.sy - 23} r={1.7} fill="#e8403a" />
+        {hp && (
+          <g transform={`translate(${hp.sx},${hp.sy})`}>
+            <ellipse cx={0} cy={0} rx={13} ry={6.5} fill="#2e3944" stroke="#f4c95d" stroke-width={1.1} />
+            <ellipse cx={0} cy={0} rx={9.5} ry={4.6} fill="none" stroke="#fff7d6" stroke-width={0.6} stroke-dasharray="2.5 2" />
+            <text y={2.4} text-anchor="middle" font-size={6.5} font-weight={900} fill="#f4c95d">H</text>
+          </g>
+        )}
+        {c1 && <circle class="beacon-pulse" cx={c1.sx} cy={c1.sy} r={1.4} fill="#ff4d4d" />}
+        {c2 && <circle class="beacon-pulse" cx={c2.sx} cy={c2.sy} r={1.4} fill="#ff4d4d" />}
+        <line x1={ant.sx} y1={ant.sy} x2={ant.sx} y2={ant.sy - 24} stroke="#4e5d6c" stroke-width={1.2} />
+        <circle class="beacon-pulse" cx={ant.sx} cy={ant.sy - 25} r={tall ? 2.1 : 1.7} fill="#ff3b30" />
       </g>
     );
   } else if (b.type === 'mrt') {
@@ -455,7 +579,7 @@ function Box({ b, unlockedNorth = false }: { b: WorldBuilding; unlockedNorth?: b
 
   // Atap datar: tandon Penguin biru & unit AC berkisi kipas (plus tiang bendera kampus / taman atap distrik utara)
   let rooftop: JSX.Element | null = null;
-  if (!b.roof && !locked && !['tower', 'halte', 'mrt', 'masjid'].includes(b.type)) {
+  if (!b.roof && !locked && !northInfo && !['tower', 'halte', 'mrt', 'masjid'].includes(b.type)) {
     const h = hashStr(`roof${b.id}`);
     const t = project(b.x + b.w * 0.3, b.y + b.d * 0.4, b.h);
     const ac = project(b.x + b.w * 0.72, b.y + b.d * 0.55, b.h);
@@ -737,6 +861,13 @@ function PropView({ p }: { p: Prop }) {
 
 function Bridge({ b }: { b: WorldBuilding }) {
   const f = boxFaces(b.x, b.y, b.w, b.d, 3);
+  const owned = b.id === 'jembatan' && ownership.ownedLandmarks.has('jembatan');
+  const a0 = project(b.x, b.y + 0.3, 14);
+  const a1 = project(b.x, b.y + b.d - 0.3, 14);
+  const peakL = project(b.x, b.y + b.d / 2, 46);
+  const b0 = project(b.x + b.w, b.y + 0.3, 14);
+  const b1 = project(b.x + b.w, b.y + b.d - 0.3, 14);
+  const peakR = project(b.x + b.w, b.y + b.d / 2, 46);
   return (
     <g class="tap" onClick={tap(() => interaction.onBuilding(b))}>
       <polygon points={f.left} fill="#a89377" />
@@ -745,9 +876,30 @@ function Bridge({ b }: { b: WorldBuilding }) {
       {Array.from({ length: Math.floor(b.w) + 1 }, (_, i) => {
         const a = project(b.x + i, b.y + b.d, 3);
         const t = project(b.x + i, b.y + b.d, 14);
-        return <line key={i} x1={a.sx} y1={a.sy} x2={t.sx} y2={t.sy} stroke="#e8d9b0" stroke-width={1.6} />;
+        return <line key={i} x1={a.sx} y1={a.sy} x2={t.sx} y2={t.sy} stroke={owned ? '#f4c95d' : '#e8d9b0'} stroke-width={1.6} />;
       })}
-      <polyline points={points([[b.x, b.y + b.d, 14], [b.x + b.w, b.y + b.d, 14]])} fill="none" stroke="#e8d9b0" stroke-width={2} />
+      <polyline points={points([[b.x, b.y + b.d, 14], [b.x + b.w, b.y + b.d, 14]])} fill="none" stroke={owned ? '#f4c95d' : '#e8d9b0'} stroke-width={2} />
+      {owned && (
+        <g pointer-events="none">
+          {/* Lengkungan & lampu hias jembatan ikonik saat sudah dimiliki juragan */}
+          <path d={`M${a0.sx} ${a0.sy} Q${peakL.sx} ${peakL.sy} ${a1.sx} ${a1.sy}`} fill="none" stroke="#f4c95d" stroke-width={2.6} />
+          <path d={`M${b0.sx} ${b0.sy} Q${peakR.sx} ${peakR.sy} ${b1.sx} ${b1.sy}`} fill="none" stroke="#f4c95d" stroke-width={2.6} />
+          {[0.2, 0.4, 0.5, 0.6, 0.8].map((u, idx) => {
+            const pL = project(b.x, b.y + 0.3 + u * (b.d - 0.6), 14 + Math.sin(u * Math.PI) * 18);
+            const pR = project(b.x + b.w, b.y + 0.3 + u * (b.d - 0.6), 14 + Math.sin(u * Math.PI) * 18);
+            const dL = project(b.x, b.y + 0.3 + u * (b.d - 0.6), 14);
+            const dR = project(b.x + b.w, b.y + 0.3 + u * (b.d - 0.6), 14);
+            return (
+              <g key={`bl_${idx}`}>
+                <line x1={dL.sx} y1={dL.sy} x2={pL.sx} y2={pL.sy} stroke="#ffe9a0" stroke-width={0.75} opacity={0.75} />
+                <line x1={dR.sx} y1={dR.sy} x2={pR.sx} y2={pR.sy} stroke="#ffe9a0" stroke-width={0.75} opacity={0.75} />
+                <circle class="twinkle" style={`animation-delay:${idx * 0.25}s`} cx={pL.sx} cy={pL.sy} r={2} fill="#fff3b0" />
+                <circle class="twinkle" style={`animation-delay:${(idx + 2) * 0.25}s`} cx={pR.sx} cy={pR.sy} r={2} fill="#fff3b0" />
+              </g>
+            );
+          })}
+        </g>
+      )}
     </g>
   );
 }
@@ -846,16 +998,37 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
   );
 }
 
-/** Tugu di taman kota: alas bertingkat, tiang menjulang, dan api emas di puncaknya (ikon Jakarta). */
+/** Tugu di taman kota: kolam air mancur bundaran, alas bertingkat, tiang menjulang, dan api emas di puncaknya (ikon Jakarta). */
 function Monument({ b }: { b: WorldBuilding }) {
   const cx = b.x + b.w / 2, cy = b.y + b.d / 2;
-  const base = boxFaces(b.x, b.y, b.w, b.d, 3);
-  const step = boxFaces(b.x + 0.3, b.y + 0.3, b.w - 0.6, b.d - 0.6, 3, 3);
+  const pool = project(cx, cy, 0.5);
+  const base = boxFaces(b.x + 0.16, b.y + 0.16, b.w - 0.32, b.d - 0.32, 3);
+  const step = boxFaces(b.x + 0.4, b.y + 0.4, b.w - 0.8, b.d - 0.8, 3, 3);
   const col = boxFaces(cx - 0.17, cy - 0.17, 0.34, 0.34, b.h - 8, 6);
   const top = project(cx, cy, b.h);
   return (
     <g class="tap" onClick={tap(() => interaction.onBuilding(b))}>
       <polygon class="bshadow" style="--bh:1.6" points={points([[b.x + 0.2, b.y + 0.2, 0], [b.x + b.w + 0.2, b.y + 0.2, 0], [b.x + b.w + 0.2, b.y + b.d + 0.2, 0], [b.x + 0.2, b.y + b.d + 0.2, 0]])} fill="#1a2a1a" />
+      {/* Kolam air mancur Bundaran Tugu */}
+      <g transform={`translate(${pool.sx},${pool.sy})`} pointer-events="none">
+        <ellipse cx={0} cy={2} rx={48} ry={24} fill="#dcd5c3" stroke="#9f9784" stroke-width={1.6} />
+        <ellipse cx={0} cy={1.2} rx={43} ry={20.5} fill="#4fa8c4" stroke="#7dd0e8" stroke-width={1} />
+        <ellipse class="ripple" cx={0} cy={1.2} rx={36} ry={16.5} fill="none" stroke="#dff6ff" stroke-width={1} opacity={0.65} />
+        {/* Semburan air mancur berkilau */}
+        {[-26, -15, 15, 26].map((dx, i) => (
+          <path
+            key={`jet${i}`}
+            class="twinkle"
+            style={`animation-delay:${i * 0.22}s`}
+            d={`M${dx} ${i === 1 || i === 2 ? 7 : 3} Q${dx * 0.65} -12 ${dx * 0.32} -4`}
+            fill="none"
+            stroke="#e8faff"
+            stroke-width={1.25}
+            stroke-linecap="round"
+            opacity={0.85}
+          />
+        ))}
+      </g>
       <polygon points={base.left} fill="#c9c1ac" /><polygon points={base.right} fill="#aaa28d" /><polygon points={base.top} fill="#e2dcc9" />
       <polygon points={step.left} fill="#d6cfba" /><polygon points={step.right} fill="#b8b09b" /><polygon points={step.top} fill="#ece6d4" />
       <polygon points={col.left} fill="#f1ecdc" stroke="#d3ccb7" stroke-width={0.5} />
@@ -895,20 +1068,72 @@ function Jpo({ b }: { b: WorldBuilding }) {
   );
 }
 
-/** Papan reklame raksasa di tiang tinggi (pemandangan khas jalan raya Jakarta). */
+const BILLBOARD_ADS: Record<string, { title: string; sub: string; bg: string; fg: string }> = {
+  bb1: { title: 'KOPI SORE', sub: 'RP 15RB', bg: '#e9c46a', fg: '#3b240b' },
+  bb2: { title: 'NGE-KOST', sub: 'SETIABUDI', bg: '#2a9d8f', fg: '#ffffff' },
+  bb3: { title: 'TRANS JKT', sub: 'KORIDOR 6', bg: '#d9534f', fg: '#ffffff' },
+  bb4: { title: 'SCBD HUB', sub: 'JAKSEL', bg: '#264653', fg: '#f4c95d' },
+};
+
+/** Papan reklame raksasa di tiang tinggi (pemandangan khas jalan raya Jakarta; menampilkan iklan kost pemain saat promosi aktif). */
 function Billboard({ b }: { b: WorldBuilding }) {
   const cx = b.x + b.w / 2;
   const x0 = b.x - 0.55, x1 = b.x + b.w + 0.55, y = b.y + b.d * 0.5;
   const pole = boxFaces(cx - 0.07, y - 0.07, 0.14, 0.14, b.h - 16, 0);
   const frame = points([[x0, y, b.h - 17], [x1, y, b.h - 17], [x1, y, b.h], [x0, y, b.h]]);
-  const hi = points([[x0 + 0.08, y, b.h - 8.5], [x1 - 0.08, y, b.h - 8.5], [x1 - 0.08, y, b.h - 2], [x0 + 0.08, y, b.h - 2]]);
+  const isPlayerAd = !!ownership.activePromoName && (b.id === 'bb1' || b.id === 'bb2');
+  const ad = BILLBOARD_ADS[b.id] ?? { title: 'JAKARTA', sub: 'INFO', bg: b.wall, fg: '#ffffff' };
+  const bg = isPlayerAd ? '#1f7a70' : ad.bg;
+  const fg = isPlayerAd ? '#fff7d6' : ad.fg;
+  const label = isPlayerAd ? ownership.activePromoName!.slice(0, 12).toUpperCase() : ad.title;
+  const sub = isPlayerAd ? '★ TERIMA KOST' : ad.sub;
+  const mid = project(cx, y, b.h - 8.5);
   return (
     <g pointer-events="none">
       <ellipse cx={project(cx, y).sx} cy={project(cx, y).sy + 1} rx={5} ry={2} fill="#00000025" />
       <polygon points={pole.left} fill="#59616b" /><polygon points={pole.right} fill="#3d454f" />
-      <polygon points={frame} fill={b.wall} stroke="#3d454f" stroke-width={1.1} />
-      <polygon points={hi} fill="#ffffff" opacity={0.55} />
-      <polyline points={points([[x0 + 0.1, y, b.h - 13], [x1 - 0.1, y, b.h - 13]])} stroke="#3d454f" stroke-width={1} opacity={0.5} />
+      <polygon points={frame} fill={bg} stroke={isPlayerAd ? '#f4c95d' : '#3d454f'} stroke-width={isPlayerAd ? 1.5 : 1.1} />
+      <g transform={`translate(${mid.sx},${mid.sy}) skewY(26.5)`}>
+        <text y={-1.8} text-anchor="middle" font-size={5.2} font-weight={900} fill={fg}>{label}</text>
+        <text y={4.8} text-anchor="middle" font-size={4.1} font-weight={800} fill={isPlayerAd ? '#f4c95d' : fg} opacity={0.92}>{sub}</text>
+      </g>
+    </g>
+  );
+}
+
+/** Infinity Link Bridge oranye ikonik Tebet Eco Park melengkung di atas Jl. Tebet Raya + gazebo taman. */
+function TebetEcoParkBridge() {
+  const n0 = project(27.6, 33.7, 1);
+  const n1 = project(29.4, 33.7, 1);
+  const s0 = project(27.6, 37.3, 1);
+  const s1 = project(29.4, 37.3, 1);
+  const midL = project(27.2, 35.5, 22);
+  const midR = project(29.8, 35.5, 22);
+  const pilN = boxFaces(28.35, 33.8, 0.3, 0.3, 12, 0);
+  const pilS = boxFaces(28.35, 36.9, 0.3, 0.3, 12, 0);
+  return (
+    <g pointer-events="none">
+      <polygon points={pilN.left} fill="#c85a2b" /><polygon points={pilN.right} fill="#9e421c" />
+      <polygon points={pilS.left} fill="#c85a2b" /><polygon points={pilS.right} fill="#9e421c" />
+      {/* Dek melengkung penghubung Eco Park Utara & Selatan */}
+      <path d={`M${n0.sx} ${n0.sy} Q${midL.sx} ${midL.sy} ${s0.sx} ${s0.sy} L${s1.sx} ${s1.sy} Q${midR.sx} ${midR.sy} ${n1.sx} ${n1.sy} Z`} fill="#e86f34" stroke="#b34717" stroke-width={1} />
+      <path d={`M${n0.sx} ${n0.sy - 6} Q${midL.sx} ${midL.sy - 7} ${s0.sx} ${s0.sy - 6}`} fill="none" stroke="#ff9f68" stroke-width={1.6} />
+      <path d={`M${n1.sx} ${n1.sy - 6} Q${midR.sx} ${midR.sy - 7} ${s1.sx} ${s1.sy - 6}`} fill="none" stroke="#ff9f68" stroke-width={1.6} />
+    </g>
+  );
+}
+
+function TebetGazebo() {
+  const c = project(25.5, 38.4);
+  return (
+    <g transform={`translate(${c.sx},${c.sy})`} pointer-events="none">
+      <ellipse cx={0} cy={2} rx={13} ry={5} fill="#00000024" />
+      <polygon points="-10,1 0,-4 10,1 0,6" fill="#d9c6a3" stroke="#8a6c44" stroke-width={0.6} />
+      <line x1={-7} y1={0} x2={-7} y2={-11} stroke="#7a5233" stroke-width={1.4} />
+      <line x1={7} y1={0} x2={7} y2={-11} stroke="#7a5233" stroke-width={1.4} />
+      <line x1={0} y1={4} x2={0} y2={-8} stroke="#7a5233" stroke-width={1.4} />
+      <polygon points="0,-20 -13,-10 0,-6 13,-10" fill="#c05a2b" stroke="#8a3714" stroke-width={0.7} />
+      <polygon points="0,-20 0,-6 13,-10" fill="#9e431c" />
     </g>
   );
 }
@@ -1035,6 +1260,11 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
   const items: Item[] = [];
   for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
+  if (unlockedNorth) {
+    for (const [x, y] of NORTH_EXTRA_TREES) items.push({ key: x + y + 1, el: <Tree key={`ntr${x}_${y}`} x={x} y={y} /> });
+  }
+  items.push({ key: 28.5 + 37.5, el: <TebetEcoParkBridge key="tebet-link" /> });
+  if (!zoom || zoom > 0.6) items.push({ key: 25.5 + 38.4 + 0.5, el: <TebetGazebo key="tebet-gazebo" /> });
   for (const l of LOTS) items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
   const far = zoom <= 0.6; // zoom jauh: benda kecil tak terlihat, jadi tak digambar
   if (!far) for (const [x, y] of lampPositions()) items.push({ key: x + y + 0.2, el: <Lamp key={`lp${x}_${y}`} x={x} y={y} /> });

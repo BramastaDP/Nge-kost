@@ -3,13 +3,15 @@ import { formatRupiah } from '../../i18n/format';
 import { gateOpen, GATES, levelOf } from '../../data/progress';
 import { BUILDINGS, LOTS } from '../../data/world';
 import { effectsOf } from '../../data/neighborhood';
-import { allRooms } from '../../engine/helpers';
+import { allRooms, isWeekend } from '../../engine/helpers';
 import type { GameState } from '../../engine/types';
+import { phaseToHour } from '../scene/activity';
 import { currentTip } from '../tips';
 import { CITY_PROJECTS, districtUnlockCost, hasLandmark, NORTH_MIN_REP } from '../../systems/expansion';
 import { commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
+import { buildingActivity, NORTH_BUILDINGS, promoHintForBuilding, tenantsAtBuilding } from '../world/jakartaInfo';
 
 function hasWarnetSave(): boolean {
   try {
@@ -24,8 +26,14 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
   const g = s.state!;
   const b = BUILDINGS.find((x) => x.id === id);
   if (!b) return null;
+  const hour = phaseToHour(s.phase());
+  const weekend = isWeekend(g.clock.date);
+  const live = buildingActivity(b, hour, weekend);
+  const visitors = tenantsAtBuilding(g, b.id, hour);
+  const promoHint = promoHintForBuilding(b);
   if (b.type === 'locked') {
     const unlocked = g.world?.unlockedNorth;
+    const northInfo = unlocked ? NORTH_BUILDINGS[b.id] : undefined;
     const lv = levelOf(g.progress.xp);
     const needLv = GATES.kawasan;
     const cost = districtUnlockCost(g);
@@ -34,6 +42,20 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
     const okCash = g.finance.cash >= cost;
     return (
       <section class="stack">
+        {northInfo && (
+          <div class="card active">
+            <div class="row between">
+              <h3>{northInfo.name}</h3>
+              <span class={`tag ${live.tone}`}>{live.badge}</span>
+            </div>
+            <span class="tag gold">{northInfo.tag}</span>
+            <p>{northInfo.desc}</p>
+            <small class="hint">{live.note}</small>
+            {open && promoHint && (
+              <button class="primary" onClick={() => open('iklan')}>{promoHint}</button>
+            )}
+          </div>
+        )}
         <div class={`card ${unlocked ? 'active' : ''}`}>
           <div class="row between">
             <h3>{unlocked ? t('world.north_open_title') : t('world.name.locked')}</h3>
@@ -130,22 +152,47 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
   }
   const warnetLink = b.id === 'ruko1' && hasWarnetSave();
   return (
-    <div class={`card ${warnetLink ? 'active' : ''}`}>
-      <div class="row between">
-        <h3>{warnetLink ? 'Warnet Cabang Juragan' : (b.label ?? t(`world.name.${b.type}`))}</h3>
-        {warnetLink && <span class="tag gold">🎮 Sinergi Hub</span>}
-      </div>
-      {b.sub && !warnetLink && <span class="tag">{b.sub}</span>}
-      <p>{warnetLink ? 'Koneksi lintas-game aktif! Karena kamu juga mengelola Warnet di Hub, ruko Sudirman ini tampil sebagai cabang Warnet milikmu dan ramai dikunjungi anak kost.' : t(`world.type.${b.type}`)}</p>
-      {effectsOf(b).length > 0 && (
-        <div class="stack">
-          <small class="hint">{t('world.effect_title')}</small>
-          <div class="tags">
-            {effectsOf(b).map((e) => <span class="tag alt">{t('world.effect_line', { occ: `occupation.${e.occupation}`, pct: e.pct })}</span>)}
-          </div>
+    <section class="stack">
+      <div class={`card ${warnetLink ? 'active' : ''}`}>
+        <div class="row between">
+          <h3>{warnetLink ? 'Warnet Cabang Juragan' : (b.label ?? t(`world.name.${b.type}`))}</h3>
+          {warnetLink ? <span class="tag gold">🎮 Sinergi Hub</span> : <span class={`tag ${live.tone}`}>{live.badge}</span>}
         </div>
-      )}
-    </div>
+        {b.sub && !warnetLink && <span class="tag">{b.sub}</span>}
+        <p>{warnetLink ? 'Koneksi lintas-game aktif! Karena kamu juga mengelola Warnet di Hub, ruko Sudirman ini tampil sebagai cabang Warnet milikmu dan ramai dikunjungi anak kost.' : t(`world.type.${b.type}`)}</p>
+        <div class="building-live-bar">
+          <small>⏱️ {live.note}</small>
+        </div>
+        {effectsOf(b).length > 0 && (
+          <div class="stack">
+            <small class="hint">{t('world.effect_title')}</small>
+            <div class="tags">
+              {effectsOf(b).map((e) => <span class="tag alt">{t('world.effect_line', { occ: `occupation.${e.occupation}`, pct: e.pct })}</span>)}
+            </div>
+          </div>
+        )}
+        {visitors.length > 0 && (
+          <div class="stack">
+            <small class="hint">👥 Penghuni kostmu di lokasi ini ({visitors.length}):</small>
+            <div class="tenant-chips">
+              {visitors.map((tn) => (
+                <button
+                  key={tn.id}
+                  type="button"
+                  class="tenant-chip"
+                  onClick={() => open?.(`tenant:${tn.id}`)}
+                >
+                  {tn.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {open && promoHint && (
+          <button class="primary" onClick={() => open('iklan')}>{promoHint}</button>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -257,9 +257,16 @@ body { background: #0e1620; }
 .district-jumps button { min-height: 30px; padding: 3px 9px; border-radius: 99px; background: #fffaf0eb; color: #2b2b2b; border: 1.5px solid var(--line); font-size: .74rem; font-weight: 800; box-shadow: 0 2px 5px #0003; cursor: pointer; }
 .district-jumps button.on { background: var(--tosca); color: #fff; border-color: var(--tosca); }
 .district-jumps button.promo-jump { background: #fee2e2; color: #b91c1c; border-color: #f87171; }
-.minimap { background: #1e2833e8; padding: 6px 6px 4px; border-radius: 12px; border: 2px solid #fffaf0cc; box-shadow: 0 6px 18px #0006; display: grid; gap: 3px; justify-items: center; }
+.minimap { background: #1e2833e8; padding: 6px 6px 5px; border-radius: 12px; border: 2px solid #fffaf0cc; box-shadow: 0 6px 18px #0006; display: grid; gap: 4px; justify-items: center; }
 .minimap svg { display: block; border-radius: 7px; cursor: crosshair; }
+.minimap-legend { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 160px; }
+.minimap-legend span { display: inline-flex; align-items: center; gap: 3px; font-size: .58rem; font-weight: 700; color: #e2edf5; line-height: 1; }
+.minimap-legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
 .minimap small { color: #dbe6ef; font-size: .64rem; font-weight: 700; }
+.building-live-bar { background: #f3f7f5; border: 1px solid #d2e4dd; border-radius: 10px; padding: 7px 10px; color: #2b4740; }
+.tenant-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tenant-chip { min-height: 30px; padding: 4px 10px; border-radius: 99px; background: #e8f5f1; color: #175c54; border: 1px solid #a8d9cc; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.tenant-chip:hover { background: #d4eee7; }
 @media (max-width: 440px) {
   .map-nav { bottom: 80px; left: 6px; max-width: calc(100% - 58px); }
   .district-jumps button { min-height: 28px; padding: 2px 7px; font-size: .68rem; }
@@ -1122,13 +1129,17 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 .world.blackout .win.lit { fill: #7fa8c4; }
 .twinkle { animation: twinkle 1.6s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .35; } }
+.beacon-pulse { animation: beaconPulse 1.4s ease-in-out infinite; }
+@keyframes beaconPulse { 0%, 100% { opacity: 1; } 50% { opacity: .18; } }
+.bob-soft { animation: bobSoft 3.8s ease-in-out infinite; }
+@keyframes bobSoft { 50% { transform: translateY(-1.6px); } }
 .sway-soft { animation: swaysoft 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
 @keyframes swaysoft { 50% { transform: rotate(4deg); } }
 .flag-wave { animation: wave 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
 @keyframes wave { 50% { transform: skewY(5deg) scaleX(.93); } }
 .kbounce { animation: kbounce 1.1s ease-in-out infinite; }
 @keyframes kbounce { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-5px); } }
-@media (prefers-reduced-motion: reduce) { .twinkle, .sway-soft, .flag-wave, .kbounce, .world .lightning { animation: none; } .bshadow { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .twinkle, .beacon-pulse, .bob-soft, .sway-soft, .flag-wave, .kbounce, .world .lightning { animation: none; } .bshadow { transition: none; } }
 
 /* ===== Paket 3 (tampakkan progres) ===== */
 .hero-ring { opacity: .22; animation: heroPulse 3.6s ease-in-out infinite; }
@@ -1339,6 +1350,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world[data-quality='low'] .torso-bob, .world[data-quality='low'] .step-shadow, .world[data-quality='low'] .eye-blink,
 .world[data-quality='low'] .sway, .world[data-quality='low'] .sway-soft, .world[data-quality='low'] .tree-sway,
 .world[data-quality='low'] .veh-ride, .world[data-quality='low'] .ripple, .world[data-quality='low'] .twinkle,
+.world[data-quality='low'] .beacon-pulse, .world[data-quality='low'] .bob-soft,
 .world[data-quality='low'] .crane-jib, .world[data-quality='low'] .bird, .world[data-quality='low'] .rain-drop,
 .world[data-quality='low'] .kbounce { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }

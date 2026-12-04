@@ -3,6 +3,7 @@ import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
 import { BUILDINGS, GUARD_POST, LANDMARKS, type WorldBuilding } from '../../data/world';
 import { cityThemeOf } from '../../data/cityThemes';
+import { NORTH_BUILDINGS } from './jakartaInfo';
 import type { Camera } from './camera';
 import { FLOOR_PX, kostFootprint } from './KostBuilding';
 import { addFloorCost, FLOOR_BUILD_DAYS, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
@@ -50,6 +51,13 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     });
   }
   for (const b of BUILDINGS) {
+    if (b.type === 'locked' && unlockedNorth) {
+      const info = NORTH_BUILDINGS[b.id];
+      if (!info || !['lk1', 'lk2', 'lk3', 'lk5', 'lk6'].includes(b.id)) continue;
+      const tone: LabelTone = info.style === 'flat' ? 'green' : info.style === 'mall' || info.style === 'shop' ? 'blue' : 'dark';
+      out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + 12, text: info.name, sub: info.tag, tone, priority: 35 });
+      continue;
+    }
     if (!b.label) continue;
     const blue = b.type === 'campus' || b.type === 'cinema' || b.type === 'school' || b.type === 'mrt' || b.type === 'halte' || b.type === 'mall';
     const tone: LabelTone = b.type === 'rival' ? 'red' : blue ? 'blue' : b.type === 'masjid' ? 'green' : 'dark';

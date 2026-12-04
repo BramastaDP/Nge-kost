@@ -5,6 +5,9 @@ import {
 import { hasKey, t } from '../src/i18n';
 import { currentTip } from '../src/ui/tips';
 import { kostFootprint } from '../src/ui/world/KostBuilding';
+import { worldLabels } from '../src/ui/world/labels';
+import { buildingActivity, NORTH_BUILDINGS, NORTH_EXTRA_TREES, promoHintForBuilding, tenantsAtBuilding } from '../src/ui/world/jakartaInfo';
+import { destinationOf } from '../src/ui/world/trips';
 import { advanceDay } from '../src/engine/game';
 import { game } from './helpers';
 
@@ -212,5 +215,64 @@ describe('peta Jakarta (Setiabudi)', () => {
   it('kost menghadap halaman depan yang lapang dan lahan parkir berdampingan', () => {
     expect(grid[KOST_SPOT.y + KOST_SPOT.d]![KOST_SPOT.x]).toBe('.');
     expect(PARKING.x).toBe(KOST_SPOT.x + 5);
+  });
+});
+
+describe('poles map Jakarta (Kawasan Utara & aktivitas bangunan)', () => {
+  const grid = buildGrid();
+  const solid = solidFootprints();
+
+  it('semua 7 gedung Kawasan Utara (lk1–lk7) punya profil arsitektur lengkap', () => {
+    const locked = BUILDINGS.filter((b) => b.type === 'locked');
+    expect(locked.length).toBe(7);
+    for (const b of locked) {
+      const info = NORTH_BUILDINGS[b.id];
+      expect(info, b.id).toBeDefined();
+      expect(info!.name.length).toBeGreaterThan(4);
+      expect(info!.desc.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('pohon tambahan Kawasan Utara berada di petak x dan tidak menimpa gedung atau jalan', () => {
+    for (const [x, y] of NORTH_EXTRA_TREES) {
+      expect(grid[y]![x], `pohon utara (${x},${y})`).toBe('x');
+      for (const r of solid) {
+        const hit = x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d;
+        expect(hit, `pohon utara (${x},${y}) menimpa solid`).toBe(false);
+      }
+    }
+  });
+
+  it('label gedung Kawasan Utara hanya muncul setelah kawasan dibuka', () => {
+    const g = game();
+    const lockedLabels = worldLabels(g, false);
+    const unlockedLabels = worldLabels(g, true);
+    expect(lockedLabels.some((l) => l.id === 'b_lk1')).toBe(false);
+    expect(unlockedLabels.some((l) => l.id === 'b_lk1' && l.text === NORTH_BUILDINGS.lk1!.name)).toBe(true);
+    expect(unlockedLabels.some((l) => l.id === 'b_lk6' && l.text === NORTH_BUILDINGS.lk6!.name)).toBe(true);
+  });
+
+  it('status keramaian bangunan mengikuti jam sibuk & akhir pekan', () => {
+    const mrt = BUILDINGS.find((b) => b.id === 'mrt')!;
+    const mall = BUILDINGS.find((b) => b.id === 'mall')!;
+    const tugu = BUILDINGS.find((b) => b.id === 'tugu')!;
+    expect(buildingActivity(mrt, 8, false).level).toBe('ramai');
+    expect(buildingActivity(mrt, 23, false).level).toBe('sepi');
+    expect(buildingActivity(mall, 14, true).level).toBe('ramai');
+    expect(buildingActivity(tugu, 7.5, true).badge).toContain('CFD');
+    expect(promoHintForBuilding(BUILDINGS.find((b) => b.id === 'kampus')!)).toContain('Mahasiswa');
+  });
+
+  it('tenantsAtBuilding mendeteksi penghuni aktif yang sedang berada di tujuan', () => {
+    const g = game();
+    const tn = Object.values(g.tenants).find((x) => x.status !== 'pindah' && x.roomId)!;
+    tn.occupation = 'karyawan';
+    // Senin jam 11 pagi: karyawan berada di luar (bekerja)
+    g.clock.date = { y: 2026, m: 1, d: 5 };
+    const dest = destinationOf(tn.occupation, tn.id);
+    const found = tenantsAtBuilding(g, dest, 11);
+    expect(found.some((x) => x.id === tn.id)).toBe(true);
+    // Tengah malam jam 2: karyawan sedang di kost
+    expect(tenantsAtBuilding(g, dest, 2).some((x) => x.id === tn.id)).toBe(false);
   });
 });

@@ -257,17 +257,24 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     return () => { cancelAnimationFrame(raf); stopWatch(); stopBattery(); window.removeEventListener(QUALITY_EVENT, paint); };
   }, []);
 
-  // Lahan milik pemain, promo saingan, & koneksi Warnet ikut menentukan gambar peta.
+  // Lahan milik pemain, promo saingan, iklan aktif, proyek landmark, & koneksi Warnet ikut menentukan gambar peta.
   const promoIds = g.rivals.filter((r) => r.promoUntilDay > g.clock.elapsedDays).map((r) => r.id);
+  const hasPlayerPromo = g.campaigns.some((c) => c.untilDay > g.clock.elapsedDays);
+  const activePromoName = hasPlayerPromo ? (g.properties[0]?.name || 'KOST') : null;
+  const ownedLandmarks = new Set<'bioskop' | 'jembatan'>();
+  if (g.world?.landmarks?.bioskop) ownedLandmarks.add('bioskop');
+  if (g.world?.landmarks?.jembatan) ownedLandmarks.add('jembatan');
   const warnetLinked = (() => {
     try { return !!window.localStorage?.getItem('warnet:save:v1') || window.localStorage?.getItem('nge-kost:warnet-cloud') === '1'; } catch { return false; }
   })();
-  const ownKey = `${g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}:${h.level ?? 1}:${h.lastIncome}`).join(',')}|${promoIds.join(',')}|${warnetLinked ? 1 : 0}`;
+  const ownKey = `${g.holdings.map((h) => `${h.lotId}:${h.building ?? ''}:${h.level ?? 1}:${h.lastIncome}`).join(',')}|${promoIds.join(',')}|${warnetLinked ? 1 : 0}|${activePromoName ?? ''}|${[...ownedLandmarks].join(',')}`;
   ownership.byLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.building]));
   ownership.levelByLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.level ?? 1]));
   ownership.incomeByLot = Object.fromEntries(g.holdings.map((h) => [h.lotId, h.lastIncome]));
   ownership.promoRivals = new Set(promoIds);
   ownership.warnetLinked = warnetLinked;
+  ownership.activePromoName = activePromoName;
+  ownership.ownedLandmarks = ownedLandmarks;
   const unlockedNorth = !!g.world?.unlockedNorth;
   // Tingkat detail: dekat (1), sedang (0,8), jauh (0,5: tanpa semak, motor terparkir, dan tiang lampu agar lebih ringan digambar).
   const zoomBucket = cam.zoom >= 0.95 ? 1 : cam.zoom >= 0.65 ? 0.8 : 0.5;
@@ -446,9 +453,13 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
                 <rect x={20} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
                 <rect x={30} y={0} width={1} height={26} fill="#4b4f58" />
                 <rect x={42} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
-                {/* jembatan */}
-                <rect x={20} y={26} width={2} height={5} fill="#d6c4a4" />
+                {/* jembatan & proyek landmark */}
+                <rect x={20} y={26} width={2} height={5} fill={ownedLandmarks.has('jembatan') ? '#38bdf8' : '#d6c4a4'} />
                 <rect x={42} y={26} width={2} height={5} fill="#d6c4a4" />
+                <rect x={23} y={21} width={3} height={2} fill={ownedLandmarks.has('bioskop') ? '#38bdf8' : '#a78bfa'} />
+                {/* Infinity Link Bridge Tebet Eco Park & Bundaran Tugu */}
+                <rect x={28} y={33} width={1.4} height={5} fill="#e86f34" />
+                <circle cx={26} cy={11} r={1.3} fill="#38bdf8" stroke="#fff" stroke-width={0.4} />
                 {/* kavling & saingan */}
                 {LOTS.map((l) => (
                   <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />
@@ -462,12 +473,20 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
                 <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
                 <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
               </svg>
+              <div class="minimap-legend" aria-hidden="true">
+                <span><i style={{ background: '#f4c95d' }} />Kost</span>
+                <span><i style={{ background: '#2a9d8f' }} />Milik</span>
+                <span><i style={{ background: '#c99b63' }} />Kavling</span>
+                <span><i style={{ background: '#e76f51' }} />Saingan</span>
+                <span><i style={{ background: '#38bdf8' }} />Proyek</span>
+              </div>
               <small>Ketuk peta untuk berpindah</small>
             </div>
           );
         })()}
         <div class="district-jumps">
           <button type="button" onClick={() => glideTo(home)}>🏠 <span>Kost</span></button>
+          <button type="button" onClick={() => { const p = project(9, 2, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.95 }); }}>{unlockedNorth ? '✨' : '🔒'} <span>Utara</span></button>
           <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ <span>{cityTheme.jumps.east}</span></button>
           <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 <span>{cityTheme.jumps.south}</span></button>
           {promoIds.length > 0 && (() => {
