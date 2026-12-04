@@ -5,6 +5,9 @@ import type { GameState, MonthlyMission, MonthlyMissionKind, SeasonalMission } f
 import { GATES, levelOf, type Feature } from '../data/progress';
 import { ranking } from './economy';
 import { netWorth } from './invest';
+import {
+  addDiamonds, LEVEL_UP_DIAMONDS, missionDiamonds, MONTHLY_MISSION_DIAMONDS, SEASONAL_MISSION_DIAMONDS, WEEKLY_MISSION_DIAMONDS,
+} from './diamonds';
 import type { System } from './types';
 
 export const bump = (state: GameState, key: string, n = 1): void => {
@@ -18,6 +21,7 @@ export function addXp(state: GameState, ctx: Ctx, n: number): void {
   state.progress.xp += n;
   const after = levelOf(state.progress.xp);
   for (let lv = before + 1; lv <= after; lv++) {
+    addDiamonds(state, LEVEL_UP_DIAMONDS);
     const unlocked = (Object.keys(GATES) as Feature[]).find((f) => GATES[f] === lv);
     pushMessage(state, ctx, {
       from: 'Kabar Kost', kind: 'info', textKey: unlocked ? 'msg.level_up_unlock' : 'msg.level_up',
@@ -213,14 +217,14 @@ function statusOfMission(state: GameState, m: MonthlyMission | null): MonthlyMis
 }
 
 export function claimMonthlyMission(state: GameState, ctx: Ctx): CommandResult {
-  return claimPeriodMission(state, ctx, monthlyMissionStatus(state));
+  return claimPeriodMission(state, ctx, monthlyMissionStatus(state), MONTHLY_MISSION_DIAMONDS);
 }
 
 export function claimWeeklyMission(state: GameState, ctx: Ctx): CommandResult {
-  return claimPeriodMission(state, ctx, weeklyMissionStatus(state));
+  return claimPeriodMission(state, ctx, weeklyMissionStatus(state), WEEKLY_MISSION_DIAMONDS);
 }
 
-function claimPeriodMission(state: GameState, ctx: Ctx, st: MonthlyMissionStatus | null): CommandResult {
+function claimPeriodMission(state: GameState, ctx: Ctx, st: MonthlyMissionStatus | null, diamonds = 0): CommandResult {
   if (!st) return fail('err.bad_mission');
   if (st.claimed) return fail('err.already_claimed');
   if (!st.done) return fail('err.mission_open');
@@ -233,6 +237,7 @@ function claimPeriodMission(state: GameState, ctx: Ctx, st: MonthlyMissionStatus
     category: 'misi',
     amount: st.mission.cash,
   });
+  addDiamonds(state, diamonds);
   addXp(state, ctx, st.mission.xp);
   return OK;
 }
@@ -246,6 +251,7 @@ export function claimMission(state: GameState, ctx: Ctx, id: string): CommandRes
   state.missions.claimed.push(id);
   state.finance.cash += def.cash;
   state.finance.ledger.push({ date: { ...state.clock.date }, period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, '0')}`, kind: 'income', category: 'misi', amount: def.cash });
+  addDiamonds(state, missionDiamonds(def));
   addXp(state, ctx, def.xp);
   return OK;
 }
@@ -346,6 +352,7 @@ export function claimSeasonalMission(state: GameState, ctx: Ctx): CommandResult 
   st.mission.claimed = true;
   state.finance.cash += st.mission.cash;
   state.finance.ledger.push({ date: { ...state.clock.date }, period: periodOf(state.clock.date), kind: 'income', category: 'misi', amount: st.mission.cash });
+  addDiamonds(state, SEASONAL_MISSION_DIAMONDS);
   addXp(state, ctx, st.mission.xp);
   return OK;
 }

@@ -1,7 +1,7 @@
 import { book, clamp, fail, linkNeighbors, OK, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
 import type { ConstructionProject, GameState, LandmarkProjectId, Room } from '../engine/types';
 import type { System } from './types';
-import { hasStaff } from './staff';
+import { staffCount } from './staff';
 import { cityOf } from '../data/cities';
 import { inflationFactor } from '../data/economy';
 import { gateOpen, levelOf } from '../data/progress';
@@ -53,8 +53,9 @@ export function addFloorCost(state: GameState, floor = 2): number {
   return applyBuildDiscount(round100k(base * inflationFactor(state.clock.elapsedDays)));
 }
 
-/** Banyaknya proyek yang bisa berjalan bersamaan: satu tukang borongan, dua bila kost mempekerjakan tukang. */
-export const builderCapacity = (state: GameState): number => 1 + (hasStaff(state, 'tukang') ? 1 : 0);
+/** Banyaknya proyek yang bisa berjalan bersamaan: 1 tukang borongan + tiap tukang karyawan (maks 3) + slot berlian permanen (maks 2). */
+export const builderCapacity = (state: GameState): number =>
+  1 + staffCount(state, 'tukang') + Math.min(2, state.world?.extraBuilderSlots ?? 0);
 
 /** Nomor lantai berikutnya yang bisa dibangun (memperhitungkan proyek lantai yang sedang berjalan). */
 export function nextFloorNumber(state: GameState): number {
@@ -178,6 +179,15 @@ export const constructionSystem: System = {
   id: 'construction',
   onDay(state, ctx) { finishProjects(state, ctx); },
 };
+
+/** Selesaikan seluruh proyek pembangunan kamar/lantai yang sedang berjalan secara instan (dipakai Toko Berlian). */
+export function rushAllProjects(state: GameState, ctx: Ctx): number {
+  const count = state.projects.length;
+  if (count === 0) return 0;
+  for (const p of state.projects) p.untilDay = state.clock.elapsedDays;
+  finishProjects(state, ctx);
+  return count;
+}
 
 /** Buka akses ke kawasan utara peta untuk memperluas pasar kost. */
 export function unlockDistrict(state: GameState, ctx: Ctx): CommandResult {

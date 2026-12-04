@@ -1,4 +1,4 @@
-import { book, clamp, fail, livingTenants, OK, type CommandResult } from '../engine/helpers';
+import { allRooms, book, clamp, fail, livingTenants, OK, type CommandResult } from '../engine/helpers';
 import type { GameState, Tenant } from '../engine/types';
 import { BUILDING_TIERS, DECOR_BY_ID, FACADE_BY_ID, FACADE_COST, ROOM_THEME_BY_ID, ROOM_THEME_COST, SIGN_BY_ID, SIGN_COST, RENAME_KOST_COST, tierOf } from '../data/decor';
 import { levelOf } from '../data/progress';
@@ -14,8 +14,15 @@ const money = (state: GameState, base: number): number => Math.round((base * inf
 export const decorCost = (state: GameState, id: string): number => money(state, DECOR_BY_ID[id]?.cost ?? 0);
 export const facadeCost = (state: GameState): number => money(state, FACADE_COST);
 export const signCost = (state: GameState): number => money(state, SIGN_COST);
+export const roomThemeCost = (state: GameState): number => Math.round((ROOM_THEME_COST * inflationFactor(state.clock.elapsedDays)) / 10_000) * 10_000;
 export const renameKostCost = (state: GameState): number => money(state, RENAME_KOST_COST);
 export const hasDecor = (state: GameState, id: string): boolean => state.decor.owned.includes(id);
+export const hasFacade = (state: GameState, color: string): boolean =>
+  color === 'mint' || state.decor.facade === color || (state.decor.ownedFacades ?? []).includes(color);
+export const hasSign = (state: GameState, style: string): boolean =>
+  style === 'klasik' || state.decor.sign === style || (state.decor.ownedSigns ?? []).includes(style);
+export const hasRoomTheme = (state: GameState, theme: string): boolean =>
+  theme === 'polos' || (state.decor.ownedThemes ?? []).includes(theme) || allRooms(state).some((r) => r.theme === theme);
 
 export interface DecorEffects {
   appeal: number;
@@ -68,9 +75,16 @@ export function setFacade(state: GameState, color: string): CommandResult {
   const g = gate(state);
   if (g) return fail(g);
   if (state.decor.facade === color) return fail('err.already_has');
-  const cost = facadeCost(state);
-  if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'hias', amount: cost, note: `cat_${color}` });
+  const owned = hasFacade(state, color);
+  if (!owned) {
+    const cost = facadeCost(state);
+    if (state.finance.cash < cost) return fail('err.no_cash');
+    book(state, { kind: 'expense', category: 'hias', amount: cost, note: `cat_${color}` });
+    const prev = state.decor.facade;
+    const list = (state.decor.ownedFacades ??= ['mint']);
+    if (!list.includes(prev)) list.push(prev);
+    if (!list.includes(color)) list.push(color);
+  }
   state.decor.facade = color;
   return OK;
 }
@@ -80,9 +94,16 @@ export function setSign(state: GameState, style: string): CommandResult {
   const g = gate(state);
   if (g) return fail(g);
   if (state.decor.sign === style) return fail('err.already_has');
-  const cost = signCost(state);
-  if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'hias', amount: cost, note: `papan_${style}` });
+  const owned = hasSign(state, style);
+  if (!owned) {
+    const cost = signCost(state);
+    if (state.finance.cash < cost) return fail('err.no_cash');
+    book(state, { kind: 'expense', category: 'hias', amount: cost, note: `papan_${style}` });
+    const prev = state.decor.sign;
+    const list = (state.decor.ownedSigns ??= ['klasik']);
+    if (!list.includes(prev)) list.push(prev);
+    if (!list.includes(style)) list.push(style);
+  }
   state.decor.sign = style;
   return OK;
 }
@@ -125,15 +146,20 @@ export function nextTierCost(state: GameState): number | null {
   return def ? Math.round((def.cost * inflationFactor(state.clock.elapsedDays)) / 100_000) * 100_000 : null;
 }
 
-/** Pasang tema kamar. Murah, dan berpengaruh pada kepuasan penghuni yang cocok. */
+/** Pasang tema kamar. Beli sekali untuk membuka tema — setelah dimiliki, gratis dipasang di kamar mana saja. */
 export function setRoomTheme(state: GameState, roomId: string, theme: string): CommandResult {
   const room = state.properties[0]?.rooms.find((r) => r.id === roomId);
   if (!room) return fail('err.no_room');
   if (!ROOM_THEME_BY_ID[theme]) return fail('err.bad_decor');
   if ((room.theme ?? 'polos') === theme) return fail('err.already_has');
-  const cost = Math.round((ROOM_THEME_COST * inflationFactor(state.clock.elapsedDays)) / 10_000) * 10_000;
-  if (state.finance.cash < cost) return fail('err.no_cash');
-  book(state, { kind: 'expense', category: 'hias', amount: cost, note: `tema_${roomId}_${theme}` });
+  const owned = hasRoomTheme(state, theme);
+  if (!owned) {
+    const cost = roomThemeCost(state);
+    if (state.finance.cash < cost) return fail('err.no_cash');
+    book(state, { kind: 'expense', category: 'hias', amount: cost, note: `tema_${roomId}_${theme}` });
+    const list = (state.decor.ownedThemes ??= ['polos']);
+    if (!list.includes(theme)) list.push(theme);
+  }
   room.theme = theme;
   return OK;
 }

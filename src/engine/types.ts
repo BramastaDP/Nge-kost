@@ -312,6 +312,12 @@ export interface DecorState {
   owned: string[];
   facade: string;
   sign: string;
+  /** Warna cat dinding yang sudah pernah dibeli (ganti kembali gratis). */
+  ownedFacades?: string[];
+  /** Gaya papan nama yang sudah pernah dibeli (ganti kembali gratis). */
+  ownedSigns?: string[];
+  /** Tema kamar yang sudah pernah dibeli (pasang kembali gratis di kamar mana saja). */
+  ownedThemes?: string[];
 }
 
 export type JournalKind = 'penghuni' | 'keuangan' | 'bangunan' | 'cerita' | 'prestasi';
@@ -403,6 +409,8 @@ export interface WorldState {
   landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
   /** Hari terakhir pemain mengambil momen acak kota di peta (maks. 1× per hari permainan). */
   lastMomentDay?: number;
+  /** Slot proyek tukang permanen tambahan dari Toko Berlian (maks. 2). */
+  extraBuilderSlots?: number;
 }
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';
@@ -536,6 +544,8 @@ export interface GameState {
   stories: StoriesState;
   events: EventsState;
   counters: { nextId: number };
+  /** Saldo Berlian (💎) yang diperoleh dari misi dan bisa ditukar di Toko Berlian. */
+  diamonds?: number;
   /** Rekaman replay (opsional); null/absen = skor tidak bisa diverifikasi. */
   replay?: ReplayData | null;
 }

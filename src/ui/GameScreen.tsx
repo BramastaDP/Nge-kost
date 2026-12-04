@@ -42,6 +42,7 @@ import { seenVersion, shouldShowWhatsNew } from '../data/changelog';
 import { UsahaSheet } from './sheets/UsahaSheet';
 import { EventSheet } from './sheets/EventSheet';
 import { BuildingSheet, CityMomentSheet, LotSheet, ParkingSheet, TipsSheet } from './sheets/WorldSheets';
+import { DiamondShopSheet } from './sheets/DiamondShopSheet';
 import { FeedbackBox } from './FeedbackBox';
 
 function initialView(): 'dunia' | 'dalam' {
@@ -72,6 +73,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet?.startsWith('lot:')) { title = t('world.lot_title'); body = <LotSheet id={sheet.slice(4)} />; }
   else if (sheet === 'parking') { title = t('world.parking_title'); body = <ParkingSheet />; }
   else if (sheet === 'moment') { title = '✨ Momen Kota'; body = <CityMomentSheet onClose={close} />; }
+  else if (sheet === 'berlian') { title = '💎 Toko Berlian'; body = <DiamondShopSheet open={setSheet} />; }
   else if (sheet === 'tips') { title = t('tips.title'); body = <TipsSheet g={g} />; }
   else if (sheet === 'calon' || sheet === 'iklan') { title = t('nav.calon'); body = <ProspectsSheet initialTab={sheet === 'iklan' ? 'iklan' : 'calon'} />; }
   else if (sheet?.startsWith('tenant:')) { title = t('nav.penghuni'); body = <TenantsPanel initialTab="daftar" initialQuery={g.tenants[sheet.slice(7)]?.name ?? ''} />; }

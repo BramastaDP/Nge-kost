@@ -1,10 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { DECOR_ITEMS, FACADES, SIGNS, SIGN_BY_ID } from '../../data/decor';
 import { gateOpen, GATES } from '../../data/progress';
 import { containsProfanity } from '../../online/profanity';
-import { decorCost, facadeCost, hasDecor, signCost, renameKostCost } from '../../systems/decor';
+import { decorCost, facadeCost, hasDecor, hasFacade, hasSign, signCost, renameKostCost } from '../../systems/decor';
 import { store, useStore } from '../store';
 
 export function DecorSheet() {
@@ -14,6 +14,7 @@ export function DecorSheet() {
 
   const currentKostName = g.properties[0]?.name || 'Kost';
   const [nameInput, setNameInput] = useState(currentKostName);
+  useEffect(() => { setNameInput(currentKostName); }, [currentKostName]);
   const [nameMsg, setNameMsg] = useState('');
   const [nameErr, setNameErr] = useState('');
 
@@ -104,39 +105,48 @@ export function DecorSheet() {
 
       <h3>{t('decor.sign')}</h3>
       <div class="swatches">
-        {SIGNS.map((x) => (
-          <button
-            class={`swatch sign ${g.decor.sign === x.id ? 'on' : ''}`}
-            style={{
-              background: x.bg,
-              borderColor: x.border,
-              color: x.title,
-              boxShadow: x.glow ? `0 0 6px ${x.glow}` : undefined,
-            }}
-            disabled={!open || g.decor.sign === x.id || g.finance.cash < signCost(g)}
-            onClick={() => store.dispatch({ type: 'set_sign', style: x.id })}
-          >
-            <b>{t(`sign.${x.id}`)}</b>
-          </button>
-        ))}
+        {SIGNS.map((x) => {
+          const owned = hasSign(g, x.id);
+          const active = g.decor.sign === x.id;
+          return (
+            <button
+              class={`swatch sign ${active ? 'on' : ''}`}
+              style={{
+                background: x.bg,
+                borderColor: x.border,
+                color: x.title,
+                boxShadow: x.glow ? `0 0 6px ${x.glow}` : undefined,
+              }}
+              disabled={!open || active || (!owned && g.finance.cash < signCost(g))}
+              title={`${t(`sign.${x.id}`)} · ${active ? 'Sedang dipakai' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(signCost(g))}`}
+              onClick={() => store.dispatch({ type: 'set_sign', style: x.id })}
+            >
+              <b>{owned ? '✓ ' : ''}{t(`sign.${x.id}`)}</b>
+            </button>
+          );
+        })}
       </div>
-      <small class="hint">{t('decor.change', { cost: facadeCost(g) })}</small>
+      <small class="hint">Buka gaya baru {formatRupiah(signCost(g))} sekali saja — gaya bertanda ✓ gratis gonta-ganti kapan saja.</small>
 
       <h3>{t('decor.facade')}</h3>
       <div class="swatches">
-        {FACADES.map((f) => (
-          <button
-            class={`swatch ${g.decor.facade === f.id ? 'on' : ''}`}
-            style={{ background: f.wall, borderColor: f.dark }}
-            disabled={!open || g.decor.facade === f.id || g.finance.cash < facadeCost(g)}
-            title={`${t(`facade.${f.id}`)} · ${t('decor.change', { cost: facadeCost(g) })}`}
-            onClick={() => store.dispatch({ type: 'set_facade', color: f.id })}
-          >
-            <small>{t(`facade.${f.id}`)}</small>
-          </button>
-        ))}
+        {FACADES.map((f) => {
+          const owned = hasFacade(g, f.id);
+          const active = g.decor.facade === f.id;
+          return (
+            <button
+              class={`swatch ${active ? 'on' : ''}`}
+              style={{ background: f.wall, borderColor: f.dark }}
+              disabled={!open || active || (!owned && g.finance.cash < facadeCost(g))}
+              title={`${t(`facade.${f.id}`)} · ${active ? 'Sedang dipakai' : owned ? 'Sudah dimiliki (gratis ganti)' : formatRupiah(facadeCost(g))}`}
+              onClick={() => store.dispatch({ type: 'set_facade', color: f.id })}
+            >
+              <small>{owned ? '✓ ' : ''}{t(`facade.${f.id}`)}</small>
+            </button>
+          );
+        })}
       </div>
-      <small class="hint">{t('decor.change', { cost: facadeCost(g) })}</small>
+      <small class="hint">Buka warna cat baru {formatRupiah(facadeCost(g))} sekali saja — warna bertanda ✓ gratis gonta-ganti kapan saja.</small>
 
       <ul class="plain">
         {DECOR_ITEMS.map((d) => {

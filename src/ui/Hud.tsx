@@ -7,6 +7,7 @@ import { livingTenants } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { computeMonthlyBills } from '../systems/finance';
 import { assetBreakdown } from '../systems/invest';
+import { diamondsOf } from '../systems/diamonds';
 import { formatClock } from './scene/palette';
 import { currentTip } from './tips';
 import { levelProgress } from '../data/progress';
@@ -119,7 +120,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           >
             <span class="hud-k">TOTAL ASET</span>
             <div class="hud-asset-val">
-              <span aria-hidden="true">💎</span>
+              <span aria-hidden="true">🏛️</span>
               <b>{shortMoney(nwShown)}</b>
               <span class="hud-rank-go" aria-hidden="true">🏆</span>
             </div>
@@ -140,6 +141,14 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
       <div class="chips">
         <button class={`chip ${tip.urgent ? 'urgent' : ''}`} onClick={() => open('tips')}>
           <HudIcon name="tips" size={14} /> {t('tips.pill')}
+        </button>
+        <button
+          class="chip"
+          style="background:linear-gradient(135deg,#e0f2fe,#bae6fd);border-color:#38bdf8;color:#0c4a6e;font-weight:800;"
+          title="Saldo Berlian (💎) — Ketuk untuk buka Toko Berlian"
+          onClick={() => go('berlian')}
+        >
+          💎 {diamondsOf(g)}
         </button>
         <span class="chip stars" title={t('hud.stars', { n: stars })}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
         {season && (

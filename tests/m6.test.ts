@@ -69,14 +69,14 @@ describe('M6 — fasilitas kamar dan renovasi', () => {
     const g = rich(game());
     const r = vacantRoom(g);
     r.renovation = { id: 'renovasi_total', untilDay: 9999 };
+    const t = livingTenants(g)[0]!;
+    expect(applyCommand(g, { type: 'move_tenant', tenantId: t.id, roomId: r.id })).toMatchObject({ ok: false, error: 'err.room_renovating' });
     for (let i = 0; i < 200; i++) {
-      for (const t of livingTenants(g)) t.satisfaction = 100;
+      for (const tn of livingTenants(g)) tn.satisfaction = 100;
       advanceDay(g);
       expect(g.prospects.every((p) => p.roomId !== r.id)).toBe(true);
       g.prospects = [];
     }
-    const t = livingTenants(g)[0]!;
-    expect(applyCommand(g, { type: 'move_tenant', tenantId: t.id, roomId: r.id })).toMatchObject({ ok: false, error: 'err.room_renovating' });
   });
   it('penghuni terganggu selama renovasi (kompatibilitas save lama)', () => {
     const g = rich(game());
@@ -299,9 +299,9 @@ describe('M6 — karyawan', () => {
   });
   it('calon disegarkan tiap bulan, hanya untuk posisi yang kosong', () => {
     const g = game();
-    for (const c of [...g.staffCandidates]) if (c.role === 'tukang') { applyCommand(g, { type: 'hire_staff', candidateId: c.id }); break; }
+    for (const c of [...g.staffCandidates]) if (c.role === 'satpam') { applyCommand(g, { type: 'hire_staff', candidateId: c.id }); break; }
     for (let i = 0; i < 40; i++) advanceDay(g);
-    expect(g.staffCandidates.every((c) => c.role !== 'tukang')).toBe(true);
+    expect(g.staffCandidates.every((c) => c.role !== 'satpam')).toBe(true);
     expect(g.staffCandidates.length).toBeGreaterThan(0);
   });
 });

@@ -38,16 +38,18 @@ function vacantForProspects(state: GameState): Room[] {
   return allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
 }
 
+export const MAX_PROSPECTS = 4;
+
 /** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga wajar, reputasi baik. */
 function arrivalChance(state: GameState, vacant: Room[]): number {
   const market = marketAverageRent(state);
   const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
-  const priceFactor = Math.pow(clamp(market / avgRent, 0.35, 1.6), 2.0);
+  const priceFactor = Math.pow(clamp(market / avgRent, 0.4, 1.65), 1.85);
   const city = cityOf(state);
-  const noSupply = SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? 0.6 : 1; // kost tanpa listrik/air/gas tak menarik
+  const noSupply = SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? 0.65 : 1; // kost tanpa listrik/air/gas tak menarik
   return (
     noSupply *
-    (0.03 + 0.018 * Math.min(vacant.length, 5)) *
+    (0.052 + 0.023 * Math.min(vacant.length, 5)) *
     DIFFICULTY[state.meta.difficulty].prospectMult *
     reputationDemand(state) *
     priceFactor *
@@ -65,18 +67,18 @@ function arrivalChance(state: GameState, vacant: Room[]): number {
 }
 
 /**
- * Pemain baru tak boleh menunggu lama untuk calon pertamanya: sebelum menerima penghuni pertama dan selama 6 hari
- * pertama, peluang datang minimal 60% per hari (hari ke-3 dan seterusnya dijamin datang bila antrean kosong).
+ * Pemain baru tak boleh menunggu lama untuk calon pertamanya: sebelum menerima penghuni pertama dan selama 8 hari
+ * pertama, peluang datang minimal 70% per hari (hari ke-3 dan seterusnya dijamin datang bila antrean kosong).
  */
 export function onboardingChance(state: GameState): number {
   const day = state.clock.elapsedDays;
-  if (day > 6 || (state.stats.moveIns ?? 0) >= 1 || state.prospects.length > 0) return 0;
-  return day >= 3 ? 1 : 0.6;
+  if (day > 8 || (state.stats.moveIns ?? 0) >= 1 || state.prospects.length > 0) return 0;
+  return day >= 3 ? 1 : 0.7;
 }
 
 /** Perkiraan calon yang datang per hari (0 bila pendaftaran ditutup, antrean penuh, atau tak ada kamar layak). */
 export function expectedProspectsPerDay(state: GameState): number {
-  if (state.registrationClosed || state.prospects.length >= 3) return 0;
+  if (state.registrationClosed || state.prospects.length >= MAX_PROSPECTS) return 0;
   const vacant = vacantForProspects(state);
   return vacant.length === 0 ? 0 : clamp(Math.max(arrivalChance(state, vacant), onboardingChance(state)), 0, 1);
 }
@@ -85,7 +87,7 @@ export function expectedProspectsPerDay(state: GameState): number {
 export function roomsForProspect(state: GameState, p: { id: string; roomId: string; profile: { gender: 'L' | 'P'; budget: number } }): Room[] {
   const budget = prospectBudget(state, p.profile);
   const reserved = new Set(state.prospects.filter((o) => o.id !== p.id).map((o) => o.roomId));
-  return allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomFits(r, p.profile.gender) && r.rent <= budget * 1.2);
+  return allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomFits(r, p.profile.gender) && r.rent <= budget * 1.25);
 }
 
 export const prospectsSystem: System = {
@@ -97,7 +99,7 @@ export const prospectsSystem: System = {
     const free = new Set(allRooms(state).filter((r) => !r.tenantId && !r.renovation).map((r) => r.id));
     state.prospects = state.prospects.filter((p) => compareDate(date, p.expires) <= 0 && free.has(p.roomId));
     if (state.registrationClosed) return; // pendaftaran ditutup pemilik
-    if (state.prospects.length >= 3) return;
+    if (state.prospects.length >= MAX_PROSPECTS) return;
 
     const vacant = vacantForProspects(state);
     if (vacant.length === 0) return;
@@ -118,16 +120,16 @@ export const prospectsSystem: System = {
     const profile = generateProfile(ctx.rng, state, occMult);
     // Calon yang kebiasaannya jelas dilarang keras tidak jadi melamar (kebiasaan tersembunyi tetap lolos).
     const blocked = profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2));
-    if (blocked && ctx.rng.chance(0.6)) return;
+    if (blocked && ctx.rng.chance(0.5)) return;
     const budget = prospectBudget(state, profile);
-    const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.2);
+    const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.25);
     if (candidates.length === 0) return;
 
     const room = ctx.rng.pick(candidates);
     const offer = prospectOffer(room.rent, budget);
     const id = nextId(state, 'pro');
     const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : undefined;
-    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 10), ...(source ? { source } : {}) });
+    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 12), ...(source ? { source } : {}) });
     pushMessage(state, ctx, {
       from: profile.name,
       kind: 'prospect',

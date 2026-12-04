@@ -252,6 +252,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
         {m.cash > 0 && <span class="tag gold">💰 +{formatRupiah(m.cash)}</span>}
         {m.rep > 0 && <span class="tag alt">⭐ +{m.rep} Reputasi</span>}
         {m.xp > 0 && <span class="tag alt">✨ +{m.xp} XP</span>}
+        <span class="tag gold">💎 +1 Berlian</span>
       </div>
       <button
         class="primary"

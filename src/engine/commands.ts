@@ -10,6 +10,7 @@ import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { claimCityMoment } from '../systems/cityMoments';
+import { redeemDiamond, type DiamondShopItemId } from '../systems/diamonds';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
@@ -25,7 +26,7 @@ import { sweepInbox, type Ctx } from './helpers';
 import { clearFinished } from '../systems/inbox';
 import { applyGrant, type GrantPayload } from '../systems/grant';
 import { holdGathering } from '../systems/social';
-import { fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
+import { callTukang, fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
 import { acceptProspect, evictTenant, moveTenant, raiseRent, rejectProspect, screenProspect } from '../systems/tenants';
 import type { AutomationKey, BuildingKind, CityId, LandmarkProjectId, LoanKind, RuleId, SupplyKind } from './types';
@@ -97,8 +98,10 @@ export type Command =
   | { type: 'claim_weekly_mission' }
   | { type: 'claim_seasonal_mission' }
   | { type: 'train_staff'; staffId: string }
+  | { type: 'call_tukang' }
   | { type: 'pay_thr' }
-  | { type: 'claim_city_moment' };
+  | { type: 'claim_city_moment' }
+  | { type: 'redeem_diamond'; itemId: DiamondShopItemId };
 
 /** Penghitung tindakan yang dipakai misi. */
 const STAT_OF: Partial<Record<Command['type'], string>> = {
@@ -215,7 +218,9 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
     case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);
     case 'train_staff': return trainStaff(state, cmd.staffId);
+    case 'call_tukang': return callTukang(state, ctx);
     case 'pay_thr': return payThr(state);
     case 'claim_city_moment': return claimCityMoment(state, ctx);
+    case 'redeem_diamond': return redeemDiamond(state, ctx, cmd.itemId);
   }
 }

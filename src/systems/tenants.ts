@@ -73,8 +73,8 @@ export function generateProfile(
     religion: rng.weighted(region.religions),
     occupation: occ.id,
     monthlyIncome: income,
-    budget: Math.round((income * rng.float(0.25, 0.4)) / 10_000) * 10_000,
-    payReliability: clamp(rng.float(0.42, 1.0) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, 0.05, 1),
+    budget: Math.round((income * rng.float(0.28, 0.43)) / 10_000) * 10_000,
+    payReliability: clamp(rng.float(0.46, 1.0) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, 0.08, 1),
     plannedStayMonths: rng.int(occ.stayMonths[0], occ.stayMonths[1]),
     traits,
     patience: clamp(Math.round(rng.float(25, 90) - (has('pemarah') ? 25 : 0) + (has('religius') ? 5 : 0)), 5, 100),
@@ -272,7 +272,7 @@ export function acceptProspect(state: GameState, ctx: Ctx, prospectId: string, r
     if (!roomFits(alt, p.profile.gender)) return fail('err.room_type');
     if (state.prospects.some((o) => o.id !== p.id && o.roomId === roomId)) return fail('err.room_reserved');
     const budget = prospectBudget(state, p.profile);
-    if (alt.rent > budget * 1.2) return fail('err.over_budget');
+    if (alt.rent > budget * 1.25) return fail('err.over_budget');
     p.roomId = alt.id;
     p.offer = prospectOffer(alt.rent, budget);
   }
@@ -327,7 +327,7 @@ export function screenProspect(state: GameState, ctx: Ctx, prospectId: string): 
   if (!p) return fail('err.prospect_gone');
   if (p.screened) return fail('err.already_screened');
   const pr = p.profile;
-  if (ctx.rng.chance((1 - pr.patience / 100) * 0.25)) {
+  if (ctx.rng.chance((1 - pr.patience / 100) * 0.15)) {
     state.prospects.splice(idx, 1);
     pushMessage(state, ctx, {
       from: pr.name, kind: 'info', textKey: 'msg.prospect.offended',
@@ -336,9 +336,9 @@ export function screenProspect(state: GameState, ctx: Ctx, prospectId: string): 
     return OK;
   }
   const screened: ProspectScreen = {
-    traits: pr.traits.filter(() => ctx.rng.chance(0.75)),
-    habits: pr.habits.filter((h) => ctx.rng.chance(HABITS[h].hidden ? 0.35 : 0.8)),
-    reliability: ctx.rng.chance(0.8)
+    traits: pr.traits.filter(() => ctx.rng.chance(0.85)),
+    habits: pr.habits.filter((h) => ctx.rng.chance(HABITS[h].hidden ? 0.45 : 0.88)),
+    reliability: ctx.rng.chance(0.88)
       ? (pr.payReliability >= 0.7 ? 'baik' : pr.payReliability >= 0.45 ? 'sedang' : 'ragu')
       : ctx.rng.pick(['baik', 'sedang', 'ragu'] as const),
   };

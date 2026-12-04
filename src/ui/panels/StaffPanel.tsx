@@ -1,7 +1,9 @@
 import { t } from '../../i18n';
+import { formatRupiah } from '../../i18n/format';
 import { ROLES } from '../../data/staff';
+import { builderCapacity } from '../../systems/expansion';
 import {
-  isThrSeason, MAX_STAFF_SKILL, monthlyPayroll, roleIcon, staffEffects, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
+  callTukangCost, isThrSeason, MAX_STAFF_SKILL, MAX_TUKANG, monthlyPayroll, roleIcon, staffCount, staffEffects, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
 } from '../../systems/staff';
 import { store, useStore } from '../store';
 
@@ -12,10 +14,33 @@ export function StaffPanel() {
   const thrDue = g.staff.length > 0 && isThrSeason(g.clock.date);
   const thrUnpaid = unpaidThrStaff(g);
   const thrSum = thrTotal(g);
+  const tukangNow = staffCount(g, 'tukang');
+  const tukangCap = builderCapacity(g);
+  const tukangCallFee = callTukangCost(g);
 
   return (
     <section>
       <p class="hint">{t('staff.intro')}</p>
+      <div class="card">
+        <div class="row between">
+          <b>👷 Kapasitas Tukang & Proyek</b>
+          <span class="tag gold">{tukangCap} proyek bersamaan</span>
+        </div>
+        <small class="hint">
+          Tukang tetap: <b>{tukangNow}/{MAX_TUKANG}</b> · Setiap tukang menambah +1 proyek bangun kamar/lantai bersamaan dan merawat kondisi kamar harian.
+        </small>
+        {tukangNow < MAX_TUKANG && (
+          <button
+            class="primary"
+            disabled={tukangCallFee > 0 && g.finance.cash < tukangCallFee}
+            onClick={() => store.dispatch({ type: 'call_tukang' })}
+          >
+            {tukangCallFee === 0
+              ? '👷 Panggil Calon Tukang Baru (Gratis)'
+              : `👷 Segarkan Calon Tukang (${formatRupiah(tukangCallFee)})`}
+          </button>
+        )}
+      </div>
       {thrDue && (
         <div class={`card ${thrUnpaid.length > 0 ? 'active' : ''}`}>
           <div class="row between">

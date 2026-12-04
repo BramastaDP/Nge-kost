@@ -23,6 +23,7 @@ export function phoneApps(g: GameState, dailyReady: boolean): PhoneApp[] {
   const supplies = g.supplies ? lowSupplyCount(g) : 0;
   return [
     { id: 'misi', sheet: 'misi', icon: 'misi', label: 'side.misi', badge: claimableMissions(g) },
+    { id: 'berlian', sheet: 'berlian', icon: 'trophy', label: 'hp.diamonds', badge: 0 },
     { id: 'toko', sheet: 'toko', icon: 'toko', label: 'side.toko', badge: 0 },
     { id: 'hias', sheet: 'hias', icon: 'hias', label: 'side.hias', badge: 0 },
     { id: 'usaha', sheet: 'stok', icon: 'stok', label: 'side.usaha', badge: supplies },

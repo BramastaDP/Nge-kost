@@ -11,13 +11,26 @@ import { addJournal } from './journal';
 import type { System } from './types';
 
 export const MAX_PER_ROLE = 1;
+/** Tukang boleh direkrut hingga 3 orang agar proyek bangun kamar/lantai bisa berjalan bersamaan. */
+export const MAX_TUKANG = 3;
+export const CALL_TUKANG_COST = 250_000;
 export const MAX_STAFF_SKILL = 1.4;
 export const TRAIN_COOLDOWN_DAYS = 30;
 export const TRAIN_BASE_COST = 1_200_000;
 
+export const maxPerRole = (role: StaffRole): number => (role === 'tukang' ? MAX_TUKANG : MAX_PER_ROLE);
+export const staffCount = (state: GameState, role: StaffRole): number => state.staff.filter((s) => s.role === role).length;
 export const staffOf = (state: GameState, role: StaffRole): Staff | undefined => state.staff.find((s) => s.role === role);
-/** Kecakapan karyawan untuk peran tertentu; 0 bila tak ada. */
-export const staffSkill = (state: GameState, role: StaffRole): number => staffOf(state, role)?.skill ?? 0;
+/** Kecakapan karyawan untuk peran tertentu; 0 bila tak ada. Tukang tambahan ikut mempercepat perawatan harian. */
+export const staffSkill = (state: GameState, role: StaffRole): number => {
+  const list = state.staff.filter((s) => s.role === role);
+  if (list.length === 0) return 0;
+  if (list.length === 1) return list[0]!.skill;
+  return list
+    .map((s) => s.skill)
+    .sort((a, b) => b - a)
+    .reduce((sum, sk, idx) => sum + sk * Math.pow(0.75, idx), 0);
+};
 export const hasStaff = (state: GameState, role: StaffRole): boolean => !!staffOf(state, role);
 
 export const wageNow = (state: GameState, role: StaffRole, skill: number): number =>
@@ -38,12 +51,12 @@ function newCandidate(state: GameState, ctx: Ctx, role: StaffRole): StaffCandida
   return { id: nextId(state, 'cnd'), name: `${first}${last}`, role, skill, wage: wageNow(state, role, skill) };
 }
 
-/** Segarkan calon karyawan: selalu ada pilihan untuk peran yang belum terisi. */
+/** Segarkan calon karyawan: selalu ada pilihan untuk peran yang masih punya slot kosong (tukang maks. 3). */
 export function refreshCandidates(state: GameState, ctx: Ctx): void {
-  const open = ROLES.map((r) => r.id).filter((r) => !hasStaff(state, r));
+  const open = ROLES.map((r) => r.id).filter((r) => staffCount(state, r) < maxPerRole(r));
   state.staffCandidates = [];
   for (const role of open) {
-    const n = ctx.rng.int(1, 2);
+    const n = role === 'tukang' ? 2 : ctx.rng.int(1, 2);
     for (let i = 0; i < n; i++) state.staffCandidates.push(newCandidate(state, ctx, role));
   }
 }
@@ -104,7 +117,7 @@ export function hireStaff(state: GameState, candidateId: string): CommandResult 
   const i = state.staffCandidates.findIndex((c) => c.id === candidateId);
   const c = state.staffCandidates[i];
   if (!c) return fail('err.no_candidate');
-  if (state.staff.filter((s) => s.role === c.role).length >= MAX_PER_ROLE) return fail('err.role_filled');
+  if (staffCount(state, c.role) >= maxPerRole(c.role)) return fail('err.role_filled');
   state.staffCandidates.splice(i, 1);
   state.staff.push({
     id: nextId(state, 'stf'),
@@ -117,8 +130,28 @@ export function hireStaff(state: GameState, candidateId: string): CommandResult 
     lastTrainedDay: -999,
     lastThrYear: 0,
   });
-  // Calon lain untuk peran yang sama tidak lagi relevan.
-  state.staffCandidates = state.staffCandidates.filter((x) => x.role !== c.role);
+  // Hapus sisa calon peran ini hanya bila seluruh slot peran sudah penuh.
+  if (staffCount(state, c.role) >= maxPerRole(c.role)) {
+    state.staffCandidates = state.staffCandidates.filter((x) => x.role !== c.role);
+  }
+  return OK;
+}
+
+export function callTukangCost(state: GameState): number {
+  const hasCandidate = state.staffCandidates.some((c) => c.role === 'tukang');
+  return hasCandidate ? Math.round((CALL_TUKANG_COST * inflationFactor(state.clock.elapsedDays)) / 50_000) * 50_000 : 0;
+}
+
+/** Panggil calon tukang baru kapan saja (gratis bila daftar calon tukang kosong, atau biaya biro kecil untuk segarkan pilihan). */
+export function callTukang(state: GameState, ctx: Ctx): CommandResult {
+  if (staffCount(state, 'tukang') >= MAX_TUKANG) return fail('err.role_filled');
+  const cost = callTukangCost(state);
+  if (cost > 0) {
+    if (state.finance.cash < cost) return fail('err.no_cash');
+    book(state, { kind: 'expense', category: 'pemasaran', amount: cost, note: 'cari_tukang' });
+  }
+  state.staffCandidates = state.staffCandidates.filter((x) => x.role !== 'tukang');
+  state.staffCandidates.push(newCandidate(state, ctx, 'tukang'), newCandidate(state, ctx, 'tukang'));
   return OK;
 }
 

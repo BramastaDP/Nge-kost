@@ -2,6 +2,7 @@ import { book, clamp, fail, OK, type CommandResult, type Ctx } from '../engine/h
 import type { GameState } from '../engine/types';
 import { addJournal } from './journal';
 import { addXp } from './progress';
+import { addDiamonds, CITY_MOMENT_DIAMONDS } from './diamonds';
 
 export interface CityMoment {
   id: string;
@@ -130,6 +131,7 @@ export function claimCityMoment(state: GameState, ctx: Ctx): CommandResult {
   if (moment.xp > 0) {
     addXp(state, ctx, moment.xp);
   }
+  addDiamonds(state, CITY_MOMENT_DIAMONDS);
   addJournal(state, { kind: 'cerita', textKey: 'journal.city_moment', params: { title: moment.title } });
   return OK;
 }
