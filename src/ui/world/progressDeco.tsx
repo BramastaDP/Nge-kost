@@ -9,7 +9,7 @@ interface Fp { x: number; y: number; w: number; d: number }
 
 /** Hasil belanja pemain yang tampak di peta: fasilitas bersama di sekitar kost. Murni gambar dari `state`. */
 export function facilityIds(g: GameState): string[] {
-  return ['cctv', 'wifi_cepat', 'mesin_cuci', 'dapur_bersama', 'jemuran', 'taman', 'parkir'].filter((id) => hasCommon(g, id));
+  return ['cctv', 'wifi_cepat', 'mesin_cuci', 'dapur_bersama', 'jemuran', 'taman', 'parkir', 'ruang_tamu', 'gym', 'mushola', 'lift', 'rooftop'].filter((id) => hasCommon(g, id));
 }
 
 /** Kamera CCTV dan antena wifi di atap/fasad, jemuran di atap. */
@@ -54,6 +54,42 @@ export function RoofAndFacadeGear({ g, fp, H }: { g: GameState; fp: Fp; H: numbe
           const y = a.sy - 9 + (b.sy - a.sy) * t;
           return <rect key={i} class="sway" style={`animation-delay:${i * 0.3}s`} x={x - 2.2} y={y} width={4.4} height={6.5} rx={0.8} fill={c} opacity={0.92} />;
         })}
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'rooftop')) {
+    const a = project(fp.x + fp.w * 0.58, fp.y + fp.d * 0.22, H);
+    const b = project(fp.x + fp.w * 0.9, fp.y + fp.d * 0.22, H);
+    out.push(
+      <g key="rooftop" pointer-events="none">
+        <line x1={a.sx} y1={a.sy} x2={a.sx} y2={a.sy - 13} stroke="#8a6a4a" stroke-width={1.4} />
+        <line x1={b.sx} y1={b.sy} x2={b.sx} y2={b.sy - 13} stroke="#8a6a4a" stroke-width={1.4} />
+        <line x1={a.sx - 2} y1={a.sy - 14} x2={b.sx + 2} y2={b.sy - 14} stroke="#a9783f" stroke-width={2.6} />
+        {[0.15, 0.35, 0.55, 0.75, 0.9].map((t, i) => <circle key={i} class="twinkle" style={`animation-delay:${i * 0.3}s`} cx={a.sx + (b.sx - a.sx) * t} cy={a.sy - 11 + (b.sy - a.sy) * t + Math.sin(i * 2) * 1} r={1.1} fill="#ffe9a6" />)}
+        <rect x={(a.sx + b.sx) / 2 - 5} y={(a.sy + b.sy) / 2 - 4} width={10} height={2} rx={0.6} fill="#8a6a4a" />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'mushola')) {
+    const p = project(fp.x + fp.w * 0.28, fp.y + fp.d * 0.55, H);
+    out.push(
+      <g key="mushola" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <rect x={-7} y={-8} width={14} height={8} fill="#f4efe2" stroke="#a89f8a" stroke-width={0.6} />
+        <path d="M-7 -8 Q0 -22 7 -8 Z" fill="#2f8f6b" stroke="#1f6b4f" stroke-width={0.6} />
+        <line x1={0} y1={-18} x2={0} y2={-22} stroke="#c9a227" stroke-width={0.9} />
+        <circle cx={0} cy={-23.2} r={1.5} fill="#e6c44a" />
+        <path d="M-2 0 V-4 a2 2 0 0 1 4 0 V0 Z" fill="#3d6b58" />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'lift')) {
+    const p = project(fp.x + fp.w * 0.82, fp.y + fp.d * 0.7, H);
+    out.push(
+      <g key="lift" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <rect x={-6} y={-9} width={12} height={9} rx={1} fill="#9fb0bc" stroke="#6b7782" stroke-width={0.7} />
+        <rect x={-4} y={-7} width={8} height={5} fill="#cfe6f2" />
+        <rect x={-7} y={-11} width={14} height={2.6} rx={0.8} fill="#6b7785" />
+        <circle cx={0} cy={-13} r={0.9} fill="#e8403a" class="twinkle" />
       </g>,
     );
   }
@@ -110,6 +146,27 @@ export function SideStructures({ g, fp }: { g: GameState; fp: Fp }) {
         <circle cx={0} cy={-5} r={3.5} fill="#8fc3dc" stroke="#6b7782" stroke-width={0.8} />
         <circle class="spin" cx={0} cy={-5} r={1.3} fill="#ffffffaa" />
         <rect x={-4} y={-9.6} width={3} height={1.4} rx={0.5} fill="#2a9d8f" />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'gym')) {
+    const p = project(fp.x + fp.w + 1.1, fp.y + fp.d * 0.95, 0);
+    out.push(
+      <g key="gym" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <ellipse cx={0} cy={1} rx={8} ry={2.6} fill="#00000022" />
+        <rect x={-6} y={-5} width={12} height={2.4} rx={0.8} fill="#4a5560" /><rect x={-5} y={-3} width={1.6} height={3} fill="#4a5560" /><rect x={3.4} y={-3} width={1.6} height={3} fill="#4a5560" />
+        <line x1={-5} y1={-10} x2={5} y2={-10} stroke="#2f3b45" stroke-width={1.2} /><rect x={-7} y={-12} width={2.4} height={4} rx={0.6} fill="#e8403a" /><rect x={4.6} y={-12} width={2.4} height={4} rx={0.6} fill="#e8403a" />
+      </g>,
+    );
+  }
+  if (hasCommon(g, 'ruang_tamu')) {
+    const p = project(fp.x + fp.w + 1.1, fp.y + fp.d * 0.08, 0);
+    out.push(
+      <g key="tamu" transform={`translate(${p.sx},${p.sy})`} pointer-events="none">
+        <ellipse cx={0} cy={1} rx={8.5} ry={2.6} fill="#00000022" />
+        <rect x={-7} y={-8} width={14} height={6} rx={1.6} fill="#b8604a" stroke="#8a4636" stroke-width={0.5} />
+        <rect x={-7} y={-6} width={3} height={6} rx={1} fill="#a2523e" /><rect x={4} y={-6} width={3} height={6} rx={1} fill="#a2523e" />
+        <line x1={10} y1={0} x2={10} y2={-13} stroke="#6b5a48" stroke-width={0.9} /><path d="M7.5 -13 h5 l-1 -3.4 h-3 Z" fill="#f6d36b" />
       </g>,
     );
   }

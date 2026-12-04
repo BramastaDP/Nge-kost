@@ -17,8 +17,8 @@ export function WhatsNewModal({ onClose }: { onClose: () => void }) {
               <span style="background:#1f7a70;color:#fff;border-radius:99px;padding:1px 10px;font-size:.74rem;font-weight:800;">v{e.version}</span>
               <b style="font-size:.95rem;">{e.title}</b>
             </div>
-            <small style="color:#94a3b8;">{e.date}</small>
-            <ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:5px;font-size:.86rem;line-height:1.45;">
+            <small style="color:#94a3b8;display:block;text-align:left;">{e.date}</small>
+            <ul style="margin:6px 0 0;padding-left:18px;text-align:left;display:grid;gap:5px;font-size:.86rem;line-height:1.45;">
               {e.items.map((it) => <li key={it}>{it}</li>)}
             </ul>
           </section>

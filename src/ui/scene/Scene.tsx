@@ -687,7 +687,7 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop,
         ))}
 
         <SceneTierDeco g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
-        <SceneCommons g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
+        <SceneCommons g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night, viewW }} />
         {/* penghuni sedang memasak di dapur bersama atau nongkrong di taman/warung */}
         {commonVisitors.map((cv) => {
           const ten = g.tenants[cv.tenantId];

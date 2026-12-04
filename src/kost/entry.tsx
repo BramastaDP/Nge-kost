@@ -49,6 +49,8 @@ if (import.meta.env.DEV) {
     for (const role of (q.get('staff') ?? '').split(',').filter(Boolean)) {
       s.staff.push({ id: `st_${role}`, name: `Karyawan ${role}`, role: role as never, skill: 1, wage: 500_000, hiredDay: 0, loyalty: 80 });
     }
+    // Hanya untuk memeriksa tampilan: ?lantai=2 membangun lantai ke-2 lalu memajukan hari sampai selesai (sebelum ?bangun diterapkan, urutkan di URL tidak penting).
+    if (q.get('lantai')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_floor' }); for (let i = 0; i < 12; i++) advanceDay(s); s.events.pending = []; for (const id of (q.get('bangun2') ?? '').split(',').filter(Boolean)) applyCommand(s, { type: 'build_common', id }); }
     if (q.get('proyek')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_room', floor: 1, bathroom: 'luar' }); }
     // Hanya untuk memeriksa tampilan: ?tier=0..2, ?tema=hangat (semua kamar), ?fasad=garis_biru.
     if (q.get('tier')) s.properties[0]!.tier = Number(q.get('tier'));
