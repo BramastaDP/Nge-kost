@@ -7,7 +7,7 @@ import { ROOM_UPGRADES } from '../../data/upgrades';
 import { allRooms, findRoom } from '../../engine/helpers';
 import { addFloorCost, addRoomCost, builderCapacity, FLOOR_BUILD_DAYS, floorLevel, floorsSummary, MAX_FLOORS, MAX_ROOMS_PER_FLOOR, nextFloorNumber, ROOM_BUILD_DAYS } from '../../systems/expansion';
 import { cityOf } from '../../data/cities';
-import { basicBundle, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
+import { basicBundle, commonBlocker, commonCost, hasCommon, upgradeBlocker, upgradeCost } from '../../systems/facilities';
 import { upgradeFactor, upgradeGain } from '../../systems/reprice';
 import { buildingRentPremium, COMMON_RENT_PREMIUM } from '../../systems/market';
 import { BUILDING_TIERS, tierOf } from '../../data/decor';
@@ -49,7 +49,7 @@ export function RoomsTab({ initialRoom }: { initialRoom?: string }) {
         <div class="card active">
           <b>✨ {t('toko.bundle_title', { n: bundle.ups.length })}</b>
           <small class="hint">{bundle.ups.map((u) => t(`upgrade.${u.id}`)).join(' · ')}</small>
-          <button class="primary" disabled={g.finance.cash < bundle.total} onClick={installBundle}>
+          <button class="primary" disabled={!!room.renovation || g.finance.cash < bundle.total} onClick={installBundle}>
             {t('toko.bundle_btn', { cost: bundle.total })}
           </button>
         </div>
@@ -88,9 +88,15 @@ function CommonTab() {
       <ul class="plain">
         {COMMON.map((c) => {
           const has = hasCommon(g, c.id);
+          const blocker = has ? null : commonBlocker(g, c.id);
           const cost = commonCost(g, c.id);
+          const lockText = blocker === 'err.need_floors'
+            ? t('aset.common.locked_floors', { n: c.needsFloors ?? 2 })
+            : blocker
+              ? t('aset.locked_level', { n: c.minLevel ?? 1 })
+              : null;
           return (
-            <li class={`card ${has ? 'active' : ''}`}>
+            <li class={`card ${has ? 'active' : blocker ? 'locked' : ''}`}>
               <div class="row between">
                 <b>{c.icon} {t(`common.${c.id}`)}</b>
                 {has && <span class="tag">{t('toko.built')}</span>}
@@ -98,12 +104,18 @@ function CommonTab() {
               <small class="hint">{t(`commondesc.${c.id}`)}</small>
               {c.upkeep > 0 && <small class="hint">{t('toko.upkeep', { cost: c.upkeep })}</small>}
               {(COMMON_RENT_PREMIUM[c.id] ?? 0) > 0 && !has && <small class="pos">{t('toko.common_gain', { pct: Math.round((COMMON_RENT_PREMIUM[c.id] ?? 0) * 1000) / 10 })}</small>}
+              {lockText && <small class="aset-lock">🔒 {lockText}</small>}
               {!has && (
-                <button class="primary" disabled={g.finance.cash < cost} onClick={() => store.dispatch({ type: 'build_common', id: c.id })}>
-                  {t('toko.build', { cost })}
+                <button
+                  class="primary"
+                  disabled={!!blocker || g.finance.cash < cost}
+                  title={lockText ?? (g.finance.cash < cost ? t('err.no_cash') : undefined)}
+                  onClick={() => store.dispatch({ type: 'build_common', id: c.id })}
+                >
+                  {lockText ? `🔒 ${lockText}` : t('toko.build', { cost })}
                 </button>
               )}
-              {!has && g.finance.cash < cost && <small class="neg">{formatRupiah(cost)}</small>}
+              {!has && !blocker && g.finance.cash < cost && <small class="neg">Kas kurang · butuh {formatRupiah(cost)}</small>}
             </li>
           );
         })}
@@ -221,6 +233,7 @@ export function ExpandTab() {
 export function BuyRoomSheet({ floor, onClose }: { floor: number; onClose: () => void }) {
   const s = useStore();
   const g = s.state!;
+  const unlocked = gateOpen(g.progress.xp, 'ekspansi');
   const onFloor = allRooms(g).filter((r) => r.floor === floor);
   const pending = g.projects.filter((p) => p.kind === 'room' && p.floor === floor);
   const full = onFloor.length + pending.length >= MAX_ROOMS_PER_FLOOR;
@@ -245,6 +258,7 @@ export function BuyRoomSheet({ floor, onClose }: { floor: number; onClose: () =>
           Pilih tipe kamar untuk membuka slot terkunci ke-{Math.min(MAX_ROOMS_PER_FLOOR, onFloor.length + pending.length + 1)} di Lantai {floor}. Lama pengerjaan {ROOM_BUILD_DAYS} hari.
         </small>
         <small class="hint">Kas saat ini: <b>{formatRupiah(g.finance.cash)}</b> · Tukang: {g.projects.length}/{cap} proyek berjalan</small>
+        {!unlocked && <small class="neg">🔒 {t('expand.locked', { level: GATES.ekspansi })}</small>}
         {pending.map((p) => (
           <small class="pos">🚧 1 kamar di Lantai {floor} sedang dibangun (sisa {Math.max(0, p.untilDay - g.clock.elapsedDays)} hari)</small>
         ))}
@@ -259,8 +273,8 @@ export function BuyRoomSheet({ floor, onClose }: { floor: number; onClose: () =>
               <span class="tag">{formatRupiah(stdCost)}</span>
             </div>
             <small class="hint">Ukuran 9 m² · Kasur, Lemari, Kipas Angin · Estimasi sewa awal ~{formatRupiah(stdRent)}/bln</small>
-            <button class="primary" disabled={busy || g.finance.cash < stdCost} onClick={() => buy('luar')}>
-              {busy ? 'Tukang Sedang Sibuk' : g.finance.cash < stdCost ? `Kas kurang (${formatRupiah(stdCost)})` : `Beli & Bangun · ${formatRupiah(stdCost)}`}
+            <button class="primary" disabled={!unlocked || busy || g.finance.cash < stdCost} onClick={() => buy('luar')}>
+              {!unlocked ? `🔒 Capai Level ${GATES.ekspansi} Dulu` : busy ? 'Tukang Sedang Sibuk' : g.finance.cash < stdCost ? `Kas kurang (${formatRupiah(stdCost)})` : `Beli & Bangun · ${formatRupiah(stdCost)}`}
             </button>
           </div>
           <div class="card">
@@ -269,8 +283,8 @@ export function BuyRoomSheet({ floor, onClose }: { floor: number; onClose: () =>
               <span class="tag gold">{formatRupiah(dlxCost)}</span>
             </div>
             <small class="hint">Ukuran 12 m² · Kamar Mandi Dalam, AC, Kasur, Lemari, Meja · Estimasi sewa awal ~{formatRupiah(dlxRent)}/bln</small>
-            <button class="primary" disabled={busy || g.finance.cash < dlxCost} onClick={() => buy('dalam')}>
-              {busy ? 'Tukang Sedang Sibuk' : g.finance.cash < dlxCost ? `Kas kurang (${formatRupiah(dlxCost)})` : `Beli & Bangun · ${formatRupiah(dlxCost)}`}
+            <button class="primary" disabled={!unlocked || busy || g.finance.cash < dlxCost} onClick={() => buy('dalam')}>
+              {!unlocked ? `🔒 Capai Level ${GATES.ekspansi} Dulu` : busy ? 'Tukang Sedang Sibuk' : g.finance.cash < dlxCost ? `Kas kurang (${formatRupiah(dlxCost)})` : `Beli & Bangun · ${formatRupiah(dlxCost)}`}
             </button>
           </div>
         </>

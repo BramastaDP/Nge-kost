@@ -66,7 +66,7 @@ function ProspectCard({ g, p }: { g: GameState; p: Prospect }) {
         </label>
       )}
       <div class="row">
-        <button class="primary" onClick={() => store.dispatch({ type: 'accept_prospect', id: p.id, roomId: chosen?.id })}>{t('prospect.accept_room', { room: chosen?.name ?? '' })}</button>
+        <button class="primary" disabled={!chosen || !!chosen.tenantId || !!chosen.renovation} onClick={() => store.dispatch({ type: 'accept_prospect', id: p.id, roomId: chosen?.id })}>{t('prospect.accept_room', { room: chosen?.name ?? '' })}</button>
         <button onClick={() => store.dispatch({ type: 'reject_prospect', id: p.id })}>{t('inbox.reject')}</button>
       </div>
     </li>

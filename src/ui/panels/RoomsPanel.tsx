@@ -37,8 +37,8 @@ export function RoomsPanel() {
               <div class="row between">
                 <span class="rent">{formatRupiah(r.rent)}</span>
                 <span class="row">
-                  <button aria-label={t('room.rent_down')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent - 50_000 })}>−</button>
-                  <button aria-label={t('room.rent_up')} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent + 50_000 })}>+</button>
+                  <button aria-label={t('room.rent_down')} disabled={r.rent <= 200_000} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent - 50_000 })}>−</button>
+                  <button aria-label={t('room.rent_up')} disabled={r.rent >= 5_000_000} onClick={() => store.dispatch({ type: 'set_rent', roomId: r.id, rent: r.rent + 50_000 })}>+</button>
                 </span>
               </div>
               <button disabled={!!cleanBlocker(r) || g.finance.cash < cleanCost(g)} title={cleanBlocker(r) ? t(cleanBlocker(r)!) : undefined} onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>

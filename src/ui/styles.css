@@ -12,7 +12,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-
 h1, h2, h3 { margin: .6rem 0 .4rem; }
 button, input { font: inherit; color: inherit; }
 button { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .7rem; cursor: pointer; min-height: 36px; }
-button:hover { border-color: var(--tosca); }
+button:hover:not(:disabled) { border-color: var(--tosca); }
 button.primary, button.on { background: var(--tosca); color: #fff; border-color: var(--tosca-d); }
 button.danger { color: var(--bad); }
 input { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; min-height: 36px; width: 100%; }
@@ -44,7 +44,7 @@ input[type=checkbox] { width: auto; min-height: 0; }
 .start-card h2 { margin: 0; font-size: 1.15rem; color: #1f7a70; }
 .start-card .hint { color: #666; }
 .start-card input, .start-card button { background: #fff; color: #2b2b2b; border-color: #dfd3ba; }
-.start-card button:hover { border-color: #2a9d8f; }
+.start-card button:hover:not(:disabled) { border-color: #2a9d8f; }
 .start-card button.primary, .start-card button.on, .start-card .seg button[aria-checked='true'] { background: #2a9d8f; color: #fff; border-color: #1f7a70; }
 .start-card label { display: grid; gap: .28rem; font-size: .86rem; font-weight: 600; color: #4a4338; }
 .start-fields { display: grid; gap: .75rem; }
@@ -420,7 +420,7 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
 
 /* ===== Auth & OAuth ===== */
 .btn-oauth { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 600; padding: .55rem .8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; transition: background .15s; }
-.btn-oauth:hover { background: #0001; }
+.btn-oauth:hover:not(:disabled) { background: #0001; }
 .btn-link { background: none; border: none; padding: 0; color: var(--tosca-d); text-decoration: underline; cursor: pointer; font-size: .8rem; }
 .auth-divider { text-align: center; font-size: .75rem; color: var(--muted); margin: .25rem 0; }
 
@@ -1028,13 +1028,13 @@ select { max-width: 100%; background: var(--card); color: inherit; border: 1px s
   transition: all 0.15s ease;
   width: 100%;
 }
-.online-choice-btn:hover {
+.online-choice-btn:hover:not(:disabled) {
   background: #f8fafc !important;
   border-color: #0f766e !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
-.online-choice-btn.danger:hover {
+.online-choice-btn.danger:hover:not(:disabled) {
   background: #fef2f2 !important;
   border-color: #ef4444 !important;
 }
@@ -1189,7 +1189,7 @@ button { transition: transform .08s ease, box-shadow .15s ease, background-color
 button:active:not(:disabled) { transform: translateY(1px) scale(.985); }
 button:disabled { cursor: default; }
 .card button.danger { justify-self: start; width: auto; min-height: 32px; padding: 0 .8rem; font-size: .82rem; font-weight: 700; background: transparent; border-color: #e7b0a6; }
-.card button.danger:hover { background: #e76f5114; border-color: #e76f51; }
+.card button.danger:hover:not(:disabled) { background: #e76f5114; border-color: #e76f51; }
 
 /* suasana hati penghuni: cincin avatar dan label kepuasan berwarna */
 .tenant-avatar { flex: none; filter: drop-shadow(0 1px 2px #0002); }
@@ -1817,3 +1817,114 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .lift-cab { animation: liftMove 10s ease-in-out infinite alternate; }
 @keyframes liftMove { from { transform: translateY(0); } to { transform: translateY(var(--travel, 60px)); } }
 @media (prefers-reduced-motion: reduce) { .lift-cab { animation: none; } }
+
+/* ===== Status tombol nonaktif (abu-abu & jelas tidak bisa ditekan) ===== */
+button:disabled:not(.swatch):not(.theme-chip):not(.fab):not(.visit-act):not(.lb2-sync-btn),
+button.primary:disabled,
+button.on:disabled,
+button.danger:disabled,
+.card button.danger:disabled,
+.start-card button:disabled,
+.start-card button.primary:disabled,
+.start-card button.start-cta:disabled,
+.choice:disabled {
+  background: #e5e7eb;
+  color: #7c8590;
+  border-color: #cfd5dc;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: .92;
+  transform: none;
+}
+button:disabled:not(.swatch):not(.theme-chip):not(.fab):not(.visit-act):not(.lb2-sync-btn) small,
+button.primary:disabled small,
+button.on:disabled small,
+.choice:disabled .cost {
+  color: #8b949e;
+}
+.auth-btn-google:disabled,
+.auth-btn-code:disabled,
+.auth-btn-guest:disabled,
+.online-choice-btn:disabled {
+  background: #e5e7eb !important;
+  color: #7c8590 !important;
+  border-color: #cfd5dc !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+  filter: grayscale(.75);
+  opacity: .88;
+  transform: none !important;
+}
+.online-choice-btn:disabled b,
+.online-choice-btn:disabled small {
+  color: #7c8590 !important;
+}
+.swatch:disabled:not(.on),
+.theme-chip:disabled:not(.on) {
+  opacity: .46;
+  filter: grayscale(.78);
+  cursor: not-allowed;
+}
+.swatch.on:disabled,
+.theme-chip.on:disabled {
+  opacity: 1;
+  filter: none;
+  cursor: default;
+}
+.fab.coin.idle {
+  filter: grayscale(.55);
+  opacity: .72;
+}
+.fab.coin:disabled {
+  filter: grayscale(.85);
+  opacity: .55;
+  cursor: not-allowed;
+}
+.visit-act:disabled {
+  background: rgba(148, 163, 184, .2);
+  border-color: rgba(148, 163, 184, .3);
+  color: #94a3b8;
+  opacity: .8;
+  cursor: not-allowed;
+}
+.lb2-sync-btn:disabled {
+  background: rgba(148, 163, 184, .2);
+  border-color: rgba(148, 163, 184, .3);
+  color: #cbd5e1;
+  opacity: .68;
+  cursor: not-allowed;
+}
+@media (prefers-color-scheme: dark) {
+  button:disabled:not(.swatch):not(.theme-chip):not(.fab):not(.visit-act):not(.lb2-sync-btn),
+  button.primary:disabled,
+  button.on:disabled,
+  button.danger:disabled,
+  .card button.danger:disabled,
+  .choice:disabled {
+    background: #2f3a3f;
+    color: #7d8a90;
+    border-color: #3f4e54;
+  }
+  .start-card button:disabled,
+  .start-card button.primary:disabled,
+  .start-card button.start-cta:disabled {
+    background: #e5e7eb;
+    color: #7c8590;
+    border-color: #cfd5dc;
+  }
+}
+:root[data-contrast='high'] button:disabled:not(.swatch):not(.theme-chip):not(.fab):not(.visit-act):not(.lb2-sync-btn),
+:root[data-contrast='high'] button.primary:disabled,
+:root[data-contrast='high'] button.on:disabled,
+:root[data-contrast='high'] button.danger:disabled,
+:root[data-contrast='high'] .card button.danger:disabled,
+:root[data-contrast='high'] .choice:disabled {
+  background: #dcdfe4;
+  color: #4b5563;
+  border-color: #9ca3af;
+  box-shadow: none;
+}
+:root[data-contrast='high'] button.primary:disabled small,
+:root[data-contrast='high'] button.on:disabled small {
+  color: #4b5563;
+}

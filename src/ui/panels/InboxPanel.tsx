@@ -64,7 +64,7 @@ export function InboxPanel({ onOpenEvent }: { onOpenEvent?: (pendingId: string) 
         )}
         {pro && room && (
           <div class="row">
-            <button class="primary" onClick={() => store.dispatch({ type: 'accept_prospect', id: pro.id })}>{t('inbox.accept')}</button>
+            <button class="primary" disabled={!!room.tenantId || !!room.renovation} onClick={() => store.dispatch({ type: 'accept_prospect', id: pro.id })}>{t('inbox.accept')}</button>
             <button onClick={() => store.dispatch({ type: 'reject_prospect', id: pro.id })}>{t('inbox.reject')}</button>
           </div>
         )}

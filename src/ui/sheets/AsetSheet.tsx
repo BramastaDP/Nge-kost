@@ -12,6 +12,7 @@ import { allRooms } from '../../engine/helpers';
 import { addFloorCost, builderCapacity, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { branchBlocker, branchCities, branchCost, branchOf } from '../../systems/branches';
 import { bulkLines, careSummary } from '../../systems/bulk';
+import { cleanBlocker, cleanCost, repairBlocker, repairCost } from '../../systems/rooms';
 import { commonBlocker, commonCost, commonLevelOf, commonUpgradeCost, hasCommon } from '../../systems/facilities';
 import { COMMON_RENT_PREMIUM } from '../../systems/market';
 import { assetBreakdown, holdingOf, lotValue } from '../../systems/invest';
@@ -163,15 +164,33 @@ function CarePanel() {
         <button class="primary" disabled={!sum.rooms.length || g.finance.cash < sum.cost} onClick={() => store.dispatch({ type: 'care_all' })}>{t('aset.care.btn')}</button>
       </div>
       <ul class="plain">
-        {sum.rooms.slice(0, 12).map((r) => (
-          <li class="card">
-            <div class="row between"><b>{r.name}</b><small class="hint">{t('aset.care.room', { clean: Math.round(r.cleanliness), cond: Math.round(r.condition) })}</small></div>
-            <div class="row wrap">
-              <button onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}>🧹 {t('aset.care.clean')}</button>
-              <button onClick={() => store.dispatch({ type: 'repair_room', roomId: r.id })}>🔧 {t('aset.care.repair')}</button>
-            </div>
-          </li>
-        ))}
+        {sum.rooms.slice(0, 12).map((r) => {
+          const cBlock = cleanBlocker(r);
+          const rBlock = repairBlocker(r);
+          const cCost = cleanCost(g);
+          const rCost = repairCost(g);
+          return (
+            <li class="card">
+              <div class="row between"><b>{r.name}</b><small class="hint">{t('aset.care.room', { clean: Math.round(r.cleanliness), cond: Math.round(r.condition) })}</small></div>
+              <div class="row wrap">
+                <button
+                  disabled={!!cBlock || g.finance.cash < cCost}
+                  title={cBlock ? t(cBlock) : g.finance.cash < cCost ? t('err.no_cash') : formatRupiah(cCost)}
+                  onClick={() => store.dispatch({ type: 'clean_room', roomId: r.id })}
+                >
+                  {cBlock === 'err.already_clean' ? `✓ ${t('room.clean_done')}` : `🧹 ${t('aset.care.clean')} (${formatRupiah(cCost)})`}
+                </button>
+                <button
+                  disabled={!!rBlock || g.finance.cash < rCost}
+                  title={rBlock ? t(rBlock) : g.finance.cash < rCost ? t('err.no_cash') : formatRupiah(rCost)}
+                  onClick={() => store.dispatch({ type: 'repair_room', roomId: r.id })}
+                >
+                  {rBlock === 'err.already_good' ? `✓ ${t('room.repair_done')}` : `🔧 ${t('aset.care.repair')} (${formatRupiah(rCost)})`}
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

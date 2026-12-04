@@ -8,7 +8,7 @@ import type { GameState } from '../../engine/types';
 import { phaseToHour } from '../scene/activity';
 import { currentTip } from '../tips';
 import { CITY_PROJECTS, districtUnlockCost, hasLandmark, NORTH_MIN_REP } from '../../systems/expansion';
-import { commonCost, hasCommon } from '../../systems/facilities';
+import { commonBlocker, commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
 import { cityMomentOf } from '../../systems/cityMoments';
@@ -214,13 +214,19 @@ export function ParkingSheet() {
   const s = useStore();
   const g = s.state!;
   const built = hasCommon(g, 'parkir');
+  const blocker = built ? null : commonBlocker(g, 'parkir');
   const cost = commonCost(g, 'parkir');
   return (
     <div class="card">
       <h3>{t('world.parking_title')}</h3>
       <p>{built ? t('world.parking_has') : t('world.parking_text')}</p>
       {!built && (
-        <button class="primary" disabled={g.finance.cash < cost} onClick={() => store.dispatch({ type: 'build_common', id: 'parkir' })}>
+        <button
+          class="primary"
+          disabled={!!blocker || g.finance.cash < cost}
+          title={blocker ? t(blocker) : g.finance.cash < cost ? t('err.no_cash') : undefined}
+          onClick={() => store.dispatch({ type: 'build_common', id: 'parkir' })}
+        >
           {t('world.parking_build', { cost })}
         </button>
       )}

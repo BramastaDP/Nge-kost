@@ -58,12 +58,28 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
           <small class="hint">{t('invest.empty')}</small>
           {BUILDINGS_INVEST.map((b) => {
             const cost = buildingCost(g, b.id);
-            const blocked = g.reputation < b.minRep || (b.needsManager && !g.staff.some((s) => s.role === 'pengelola'));
+            const needRep = g.reputation < b.minRep;
+            const needMgr = !!b.needsManager && !g.staff.some((s) => s.role === 'pengelola');
+            const blocked = needRep || needMgr;
+            const reason = needRep
+              ? `Butuh Reputasi minimal ${b.minRep} (saat ini ${Math.round(g.reputation)})`
+              : needMgr
+                ? 'Butuh karyawan Pengelola Kost terlebih dahulu'
+                : g.finance.cash < cost
+                  ? `Kas kurang · butuh ${formatRupiah(cost)}`
+                  : undefined;
             return (
               <div class="card">
                 <b>{b.icon} {t(`building.${b.id}`)}</b>
                 <small class="hint">{t(`buildingdesc.${b.id}`)}</small>
-                <button disabled={blocked || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'build_on_lot', lotId: lot.id, kind: b.id })}>
+                {needRep && <small class="neg">🔒 Butuh Reputasi {b.minRep} (saat ini {Math.round(g.reputation)})</small>}
+                {needMgr && <small class="neg">🔒 Butuh karyawan Pengelola Kost</small>}
+                <button
+                  class="primary"
+                  disabled={blocked || g.finance.cash < cost}
+                  title={reason}
+                  onClick={() => store.dispatch({ type: 'build_on_lot', lotId: lot.id, kind: b.id })}
+                >
                   {t('invest.build', { kind: `building.${b.id}`, n: cost })}
                 </button>
               </div>

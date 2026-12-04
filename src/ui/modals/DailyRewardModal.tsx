@@ -241,7 +241,9 @@ export function DailyRewardModal({ onClose }: { onClose: () => void }) {
             type="button"
             class="primary"
             disabled={claiming}
-            style="width:100%;min-height:50px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg, #059669 0%, #0d9488 100%);border:none;box-shadow:0 4px 14px rgba(5,150,105,0.35);"
+            style={claiming
+              ? 'width:100%;min-height:50px;font-size:1.05rem;font-weight:800;'
+              : 'width:100%;min-height:50px;font-size:1.05rem;font-weight:800;background:linear-gradient(135deg, #059669 0%, #0d9488 100%);border:none;box-shadow:0 4px 14px rgba(5,150,105,0.35);'}
             onClick={() => void handleClaim()}
           >
             {claiming ? '⏳ Memverifikasi server...' : `🎁 KLAIM HADIAH HARI KE-${nextDay}`}

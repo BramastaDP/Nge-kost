@@ -3,7 +3,7 @@ import { formatRupiah } from '../../i18n/format';
 import { ROLES } from '../../data/staff';
 import { builderCapacity } from '../../systems/expansion';
 import {
-  callTukangCost, isThrSeason, MAX_STAFF_SKILL, MAX_TUKANG, monthlyPayroll, roleIcon, staffCount, staffEffects, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
+  callTukangCost, isThrSeason, MAX_STAFF_SKILL, MAX_TUKANG, maxPerRole, monthlyPayroll, roleIcon, staffCount, staffEffects, thrTotal, trainCooldownLeft, trainStaffCost, unpaidThrStaff,
 } from '../../systems/staff';
 import { store, useStore } from '../store';
 
@@ -118,7 +118,7 @@ export function StaffPanel() {
               <span>{t('staff.wage', { wage: c.wage })}</span>
               <span>{t('staff.skill', { n: c.skill.toFixed(2) })}</span>
             </div>
-            <button class="primary" onClick={() => store.dispatch({ type: 'hire_staff', candidateId: c.id })}>{t('staff.hire')}</button>
+            <button class="primary" disabled={staffCount(g, c.role) >= maxPerRole(c.role)} onClick={() => store.dispatch({ type: 'hire_staff', candidateId: c.id })}>{t('staff.hire')}</button>
           </li>
         ))}
       </ul>
