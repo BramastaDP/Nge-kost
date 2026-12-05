@@ -10,11 +10,12 @@ import { DIFFICULTY } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
 import { HABITS } from '../data/personality';
 import { ruleProspectMult, rulesAgainst } from '../data/rules';
-import { competitionMult, marketAverageRent } from './economy';
+import { competitionMult } from './economy';
 import { landmarkMultipliers, NORTH_PROSPECT_MULT } from './expansion';
 import { commonEffects } from './facilities';
 import { marketingMult, occupationMults, pickSource } from './marketing';
 import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
+import { marketRentFor } from './wellbeing';
 import type { System } from './types';
 
 /**
@@ -40,11 +41,13 @@ function vacantForProspects(state: GameState): Room[] {
 
 export const MAX_PROSPECTS = 4;
 
-/** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga wajar, reputasi baik. */
+/** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga sepadan fasilitas, reputasi baik. */
 function arrivalChance(state: GameState, vacant: Room[]): number {
-  const market = marketAverageRent(state);
-  const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
-  const priceFactor = Math.pow(clamp(market / avgRent, 0.4, 1.65), 1.85);
+  const avgRatio = vacant.reduce((a, r) => {
+    const fair = Math.max(100_000, marketRentFor(state, r.sizeM2, r.bathroom === 'dalam', r.facilities, !!r.painted));
+    return a + r.rent / fair;
+  }, 0) / vacant.length;
+  const priceFactor = Math.pow(clamp(1 / avgRatio, 0.4, 1.65), 1.85);
   const city = cityOf(state);
   const noSupply = SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? 0.65 : 1; // kost tanpa listrik/air/gas tak menarik
   return (
@@ -107,6 +110,9 @@ export const prospectsSystem: System = {
     const city = cityOf(state);
     if (!ctx.rng.chance(p)) return;
 
+    const maxVacantRent = Math.max(...vacant.map((r) => r.rent));
+    const targetRoom = maxVacantRent >= 1_800_000 ? ctx.rng.pick(vacant) : null;
+    const targetRent = targetRoom?.rent ?? 0;
     const mMults = occupationMults(state);
     const occMult: typeof mMults = { ...mMults };
     for (const [k, v] of Object.entries(city.occMult)) {
@@ -117,15 +123,37 @@ export const prospectsSystem: System = {
       const occKey = k as keyof typeof occMult;
       occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
     }
-    const profile = generateProfile(ctx.rng, state, occMult);
-    // Calon yang kebiasaannya jelas dilarang keras tidak jadi melamar (kebiasaan tersembunyi tetap lolos).
-    const blocked = profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2));
-    if (blocked && ctx.rng.chance(0.5)) return;
-    const budget = prospectBudget(state, profile);
-    const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.25);
-    if (candidates.length === 0) return;
+    // Kamar kelas menengah–mewah (Rp 1,8–4 jt) menarik segmen penghuni mapan (karyawan senior, freelancer, perawat).
+    if (targetRent >= 2_800_000) {
+      occMult.karyawan = (occMult.karyawan ?? 1) * 3.8;
+      occMult.freelancer = (occMult.freelancer ?? 1) * 3.2;
+      occMult.perawat = (occMult.perawat ?? 1) * 2.0;
+    } else if (targetRent >= 1_800_000) {
+      occMult.karyawan = (occMult.karyawan ?? 1) * 2.4;
+      occMult.freelancer = (occMult.freelancer ?? 1) * 2.2;
+      occMult.perawat = (occMult.perawat ?? 1) * 1.6;
+    }
 
-    const room = ctx.rng.pick(candidates);
+    const maxTries = targetRent >= 1_800_000 ? 3 : 1;
+    let profile: ReturnType<typeof generateProfile> | null = null;
+    let budget = 0;
+    let candidates: Room[] = [];
+    for (let tries = 0; tries < maxTries; tries++) {
+      const cand = generateProfile(ctx.rng, state, occMult, targetRent);
+      const blocked = cand.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2));
+      if (blocked && ctx.rng.chance(0.5)) continue;
+      const b = prospectBudget(state, cand);
+      const fit = vacant.filter((r) => roomFits(r, cand.gender) && r.rent <= b * 1.25);
+      if (fit.length > 0) {
+        profile = cand;
+        budget = b;
+        candidates = fit;
+        break;
+      }
+    }
+    if (!profile || candidates.length === 0) return;
+
+    const room = targetRoom && candidates.includes(targetRoom) ? targetRoom : ctx.rng.pick(candidates);
     const offer = prospectOffer(room.rent, budget);
     const id = nextId(state, 'pro');
     const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : undefined;

@@ -7,7 +7,7 @@ export interface RoomUpgrade {
   cost: number;
   /** 0 = langsung jadi; >0 = hari renovasi (kamar tak bisa disewakan, penghuni terganggu). */
   days: number;
-  kind: 'facility' | 'bathroom' | 'paint' | 'overhaul';
+  kind: 'facility' | 'bathroom' | 'paint';
   /** Id fasilitas yang ditambahkan (kind 'facility'). */
   facility?: string;
   /** Syarat kamar; kembalikan false untuk menyembunyikan/menonaktifkan. */
@@ -26,7 +26,6 @@ export const ROOM_UPGRADES: RoomUpgrade[] = [
   { id: 'keran_hemat', icon: '🚰', cost: 400_000, days: 0, kind: 'facility', facility: 'keran_hemat' },
   { id: 'kamar_mandi_dalam', icon: '🛁', cost: 7_500_000, days: 0, kind: 'bathroom', requires: (r) => r.bathroom === 'luar' },
   { id: 'cat_ulang', icon: '🎨', cost: 600_000, days: 0, kind: 'paint' },
-  { id: 'renovasi_total', icon: '🏗️', cost: 4_000_000, days: 0, kind: 'overhaul' },
 ];
 
 export const UPGRADE_BY_ID = Object.fromEntries(ROOM_UPGRADES.map((u) => [u.id, u])) as Record<string, RoomUpgrade>;
@@ -38,7 +37,7 @@ export const FACILITY_VALUE: Record<string, number> = {
 
 /** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan & menaikkan sewa otomatis saat upgrade). */
 export const FACILITY_PREMIUM: Record<string, number> = {
-  ac: 0.1, water_heater: 0.04, jendela: 0.025, meja: 0.02, lemari: 0.02, kipas: 0.015, ventilasi: 0.015, led: 0.01, keran_hemat: 0.01,
+  ac: 0.26, water_heater: 0.15, jendela: 0.06, meja: 0.02, lemari: 0.025, kipas: 0.015, ventilasi: 0.02, led: 0.015, keran_hemat: 0.015,
 };
 
 export const facilityPremium = (facilities: string[]): number =>

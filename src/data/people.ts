@@ -119,13 +119,13 @@ export interface OccupationData {
 }
 
 export const OCCUPATIONS: OccupationData[] = [
-  { id: 'mahasiswa', weight: 30, age: [18, 24], income: [1_200_000, 3_200_000], stayMonths: [8, 48], reasons: ['lulus', 'pulang_kampung'], reliabilityShift: -0.1, schedules: [['kuliah_pagi', 55], ['kuliah_siang', 45]], incomeDelay: [0.18, 10] },
-  { id: 'karyawan', weight: 22, age: [22, 38], income: [3_500_000, 9_000_000], stayMonths: [6, 60], reasons: ['pindah_kerja', 'menikah'], reliabilityShift: 0.1, schedules: [['kantor', 85], ['shift_pagi', 15]], incomeDelay: [0.08, 7] },
-  { id: 'pekerja_pabrik', weight: 14, age: [19, 35], income: [3_200_000, 5_000_000], stayMonths: [4, 36], reasons: ['pulang_kampung', 'pindah_kerja'], reliabilityShift: 0.05, schedules: [['shift_pagi', 55], ['shift_malam', 45]], incomeDelay: [0.05, 5] },
-  { id: 'freelancer', weight: 8, age: [21, 35], income: [2_000_000, 8_000_000], stayMonths: [4, 36], reasons: ['pindah_kerja', 'pulang_kampung'], reliabilityShift: -0.1, schedules: [['wfh', 80], ['nokturnal', 20]], incomeDelay: [0.3, 14] },
-  { id: 'ojol', weight: 8, age: [20, 40], income: [2_500_000, 5_000_000], stayMonths: [3, 30], reasons: ['pulang_kampung', 'pindah_kerja'], reliabilityShift: 0, schedules: [['ojol', 100]], incomeDelay: [0.05, 4] },
-  { id: 'guru_honorer', weight: 5, age: [22, 35], income: [1_500_000, 3_000_000], stayMonths: [6, 48], reasons: ['menikah', 'pindah_kerja'], reliabilityShift: -0.05, schedules: [['guru', 100]], incomeDelay: [0.35, 15] },
-  { id: 'perawat', weight: 6, age: [22, 34], income: [3_000_000, 5_500_000], stayMonths: [6, 48], reasons: ['pindah_kerja', 'menikah'], reliabilityShift: 0.1, schedules: [['shift_pagi', 50], ['shift_malam', 50]], incomeDelay: [0.05, 5] },
+  { id: 'mahasiswa', weight: 30, age: [18, 24], income: [1_500_000, 4_500_000], stayMonths: [8, 48], reasons: ['lulus', 'pulang_kampung'], reliabilityShift: -0.1, schedules: [['kuliah_pagi', 55], ['kuliah_siang', 45]], incomeDelay: [0.18, 10] },
+  { id: 'karyawan', weight: 22, age: [22, 38], income: [3_800_000, 14_000_000], stayMonths: [6, 60], reasons: ['pindah_kerja', 'menikah'], reliabilityShift: 0.1, schedules: [['kantor', 85], ['shift_pagi', 15]], incomeDelay: [0.08, 7] },
+  { id: 'pekerja_pabrik', weight: 14, age: [19, 35], income: [3_200_000, 5_500_000], stayMonths: [4, 36], reasons: ['pulang_kampung', 'pindah_kerja'], reliabilityShift: 0.05, schedules: [['shift_pagi', 55], ['shift_malam', 45]], incomeDelay: [0.05, 5] },
+  { id: 'freelancer', weight: 8, age: [21, 35], income: [2_500_000, 13_000_000], stayMonths: [4, 36], reasons: ['pindah_kerja', 'pulang_kampung'], reliabilityShift: -0.1, schedules: [['wfh', 80], ['nokturnal', 20]], incomeDelay: [0.3, 14] },
+  { id: 'ojol', weight: 8, age: [20, 40], income: [2_800_000, 5_500_000], stayMonths: [3, 30], reasons: ['pulang_kampung', 'pindah_kerja'], reliabilityShift: 0, schedules: [['ojol', 100]], incomeDelay: [0.05, 4] },
+  { id: 'guru_honorer', weight: 5, age: [22, 35], income: [2_000_000, 4_500_000], stayMonths: [6, 48], reasons: ['menikah', 'pindah_kerja'], reliabilityShift: -0.05, schedules: [['guru', 100]], incomeDelay: [0.35, 15] },
+  { id: 'perawat', weight: 6, age: [22, 34], income: [3_500_000, 10_000_000], stayMonths: [6, 48], reasons: ['pindah_kerja', 'menikah'], reliabilityShift: 0.1, schedules: [['shift_pagi', 50], ['shift_malam', 50]], incomeDelay: [0.05, 5] },
 ];
 
 export const OCCUPATION_BY_ID = Object.fromEntries(OCCUPATIONS.map((o) => [o.id, o])) as Record<OccupationId, OccupationData>;

@@ -346,10 +346,12 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     const count = Math.min(2, vacant.length);
     for (let i = 0; i < count; i++) {
       const room = vacant[i]!;
-      const profile = generateProfile(ctx.rng, state, { karyawan: 1.8, freelancer: 1.3 });
+      const profile = generateProfile(ctx.rng, state, { karyawan: 2.2, freelancer: 1.6, perawat: 1.3 }, room.rent);
       if (room.type === 'putra') profile.gender = 'L';
       else if (room.type === 'putri') profile.gender = 'P';
       profile.payReliability = clamp(Math.max(profile.payReliability, 0.82), 0.82, 1);
+      const minIncome = Math.ceil((room.rent * 2.4) / 50_000) * 50_000;
+      if (profile.monthlyIncome < minIncome) profile.monthlyIncome = minIncome;
       const minBudget = Math.ceil((room.rent / Math.max(0.8, inflationFactor(state.clock.elapsedDays))) / 10_000) * 10_000;
       if (profile.budget < minBudget) profile.budget = minBudget;
       const budget = prospectBudget(state, profile);

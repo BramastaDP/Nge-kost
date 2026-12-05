@@ -34,7 +34,7 @@ function randomCmd(g: GameState, rng: Rng): Command | null {
   if (w < 59 && ten && room) return { type: 'move_tenant', tenantId: ten.id, roomId: room.id };
   if (w < 62 && ten) return { type: 'raise_rent', tenantId: ten.id, pct: 0.1 };
   if (w < 64 && ten) return { type: 'warn_tenant', tenantId: ten.id };
-  if (w < 67 && room) return { type: 'buy_upgrade', roomId: room.id, upgrade: rng.pick(['ac', 'kipas', 'cat_ulang', 'renovasi_total', 'led', 'kamar_mandi_dalam', 'jendela']) };
+  if (w < 67 && room) return { type: 'buy_upgrade', roomId: room.id, upgrade: rng.pick(['ac', 'kipas', 'cat_ulang', 'led', 'kamar_mandi_dalam', 'jendela']) };
   if (w < 69) return { type: 'build_common', id: rng.pick(['cctv', 'wifi_cepat', 'parkir', 'taman', 'jemuran']) };
   if (w < 71) return { type: 'collect_all' };
   if (w < 73 && g.staffCandidates.length) return { type: 'hire_staff', candidateId: rng.pick(g.staffCandidates).id };

@@ -627,7 +627,7 @@ const OCCUPATIONS = [
 		id: "mahasiswa",
 		weight: 30,
 		age: [18, 24],
-		income: [12e5, 32e5],
+		income: [15e5, 45e5],
 		stayMonths: [8, 48],
 		reasons: ["lulus", "pulang_kampung"],
 		reliabilityShift: -.1,
@@ -638,7 +638,7 @@ const OCCUPATIONS = [
 		id: "karyawan",
 		weight: 22,
 		age: [22, 38],
-		income: [35e5, 9e6],
+		income: [38e5, 14e6],
 		stayMonths: [6, 60],
 		reasons: ["pindah_kerja", "menikah"],
 		reliabilityShift: .1,
@@ -649,7 +649,7 @@ const OCCUPATIONS = [
 		id: "pekerja_pabrik",
 		weight: 14,
 		age: [19, 35],
-		income: [32e5, 5e6],
+		income: [32e5, 55e5],
 		stayMonths: [4, 36],
 		reasons: ["pulang_kampung", "pindah_kerja"],
 		reliabilityShift: .05,
@@ -660,7 +660,7 @@ const OCCUPATIONS = [
 		id: "freelancer",
 		weight: 8,
 		age: [21, 35],
-		income: [2e6, 8e6],
+		income: [25e5, 13e6],
 		stayMonths: [4, 36],
 		reasons: ["pindah_kerja", "pulang_kampung"],
 		reliabilityShift: -.1,
@@ -671,7 +671,7 @@ const OCCUPATIONS = [
 		id: "ojol",
 		weight: 8,
 		age: [20, 40],
-		income: [25e5, 5e6],
+		income: [28e5, 55e5],
 		stayMonths: [3, 30],
 		reasons: ["pulang_kampung", "pindah_kerja"],
 		reliabilityShift: 0,
@@ -682,7 +682,7 @@ const OCCUPATIONS = [
 		id: "guru_honorer",
 		weight: 5,
 		age: [22, 35],
-		income: [15e5, 3e6],
+		income: [2e6, 45e5],
 		stayMonths: [6, 48],
 		reasons: ["menikah", "pindah_kerja"],
 		reliabilityShift: -.05,
@@ -693,7 +693,7 @@ const OCCUPATIONS = [
 		id: "perawat",
 		weight: 6,
 		age: [22, 34],
-		income: [3e6, 55e5],
+		income: [35e5, 1e7],
 		stayMonths: [6, 48],
 		reasons: ["pindah_kerja", "menikah"],
 		reliabilityShift: .1,
@@ -1468,13 +1468,6 @@ const UPGRADE_BY_ID = Object.fromEntries([
 		cost: 6e5,
 		days: 0,
 		kind: "paint"
-	},
-	{
-		id: "renovasi_total",
-		icon: "🏗️",
-		cost: 4e6,
-		days: 0,
-		kind: "overhaul"
 	}
 ].map((u) => [u.id, u]));
 /** Nilai fasilitas untuk kepuasan penghuni. */
@@ -1492,15 +1485,15 @@ const FACILITY_VALUE = {
 };
 /** Kenaikan harga wajar karena fasilitas (dipakai menilai apakah sewa sepadan & menaikkan sewa otomatis saat upgrade). */
 const FACILITY_PREMIUM = {
-	ac: .1,
-	water_heater: .04,
-	jendela: .025,
+	ac: .26,
+	water_heater: .15,
+	jendela: .06,
 	meja: .02,
-	lemari: .02,
+	lemari: .025,
 	kipas: .015,
-	ventilasi: .015,
-	led: .01,
-	keran_hemat: .01
+	ventilasi: .02,
+	led: .015,
+	keran_hemat: .015
 };
 const facilityPremium = (facilities) => facilities.reduce((a, f) => a + (FACILITY_PREMIUM[f] ?? 0), 0);
 /** Pengali pemakaian listrik dan air dari fasilitas hemat. */
@@ -2012,17 +2005,17 @@ const tierOf = (n) => BUILDING_TIERS[Math.max(0, Math.min(BUILDING_TIERS.length 
 /** Kenaikan harga wajar dari fasilitas bersama yang sudah dibangun. */
 const COMMON_RENT_PREMIUM = {
 	wifi_cepat: .03,
-	dapur_bersama: .02,
-	mesin_cuci: .02,
-	parkir: .015,
-	cctv: .01,
-	taman: .01,
-	jemuran: .005,
-	lift: .05,
-	rooftop: .015,
-	ruang_tamu: .01,
-	gym: .01,
-	mushola: .005
+	dapur_bersama: .04,
+	mesin_cuci: .03,
+	parkir: .04,
+	cctv: .02,
+	taman: .02,
+	jemuran: .01,
+	lift: .12,
+	rooftop: .08,
+	ruang_tamu: .02,
+	gym: .08,
+	mushola: .01
 };
 /** Pengali efek menurut level fasilitas (level 1 = 1, tiap level +50%). */
 const levelMult = (level) => 1 + .5 * (Math.max(1, level) - 1);
@@ -2034,13 +2027,88 @@ const commonLevelOf = (state, id) => {
 const TIER_RENT_PREMIUM = [
 	0,
 	.04,
-	.09
+	.2
 ];
 /** Total kenaikan harga wajar semua kamar karena kualitas bangunan dan fasilitas bersama. */
 function buildingRentPremium(state) {
 	const prop = state.properties[0];
 	if (!prop) return 0;
 	return (prop.common ?? []).reduce((a, id) => a + (COMMON_RENT_PREMIUM[id] ?? 0) * levelMult(prop.commonLevel?.[id] ?? 1), 0) + (TIER_RENT_PREMIUM[Math.max(0, Math.min(TIER_RENT_PREMIUM.length - 1, prop.tier ?? 0))] ?? 0);
+}
+// src/systems/rooms.ts
+const roomsSystem = {
+	id: "rooms",
+	onDay(state) {
+		for (const p of state.properties) for (const r of p.rooms) {
+			r.cleanliness = clamp(r.cleanliness - (r.tenantId ? .4 : .1), 0, 100);
+			r.condition = clamp(r.condition - .055, 0, 100);
+		}
+	},
+	onMonthStart(state) {
+		if (hasStaff(state, "kebersihan")) return;
+		for (const p of state.properties) for (const r of p.rooms) r.cleanliness = clamp(r.cleanliness + ECONOMY.cleaningServiceRestore, 0, 100);
+	}
+};
+const MIN_ROOM_RENT = 2e5;
+const MAX_ROOM_RENT = 4e6;
+function setRent(state, roomId, rent) {
+	const room = findRoom(state, roomId);
+	if (!room) return fail("err.no_room");
+	const next = clamp(Math.round(rent / 1e4) * 1e4, MIN_ROOM_RENT, MAX_ROOM_RENT);
+	if (next === room.rent) return fail("err.no_change");
+	room.rent = next;
+	return OK;
+}
+const money$4 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+/** Biaya membersihkan satu kamar (ikut inflasi). Dipakai engine dan UI supaya selalu sama. */
+const cleanCost = (state) => money$4(state, ECONOMY.cleanRoomCost);
+/** Biaya memperbaiki satu kamar: lebih murah bila ada tukang (maks. diskon 75%, tak pernah negatif walau 3 tukang). */
+const repairCost = (state) => money$4(state, REPAIR_BASE * Math.max(.25, 1 - .3 * staffSkill(state, "tukang")));
+const REPAIR_BASE = 15e4;
+/** Kunci galat bila kamar tak perlu/tak bisa dibersihkan, atau null bila boleh. */
+function cleanBlocker(room) {
+	if (room.renovation) return "err.room_renovating";
+	if (room.cleanliness >= 90) return "err.already_clean";
+	return null;
+}
+function repairBlocker(room) {
+	if (room.renovation) return "err.room_renovating";
+	if (room.condition >= 90) return "err.already_good";
+	return null;
+}
+function cleanRoom(state, roomId) {
+	const room = findRoom(state, roomId);
+	if (!room) return fail("err.no_room");
+	const blocked = cleanBlocker(room);
+	if (blocked) return fail(blocked);
+	const cost = cleanCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "kebersihan",
+		amount: cost,
+		note: room.name
+	});
+	room.cleanliness = Math.max(room.cleanliness, 95);
+	return OK;
+}
+/** Perbaiki kamar. Menepati janji perbaikan bila ada. */
+function repairRoom(state, roomId) {
+	const room = findRoom(state, roomId);
+	if (!room) return fail("err.no_room");
+	const blocked = repairBlocker(room);
+	if (blocked) return fail(blocked);
+	const cost = repairCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "perbaikan",
+		amount: cost,
+		note: room.name
+	});
+	room.condition = clamp(room.condition + 25, 0, 100);
+	state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
+	return OK;
 }
 // src/systems/reprice.ts
 /** Harga otomatis naik setelah upgrade (bawaan: aktif). */
@@ -2050,8 +2118,7 @@ const roundRent = (n) => Math.round(n / 1e4) * 1e4;
 /** Pengali harga wajar sebuah kamar bila peningkatan dipasang (1 = tak berpengaruh). */
 function upgradeFactor(room, up, buildingPremium = 0) {
 	if (up.kind === "bathroom") return room.bathroom === "luar" ? BATH_MULT : 1;
-	if (up.kind === "paint") return 1.03;
-	if (up.kind === "overhaul") return 1.08;
+	if (up.kind === "paint") return room.painted ? 1 : 1.03;
 	if (up.kind === "facility" && up.facility && !room.facilities.includes(up.facility)) {
 		const before = facilityPremium(room.facilities);
 		return (1 + facilityPremium([...room.facilities, up.facility]) + buildingPremium) / (1 + before + buildingPremium);
@@ -2059,20 +2126,22 @@ function upgradeFactor(room, up, buildingPremium = 0) {
 	return 1;
 }
 /**
-* Menaikkan harga pasang kamar sebesar `factor` secara otomatis saat fasilitas/gedung di-upgrade,
-* sekaligus menyesuaikan tarif sewa penghuni aktif secara proporsional (dalam batas kemampuan wajar).
+* Menaikkan harga pasang kamar sebesar `factor` secara otomatis saat fasilitas/gedung di-upgrade
+* (dibatasi maksimal `MAX_ROOM_RENT` = Rp 4.000.000), sekaligus menyesuaikan tarif sewa penghuni aktif
+* secara proporsional dalam batas kemampuan gajinya.
 */
 function repriceRoom(state, room, factor) {
 	if (!autoRentOn(state) || factor <= 1.0005) return null;
 	const from = room.rent;
-	const to = roundRent(from * factor);
+	const to = Math.min(MAX_ROOM_RENT, roundRent(from * factor));
 	if (to <= from) return null;
 	room.rent = to;
 	const t = room.tenantId ? state.tenants[room.tenantId] : void 0;
 	if (t && t.status === "tinggal") {
-		const next = roundRent(t.rent * factor);
+		const next = Math.min(MAX_ROOM_RENT, roundRent(t.rent * factor));
 		const limit = roundRent(t.budget * inflationFactor(state.clock.elapsedDays) * 1.25);
-		const capped = Math.min(to, limit);
+		const incomeCap = roundRent(t.monthlyIncome * .5);
+		const capped = Math.min(MAX_ROOM_RENT, to, limit, incomeCap);
 		if (next > t.rent && capped > t.rent) {
 			t.rent = Math.min(next, capped);
 			t.rentNotice = null;
@@ -2229,12 +2298,12 @@ function containsProfanity(text) {
 	return false;
 }
 // src/systems/decor.ts
-const money$4 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-const decorCost = (state, id) => money$4(state, DECOR_BY_ID[id]?.cost ?? 0);
-const facadeCost = (state) => money$4(state, FACADE_COST);
-const signCost = (state) => money$4(state, SIGN_COST);
+const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const decorCost = (state, id) => money$3(state, DECOR_BY_ID[id]?.cost ?? 0);
+const facadeCost = (state) => money$3(state, FACADE_COST);
+const signCost = (state) => money$3(state, SIGN_COST);
 const roomThemeCost = (state) => Math.round(ROOM_THEME_COST * inflationFactor(state.clock.elapsedDays) / 1e4) * 1e4;
-const renameKostCost = (state) => money$4(state, RENAME_KOST_COST);
+const renameKostCost = (state) => money$3(state, RENAME_KOST_COST);
 const hasDecor = (state, id) => state.decor.owned.includes(id);
 const hasFacade = (state, color) => color === "mint" || state.decor.facade === color || (state.decor.ownedFacades ?? []).includes(color);
 const hasSign = (state, style) => style === "klasik" || state.decor.sign === style || (state.decor.ownedSigns ?? []).includes(style);
@@ -2416,9 +2485,9 @@ function themeSatisfaction(room, traits) {
 	return .8 + (th.likes.some((l) => traits.includes(l)) ? 1.6 : 0);
 }
 // src/systems/facilities.ts
-const money$3 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-const upgradeCost = (state, up) => money$3(state, up.cost);
-const commonCost = (state, id) => money$3(state, COMMON_BY_ID[id]?.cost ?? 0);
+const money$2 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
+const upgradeCost = (state, up) => money$2(state, up.cost);
+const commonCost = (state, id) => money$2(state, COMMON_BY_ID[id]?.cost ?? 0);
 const hasCommon = (state, id) => (state.properties[0]?.common ?? []).includes(id);
 /** Kunci galat bila fasilitas bersama belum boleh dibangun, atau null bila boleh. */
 function commonBlocker(state, id) {
@@ -2436,7 +2505,7 @@ function commonUpgradeCost(state, id) {
 	const def = COMMON_BY_ID[id];
 	const lv = commonLevelOf(state, id);
 	if (!def || lv === 0 || lv >= 3) return null;
-	return money$3(state, def.cost * (COMMON_LEVEL_COST[lv + 1] ?? 1));
+	return money$2(state, def.cost * (COMMON_LEVEL_COST[lv + 1] ?? 1));
 }
 function upgradeCommon(state, id) {
 	const prop = state.properties[0];
@@ -2464,6 +2533,7 @@ function upgradeCommon(state, id) {
 function upgradeBlocker(room, up) {
 	if (room.renovation) return "err.room_renovating";
 	if (up.kind === "facility" && room.facilities.includes(up.facility)) return "err.already_has";
+	if (up.kind === "paint" && room.painted) return "err.already_has";
 	if (up.requires && !up.requires(room)) return "err.upgrade_na";
 	return null;
 }
@@ -2477,12 +2547,9 @@ function applyUpgrade(room, up) {
 			room.condition = clamp(room.condition + 10, 0, 100);
 			break;
 		case "paint":
+			room.painted = true;
 			room.cleanliness = 100;
 			room.condition = clamp(room.condition + 10, 0, 100);
-			break;
-		case "overhaul":
-			room.cleanliness = 100;
-			room.condition = 100;
 	}
 }
 function buyUpgrade(state, roomId, upgradeId) {
@@ -2552,7 +2619,7 @@ function commonEffects(state) {
 		out.securityMult *= Math.max(.2, 1 - (1 - (c.security ?? 1)) * m);
 		out.kwh += c.kwh * (1 + .3 * (L - 1));
 		out.water += (c.water + (c.waterPerTenant ?? 0) * tenants) * (1 + .3 * (L - 1));
-		out.upkeep += money$3(state, c.upkeep) * (1 + .35 * (L - 1));
+		out.upkeep += money$2(state, c.upkeep) * (1 + .35 * (L - 1));
 	}
 	const d = decorEffects(state);
 	out.prospectMult *= d.prospectMult;
@@ -2582,6 +2649,10 @@ const facilitiesSystem = {
 					applyUpgrade(room, up);
 					repriceForUpgrade(state, room, factor);
 					if (up.kind !== "facility") state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
+				} else if (rn.id === "renovasi_total") {
+					room.cleanliness = 100;
+					room.condition = 100;
+					state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
 				}
 				room.renovation = null;
 				pushMessage(state, ctx, {
@@ -2600,79 +2671,6 @@ const facilitiesSystem = {
 		}
 	}
 };
-// src/systems/rooms.ts
-const roomsSystem = {
-	id: "rooms",
-	onDay(state) {
-		for (const p of state.properties) for (const r of p.rooms) {
-			r.cleanliness = clamp(r.cleanliness - (r.tenantId ? .4 : .1), 0, 100);
-			r.condition = clamp(r.condition - .055, 0, 100);
-		}
-	},
-	onMonthStart(state) {
-		if (hasStaff(state, "kebersihan")) return;
-		for (const p of state.properties) for (const r of p.rooms) r.cleanliness = clamp(r.cleanliness + ECONOMY.cleaningServiceRestore, 0, 100);
-	}
-};
-function setRent(state, roomId, rent) {
-	const room = findRoom(state, roomId);
-	if (!room) return fail("err.no_room");
-	const next = clamp(Math.round(rent / 1e4) * 1e4, 2e5, 5e6);
-	if (next === room.rent) return fail("err.no_change");
-	room.rent = next;
-	return OK;
-}
-const money$2 = (state, base) => Math.round(base * inflationFactor(state.clock.elapsedDays) / 1e3) * 1e3;
-/** Biaya membersihkan satu kamar (ikut inflasi). Dipakai engine dan UI supaya selalu sama. */
-const cleanCost = (state) => money$2(state, ECONOMY.cleanRoomCost);
-/** Biaya memperbaiki satu kamar: lebih murah bila ada tukang. */
-const repairCost = (state) => money$2(state, REPAIR_BASE * (1 - .4 * staffSkill(state, "tukang")));
-const REPAIR_BASE = 15e4;
-/** Kunci galat bila kamar tak perlu/tak bisa dibersihkan, atau null bila boleh. */
-function cleanBlocker(room) {
-	if (room.renovation) return "err.room_renovating";
-	if (room.cleanliness >= 90) return "err.already_clean";
-	return null;
-}
-function repairBlocker(room) {
-	if (room.renovation) return "err.room_renovating";
-	if (room.condition >= 90) return "err.already_good";
-	return null;
-}
-function cleanRoom(state, roomId) {
-	const room = findRoom(state, roomId);
-	if (!room) return fail("err.no_room");
-	const blocked = cleanBlocker(room);
-	if (blocked) return fail(blocked);
-	const cost = cleanCost(state);
-	if (state.finance.cash < cost) return fail("err.no_cash");
-	book(state, {
-		kind: "expense",
-		category: "kebersihan",
-		amount: cost,
-		note: room.name
-	});
-	room.cleanliness = Math.max(room.cleanliness, 95);
-	return OK;
-}
-/** Perbaiki kamar. Menepati janji perbaikan bila ada. */
-function repairRoom(state, roomId) {
-	const room = findRoom(state, roomId);
-	if (!room) return fail("err.no_room");
-	const blocked = repairBlocker(room);
-	if (blocked) return fail(blocked);
-	const cost = repairCost(state);
-	if (state.finance.cash < cost) return fail("err.no_cash");
-	book(state, {
-		kind: "expense",
-		category: "perbaikan",
-		amount: cost,
-		note: room.name
-	});
-	room.condition = clamp(room.condition + 25, 0, 100);
-	state.events.promises = state.events.promises.filter((p) => p.roomId !== roomId);
-	return OK;
-}
 // src/systems/bulk.ts
 /** Satu perbaikan menaikkan kondisi 25 poin; kamar rusak parah butuh beberapa kali. */
 const repairSteps = (r) => repairBlocker(r) === null ? Math.max(1, Math.ceil((90 - r.condition) / 25)) : 0;
@@ -5996,9 +5994,10 @@ const suppliesSystem = {
 * reputasi buruk menekan harga yang bisa diterima. Reputasi 50 = netral (×1,0), 100 = ×1,1, 0 = ×0,9.
 */
 const reputationPremium = (state) => .9 + .2 * (state.reputation / 100);
-/** Harga pasar wajar untuk sebuah kamar saat ini. */
-function marketRentFor(state, sizeM2, inside, facilities = []) {
-	return ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * landmarkMultipliers(state).rentMult * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities)) * (1 + buildingRentPremium(state));
+/** Harga pasar wajar untuk sebuah kamar saat ini (maksimal `MAX_ROOM_RENT` = Rp 4.000.000). */
+function marketRentFor(state, sizeM2, inside, facilities = [], painted = false) {
+	const raw = ECONOMY.marketRent * reputationPremium(state) * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * cityOf(state).rentMult * (state.world.unlockedNorth ? NORTH_RENT_MULT : 1) * landmarkMultipliers(state).rentMult * (1 + (sizeM2 - 9) * .04) * (inside ? 1.3 : 1) * (1 + facilityPremium(facilities) + (painted ? .03 : 0)) * (1 + buildingRentPremium(state));
+	return Math.min(MAX_ROOM_RENT, raw);
 }
 /** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
 const priceMood = (ratio, hemat = false) => clamp((1 - ratio) * 30 * (hemat ? 1.5 : 1), -18, 10);
@@ -6021,7 +6020,7 @@ function satisfactionFactors(state, t) {
 			key: "sat.facilities",
 			value: clamp((fac - 7) * .8, -4, 8) + (room.bathroom === "dalam" ? 4 : 0) + themeSatisfaction(room, t.traits)
 		});
-		const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === "dalam", room.facilities);
+		const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === "dalam", room.facilities, !!room.painted);
 		f.push({
 			key: "sat.price",
 			value: priceMood(ratio, t.traits.includes("hemat"))
@@ -7608,7 +7607,7 @@ const dictionaries = { id: {
 	"upgradedesc.led": "Pemakaian listrik kamar turun sekitar 12%.",
 	"upgradedesc.keran_hemat": "Pemakaian air kamar turun 25%.",
 	"upgradedesc.kamar_mandi_dalam": "Mengubah kamar mandi luar jadi dalam. Mahal dan lama, tapi sewa wajar naik jauh. Air sedikit naik.",
-	"upgradedesc.cat_ulang": "Dinding segar: kamar jadi bersih sempurna dan kondisi naik. Pengerjaan 3 hari.",
+	"upgradedesc.cat_ulang": "Dinding segar (1× per kamar): kamar langsung bersih 100%, kondisi naik, dan nilai sewa meningkat.",
 	"upgradedesc.renovasi_total": "Kondisi dan kebersihan kamar penuh kembali. Pengerjaan 10 hari, penghuni terganggu selama itu.",
 	"common.dapur_bersama": "Dapur bersama",
 	"common.mesin_cuci": "Mesin cuci",
@@ -34180,15 +34179,16 @@ function pickHabits(rng, traits, occ, gender) {
 	};
 	return Object.keys(p).filter((h) => rng.chance(Math.max(0, p[h])));
 }
-/** Bangun profil penghuni acak. */
-function generateProfile(rng, state, occMult = {}) {
+/** Bangun profil penghuni acak. Bila `targetRent` tinggi (≥ Rp 1,8 jt), pendapatan digeser ke segmen atas profesi agar sepadan dengan kelas kamar. */
+function generateProfile(rng, state, occMult = {}, targetRent = 0) {
 	const region = REGION_BY_ID[rng.weighted(REGIONS.map((r) => [r.id, r.weight]))];
 	const occ = OCCUPATION_BY_ID[rng.weighted(OCCUPATIONS.map((o) => [o.id, o.weight * (occMult[o.id] ?? 1)]))];
 	const gender = rng.chance(.5) ? "L" : "P";
 	const first = rng.pick(region.first[gender]);
 	const last = rng.chance(.85) ? ` ${rng.pick(region.last)}` : "";
 	const cityIncomeScale = .75 + .25 * cityOf(state).rentMult;
-	const income = Math.round(rng.float(occ.income[0], occ.income[1]) * cityIncomeScale / 5e4) * 5e4;
+	const loInc = targetRent >= 18e5 ? Math.min(occ.income[1], Math.max(occ.income[0], Math.round(targetRent * 2.25 / cityIncomeScale))) : occ.income[0];
+	const income = Math.round(rng.float(loInc, occ.income[1]) * cityIncomeScale / 5e4) * 5e4;
 	const diff = DIFFICULTY[state.meta.difficulty];
 	const traits = pickTraits(rng, NOCTURNAL_OCCUPATIONS.includes(occ.id));
 	const has = (t) => traits.includes(t);
@@ -34202,7 +34202,7 @@ function generateProfile(rng, state, occMult = {}) {
 		religion: rng.weighted(region.religions),
 		occupation: occ.id,
 		monthlyIncome: income,
-		budget: Math.round(income * rng.float(.28, .43) / 1e4) * 1e4,
+		budget: Math.round(income * rng.float(.3, .44) / 1e4) * 1e4,
 		payReliability: clamp(rng.float(.46, 1) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, .08, 1),
 		plannedStayMonths: rng.int(occ.stayMonths[0], occ.stayMonths[1]),
 		traits,
@@ -34233,7 +34233,7 @@ function moveInTenant(state, rng, profile, room, rent, opts = {}) {
 		roomId: room.id,
 		rent,
 		deposit: rent * ECONOMY.depositMonths,
-		cash: Math.round(profile.monthlyIncome * rng.float(.3, 1)),
+		cash: Math.max(Math.round(rent * .7), Math.round(profile.monthlyIncome * rng.float(.35, 1))),
 		incomeDay: rng.int(1, 28),
 		dueDay: Math.min(moveIn.d, 28),
 		satisfaction: 70,
@@ -34334,7 +34334,7 @@ const tenantsSystem = {
 				t.cash += t.pendingIncome.amount;
 				t.pendingIncome = null;
 			}
-			const reserve = t.payReliability >= .6 ? t.rent : 0;
+			const reserve = t.payReliability >= .6 ? t.rent : t.payReliability >= .4 ? Math.round(t.rent * .75) : 0;
 			const spend = Math.min(t.monthlyIncome * spendRate(t), Math.max(0, t.cash - reserve));
 			t.cash -= spend;
 			if (t.status === "pamit" && t.leaveOn && compareDate(date, t.leaveOn) >= 0) {
@@ -34536,7 +34536,8 @@ function raiseRent(state, ctx, tenantId, pct) {
 	].includes(pct)) return fail("err.bad_pct");
 	if (t.rentNotice) return fail("err.rent_notice_pending");
 	if (state.clock.elapsedDays - t.lastRaiseDay < 180) return fail("err.rent_too_soon");
-	const newRent = Math.round(t.rent * (1 + pct) / 1e4) * 1e4;
+	const newRent = Math.min(MAX_ROOM_RENT, Math.round(t.rent * (1 + pct) / 1e4) * 1e4);
+	if (newRent <= t.rent) return fail("err.no_change");
 	const on = addDays(state.clock.date, 30);
 	t.rentNotice = {
 		rent: newRent,
@@ -35480,11 +35481,13 @@ function vacantForProspects(state) {
 	const reserved = new Set(state.prospects.map((p) => p.roomId));
 	return allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id) && roomMeetsStandard(state, r));
 }
-/** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga wajar, reputasi baik. */
+/** Peluang seorang calon datang pada satu hari: banyak kamar kosong, harga sepadan fasilitas, reputasi baik. */
 function arrivalChance(state, vacant) {
-	const market = marketAverageRent(state);
-	const avgRent = vacant.reduce((a, r) => a + r.rent, 0) / vacant.length;
-	const priceFactor = Math.pow(clamp(market / avgRent, .4, 1.65), 1.85);
+	const avgRatio = vacant.reduce((a, r) => {
+		const fair = Math.max(1e5, marketRentFor(state, r.sizeM2, r.bathroom === "dalam", r.facilities, !!r.painted));
+		return a + r.rent / fair;
+	}, 0) / vacant.length;
+	const priceFactor = Math.pow(clamp(1 / avgRatio, .4, 1.65), 1.85);
 	const city = cityOf(state);
 	return (SUPPLY_KINDS.some((k) => state.supplies[k] <= 0) ? .65 : 1) * (.052 + .023 * Math.min(vacant.length, 5)) * DIFFICULTY[state.meta.difficulty].prospectMult * reputationDemand(state) * priceFactor * flagMult(state, "prospectMult") * seasonProspectMult(state.clock.date) * city.demandMult * marketingMult(state) * commonEffects(state).prospectMult * (state.world.unlockedNorth ? NORTH_PROSPECT_MULT : 1) * landmarkMultipliers(state).prospectMult * state.market.demandIndex * competitionMult(state) * ruleProspectMult(state.rules);
 }
@@ -35510,6 +35513,8 @@ const prospectsSystem = {
 		const p = Math.max(arrivalChance(state, vacant), onboardingChance(state));
 		const city = cityOf(state);
 		if (!ctx.rng.chance(p)) return;
+		const targetRoom = Math.max(...vacant.map((r) => r.rent)) >= 18e5 ? ctx.rng.pick(vacant) : null;
+		const targetRent = targetRoom?.rent ?? 0;
 		const occMult = { ...occupationMults(state) };
 		for (const [k, v] of Object.entries(city.occMult)) {
 			const occKey = k;
@@ -35519,12 +35524,33 @@ const prospectsSystem = {
 			const occKey = k;
 			occMult[occKey] = (occMult[occKey] ?? 1) * (v ?? 1);
 		}
-		const profile = generateProfile(ctx.rng, state, occMult);
-		if (profile.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2)) && ctx.rng.chance(.5)) return;
-		const budget = prospectBudget(state, profile);
-		const candidates = vacant.filter((r) => roomFits(r, profile.gender) && r.rent <= budget * 1.25);
-		if (candidates.length === 0) return;
-		const room = ctx.rng.pick(candidates);
+		if (targetRent >= 28e5) {
+			occMult.karyawan = (occMult.karyawan ?? 1) * 3.8;
+			occMult.freelancer = (occMult.freelancer ?? 1) * 3.2;
+			occMult.perawat = (occMult.perawat ?? 1) * 2;
+		} else if (targetRent >= 18e5) {
+			occMult.karyawan = (occMult.karyawan ?? 1) * 2.4;
+			occMult.freelancer = (occMult.freelancer ?? 1) * 2.2;
+			occMult.perawat = (occMult.perawat ?? 1) * 1.6;
+		}
+		const maxTries = targetRent >= 18e5 ? 3 : 1;
+		let profile = null;
+		let budget = 0;
+		let candidates = [];
+		for (let tries = 0; tries < maxTries; tries++) {
+			const cand = generateProfile(ctx.rng, state, occMult, targetRent);
+			if (cand.habits.some((h) => !HABITS[h].hidden && rulesAgainst(state.rules, h).some((r) => r.level === 2)) && ctx.rng.chance(.5)) continue;
+			const b = prospectBudget(state, cand);
+			const fit = vacant.filter((r) => roomFits(r, cand.gender) && r.rent <= b * 1.25);
+			if (fit.length > 0) {
+				profile = cand;
+				budget = b;
+				candidates = fit;
+				break;
+			}
+		}
+		if (!profile || candidates.length === 0) return;
+		const room = targetRoom && candidates.includes(targetRoom) ? targetRoom : ctx.rng.pick(candidates);
 		const offer = prospectOffer(room.rent, budget);
 		const id = nextId(state, "pro");
 		const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : void 0;
@@ -35839,12 +35865,15 @@ function redeemDiamond(state, ctx, itemId) {
 		for (let i = 0; i < count; i++) {
 			const room = vacant[i];
 			const profile = generateProfile(ctx.rng, state, {
-				karyawan: 1.8,
-				freelancer: 1.3
-			});
+				karyawan: 2.2,
+				freelancer: 1.6,
+				perawat: 1.3
+			}, room.rent);
 			if (room.type === "putra") profile.gender = "L";
 			else if (room.type === "putri") profile.gender = "P";
 			profile.payReliability = clamp(Math.max(profile.payReliability, .82), .82, 1);
+			const minIncome = Math.ceil(room.rent * 2.4 / 5e4) * 5e4;
+			if (profile.monthlyIncome < minIncome) profile.monthlyIncome = minIncome;
 			const minBudget = Math.ceil(room.rent / Math.max(.8, inflationFactor(state.clock.elapsedDays)) / 1e4) * 1e4;
 			if (profile.budget < minBudget) profile.budget = minBudget;
 			const budget = prospectBudget(state, profile);

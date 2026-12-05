@@ -89,12 +89,18 @@ describe('M6 — fasilitas kamar dan renovasi', () => {
     expect(t.stress).toBeGreaterThan(stress);
     expect(t.satisfaction).toBeLessThan(sat + 1);
   });
-  it('cat ulang dan renovasi total memulihkan kamar', () => {
+  it('cat ulang memulihkan kamar 1x dan save lama renovasi total selesai aman', () => {
     const g = rich(game());
     const r = vacantRoom(g);
     r.cleanliness = 20; r.condition = 20;
-    applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'renovasi_total' });
-    for (let i = 0; i < 12; i++) advanceDay(g);
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'cat_ulang' }).ok).toBe(true);
+    expect(r.cleanliness).toBe(100);
+    expect(r.condition).toBe(30);
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: r.id, upgrade: 'cat_ulang' })).toMatchObject({ ok: false, error: 'err.already_has' });
+    // Save lama yang kebetulan masih membawa renovasi_total berjalan tetap diselesaikan dengan aman.
+    r.renovation = { id: 'renovasi_total', untilDay: g.clock.elapsedDays + 2 };
+    for (let i = 0; i < 4; i++) advanceDay(g);
+    expect(r.renovation).toBeNull();
     expect(r.condition).toBeGreaterThan(90);
     expect(r.cleanliness).toBeGreaterThan(90);
   });

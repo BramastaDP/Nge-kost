@@ -15,6 +15,7 @@ import { delayMult, incomeMult } from './economy';
 import { addJournal } from './journal';
 import { onTenantLeft } from './social';
 import { staffSkill } from './staff';
+import { MAX_ROOM_RENT } from './rooms';
 import { reputationPremium } from './wellbeing';
 import type { System } from './types';
 
@@ -47,9 +48,9 @@ function pickHabits(rng: Rng, traits: TraitId[], occ: string, gender: 'L' | 'P')
   return (Object.keys(p) as HabitId[]).filter((h) => rng.chance(Math.max(0, p[h])));
 }
 
-/** Bangun profil penghuni acak. */
+/** Bangun profil penghuni acak. Bila `targetRent` tinggi (≥ Rp 1,8 jt), pendapatan digeser ke segmen atas profesi agar sepadan dengan kelas kamar. */
 export function generateProfile(
-  rng: Rng, state: Pick<GameState, 'meta'>, occMult: Partial<Record<OccupationId, number>> = {},
+  rng: Rng, state: Pick<GameState, 'meta'>, occMult: Partial<Record<OccupationId, number>> = {}, targetRent = 0,
 ): TenantProfile {
   const region = REGION_BY_ID[rng.weighted(REGIONS.map((r) => [r.id, r.weight] as const))];
   const occ = OCCUPATION_BY_ID[rng.weighted(OCCUPATIONS.map((o) => [o.id, o.weight * (occMult[o.id] ?? 1)] as const))];
@@ -57,7 +58,10 @@ export function generateProfile(
   const first = rng.pick(region.first[gender]);
   const last = rng.chance(0.85) ? ` ${rng.pick(region.last)}` : '';
   const cityIncomeScale = 0.75 + 0.25 * cityOf(state).rentMult;
-  const income = Math.round((rng.float(occ.income[0], occ.income[1]) * cityIncomeScale) / 50_000) * 50_000;
+  const loInc = targetRent >= 1_800_000
+    ? Math.min(occ.income[1], Math.max(occ.income[0], Math.round((targetRent * 2.25) / cityIncomeScale)))
+    : occ.income[0];
+  const income = Math.round((rng.float(loInc, occ.income[1]) * cityIncomeScale) / 50_000) * 50_000;
   const diff = DIFFICULTY[state.meta.difficulty];
 
   const traits = pickTraits(rng, (NOCTURNAL_OCCUPATIONS as readonly string[]).includes(occ.id));
@@ -73,7 +77,7 @@ export function generateProfile(
     religion: rng.weighted(region.religions),
     occupation: occ.id,
     monthlyIncome: income,
-    budget: Math.round((income * rng.float(0.28, 0.43)) / 10_000) * 10_000,
+    budget: Math.round((income * rng.float(0.3, 0.44)) / 10_000) * 10_000,
     payReliability: clamp(rng.float(0.46, 1.0) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, 0.08, 1),
     plannedStayMonths: rng.int(occ.stayMonths[0], occ.stayMonths[1]),
     traits,
@@ -111,7 +115,7 @@ export function moveInTenant(
     roomId: room.id,
     rent,
     deposit: rent * ECONOMY.depositMonths,
-    cash: Math.round(profile.monthlyIncome * rng.float(0.3, 1)),
+    cash: Math.max(Math.round(rent * 0.7), Math.round(profile.monthlyIncome * rng.float(0.35, 1))),
     incomeDay: rng.int(1, 28),
     dueDay: Math.min(moveIn.d, 28),
     satisfaction: 70,
@@ -194,8 +198,8 @@ export const tenantsSystem: System = {
         t.cash += t.pendingIncome.amount;
         t.pendingIncome = null;
       }
-      // Belanja harian; penghuni andal menyisihkan uang sewa.
-      const reserve = t.payReliability >= 0.6 ? t.rent : 0;
+      // Belanja harian; penghuni yang andal & cukup disiplin menyisihkan uang sewa.
+      const reserve = t.payReliability >= 0.6 ? t.rent : t.payReliability >= 0.4 ? Math.round(t.rent * 0.75) : 0;
       const spend = Math.min(t.monthlyIncome * spendRate(t), Math.max(0, t.cash - reserve));
       t.cash -= spend;
 
@@ -353,7 +357,8 @@ export function raiseRent(state: GameState, ctx: Ctx, tenantId: string, pct: num
   if (![0.05, 0.1, 0.15].includes(pct)) return fail('err.bad_pct');
   if (t.rentNotice) return fail('err.rent_notice_pending');
   if (state.clock.elapsedDays - t.lastRaiseDay < 180) return fail('err.rent_too_soon');
-  const newRent = Math.round((t.rent * (1 + pct)) / 10_000) * 10_000;
+  const newRent = Math.min(MAX_ROOM_RENT, Math.round((t.rent * (1 + pct)) / 10_000) * 10_000);
+  if (newRent <= t.rent) return fail('err.no_change');
   const on = addDays(state.clock.date, 30);
   t.rentNotice = { rent: newRent, on };
 

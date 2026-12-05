@@ -53,6 +53,8 @@ export interface Room {
   waterLast: number; // bulan lalu
   /** Renovasi yang sedang berjalan; kamar tidak bisa disewakan sampai selesai. */
   renovation: { id: string; untilDay: number } | null;
+  /** Sudah dicat ulang (1× per kamar agar tidak bisa di-spam terus-menerus). */
+  painted?: boolean;
   /** Tema kamar (wallpaper/sprei) dari `ROOM_THEMES`; kosong = polos. */
   theme?: string;
 }

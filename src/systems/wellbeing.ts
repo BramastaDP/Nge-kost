@@ -15,6 +15,7 @@ import { decorSatisfaction, themeSatisfaction } from './decor';
 import { warungSatisfaction } from './warung';
 import { lotSatisfactionBonus } from './invest';
 import { socialFactor } from './social';
+import { MAX_ROOM_RENT } from './rooms';
 import { supplySatisfaction } from './supplies';
 import type { System } from './types';
 
@@ -30,9 +31,9 @@ export interface Factor {
  */
 export const reputationPremium = (state: Pick<GameState, 'reputation'>): number => 0.9 + 0.2 * (state.reputation / 100);
 
-/** Harga pasar wajar untuk sebuah kamar saat ini. */
-export function marketRentFor(state: GameState, sizeM2: number, inside: boolean, facilities: string[] = []): number {
-  return (
+/** Harga pasar wajar untuk sebuah kamar saat ini (maksimal `MAX_ROOM_RENT` = Rp 4.000.000). */
+export function marketRentFor(state: GameState, sizeM2: number, inside: boolean, facilities: string[] = [], painted = false): number {
+  const raw =
     ECONOMY.marketRent *
     reputationPremium(state) *
     inflationFactor(state.clock.elapsedDays) *
@@ -42,9 +43,9 @@ export function marketRentFor(state: GameState, sizeM2: number, inside: boolean,
     landmarkMultipliers(state).rentMult *
     (1 + (sizeM2 - 9) * 0.04) *
     (inside ? 1.3 : 1) *
-    (1 + facilityPremium(facilities)) *
-    (1 + buildingRentPremium(state))
-  );
+    (1 + facilityPremium(facilities) + (painted ? 0.03 : 0)) *
+    (1 + buildingRentPremium(state));
+  return Math.min(MAX_ROOM_RENT, raw);
 }
 
 /** Pengaruh harga sewa ke mood: negatif bila lebih mahal dari pasaran, positif bila diskon (maks. +10, min. −18). */
@@ -60,7 +61,7 @@ export function satisfactionFactors(state: GameState, t: Tenant): { target: numb
     f.push({ key: 'sat.condition', value: (room.condition - 60) * 0.12 });
     const fac = room.facilities.reduce((a, x) => a + (FACILITY_VALUE[x] ?? 0), 0);
     f.push({ key: 'sat.facilities', value: clamp((fac - 7) * 0.8, -4, 8) + (room.bathroom === 'dalam' ? 4 : 0) + themeSatisfaction(room, t.traits) });
-    const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === 'dalam', room.facilities);
+    const ratio = t.rent / marketRentFor(state, room.sizeM2, room.bathroom === 'dalam', room.facilities, !!room.painted);
     f.push({ key: 'sat.price', value: priceMood(ratio, t.traits.includes('hemat')) });
   }
   f.push({ key: 'sat.noise', value: -(t.noiseHeard * 0.25) });

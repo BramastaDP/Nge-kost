@@ -40,7 +40,7 @@ export function RoomSheet({ roomId, open }: { roomId: string; open: (s: string) 
         </div>
         <div class="row between">
           <span>{t('room.list_price')}: <b class="rent">{formatRupiah(r.rent)}</b></span>
-          <span class="tag alt">Pasaran ~{formatRupiah(Math.round(marketRentFor(g, r.sizeM2, r.bathroom === 'dalam', r.facilities) / 10_000) * 10_000)}</span>
+          <span class="tag alt">Pasaran ~{formatRupiah(Math.round(marketRentFor(g, r.sizeM2, r.bathroom === 'dalam', r.facilities, !!r.painted) / 10_000) * 10_000)}</span>
         </div>
         <small class="hint">✨ Harga sewa naik otomatis setiap kali fasilitas kamar, fasilitas bersama, atau tingkat bangunan di-upgrade.</small>
         <ThemePicker g={g} room={r} />

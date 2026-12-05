@@ -45,6 +45,7 @@ describe('M4 — pemasaran', () => {
       for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
         const g = game({ seed });
         g.finance.cash = 1e9;
+        g.stats.moveIns = 1; // lewati jaminan onboarding hari 0–8 agar efek iklan terukur murni
         for (let i = 0; i < 100; i++) {
           if (ads) for (const ch of ['spanduk', 'marketplace']) applyCommand(g, { type: 'start_campaign', channel: ch });
           total += advanceDay(g).filter((m) => m.kind === 'prospect').length;

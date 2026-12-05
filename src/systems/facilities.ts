@@ -60,6 +60,7 @@ export function upgradeCommon(state: GameState, id: string): CommandResult {
 export function upgradeBlocker(room: Room, up: RoomUpgrade): string | null {
   if (room.renovation) return 'err.room_renovating';
   if (up.kind === 'facility' && room.facilities.includes(up.facility!)) return 'err.already_has';
+  if (up.kind === 'paint' && room.painted) return 'err.already_has';
   if (up.requires && !up.requires(room)) return 'err.upgrade_na';
   return null;
 }
@@ -68,8 +69,7 @@ function applyUpgrade(room: Room, up: RoomUpgrade): void {
   switch (up.kind) {
     case 'facility': room.facilities.push(up.facility!); break;
     case 'bathroom': room.bathroom = 'dalam'; room.condition = clamp(room.condition + 10, 0, 100); break;
-    case 'paint': room.cleanliness = 100; room.condition = clamp(room.condition + 10, 0, 100); break;
-    case 'overhaul': room.cleanliness = 100; room.condition = 100; break;
+    case 'paint': room.painted = true; room.cleanliness = 100; room.condition = clamp(room.condition + 10, 0, 100); break;
   }
 }
 
@@ -165,8 +165,13 @@ export const facilitiesSystem: System = {
           const factor = upgradeFactor(room, up, buildingRentPremium(state));
           applyUpgrade(room, up);
           repriceForUpgrade(state, room, factor);
-          // Renovasi yang memperbaiki kamar (cat, kamar mandi, total) menepati janji perbaikan ke penghuninya.
+          // Renovasi yang memperbaiki kamar (cat, kamar mandi) menepati janji perbaikan ke penghuninya.
           if (up.kind !== 'facility') state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
+        } else if (rn.id === 'renovasi_total') {
+          // Kompatibilitas save lama yang kebetulan masih memiliki proyek renovasi_total berjalan.
+          room.cleanliness = 100;
+          room.condition = 100;
+          state.events.promises = state.events.promises.filter((p) => p.roomId !== room.id);
         }
         room.renovation = null;
         pushMessage(state, ctx, { from: 'Tukang', kind: 'info', textKey: 'msg.renovation_done', params: { room: room.name, what: `upgrade.${rn.id}` } });

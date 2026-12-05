@@ -26,10 +26,13 @@ export const roomsSystem: System = {
   },
 };
 
+export const MIN_ROOM_RENT = 200_000;
+export const MAX_ROOM_RENT = 4_000_000;
+
 export function setRent(state: GameState, roomId: string, rent: number): CommandResult {
   const room = findRoom(state, roomId);
   if (!room) return fail('err.no_room');
-  const next = clamp(Math.round(rent / 10_000) * 10_000, 200_000, 5_000_000);
+  const next = clamp(Math.round(rent / 10_000) * 10_000, MIN_ROOM_RENT, MAX_ROOM_RENT);
   if (next === room.rent) return fail('err.no_change');
   room.rent = next;
   return OK;
@@ -45,8 +48,8 @@ const money = (state: GameState, base: number): number =>
 /** Biaya membersihkan satu kamar (ikut inflasi). Dipakai engine dan UI supaya selalu sama. */
 export const cleanCost = (state: GameState): number => money(state, ECONOMY.cleanRoomCost);
 
-/** Biaya memperbaiki satu kamar: lebih murah bila ada tukang. */
-export const repairCost = (state: GameState): number => money(state, REPAIR_BASE * (1 - 0.4 * staffSkill(state, 'tukang')));
+/** Biaya memperbaiki satu kamar: lebih murah bila ada tukang (maks. diskon 75%, tak pernah negatif walau 3 tukang). */
+export const repairCost = (state: GameState): number => money(state, REPAIR_BASE * Math.max(0.25, 1 - 0.3 * staffSkill(state, 'tukang')));
 
 const REPAIR_BASE = 150_000;
 

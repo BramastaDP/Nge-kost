@@ -99,15 +99,20 @@ describe('perbaikan kamar', () => {
     expect(r.renovation).toBeNull();
     expect(g.events.promises.some((p) => p.roomId === r.id)).toBe(false);
   });
-  it('renovasi total selesai instan memulihkan kamar tanpa menggantung calon penghuni', () => {
+  it('cat ulang hanya bisa 1x per kamar dan renovasi total sudah dihapus', () => {
     const g = game();
     g.finance.cash = 1e9;
     g.progress.xp = 9999;
     const vacant = allRooms(g).find((x) => !x.tenantId)!;
     vacant.condition = 40;
-    expect(applyCommand(g, { type: 'buy_upgrade', roomId: vacant.id, upgrade: 'renovasi_total' }).ok).toBe(true);
+    vacant.cleanliness = 40;
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: vacant.id, upgrade: 'renovasi_total' })).toMatchObject({ ok: false, error: 'err.bad_upgrade' });
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: vacant.id, upgrade: 'cat_ulang' }).ok).toBe(true);
     expect(vacant.renovation).toBeNull();
-    expect(vacant.condition).toBe(100);
+    expect(vacant.cleanliness).toBe(100);
+    expect(vacant.condition).toBe(50);
+    expect(vacant.painted).toBe(true);
+    expect(applyCommand(g, { type: 'buy_upgrade', roomId: vacant.id, upgrade: 'cat_ulang' })).toMatchObject({ ok: false, error: 'err.already_has' });
   });
 });
 

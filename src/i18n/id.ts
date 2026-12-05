@@ -657,7 +657,7 @@ export const id: Record<string, string> = {
   'upgradedesc.led': 'Pemakaian listrik kamar turun sekitar 12%.',
   'upgradedesc.keran_hemat': 'Pemakaian air kamar turun 25%.',
   'upgradedesc.kamar_mandi_dalam': 'Mengubah kamar mandi luar jadi dalam. Mahal dan lama, tapi sewa wajar naik jauh. Air sedikit naik.',
-  'upgradedesc.cat_ulang': 'Dinding segar: kamar jadi bersih sempurna dan kondisi naik. Pengerjaan 3 hari.',
+  'upgradedesc.cat_ulang': 'Dinding segar (1× per kamar): kamar langsung bersih 100%, kondisi naik, dan nilai sewa meningkat.',
   'upgradedesc.renovasi_total': 'Kondisi dan kebersihan kamar penuh kembali. Pengerjaan 10 hari, penghuni terganggu selama itu.',
   'common.dapur_bersama': 'Dapur bersama',
   'common.mesin_cuci': 'Mesin cuci',
