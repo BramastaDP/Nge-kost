@@ -26,8 +26,14 @@ export const branchCities = (state: GameState): CityId[] => BRANCH_ORDER.filter(
 
 export const branchCost = (state: GameState, cityId: CityId): number => roundK(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
 
-/** Nilai buku cabang (dipakai kekayaan bersih): sebagian modal yang bisa dipulihkan. */
-export const branchBookValue = (state: GameState, cityId: CityId): number => roundK(branchCost(state, cityId) * BUILDING_RESALE);
+/** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
+export function branchBookValue(state: GameState, cityId: CityId): number {
+  const b = branchOf(state, cityId);
+  const lv = Math.max(0, Math.min(BRANCH_MAX_LEVEL, b?.level ?? 0));
+  let upShare = 0;
+  for (let i = 0; i < lv; i++) upShare += UPGRADE_SHARE[i] ?? 0;
+  return roundK(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
+}
 
 export const totalBranchValue = (state: GameState): number => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
 

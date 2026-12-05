@@ -32,7 +32,7 @@ const homeSlotsOf = (t: Tenant, weekend: boolean): number =>
 /** Kebiasaan yang bergeser ke dapur bersama bila ada: masak di kamar tak lagi boros dan berantakan. */
 const habitScale = (state: GameState, h: HabitId): number => (h === 'masak_di_kamar' && hasCommon(state, 'dapur_bersama') ? 0.5 : 1);
 
-function dailyKwh(state: GameState, t: Tenant, weekend: boolean, room: Room): number {
+export function dailyKwh(state: GameState, t: Tenant, weekend: boolean, room: Room): number {
   const homeSlots = homeSlotsOf(t, weekend);
   const habits = t.habits.reduce((a, h) => a + HABITS[h].kwh * habitScale(state, h), 0);
   const ac = room.facilities.includes('ac') ? 0.35 * homeSlots : 0; // AC menyala saat penghuni di kamar

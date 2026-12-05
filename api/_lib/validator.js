@@ -6437,8 +6437,14 @@ const BRANCH_UPKEEP = 25e4;
 const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
 const branchCost = (state, cityId) => roundK$1(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
-/** Nilai buku cabang (dipakai kekayaan bersih): sebagian modal yang bisa dipulihkan. */
-const branchBookValue = (state, cityId) => roundK$1(branchCost(state, cityId) * BUILDING_RESALE);
+/** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
+function branchBookValue(state, cityId) {
+	const b = branchOf(state, cityId);
+	const lv = Math.max(0, Math.min(3, b?.level ?? 0));
+	let upShare = 0;
+	for (let i = 0; i < lv; i++) upShare += UPGRADE_SHARE[i] ?? 0;
+	return roundK$1(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
+}
 const totalBranchValue = (state) => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
 /** Pendapatan bulanan sebuah cabang pada kondisi sekarang. `noise` (-0,05…0,08) menggeser hunian; 0 untuk perkiraan. */
 function branchIncome(state, cityId, noise = 0) {
@@ -8373,6 +8379,11 @@ const dictionaries = { id: {
 	"cat.kebersihan": "Kebersihan",
 	"cat.kejadian": "Kejadian",
 	"cat.lain": "Lain-lain",
+	"cat.lainnya": "Hadiah & lainnya",
+	"cat.cicilan": "Cicilan pinjaman",
+	"cat.sewa_kavling": "Usaha kavling",
+	"cat.sewa_cabang": "Cabang kota lain",
+	"cat.sewa_landmark": "Landmark kota",
 	"cat.listrik": "Listrik",
 	"cat.misi": "Misi",
 	"cat.net_worth": "Kekayaan",

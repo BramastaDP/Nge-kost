@@ -47,6 +47,20 @@ export function warungNextCost(state: GameState): number | null {
   return next ? money(state, next.cost) : null;
 }
 
+/** Perkiraan omzet kotor bulanan warung pada kondisi sekarang (memperhitungkan stok/otomasi). */
+export function warungMonthlyGross(state: GameState): number {
+  const lv = WARUNG_LEVELS[state.warung.level - 1];
+  if (!lv) return 0;
+  const st = warungStock(state);
+  const stockMult = st <= 0 ? 0.72 : st >= 40 && state.automation?.autoWarung ? 1.08 : 1;
+  return Math.round((revenue(state, lv.income) * stockMult) / 1000) * 1000;
+}
+
+/** Perkiraan biaya bahan dagangan bulanan warung (HPP). */
+export function warungMonthlyCogs(state: GameState): number {
+  return Math.round(warungMonthlyGross(state) * WARUNG_COGS);
+}
+
 /** Perkiraan laba bersih bulanan warung pada kondisi sekarang. */
 export function warungForecast(state: GameState): number {
   const lv = WARUNG_LEVELS[state.warung.level - 1];

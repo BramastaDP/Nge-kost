@@ -3,9 +3,8 @@ import { daysToNextIncome } from '../systems/billing';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t } from '../i18n';
 import { formatDateShort, formatRupiah } from '../i18n/format';
-import { livingTenants } from '../engine/helpers';
 import type { GameState } from '../engine/types';
-import { computeMonthlyBills } from '../systems/finance';
+import { monthlyCashflowForecast } from '../systems/cashflow';
 import { assetBreakdown } from '../systems/invest';
 import { diamondsOf } from '../systems/diamonds';
 import { formatClock } from './scene/palette';
@@ -46,13 +45,11 @@ export function useCountUp(value: number, ms = 500): number {
 }
 
 export function monthlyIncome(g: GameState): number {
-  return livingTenants(g).filter((x) => x.roomId).reduce((a, x) => a + x.rent, 0);
+  return monthlyCashflowForecast(g).totalIncome;
 }
 
 export function monthlyBills(g: GameState): number {
-  const last = g.finance.reports.at(-1);
-  if (last) return last.totalExpense - (last.expense.deposit_kembali ?? 0);
-  return computeMonthlyBills(g).reduce((a, b) => a + b.amount, 0);
+  return monthlyCashflowForecast(g).totalExpense;
 }
 
 interface Props {
@@ -72,14 +69,17 @@ interface Props {
 export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view, setView, open }: Props) {
   const prop = g.properties[0]!;
   const ver = store.ver;
-  const { assets, inc, bills, tip, season, nextIn } = useMemo(() => ({
-    assets: assetBreakdown(g),
-    inc: monthlyIncome(g),
-    bills: monthlyBills(g),
-    tip: currentTip(g),
-    season: seasonEffects(g.clock.date)[0],
-    nextIn: daysToNextIncome(g),
-  }), [g, ver]);
+  const { assets, inc, bills, tip, season, nextIn } = useMemo(() => {
+    const cf = monthlyCashflowForecast(g);
+    return {
+      assets: assetBreakdown(g),
+      inc: cf.totalIncome,
+      bills: cf.totalExpense,
+      tip: currentTip(g),
+      season: seasonEffects(g.clock.date)[0],
+      nextIn: daysToNextIncome(g),
+    };
+  }, [g, ver]);
   const cashShown = useCountUp(g.finance.cash);
   const nwShown = useCountUp(assets.netWorth);
   const go = (id: string) => open(sheet === id ? null : id);
@@ -129,13 +129,18 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
               <span class="hud-rank-go" aria-hidden="true">🏆</span>
             </div>
           </button>
-          <div class="hud-cell hud-flow" title={`Pemasukan sewa ${formatRupiah(inc)}/bln · Tagihan operasional ${formatRupiah(bills)}/bln`}>
+          <button
+            type="button"
+            class="hud-cell hud-flow hud-flow-btn"
+            onClick={() => go('keuangan')}
+            title={`Proyeksi Arus Kas Rutin/Bln: Masuk +${formatRupiah(inc)} · Keluar −${formatRupiah(bills)} · Bersih ${inc - bills >= 0 ? '+' : ''}${formatRupiah(inc - bills)} · Klik untuk lihat rincian lengkap`}
+          >
             <span class="hud-k">ARUS KAS / BLN</span>
             <div class="hud-flow-vals">
               <span class="hud-in">+{shortMoney(inc)}</span>
               <span class="hud-out">−{shortMoney(bills)}</span>
             </div>
-          </div>
+          </button>
         </div>
       </header>
 
