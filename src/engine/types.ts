@@ -298,6 +298,8 @@ export interface Branch {
   level?: number;
   /** Modal yang dibayar saat membuka (Rupiah, sebelum inflasi nilai buku). */
   paid: number;
+  /** Harga dasar kota saat dibuka (tanpa inflasi); dasar nilai buku & biaya renovasi. Kosong = harga lama. */
+  base?: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
   lastIncome: number;
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newGame';
-import { BRANCH_LEVELS, BRANCH_ORDER, START_CITY, branchUnlockLevel, CITIES } from '../src/data/cities';
+import { BRANCH_COST, BRANCH_LEVELS, BRANCH_ORDER, LEGACY_BRANCH_COST, START_CITY, branchUnlockLevel, CITIES } from '../src/data/cities';
 import { LEVEL_XP } from '../src/data/progress';
-import { branchBlocker, branchCities, branchCost, branchIncome, branchOf } from '../src/systems/branches';
+import { branchBlocker, branchBookValue, branchCities, branchCost, branchIncome, branchOf } from '../src/systems/branches';
 import { netWorth } from '../src/systems/invest';
 import { parseSave } from '../src/save';
 import type { GameState } from '../src/engine/types';
@@ -22,16 +22,16 @@ describe('kost cabang antar kota', () => {
     expect(g.branches).toEqual([]);
   });
 
-  it('level pembuka naik berurutan: 8, 10, 12 (kota asal tidak bisa jadi cabang)', () => {
-    expect(BRANCH_LEVELS).toEqual([8, 10, 12]);
-    expect(branchUnlockLevel('jakarta', 'yogyakarta')).toBe(8);
-    expect(branchUnlockLevel('jakarta', 'bandung')).toBe(10);
-    expect(branchUnlockLevel('jakarta', 'surabaya')).toBe(12);
+  it('level pembuka naik berurutan: 10, 12, 14 (kota asal tidak bisa jadi cabang)', () => {
+    expect(BRANCH_LEVELS).toEqual([10, 12, 14]);
+    expect(branchUnlockLevel('jakarta', 'yogyakarta')).toBe(10);
+    expect(branchUnlockLevel('jakarta', 'bandung')).toBe(12);
+    expect(branchUnlockLevel('jakarta', 'surabaya')).toBe(14);
     expect(branchUnlockLevel('jakarta', 'jakarta')).toBeNull();
     // bila asalnya Bandung, urutan menyesuaikan (Jakarta tetap kota paling akhir)
-    expect(branchUnlockLevel('bandung', 'yogyakarta')).toBe(8);
-    expect(branchUnlockLevel('bandung', 'surabaya')).toBe(10);
-    expect(branchUnlockLevel('bandung', 'jakarta')).toBe(12);
+    expect(branchUnlockLevel('bandung', 'yogyakarta')).toBe(10);
+    expect(branchUnlockLevel('bandung', 'surabaya')).toBe(12);
+    expect(branchUnlockLevel('bandung', 'jakarta')).toBe(14);
     expect(BRANCH_ORDER.length).toBe(CITIES.length);
   });
 
@@ -39,9 +39,9 @@ describe('kost cabang antar kota', () => {
     const g = mk();
     g.finance.cash = 1e9;
     expect(applyCommand(g, { type: 'open_branch', cityId: 'yogyakarta' })).toMatchObject({ ok: false, error: 'err.need_level' });
-    atLevel(g, 8);
+    atLevel(g, 10);
     expect(applyCommand(g, { type: 'open_branch', cityId: 'jakarta' })).toMatchObject({ ok: false, error: 'err.branch_home' });
-    expect(applyCommand(g, { type: 'open_branch', cityId: 'bandung' })).toMatchObject({ ok: false, error: 'err.need_level' }); // butuh 10
+    expect(applyCommand(g, { type: 'open_branch', cityId: 'bandung' })).toMatchObject({ ok: false, error: 'err.need_level' }); // butuh 12
     g.finance.cash = 1_000_000;
     expect(applyCommand(g, { type: 'open_branch', cityId: 'yogyakarta' })).toMatchObject({ ok: false, error: 'err.no_cash' });
     g.finance.cash = 1e9;
@@ -52,7 +52,7 @@ describe('kost cabang antar kota', () => {
 
   it('membuka cabang memotong kas sebesar modal tetapi kekayaan bersih turun hanya sebesar susut nilai buku', () => {
     const g = mk();
-    g.finance.cash = 1e9; atLevel(g, 8);
+    g.finance.cash = 1e9; atLevel(g, 10);
     const cost = branchCost(g, 'yogyakarta');
     const nw0 = netWorth(g);
     expect(applyCommand(g, { type: 'open_branch', cityId: 'yogyakarta' }).ok).toBe(true);
@@ -63,7 +63,7 @@ describe('kost cabang antar kota', () => {
 
   it('pendapatan bulanan masuk buku kas tiap awal bulan, dan pengelola meningkatkannya', () => {
     const g = mk();
-    g.finance.cash = 1e9; atLevel(g, 8);
+    g.finance.cash = 1e9; atLevel(g, 10);
     applyCommand(g, { type: 'open_branch', cityId: 'yogyakarta' });
     const noMgr = branchIncome(g, 'yogyakarta');
     g.staff.push({ id: 'stf_x', name: 'P', role: 'pengelola', skill: 1, wage: 1, hiredDay: 0, loyalty: 90, lastTrainedDay: -999, lastThrYear: 0 } as never);
@@ -89,4 +89,23 @@ describe('kost cabang antar kota', () => {
     expect(back.branches).toEqual([]);
     expect(() => { for (let i = 0; i < 40; i++) advanceDay(back); }).not.toThrow();
   });
+
+  it('harga baru: Yogyakarta lebih murah dari Bandung dan Surabaya, dan cabang lama tetap dinilai dengan harga lama', () => {
+    const g = mk();
+    g.finance.cash = 5e9; atLevel(g, 14);
+    const y = branchCost(g, 'yogyakarta'), b = branchCost(g, 'bandung'), s = branchCost(g, 'surabaya');
+    expect(y).toBeLessThan(b);
+    expect(b).toBeLessThan(s);
+    expect(y).toBeGreaterThan(150_000_000);
+    // cabang baru dinilai dari harga barunya
+    expect(applyCommand(g, { type: 'open_branch', cityId: 'yogyakarta' }).ok).toBe(true);
+    expect(branchOf(g, 'yogyakarta')!.base).toBe(BRANCH_COST.yogyakarta);
+    expect(branchBookValue(g, 'yogyakarta')).toBeGreaterThan(y * 0.8);
+    // cabang yang dibuka sebelum perubahan (tanpa `base`) tetap bernilai seperti dulu, tidak melonjak
+    applyCommand(g, { type: 'open_branch', cityId: 'bandung' });
+    delete branchOf(g, 'bandung')!.base;
+    expect(branchBookValue(g, 'bandung')).toBeLessThan(b * 0.5);
+    expect(branchBookValue(g, 'bandung')).toBeGreaterThan(LEGACY_BRANCH_COST.bandung * 0.8);
+  });
 });
+

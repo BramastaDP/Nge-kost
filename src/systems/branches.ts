@@ -1,7 +1,7 @@
 import { prevPeriod } from '../engine/calendar';
 import { book, clamp, fail, OK, pushMessage, type CommandResult } from '../engine/helpers';
 import type { Branch, CityId, GameState } from '../engine/types';
-import { BRANCH_COST, BRANCH_ORDER, branchUnlockLevel, CITY_BY_ID } from '../data/cities';
+import { BRANCH_COST, BRANCH_ORDER, branchUnlockLevel, CITY_BY_ID, LEGACY_BRANCH_COST } from '../data/cities';
 import { ECONOMY, inflationFactor } from '../data/economy';
 import { BUILDING_RESALE } from '../data/invest';
 import { levelOf } from '../data/progress';
@@ -24,7 +24,13 @@ export const branchOf = (state: GameState, cityId: CityId): Branch | undefined =
 /** Kota yang bisa dibuka sebagai cabang (semua kecuali kota asal), urut dari yang termudah. */
 export const branchCities = (state: GameState): CityId[] => BRANCH_ORDER.filter((c) => c !== state.meta.cityId);
 
-export const branchCost = (state: GameState, cityId: CityId): number => roundK(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
+/** Harga dasar cabang: cabang yang sudah dimiliki memakai harga saat dibuka (cabang lama = harga lama), yang belum dibuka memakai harga sekarang. */
+export const branchBase = (state: GameState, cityId: CityId): number => {
+  const b = branchOf(state, cityId);
+  return b ? b.base ?? LEGACY_BRANCH_COST[cityId] : BRANCH_COST[cityId];
+};
+
+export const branchCost = (state: GameState, cityId: CityId): number => roundK(branchBase(state, cityId) * inflationFactor(state.clock.elapsedDays));
 
 /** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
 export function branchBookValue(state: GameState, cityId: CityId): number {
@@ -66,7 +72,7 @@ export function openBranch(state: GameState, cityId: CityId): CommandResult {
   const cost = branchCost(state, cityId);
   if (state.finance.cash < cost) return fail('err.no_cash');
   state.finance.cash -= cost; // pembelian aset: bukan pengeluaran operasional
-  state.branches.push({ cityId, openedDay: state.clock.elapsedDays, paid: cost, lastIncome: 0, manager: false, level: 0 });
+  state.branches.push({ cityId, openedDay: state.clock.elapsedDays, paid: cost, base: BRANCH_COST[cityId], lastIncome: 0, manager: false, level: 0 });
   addJournal(state, { kind: 'bangunan', textKey: 'journal.open_branch', params: { city: `city.${cityId}` } });
   return OK;
 }

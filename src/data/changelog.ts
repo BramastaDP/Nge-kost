@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8',
+    date: '2026-12-07',
+    title: 'Membuka kota baru kini jadi pencapaian besar',
+    items: [
+      'Membuka kost cabang di kota lain lebih mahal dan butuh level lebih tinggi. Urutannya setelah Jakarta: Yogyakarta (Lv 10), lalu Bandung (Lv 12), lalu Surabaya (Lv 14).',
+      'Cabang yang sudah kamu buka sebelumnya tidak berubah nilainya.',
+      'Peta tiap kota akan datang bertahap, dimulai dari Yogyakarta.',
+    ],
+  },
+  {
     version: '1.7',
     date: '2026-12-07',
     title: 'Kota makin hidup: usahamu punya pesaing',

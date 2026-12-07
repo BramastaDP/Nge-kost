@@ -20,9 +20,11 @@ export const START_CITY: CityId = 'jakarta';
 
 /** Urutan membuka kota cabang (rentang sewa dan persaingan yang makin tinggi) dan level juragan yang dibutuhkan untuk tiap urutan. */
 export const BRANCH_ORDER: CityId[] = ['yogyakarta', 'bandung', 'surabaya', 'jakarta'];
-export const BRANCH_LEVELS = [8, 10, 12] as const;
+export const BRANCH_LEVELS = [10, 12, 14] as const;
 /** Modal membuka cabang (Rupiah, sebelum inflasi). */
-export const BRANCH_COST: Record<CityId, number> = { yogyakarta: 60_000_000, bandung: 70_000_000, surabaya: 80_000_000, jakarta: 90_000_000 };
+export const BRANCH_COST: Record<CityId, number> = { yogyakarta: 200_000_000, bandung: 350_000_000, surabaya: 550_000_000, jakarta: 800_000_000 };
+/** Harga lama (sebelum dinaikkan): dipakai menilai cabang yang sudah dibuka sebelum perubahan agar kekayaan pemain tidak melonjak. */
+export const LEGACY_BRANCH_COST: Record<CityId, number> = { yogyakarta: 60_000_000, bandung: 70_000_000, surabaya: 80_000_000, jakarta: 90_000_000 };
 
 /** Level juragan yang dibutuhkan untuk membuka cabang di `cityId`, atau null bila itu kota asal. */
 export function branchUnlockLevel(homeId: CityId, cityId: CityId): number | null {

@@ -126,7 +126,7 @@ function SemuaUsahaPanel() {
       <h3 class="aset-h">🏢 Daftar Semua Usaha Aktif</h3>
       {g.warung.level === 0 && builtLots.length === 0 && g.branches.length === 0 && ownedLandmarks.length === 0 && (
         <div class="card">
-          <small class="hint">Belum ada usaha tambahan yang berdiri. Bangun Warung (Lv 3), beli Kavling &amp; bangun Laundry/Minimarket/Kafe (Lv 5), atau buka Cabang (Lv 8) untuk menambah pendapatan pasif!</small>
+          <small class="hint">Belum ada usaha tambahan yang berdiri. Bangun Warung (Lv 3), beli Kavling &amp; bangun Laundry/Minimarket/Kafe (Lv 5), atau buka Cabang (Lv 10) untuk menambah pendapatan pasif!</small>
         </div>
       )}
 
