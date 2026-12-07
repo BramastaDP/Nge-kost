@@ -342,6 +342,8 @@ export const id: Record<string, string> = {
   'world.name.kolonial': 'Gedung bersejarah',
   'world.type.ruko': 'Rumah toko tiga lantai di tepi jalan raya. Lantai bawah berjualan, lantai atas hunian atau kantor kecil.',
   'world.type.kolonial': 'Bangunan kolonial peninggalan lama dengan jendela berlengkung dan jam di puncaknya. Jadi ikon kawasan.',
+  'world.type.joglo': 'Pendopo joglo beratap limasan tumpang dengan tiang kayu jati terbuka. Tempat kumpul warga, latihan karawitan, dan rapat kampung.',
+  'world.type.angkringan': 'Sentra angkringan khas Jogja lengkap dengan gerobak pikul, ceret kopi joss di atas anglo arang, dan tikar lesehan tempat mahasiswa nongkrong sampai dini hari.',
   'world.effect_title': 'Pengaruh ke kostmu',
   'world.effect_line': 'Calon {occ|t} +{pct}%',
   'world.name.tower': 'Gedung perkantoran',

@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { JogloKost } from './JogloKost';
+import { AngkringanPlaza, AngkringanStall, JogloHall, SawahSaung, Scarecrow, YogyaMonument } from './YogyaLandmarks';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
   BUILDINGS, GUARD_POST, LOTS, PARKED, PARKING, STAFF_SPOTS, POLES, SIGNALS, STALLS, TREES, WIRES, WORLD_H, WORLD_W, activeWorldId, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
@@ -159,15 +160,37 @@ export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: bool
         }
         case 'g': tile(x, y, GROUND.field); break;
         case 'w': {
-          // sawah: petak hijau muda bergaris pematang dengan rumpun padi
-          tile(x, y, alt ? '#b9d977' : '#aed06c');
-          line([x, y + 0.04], [x + 1, y + 0.04], 0.5, 1.2, '#7a9a4a');
-          line([x + 0.04, y], [x + 0.04, y + 1], 0.5, 1.2, '#7a9a4a');
+          // sawah khas Sleman/Yogya: 3 fase tanam (bajak berair, padi muda hijau, padi menguning panen) dalam petak 3×2 berpematang
+          const plot = hashStr(`plot_${Math.floor(x / 3)}_${Math.floor(y / 2)}`) % 4;
           const wh = hashStr(`sw${x}_${y}`);
-          for (let k = 0; k < 3; k++) {
-            const gp = project(x + 0.22 + ((wh >> (k * 3)) % 5) * 0.12, y + 0.25 + ((wh >> (k * 3 + 1)) % 5) * 0.12);
-            lines.set('#4f8a3b|0.8|0.9|round', (lines.get('#4f8a3b|0.8|0.9|round') ?? '') + `M${fmt(gp.sx - 1.6)} ${fmt(gp.sy)}q.4 -2.4 .8 -2.8M${fmt(gp.sx)} ${fmt(gp.sy)}q0 -3 .3 -3.4M${fmt(gp.sx + 1.6)} ${fmt(gp.sy)}q-.4 -2.4 -.8 -2.8`);
+          if (plot === 0) {
+            // petak bajak berair memantulkan langit + bibit padi muda
+            tile(x, y, alt ? '#8ab995' : '#82b08d');
+            line([x + 0.16, y + 0.45], [x + 0.78, y + 0.45], 0.48, 1.1, '#d9f4fa');
+            for (let k = 0; k < 2; k++) {
+              const gp = project(x + 0.25 + k * 0.42, y + 0.35 + ((wh >> (k * 3)) % 3) * 0.14);
+              lines.set('#4c8f41|0.75|0.85|round', (lines.get('#4c8f41|0.75|0.85|round') ?? '') + `M${fmt(gp.sx)} ${fmt(gp.sy)}l.2 -2.2M${fmt(gp.sx + 1.8)} ${fmt(gp.sy + 0.4)}l-.2 -2.1`);
+            }
+          } else if (plot === 3) {
+            // padi menguning siap panen
+            tile(x, y, alt ? '#dac963' : '#d0be57');
+            for (let k = 0; k < 3; k++) {
+              const gp = project(x + 0.2 + ((wh >> (k * 3)) % 5) * 0.13, y + 0.24 + ((wh >> (k * 3 + 1)) % 5) * 0.13);
+              lines.set('#9e7821|0.85|0.9|round', (lines.get('#9e7821|0.85|0.9|round') ?? '') + `M${fmt(gp.sx - 1.5)} ${fmt(gp.sy)}q.6 -2.6 1.5 -2.9M${fmt(gp.sx)} ${fmt(gp.sy)}q.3 -3 1.2 -3.3M${fmt(gp.sx + 1.5)} ${fmt(gp.sy)}q0 -2.4 .9 -2.7`);
+            }
+          } else {
+            // padi hijau subur
+            tile(x, y, alt ? '#b7d970' : '#aad064');
+            for (let k = 0; k < 3; k++) {
+              const gp = project(x + 0.22 + ((wh >> (k * 3)) % 5) * 0.12, y + 0.25 + ((wh >> (k * 3 + 1)) % 5) * 0.12);
+              lines.set('#4f8a3b|0.8|0.9|round', (lines.get('#4f8a3b|0.8|0.9|round') ?? '') + `M${fmt(gp.sx - 1.6)} ${fmt(gp.sy)}q.4 -2.4 .8 -2.8M${fmt(gp.sx)} ${fmt(gp.sy)}q0 -3 .3 -3.4M${fmt(gp.sx + 1.6)} ${fmt(gp.sy)}q-.4 -2.4 -.8 -2.8`);
+            }
           }
+          // pematang lebih tegas di batas petak sawah 3×2
+          const bundY = y % 2 === 0;
+          const bundX = x % 3 === 0;
+          line([x, y + 0.04], [x + 1, y + 0.04], bundY ? 0.72 : 0.34, bundY ? 1.8 : 0.9, bundY ? '#7c8f47' : '#7a9a4a');
+          line([x + 0.04, y], [x + 0.04, y + 1], bundX ? 0.72 : 0.34, bundX ? 1.8 : 0.9, bundX ? '#7c8f47' : '#7a9a4a');
           break;
         }
         case 'x': {
@@ -199,41 +222,43 @@ export function Ground({ unlockedNorth = false, cityId }: { unlockedNorth?: bool
   }
   for (const [col, d] of dots) out.push(<path key={`d${col}`} d={d} fill={col} />);
   out.push(...ripples);
-  // Lintasan jogging terakota di Taman Tebet Eco Park (utara & selatan) + perahu kecil di Kanal Banjir
-  out.push(
-    <polygon
-      key="ecopark-track-n"
-      points={points([[23.5, 32.35, 0], [32.5, 32.35, 0], [32.5, 33.65, 0], [23.5, 33.65, 0]])}
-      fill="none"
-      stroke="#d9895b"
-      stroke-width={2.1}
-      stroke-linejoin="round"
-      opacity={0.78}
-    />,
-    <polygon
-      key="ecopark-track-s"
-      points={points([[23.6, 37.35, 0], [33.4, 37.35, 0], [33.4, 39.55, 0], [23.6, 39.55, 0]])}
-      fill="none"
-      stroke="#d9895b"
-      stroke-width={2.1}
-      stroke-linejoin="round"
-      opacity={0.78}
-    />,
-  );
-  for (const [bx, by, col] of [[12.6, 28.4, '#e67e22'], [32.8, 28.6, '#2a9d8f']] as const) {
-    const bp = project(bx, by);
+  // Lintasan jogging terakota di Taman Tebet Eco Park (utara & selatan) + perahu kecil di Kanal Banjir (khusus peta Jakarta)
+  if (activeWorldId() === 'jakarta') {
     out.push(
-      <g key={`boat_${bx}`} transform={`translate(${bp.sx.toFixed(1)},${bp.sy.toFixed(1)})`} pointer-events="none">
-        {/* animasi di <g> dalam: animasi CSS ber-transform menimpa atribut transform, jadi tak boleh sekelas dengan translate posisi */}
-        <g class="bob-soft">
-          <ellipse cx={0} cy={2.4} rx={11} ry={3.2} fill="#e8f7ff" opacity={0.32} />
-          <path d="M-9 0 L-5.5 3.6 L5.5 3.6 L9 0 L5.5 -2.2 L-5.5 -2.2 Z" fill={col} stroke="#1d3540" stroke-width={0.6} />
-          <rect x={-3.4} y={-2} width={6.8} height={2.4} rx={0.6} fill="#f7efe1" />
-          <circle cx={0.8} cy={-3.4} r={1.35} fill="#f3c69f" />
-          <rect x={-0.6} y={-2.2} width={2.8} height={2.4} rx={0.6} fill="#f4c20d" />
-        </g>
-      </g>,
+      <polygon
+        key="ecopark-track-n"
+        points={points([[23.5, 32.35, 0], [32.5, 32.35, 0], [32.5, 33.65, 0], [23.5, 33.65, 0]])}
+        fill="none"
+        stroke="#d9895b"
+        stroke-width={2.1}
+        stroke-linejoin="round"
+        opacity={0.78}
+      />,
+      <polygon
+        key="ecopark-track-s"
+        points={points([[23.6, 37.35, 0], [33.4, 37.35, 0], [33.4, 39.55, 0], [23.6, 39.55, 0]])}
+        fill="none"
+        stroke="#d9895b"
+        stroke-width={2.1}
+        stroke-linejoin="round"
+        opacity={0.78}
+      />,
     );
+    for (const [bx, by, col] of [[12.6, 28.4, '#e67e22'], [32.8, 28.6, '#2a9d8f']] as const) {
+      const bp = project(bx, by);
+      out.push(
+        <g key={`boat_${bx}`} transform={`translate(${bp.sx.toFixed(1)},${bp.sy.toFixed(1)})`} pointer-events="none">
+          {/* animasi di <g> dalam: animasi CSS ber-transform menimpa atribut transform, jadi tak boleh sekelas dengan translate posisi */}
+          <g class="bob-soft">
+            <ellipse cx={0} cy={2.4} rx={11} ry={3.2} fill="#e8f7ff" opacity={0.32} />
+            <path d="M-9 0 L-5.5 3.6 L5.5 3.6 L9 0 L5.5 -2.2 L-5.5 -2.2 Z" fill={col} stroke="#1d3540" stroke-width={0.6} />
+            <rect x={-3.4} y={-2} width={6.8} height={2.4} rx={0.6} fill="#f7efe1" />
+            <circle cx={0.8} cy={-3.4} r={1.35} fill="#f3c69f" />
+            <rect x={-0.6} y={-2.2} width={2.8} height={2.4} rx={0.6} fill="#f4c20d" />
+          </g>
+        </g>,
+      );
+    }
   }
   // garis lapangan: tiap area 'g' terhubung digambar kotak lapangan, garis tengah, dan lingkaran tengahnya sendiri
   const seenField = new Set<string>();
@@ -846,6 +871,16 @@ export function LampGlows({ opacity, view }: { opacity: number; view?: { x: numb
         if (view && (p.sx + 5.8 < view.x - 40 || p.sx + 5.8 > view.x + view.w + 40 || p.sy - 26 < view.y - 40 || p.sy - 26 > view.y + view.h + 40)) return null;
         return <circle key={`g${x}_${y}`} cx={p.sx + 5.8} cy={p.sy - 26.2} r={36} fill="url(#lampGlow)" />;
       })}
+      {STALLS.filter((s) => s.kind === 'angkringan').map((s, i) => {
+        const p = project(s.x, s.y);
+        if (view && (p.sx < view.x - 45 || p.sx > view.x + view.w + 45 || p.sy - 14 < view.y - 45 || p.sy - 14 > view.y + view.h + 45)) return null;
+        return <circle key={`ga${i}`} cx={p.sx} cy={p.sy - 14} r={32} fill="url(#lampGlow)" opacity={0.85} />;
+      })}
+      {BUILDINGS.filter((b) => b.type === 'angkringan').map((b) => {
+        const p = project(b.x + b.w / 2, b.y + b.d / 2, 12);
+        if (view && (p.sx < view.x - 60 || p.sx > view.x + view.w + 60 || p.sy < view.y - 60 || p.sy > view.y + view.h + 60)) return null;
+        return <circle key={`gab_${b.id}`} cx={p.sx} cy={p.sy} r={54} fill="url(#lampGlow)" opacity={0.95} />;
+      })}
     </g>
   );
 }
@@ -967,10 +1002,10 @@ function LotView({ id, zoom = 1 }: { id: string; zoom?: number }) {
           </>
         )}
         {building === 'angkringan' && (
-          <>
-            <Box b={{ id: `own_${id}`, type: 'shop', x: l.x + 0.25, y: l.y + 0.3, w: l.w - 0.5, d: l.d - 0.6, h: 12 + lv * 3, wall: '#e8d3a8', roof: '#a9783f' }} />
-            <polygon points={points([[l.x + 0.25, l.y + l.d - 0.3, 9 + lv * 3], [l.x + l.w - 0.25, l.y + l.d - 0.3, 9 + lv * 3], [l.x + l.w - 0.25, l.y + l.d - 0.3, 12 + lv * 3], [l.x + 0.25, l.y + l.d - 0.3, 12 + lv * 3]])} fill="#c0392b" pointer-events="none" />
-          </>
+          <AngkringanPlaza
+            b={{ id: `own_${id}`, type: 'angkringan', x: l.x + 0.08, y: l.y + 0.08, w: l.w - 0.16, d: l.d - 0.16, h: 12 + lv * 2, wall: '#e8d3a8', roof: lv >= 3 ? '#c45b2c' : '#2c6aa0' }}
+            onTap={() => interaction.onLot(id)}
+          />
         )}
         {building === 'burjo' && (
           <>
@@ -1354,14 +1389,35 @@ export function CityMomentPin({ x, y, icon, label, onTap }: { x: number; y: numb
 /** Benda berdiri terurut kedalaman, dipisah: di belakang kost dan di depan kost. */
 export function standingItems(kost: { x: number; y: number; w: number; d: number }, zoom = 1, unlockedNorth = false, raining = false, dynamic: Walker[] = [], site: { guarded?: boolean; building?: boolean; branch?: boolean } = {}): { behind: JSX.Element[]; front: JSX.Element[]; defs: JSX.Element[] } {
   const items: Item[] = [];
-  for (const b of BUILDINGS) items.push({ key: depthKey(b), el: <g key={b.id}>{b.type === 'bridge' ? <Bridge b={b} /> : b.type === 'monumen' ? <Monument b={b} /> : b.type === 'jpo' ? <Jpo b={b} /> : b.type === 'billboard' ? <Billboard b={b} /> : <Box b={b} unlockedNorth={unlockedNorth} />}</g> });
+  const jakarta = activeWorldId() === 'jakarta';
+  const yogya = activeWorldId() === 'yogyakarta';
+  for (const b of BUILDINGS) {
+    const el = b.type === 'bridge' ? <Bridge b={b} />
+      : b.type === 'monumen' ? (yogya ? <YogyaMonument b={b} onTap={tap(() => interaction.onBuilding(b))} /> : <Monument b={b} />)
+      : b.type === 'joglo' ? <JogloHall b={b} onTap={tap(() => interaction.onBuilding(b))} />
+      : b.type === 'angkringan' ? <AngkringanPlaza b={b} onTap={tap(() => interaction.onBuilding(b))} />
+      : b.type === 'jpo' ? <Jpo b={b} />
+      : b.type === 'billboard' ? <Billboard b={b} />
+      : <Box b={b} unlockedNorth={unlockedNorth} />;
+    items.push({ key: depthKey(b), el: <g key={b.id}>{el}</g> });
+  }
   for (const [x, y] of TREES) items.push({ key: x + y + 1, el: <Tree key={`tr${x}_${y}`} x={x} y={y} /> });
   if (unlockedNorth) {
     for (const [x, y] of NORTH_EXTRA_TREES) items.push({ key: x + y + 1, el: <Tree key={`ntr${x}_${y}`} x={x} y={y} /> });
   }
-  const jakarta = activeWorldId() === 'jakarta';
   if (jakarta) items.push({ key: 28.5 + 37.5, el: <TebetEcoParkBridge key="tebet-link" /> });
   if (jakarta && (!zoom || zoom > 0.6)) items.push({ key: 25.5 + 38.4 + 0.5, el: <TebetGazebo key="tebet-gazebo" /> });
+  if (yogya) {
+    // Saung bambu & orang-orangan sawah di hamparan sawah kaki Merapi dan Karangwuni
+    for (const [sx, sy] of [[3, 2], [29, 5], [6, 31]] as const) {
+      items.push({ key: sx + sy + 1, el: <SawahSaung key={`sg_${sx}_${sy}`} x={sx} y={sy} /> });
+    }
+    if (!zoom || zoom > 0.6) {
+      for (const [sx, sy, sh] of [[13, 4, '#e05a47'], [35, 1, '#3b74ad'], [8, 36, '#e89b3c']] as const) {
+        items.push({ key: sx + sy + 0.9, el: <Scarecrow key={`sc_${sx}_${sy}`} x={sx} y={sy} shirt={sh} /> });
+      }
+    }
+  }
   for (const l of LOTS) {
     if (l.requiresNorth && !unlockedNorth) continue;
     items.push({ key: depthKey(l) - 0.5, el: <LotView key={l.id} id={l.id} zoom={zoom} /> });
@@ -1371,7 +1427,10 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
   if (!far) for (const p of propList()) items.push({ key: p.x + p.y + 0.1, el: <PropView key={`pr${p.x}_${p.y}`} p={p} /> });
   for (const sg of SIGNALS) items.push({ key: sg.x + sg.y + 0.6, el: <TrafficLight key={`sg${sg.x}_${sg.y}`} {...sg} /> });
   if (!far) PARKED.forEach((m, i) => items.push({ key: m.x + m.y + 0.05, el: <ParkedMotor key={`pm${i}`} {...m} /> }));
-  STALLS.forEach((st, i) => items.push({ key: st.x + st.y + 0.05, el: <Stall key={`st${i}`} {...st} /> }));
+  STALLS.forEach((st, i) => items.push({
+    key: st.x + st.y + 0.05,
+    el: st.kind === 'angkringan' ? <AngkringanStall key={`st${i}`} {...st} /> : <Stall key={`st${i}`} {...st} />,
+  }));
   if (!site.branch) items.push({ key: GUARD_POST.x + GUARD_POST.y + 1.1, el: <GuardPostView key="guardpost" guarded={!!site.guarded} /> });
   if (site.building) items.push({ key: STAFF_SPOTS.bahan[0] + STAFF_SPOTS.bahan[1] + 0.02, el: <ConstructionPile key="pile" /> });
   // Pejalan: tiap salinan disisipkan di antara bangunan/pohon/kost sesuai kedalamannya, jadi bisa tertutup bangunan.

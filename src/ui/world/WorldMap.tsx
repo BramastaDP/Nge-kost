@@ -22,6 +22,7 @@ import { hasCommon } from '../../systems/facilities';
 import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
 import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
+import { YogyaBackdrop } from './YogyaBackdrop';
 import { MapLabels, branchWorldLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
@@ -71,6 +72,9 @@ interface Props {
 
 export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onMoment, onWho, cityId = 'jakarta', onBranch }: Props) {
   const branchMode = cityId !== 'jakarta';
+  const activeCity = branchMode ? cityId : g.meta.cityId;
+  const isYogya = activeCity === 'yogyakarta';
+  const mapBounds: Bounds = isYogya ? { ...BOUNDS, minY: -60 } : BOUNDS;
   const feat = worldFeatures();
   if (savedCamCity !== cityId) { savedCam = null; savedCamCity = cityId; }
   const box = useRef<HTMLDivElement>(null);
@@ -125,7 +129,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
     }, 140);
   };
   const update = (c: Camera): void => {
-    const n = clampCamera(c, BOUNDS);
+    const n = clampCamera(c, mapBounds);
     savedCam = n;
     camRef.current = n;
     setViewport(n.x, n.y, sizeRef.current.w, sizeRef.current.h, n.zoom);
@@ -384,6 +388,8 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
 
   const skyTop = tintSky(sky.top, weather.rain);
   const skyBot = tintSky(sky.bot, weather.rain);
+  const bgMid = isYogya ? (night > 0.45 ? '#354f3d' : '#85b368') : cityTheme.water;
+  const bgBot = isYogya ? (night > 0.45 ? '#263a2e' : '#658f50') : cityTheme.seaBot;
   const rainDrops = Math.round(14 + 44 * weather.rain);
   const shadowAlpha = sun.alpha * (1 - weather.rain * 0.7);
 
@@ -392,7 +398,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       class={`world ${weather.blackout ? 'blackout' : ''}`}
       ref={box}
       style={{
-        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 38%, ${cityTheme.water} 46%, ${cityTheme.seaBot} 100%)`,
+        background: `linear-gradient(180deg, ${skyTop} 0%, ${skyBot} 38%, ${bgMid} 46%, ${bgBot} 100%)`,
         '--night': night.toFixed(2),
         '--shx': sun.dx.toFixed(1),
         '--shy': sun.dy.toFixed(1),
@@ -419,7 +425,11 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
       >
         <defs>{layers.defs}</defs>
         <g>
-          <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={cityTheme.water} />
+          {isYogya ? (
+            <YogyaBackdrop wx0={WX0} ww={WW} wh={WH} hour={hour} night={night} />
+          ) : (
+            <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={cityTheme.water} />
+          )}
           {ground}
           {cloudShadows}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { deriveWorld, WORLD_H, WORLD_W, type Rect } from '../src/data/worldKit';
 import { YOGYAKARTA_SPEC as Y } from '../src/data/worldYogya';
 import { activeWorldId, allLots, buildGrid, LOTS, lotCityId, setActiveWorld } from '../src/data/world';
+import { createNewGame } from '../src/engine/newGame';
+import { branchWorldLabels } from '../src/ui/world/labels';
 
 const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
 
@@ -96,8 +98,27 @@ describe('peta Yogyakarta', () => {
     expect(LOTS.length).toBe(Y.lots.length);
     expect(LOTS.map((l) => l.id)[0]).toBe('lot_yg_belakang1');
     expect(buildGrid().flat().join('')).not.toBe(jakGrid);
+    const sampleGame = createNewGame({ seed: 'yg-label', cityId: 'jakarta', playerName: 'Budi', playerGender: 'bapak', kostName: 'Kost Uji', kostType: 'campur' });
+    const ygLabels = branchWorldLabels(sampleGame, 'yogyakarta', 'Yogyakarta', true);
+    expect(ygLabels.some((l) => l.text === 'BUNDARAN UGM')).toBe(true);
+    expect(ygLabels.some((l) => l.text === 'TAMAN PINTAR')).toBe(false);
     setActiveWorld('jakarta');
     expect(LOTS.length).toBe(jakLots);
     expect(buildGrid().flat().join('')).toBe(jakGrid);
+  });
+
+  it('tata letak khas Yogya: Selokan Mataram berbelok, sawah kaki Merapi luas, ada bangunan joglo & sentra angkringan', () => {
+    // Selokan Mataram berbelok (barat di y=25..26, timur di y=28..29)
+    expect(g[25]![10]).toBe('~');
+    expect(g[28]![10]).not.toBe('~');
+    expect(g[25]![40]).not.toBe('~');
+    expect(g[28]![40]).toBe('~');
+    // Hamparan sawah luas di utara & barat-selatan (> 350 petak) + Embung Sinduadi
+    expect(g.flat().filter((c) => c === 'w').length).toBeGreaterThan(350);
+    expect(g[4]![8]).toBe('~');
+    // Bangunan khas: pendopo joglo & sentra angkringan serta gerobak angkringan pinggir jalan
+    expect(Y.buildings.some((b) => b.type === 'joglo')).toBe(true);
+    expect(Y.buildings.some((b) => b.type === 'angkringan')).toBe(true);
+    expect(Y.stalls.filter((s) => s.kind === 'angkringan').length).toBeGreaterThanOrEqual(4);
   });
 });

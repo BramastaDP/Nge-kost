@@ -1,7 +1,7 @@
 import { t } from '../../i18n';
 import { project } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import { BUILDINGS, GUARD_POST, KOST_SPOT, LANDMARKS, type WorldBuilding } from '../../data/world';
+import { activeWorldId, BUILDINGS, GUARD_POST, KOST_SPOT, LANDMARKS, type WorldBuilding } from '../../data/world';
 import { cityThemeOf } from '../../data/cityThemes';
 import { NORTH_BUILDINGS } from './jakartaInfo';
 import type { Camera } from './camera';
@@ -42,10 +42,11 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     out.push({ id: 'post', x: GUARD_POST.x + 0.5, y: GUARD_POST.y + 0.5, z: 22, text: t('world.guard_empty'), sub: t('world.guard_hint'), tone: 'lock', priority: 45, action: 'karyawan' });
   }
   const theme = cityThemeOf(g.meta.cityId);
+  const reskin = activeWorldId() !== g.meta.cityId;
   for (const l of LANDMARKS) {
     out.push({
       id: l.id, x: l.x, y: l.y, z: l.z,
-      text: l.id === 'baru' && unlockedNorth ? t('world.north_open_pill') : (theme.landmarks[l.id] ?? l.text),
+      text: l.id === 'baru' && unlockedNorth ? t('world.north_open_pill') : (reskin ? (theme.landmarks[l.id] ?? l.text) : l.text),
       tone: l.id === 'baru' && unlockedNorth ? 'green' : l.tone,
       priority: LANDMARK_PRIORITY[l.id] ?? 30,
     });
@@ -62,7 +63,7 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     const blue = b.type === 'campus' || b.type === 'cinema' || b.type === 'school' || b.type === 'mrt' || b.type === 'halte' || b.type === 'mall';
     const tone: LabelTone = b.type === 'rival' ? 'red' : blue ? 'blue' : b.type === 'masjid' ? 'green' : 'dark';
     const PRIORITY: Partial<Record<WorldBuilding['type'], number>> = {
-      rival: 58, campus: 50, mrt: 50, mall: 47, cinema: 45, monumen: 44, bridge: 40, masjid: 38, school: 34, tower: 33,
+      rival: 58, campus: 50, mrt: 50, mall: 47, cinema: 45, monumen: 44, angkringan: 42, bridge: 40, masjid: 38, joglo: 38, school: 34, tower: 33,
     };
     const priority = PRIORITY[b.type] ?? 30;
     // Saingan yang sedang diskon mengiklankannya di labelnya sendiri; proyek landmark yang dimiliki diberi status emas/hijau.
@@ -70,7 +71,7 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     const ownedLandmark = (b.id === 'bioskop' || b.id === 'jembatan') && !!g.world?.landmarks?.[b.id];
     const sub = promo ? t('world.rival_promo') : ownedLandmark ? '✓ Milik Juragan' : b.sub;
     const finalTone: LabelTone = ownedLandmark ? 'green' : tone;
-    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: theme.buildings[b.id] ?? b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
+    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: reskin ? (theme.buildings[b.id] ?? b.label) : b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
   }
   return out;
 }
@@ -78,11 +79,12 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
 /** Label peta kota cabang: kost cabang, kawasan, dan bangunan bernama (tanpa kost utama, satpam, atau penanda perawatan). */
 export function branchWorldLabels(g: GameState, cityId: GameState['meta']['cityId'], title: string, opened: boolean): MapLabel[] {
   const theme = cityThemeOf(cityId);
+  const reskin = activeWorldId() !== cityId;
   const out: MapLabel[] = [
     { id: 'branch', x: KOST_SPOT.x + 5.25, y: KOST_SPOT.y + KOST_SPOT.d + 0.25, z: 0, text: opened ? `Kost cabang ${title}` : `Lahan kost cabang ${title}`, tone: opened ? 'kost' : 'action', priority: 100, action: 'cabang' },
   ];
-  for (const l of LANDMARKS) out.push({ id: l.id, x: l.x, y: l.y, z: l.z, text: theme.landmarks[l.id] ?? l.text, tone: l.tone, priority: 30 + (l.tone === 'dark' ? 6 : 0) });
-  const PRIORITY: Partial<Record<WorldBuilding['type'], number>> = { rival: 58, campus: 50, mall: 47, monumen: 44, bridge: 40, masjid: 38, school: 34 };
+  for (const l of LANDMARKS) out.push({ id: l.id, x: l.x, y: l.y, z: l.z, text: reskin ? (theme.landmarks[l.id] ?? l.text) : l.text, tone: l.tone, priority: 30 + (l.tone === 'dark' ? 6 : 0) });
+  const PRIORITY: Partial<Record<WorldBuilding['type'], number>> = { rival: 58, campus: 50, mall: 47, monumen: 44, angkringan: 42, bridge: 40, masjid: 38, joglo: 38, school: 34 };
   for (const b of BUILDINGS) {
     if (!b.label) continue;
     const blue = b.type === 'campus' || b.type === 'school' || b.type === 'halte' || b.type === 'mall';

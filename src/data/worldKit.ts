@@ -13,7 +13,8 @@ export const WORLD_H = 40;
 
 export type WorldType =
   | 'house' | 'campus' | 'school' | 'cinema' | 'shop' | 'locked' | 'rival' | 'bridge'
-  | 'tower' | 'flat' | 'mall' | 'mrt' | 'halte' | 'masjid' | 'monumen' | 'jpo' | 'billboard' | 'ruko' | 'kolonial';
+  | 'tower' | 'flat' | 'mall' | 'mrt' | 'halte' | 'masjid' | 'monumen' | 'jpo' | 'billboard' | 'ruko' | 'kolonial'
+  | 'joglo' | 'angkringan';
 
 export interface WorldBuilding {
   id: string;
@@ -154,7 +155,7 @@ export interface WorldSpec {
   bunting: [[number, number], [number, number]][];
   signals: { x: number; y: number; phase: number }[];
   parked: { x: number; y: number; color: string; flip?: boolean }[];
-  stalls: { x: number; y: number; color: string; label?: string; hours: [number, number][] }[];
+  stalls: { x: number; y: number; color: string; label?: string; hours: [number, number][]; kind?: 'angkringan' }[];
   juraganSpot: [number, number];
   /** Tombol lompat kamera di peta (kota selain Jakarta): ikon, nama, dan titik petak. */
   jumps?: { icon: string; label: string; x: number; y: number }[];

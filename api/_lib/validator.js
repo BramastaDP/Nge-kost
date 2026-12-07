@@ -3316,15 +3316,15 @@ const core = {
 		north: false
 	},
 	kostSpot: {
-		x: 30,
-		y: 12,
+		x: 26,
+		y: 13,
 		d: 2
 	},
 	lots: [
 		{
 			id: "lot_yg_belakang1",
-			x: 30,
-			y: 9,
+			x: 26,
+			y: 11,
 			w: 2,
 			d: 2,
 			name: "Tanah belakang kost",
@@ -3332,8 +3332,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_belakang2",
-			x: 32,
-			y: 9,
+			x: 29,
+			y: 11,
 			w: 2,
 			d: 2,
 			name: "Tanah samping kost",
@@ -3341,8 +3341,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_gang1",
-			x: 38,
-			y: 15,
+			x: 36,
+			y: 16,
 			w: 2,
 			d: 2,
 			name: "Kavling Gang Pogung 1",
@@ -3350,8 +3350,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_gang2",
-			x: 41,
-			y: 15,
+			x: 39,
+			y: 16,
 			w: 2,
 			d: 2,
 			name: "Kavling Gang Pogung 2",
@@ -3359,8 +3359,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_kaliurang1",
-			x: 29,
-			y: 21,
+			x: 25,
+			y: 22,
 			w: 2,
 			d: 2,
 			name: "Kavling Kaliurang Km 5",
@@ -3368,8 +3368,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_kaliurang2",
-			x: 32,
-			y: 21,
+			x: 28,
+			y: 22,
 			w: 2,
 			d: 2,
 			name: "Kavling Kaliurang Km 5,5",
@@ -3377,8 +3377,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_sawah1",
-			x: 30,
-			y: 1,
+			x: 16,
+			y: 2,
 			w: 2,
 			d: 2,
 			name: "Kavling Sawah Sinduadi 1",
@@ -3386,8 +3386,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_sawah2",
-			x: 34,
-			y: 1,
+			x: 26,
+			y: 2,
 			w: 2,
 			d: 2,
 			name: "Kavling Sawah Sinduadi 2",
@@ -3395,8 +3395,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_sawah3",
-			x: 39,
-			y: 1,
+			x: 31,
+			y: 2,
 			w: 2,
 			d: 2,
 			name: "Kavling Sawah Sinduadi 3",
@@ -3404,8 +3404,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_selatan1",
-			x: 38,
-			y: 34,
+			x: 37,
+			y: 35,
 			w: 2,
 			d: 2,
 			name: "Kavling Monjali Selatan 1",
@@ -3413,8 +3413,8 @@ const core = {
 		},
 		{
 			id: "lot_yg_selatan2",
-			x: 41,
-			y: 34,
+			x: 40,
+			y: 35,
 			w: 2,
 			d: 2,
 			name: "Kavling Monjali Selatan 2",
@@ -3423,7 +3423,7 @@ const core = {
 		{
 			id: "lot_yg_palagan",
 			x: 49,
-			y: 21,
+			y: 22,
 			w: 2,
 			d: 2,
 			name: "Kavling Palagan Tentara Pelajar",
@@ -3431,29 +3431,100 @@ const core = {
 		}
 	],
 	parking: {
-		x: 33,
-		y: 14,
+		x: 28,
+		y: 15,
 		w: 2,
 		d: 2
 	},
 	buildings: [
 		{
+			id: "h_sawah1",
+			type: "house",
+			x: 2,
+			y: 5,
+			w: 2,
+			d: 2,
+			h: 14,
+			wall: "#e8d5b0",
+			roof: "#b4532f"
+		},
+		{
+			id: "h_e1c",
+			type: "house",
+			x: 36,
+			y: 4,
+			w: 2,
+			d: 2,
+			h: 15,
+			wall: "#d9e8c9",
+			roof: "#9a4f30",
+			tin: true
+		},
+		{
+			id: "monjali",
+			type: "monumen",
+			x: 45,
+			y: 2,
+			w: 3,
+			d: 3,
+			h: 86,
+			wall: "#e8e4d8",
+			label: "Monumen Jogja Kembali",
+			sub: "Monjali"
+		},
+		{
 			id: "gsp",
-			type: "kolonial",
-			x: 5,
-			y: 0,
+			type: "joglo",
+			x: 1,
+			y: 10,
 			w: 5,
 			d: 3,
-			h: 34,
+			h: 28,
 			wall: "#efe4c8",
+			roof: "#9c4a2b",
 			label: "Grha Sabha Pramana",
 			sub: "Balairung UGM"
 		},
 		{
+			id: "fmipa",
+			type: "campus",
+			x: 6,
+			y: 10,
+			w: 2,
+			d: 3,
+			h: 36,
+			wall: "#e8dcc0",
+			label: "Fakultas MIPA"
+		},
+		{
+			id: "ft",
+			type: "campus",
+			x: 1,
+			y: 14,
+			w: 4,
+			d: 3,
+			h: 42,
+			wall: "#ece0c6",
+			label: "Fakultas Teknik UGM",
+			sub: "Blok T"
+		},
+		{
+			id: "perpus",
+			type: "kolonial",
+			x: 6,
+			y: 14,
+			w: 2,
+			d: 3,
+			h: 32,
+			wall: "#efe4c8",
+			label: "Perpustakaan Pusat",
+			sub: "Bangunan kolonial"
+		},
+		{
 			id: "rektorat",
 			type: "campus",
-			x: 14,
-			y: 0,
+			x: 11,
+			y: 10,
 			w: 4,
 			d: 3,
 			h: 40,
@@ -3464,88 +3535,41 @@ const core = {
 		{
 			id: "masjid_ugm",
 			type: "masjid",
-			x: 18,
-			y: 0,
-			w: 5,
+			x: 16,
+			y: 10,
+			w: 4,
 			d: 3,
 			h: 22,
 			wall: "#f3efe2",
 			label: "Masjid Kampus UGM"
 		},
 		{
-			id: "ft",
-			type: "campus",
-			x: 1,
-			y: 7,
-			w: 5,
-			d: 4,
-			h: 44,
-			wall: "#ece0c6",
-			label: "Fakultas Teknik UGM",
-			sub: "Blok T"
-		},
-		{
-			id: "fmipa",
-			type: "campus",
-			x: 1,
-			y: 12,
-			w: 5,
-			d: 3,
-			h: 36,
-			wall: "#e8dcc0",
-			label: "Fakultas MIPA"
-		},
-		{
-			id: "perpus",
-			type: "kolonial",
-			x: 7,
-			y: 7,
-			w: 3,
-			d: 3,
-			h: 32,
-			wall: "#efe4c8",
-			label: "Perpustakaan Pusat",
-			sub: "Bangunan kolonial"
-		},
-		{
 			id: "fk",
 			type: "campus",
-			x: 14,
-			y: 7,
-			w: 5,
-			d: 4,
-			h: 40,
+			x: 11,
+			y: 14,
+			w: 4,
+			d: 3,
+			h: 38,
 			wall: "#ece0c6",
 			label: "Fakultas Kedokteran"
 		},
 		{
 			id: "bundaran",
 			type: "monumen",
-			x: 21,
-			y: 10,
+			x: 17,
+			y: 14,
 			w: 2,
 			d: 2,
-			h: 64,
-			wall: "#d8d2c2",
+			h: 58,
+			wall: "#f4efe0",
 			label: "Tugu Bundaran UGM"
-		},
-		{
-			id: "koperasi",
-			type: "shop",
-			x: 14,
-			y: 13,
-			w: 3,
-			d: 2,
-			h: 14,
-			wall: "#f6efe0",
-			roof: "#c0392b",
-			label: "Koperasi Mahasiswa"
 		},
 		{
 			id: "halte_ugm",
 			type: "halte",
-			x: 21,
-			y: 17,
+			x: 16,
+			y: 18,
 			w: 3,
 			d: 1,
 			h: 10,
@@ -3555,8 +3579,8 @@ const core = {
 		{
 			id: "rv_pogung1",
 			type: "rival",
-			x: 29,
-			y: 7,
+			x: 31,
+			y: 11,
 			w: 2,
 			d: 2,
 			h: 26,
@@ -3566,23 +3590,10 @@ const core = {
 			sub: "Saingan"
 		},
 		{
-			id: "rv_pogung2",
-			type: "rival",
-			x: 33,
-			y: 7,
-			w: 2,
-			d: 2,
-			h: 26,
-			wall: "#ece0c6",
-			roof: "#3b6ea5",
-			label: "Kost Pak Darto",
-			sub: "Saingan"
-		},
-		{
 			id: "burjo",
 			type: "shop",
-			x: 29,
-			y: 16,
+			x: 25,
+			y: 17,
 			w: 2,
 			d: 1,
 			h: 12,
@@ -3593,8 +3604,8 @@ const core = {
 		{
 			id: "fotokopi",
 			type: "shop",
-			x: 33,
-			y: 16,
+			x: 30,
+			y: 17,
 			w: 2,
 			d: 1,
 			h: 12,
@@ -3605,8 +3616,8 @@ const core = {
 		{
 			id: "h_e1a",
 			type: "house",
-			x: 38,
-			y: 7,
+			x: 36,
+			y: 11,
 			w: 2,
 			d: 2,
 			h: 16,
@@ -3615,21 +3626,10 @@ const core = {
 			tin: true
 		},
 		{
-			id: "h_e1b",
-			type: "house",
-			x: 41,
-			y: 7,
-			w: 2,
-			d: 2,
-			h: 18,
-			wall: "#c9d9e8",
-			roof: "#e67e22"
-		},
-		{
 			id: "rv_merapi",
 			type: "rival",
-			x: 38,
-			y: 10,
+			x: 39,
+			y: 11,
 			w: 2,
 			d: 2,
 			h: 26,
@@ -3639,59 +3639,69 @@ const core = {
 			sub: "Saingan"
 		},
 		{
-			id: "h_e1c",
+			id: "h_e1b",
 			type: "house",
-			x: 41,
-			y: 10,
+			x: 42,
+			y: 11,
 			w: 2,
 			d: 2,
-			h: 15,
-			wall: "#d9e8c9",
-			roof: "#2e8b6a",
-			tin: true
+			h: 18,
+			wall: "#c9d9e8",
+			roof: "#e67e22"
 		},
 		{
 			id: "joglo",
-			type: "house",
-			x: 38,
-			y: 13,
+			type: "joglo",
+			x: 36,
+			y: 14,
 			w: 3,
 			d: 2,
-			h: 22,
+			h: 18,
 			wall: "#e8d9b0",
-			roof: "#7a5233",
+			roof: "#8a4626",
 			label: "Pendopo Joglo",
 			sub: "Balai warga"
 		},
 		{
-			id: "h_e1d",
-			type: "house",
-			x: 42,
-			y: 13,
+			id: "rv_pogung2",
+			type: "rival",
+			x: 41,
+			y: 14,
 			w: 2,
 			d: 2,
-			h: 16,
-			wall: "#f0d6c0",
-			roof: "#d35400",
-			tin: true
+			h: 26,
+			wall: "#ece0c6",
+			roof: "#3b6ea5",
+			label: "Kost Pak Darto",
+			sub: "Saingan"
 		},
 		{
-			id: "monjali",
-			type: "monumen",
-			x: 50,
-			y: 9,
+			id: "halte_palagan",
+			type: "halte",
+			x: 40,
+			y: 18,
 			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Trans Jogja Palagan"
+		},
+		{
+			id: "apt_castle",
+			type: "flat",
+			x: 49,
+			y: 11,
+			w: 4,
 			d: 3,
-			h: 96,
-			wall: "#d8d2c2",
-			label: "Monumen Jogja Kembali",
-			sub: "Monjali"
+			h: 58,
+			wall: "#f2c6c2",
+			label: "Apartemen Student Castle"
 		},
 		{
 			id: "bb_palagan",
 			type: "billboard",
-			x: 49,
-			y: 14,
+			x: 48,
+			y: 15,
 			w: 1,
 			d: 1,
 			h: 46,
@@ -3700,8 +3710,8 @@ const core = {
 		{
 			id: "h_e2",
 			type: "house",
-			x: 51,
-			y: 13,
+			x: 50,
+			y: 15,
 			w: 2,
 			d: 2,
 			h: 18,
@@ -3710,21 +3720,21 @@ const core = {
 			tin: true
 		},
 		{
-			id: "apt_castle",
-			type: "flat",
-			x: 49,
-			y: 0,
-			w: 4,
-			d: 3,
-			h: 62,
-			wall: "#f2c6c2",
-			label: "Apartemen Student Castle"
+			id: "h_e2b",
+			type: "house",
+			x: 52,
+			y: 22,
+			w: 1,
+			d: 2,
+			h: 16,
+			wall: "#d9e8c9",
+			roof: "#2e8b6a"
 		},
 		{
 			id: "h_w0a",
 			type: "house",
 			x: 1,
-			y: 21,
+			y: 22,
 			w: 2,
 			d: 2,
 			h: 16,
@@ -3733,21 +3743,10 @@ const core = {
 			tin: true
 		},
 		{
-			id: "h_w0b",
-			type: "house",
-			x: 4,
-			y: 21,
-			w: 2,
-			d: 2,
-			h: 18,
-			wall: "#c9d9e8",
-			roof: "#e67e22"
-		},
-		{
 			id: "sd_muh",
 			type: "school",
-			x: 7,
-			y: 21,
+			x: 4,
+			y: 22,
 			w: 3,
 			d: 2,
 			h: 24,
@@ -3758,8 +3757,8 @@ const core = {
 		{
 			id: "ruko_k1",
 			type: "ruko",
-			x: 14,
-			y: 21,
+			x: 11,
+			y: 22,
 			w: 2,
 			d: 2,
 			h: 34,
@@ -3769,8 +3768,8 @@ const core = {
 		{
 			id: "ruko_k2",
 			type: "ruko",
-			x: 16,
-			y: 21,
+			x: 13,
+			y: 22,
 			w: 2,
 			d: 2,
 			h: 34,
@@ -3780,8 +3779,8 @@ const core = {
 		{
 			id: "pasar",
 			type: "shop",
-			x: 19,
-			y: 21,
+			x: 16,
+			y: 22,
 			w: 4,
 			d: 2,
 			h: 14,
@@ -3789,10 +3788,22 @@ const core = {
 			label: "Pasar Pogung"
 		},
 		{
+			id: "koperasi",
+			type: "shop",
+			x: 31,
+			y: 22,
+			w: 2,
+			d: 2,
+			h: 14,
+			wall: "#f6efe0",
+			roof: "#c0392b",
+			label: "Koperasi Mahasiswa"
+		},
+		{
 			id: "ruko_e1",
 			type: "ruko",
-			x: 38,
-			y: 21,
+			x: 36,
+			y: 22,
 			w: 2,
 			d: 2,
 			h: 34,
@@ -3801,32 +3812,34 @@ const core = {
 		},
 		{
 			id: "angkringan",
-			type: "shop",
-			x: 41,
-			y: 21,
+			type: "angkringan",
+			x: 39,
+			y: 22,
 			w: 3,
 			d: 2,
-			h: 12,
+			h: 13,
 			wall: "#e8d9b0",
-			roof: "#8a5a3c",
-			label: "Angkringan Lik Man"
+			roof: "#2c6aa0",
+			label: "Angkringan Lik Man",
+			sub: "Kopi Joss & Lesehan"
 		},
 		{
-			id: "h_e2b",
+			id: "h_e1d",
 			type: "house",
-			x: 52,
-			y: 21,
-			w: 1,
+			x: 36,
+			y: 25,
+			w: 2,
 			d: 2,
 			h: 16,
-			wall: "#d9e8c9",
-			roof: "#2e8b6a"
+			wall: "#f0d6c0",
+			roof: "#d35400",
+			tin: true
 		},
 		{
 			id: "jbt_kaliurang",
 			type: "bridge",
-			x: 26,
-			y: 26,
+			x: 22,
+			y: 24,
 			w: 2,
 			d: 4,
 			h: 6,
@@ -3836,8 +3849,8 @@ const core = {
 		{
 			id: "jbt_palagan",
 			type: "bridge",
-			x: 46,
-			y: 26,
+			x: 45,
+			y: 27,
 			w: 2,
 			d: 4,
 			h: 6,
@@ -3845,66 +3858,20 @@ const core = {
 			label: "Jembatan Palagan"
 		},
 		{
-			id: "hartono",
-			type: "mall",
-			x: 29,
-			y: 34,
-			w: 5,
-			d: 3,
-			h: 36,
-			wall: "#c9d2da",
-			label: "Hartono Mall",
-			sub: "Mal"
-		},
-		{
-			id: "halte_palagan",
-			type: "halte",
-			x: 41,
-			y: 17,
-			w: 3,
-			d: 1,
-			h: 10,
-			wall: "#bfe0ee",
-			label: "Halte Trans Jogja Palagan"
-		},
-		{
-			id: "sma7",
-			type: "school",
-			x: 38,
-			y: 37,
-			w: 4,
+			id: "h_w0b",
+			type: "house",
+			x: 16,
+			y: 29,
+			w: 2,
 			d: 2,
-			h: 24,
-			wall: "#d7c8e6",
-			roof: "#3b6ea5",
-			label: "SMA Negeri Sinduadi"
-		},
-		{
-			id: "rusunawa",
-			type: "flat",
-			x: 42,
-			y: 36,
-			w: 3,
-			d: 2,
-			h: 48,
-			wall: "#bcd7ec",
-			label: "Rusunawa Sinduadi"
-		},
-		{
-			id: "hotel",
-			type: "flat",
-			x: 49,
-			y: 34,
-			w: 4,
-			d: 3,
-			h: 58,
-			wall: "#e8d2be",
-			label: "Hotel Sinduadi"
+			h: 16,
+			wall: "#c9d9e8",
+			roof: "#e67e22"
 		},
 		{
 			id: "h_s1",
 			type: "house",
-			x: 4,
+			x: 3,
 			y: 35,
 			w: 2,
 			d: 2,
@@ -3916,7 +3883,7 @@ const core = {
 		{
 			id: "h_s2",
 			type: "house",
-			x: 14,
+			x: 12,
 			y: 36,
 			w: 2,
 			d: 2,
@@ -3926,9 +3893,21 @@ const core = {
 			tin: true
 		},
 		{
+			id: "hartono",
+			type: "mall",
+			x: 31,
+			y: 35,
+			w: 5,
+			d: 3,
+			h: 36,
+			wall: "#c9d2da",
+			label: "Hartono Mall",
+			sub: "Mal"
+		},
+		{
 			id: "rv_selatan",
 			type: "rival",
-			x: 29,
+			x: 26,
 			y: 38,
 			w: 3,
 			d: 2,
@@ -3937,382 +3916,424 @@ const core = {
 			roof: "#8e6bbf",
 			label: "Kost Eksklusif Monjali",
 			sub: "Saingan"
+		},
+		{
+			id: "sma7",
+			type: "school",
+			x: 37,
+			y: 38,
+			w: 4,
+			d: 2,
+			h: 24,
+			wall: "#d7c8e6",
+			roof: "#3b6ea5",
+			label: "SMA Negeri Sinduadi"
+		},
+		{
+			id: "hotel",
+			type: "flat",
+			x: 49,
+			y: 35,
+			w: 4,
+			d: 3,
+			h: 58,
+			wall: "#e8d2be",
+			label: "Hotel Sinduadi"
+		},
+		{
+			id: "rusunawa",
+			type: "flat",
+			x: 49,
+			y: 38,
+			w: 3,
+			d: 2,
+			h: 46,
+			wall: "#bcd7ec",
+			label: "Rusunawa Sinduadi"
 		}
 	],
 	landmarks: [
 		{
 			id: "kaliurang",
-			x: 26.5,
+			x: 22.5,
 			y: 12,
 			z: 6,
-			text: "JL. KALIURANG",
+			text: "JL. KALIURANG (ARAH MERAPI)",
 			tone: "dark"
 		},
 		{
 			id: "persatuan",
 			x: 6,
-			y: 18.5,
+			y: 19.5,
 			z: 6,
 			text: "JL. PERSATUAN",
 			tone: "dark"
 		},
 		{
 			id: "palagan",
-			x: 46.5,
-			y: 12,
+			x: 45.5,
+			y: 15,
 			z: 6,
 			text: "JL. PALAGAN TENTARA PELAJAR",
 			tone: "dark"
 		},
 		{
 			id: "gang",
-			x: 36.5,
-			y: 11,
+			x: 34.5,
+			y: 14,
 			z: 6,
 			text: "GANG POGUNG",
 			tone: "green"
 		},
 		{
 			id: "kampus",
-			x: 10,
-			y: 5.2,
+			x: 9.5,
+			y: 12.2,
 			z: 14,
 			text: "KAMPUS UGM",
 			tone: "red"
 		},
 		{
 			id: "selokan",
-			x: 8,
-			y: 27.8,
+			x: 10,
+			y: 25.8,
 			z: 4,
 			text: "SELOKAN MATARAM",
 			tone: "blue"
 		},
 		{
-			id: "sawah",
-			x: 38,
-			y: 2.6,
+			id: "embung",
+			x: 8.5,
+			y: 4.5,
 			z: 4,
-			text: "PERSAWAHAN SINDUADI",
+			text: "EMBUNG SINDUADI",
+			tone: "blue"
+		},
+		{
+			id: "sawah",
+			x: 33,
+			y: 5.5,
+			z: 4,
+			text: "PERSAWAHAN KAKI MERAPI",
 			tone: "green"
 		},
 		{
 			id: "sawah2",
-			x: 10,
-			y: 36,
+			x: 9,
+			y: 31,
 			z: 4,
 			text: "SAWAH KARANGWUNI",
 			tone: "green"
 		},
 		{
 			id: "taman",
-			x: 21.5,
-			y: 8.3,
+			x: 18,
+			y: 13,
 			z: 6,
 			text: "BUNDARAN UGM",
 			tone: "green"
 		},
 		{
 			id: "lapangan",
-			x: 22,
-			y: 37,
+			x: 27.5,
+			y: 36.5,
 			z: 4,
 			text: "LAPANGAN DESA",
 			tone: "green"
 		}
 	],
 	guardPost: {
-		x: 31,
-		y: 15
+		x: 26,
+		y: 16
 	},
 	staffSpots: {
-		satpam: [31.55, 14.6],
-		pengelola: [32.55, 14.6],
-		tukang: [29.6, 15.5],
-		sapu: [[29.5, 17.5], [33.5, 17.5]],
-		bahan: [29.6, 14.5]
+		satpam: [27.4, 15.6],
+		pengelola: [30.4, 15.6],
+		tukang: [25.6, 14.5],
+		sapu: [[25.5, 18.5], [31.5, 18.5]],
+		bahan: [25.6, 15.5]
 	},
 	poles: [
-		[35.5, 8.5],
-		[37.5, 8.5],
-		[35.5, 12.5],
-		[37.5, 12.5],
-		[35.5, 21.5],
-		[37.5, 21.5],
-		[11.5, 9.5],
-		[13.5, 9.5]
+		[33.5, 11.5],
+		[35.5, 11.5],
+		[33.5, 15.5],
+		[35.5, 15.5],
+		[33.5, 22.5],
+		[35.5, 22.5],
+		[8.5, 13.5],
+		[10.5, 13.5]
 	],
 	wires: [
-		[[35.5, 8.5], [35.5, 12.5]],
-		[[37.5, 8.5], [37.5, 12.5]],
-		[[35.5, 8.5], [37.5, 8.5]],
-		[[35.5, 12.5], [37.5, 12.5]],
-		[[35.5, 12.5], [35.5, 21.5]],
-		[[37.5, 12.5], [37.5, 21.5]],
-		[[35.5, 21.5], [37.5, 21.5]],
-		[[11.5, 9.5], [13.5, 9.5]]
+		[[33.5, 11.5], [33.5, 15.5]],
+		[[35.5, 11.5], [35.5, 15.5]],
+		[[33.5, 11.5], [35.5, 11.5]],
+		[[33.5, 15.5], [35.5, 15.5]],
+		[[33.5, 15.5], [33.5, 22.5]],
+		[[35.5, 15.5], [35.5, 22.5]],
+		[[33.5, 22.5], [35.5, 22.5]],
+		[[8.5, 13.5], [10.5, 13.5]]
 	],
 	bunting: [
-		[[25.5, 9.5], [28.5, 9.5]],
-		[[35.5, 9.5], [37.5, 9.5]],
-		[[45.5, 9.5], [48.5, 9.5]],
-		[[11.5, 21.5], [13.5, 21.5]],
-		[[25.5, 21.5], [28.5, 21.5]]
+		[[21.5, 12.5], [24.5, 12.5]],
+		[[33.5, 12.5], [35.5, 12.5]],
+		[[44.5, 12.5], [47.5, 12.5]],
+		[[8.5, 22.5], [10.5, 22.5]],
+		[[21.5, 22.5], [24.5, 22.5]]
 	],
 	signals: [
 		{
-			x: 25,
-			y: 17,
+			x: 21,
+			y: 18,
 			phase: 0
 		},
 		{
-			x: 28,
-			y: 20,
+			x: 24,
+			y: 21,
 			phase: 0
 		},
 		{
-			x: 28,
-			y: 17,
+			x: 24,
+			y: 18,
 			phase: 1
 		},
 		{
-			x: 25,
-			y: 20,
+			x: 21,
+			y: 21,
 			phase: 1
 		},
 		{
-			x: 25,
-			y: 4,
+			x: 21,
+			y: 8,
 			phase: 0
 		},
 		{
-			x: 28,
-			y: 6,
+			x: 24,
+			y: 10,
 			phase: 0
 		},
 		{
-			x: 28,
-			y: 4,
+			x: 24,
+			y: 8,
 			phase: 1
 		},
 		{
-			x: 25,
-			y: 6,
+			x: 21,
+			y: 10,
 			phase: 1
 		},
 		{
-			x: 45,
-			y: 17,
+			x: 44,
+			y: 18,
 			phase: 0
 		},
 		{
-			x: 48,
-			y: 20,
+			x: 47,
+			y: 21,
 			phase: 0
 		},
 		{
-			x: 48,
-			y: 17,
+			x: 47,
+			y: 18,
 			phase: 1
 		},
 		{
-			x: 45,
-			y: 20,
+			x: 44,
+			y: 21,
 			phase: 1
 		},
 		{
-			x: 25,
-			y: 23,
+			x: 21,
+			y: 32,
 			phase: 0
 		},
 		{
-			x: 28,
-			y: 25,
+			x: 24,
+			y: 34,
 			phase: 0
 		}
 	],
 	parked: [
 		{
-			x: 39.5,
-			y: 9.55,
+			x: 37.5,
+			y: 13.5,
 			color: "#d9534f"
 		},
 		{
-			x: 42.5,
-			y: 9.55,
+			x: 40.5,
+			y: 13.5,
 			color: "#2a9d8f",
 			flip: true
 		},
 		{
-			x: 39.5,
-			y: 12.55,
+			x: 32.4,
+			y: 15.4,
 			color: "#5b7c99"
 		},
 		{
-			x: 42.5,
-			y: 12.55,
+			x: 27.4,
+			y: 16.5,
 			color: "#f6d36b",
 			flip: true
 		},
 		{
 			x: 30.4,
-			y: 14.6,
+			y: 16.4,
 			color: "#8e6bbf"
 		},
 		{
 			x: 32.4,
-			y: 16.4,
+			y: 17.4,
 			color: "#d9534f",
 			flip: true
 		},
 		{
-			x: 31.5,
-			y: 8.5,
-			color: "#2a9d8f"
-		},
-		{
-			x: 2.5,
-			y: 16.5,
+			x: 3.5,
+			y: 17.5,
 			color: "#e8794f"
 		},
 		{
-			x: 8.5,
-			y: 16.45,
+			x: 12.5,
+			y: 17.45,
 			color: "#5b7c99",
 			flip: true
 		},
 		{
-			x: 15.5,
-			y: 16.5,
+			x: 14.5,
+			y: 17.5,
 			color: "#f6d36b"
 		},
 		{
 			x: 2.5,
-			y: 22.55,
+			y: 21.55,
 			color: "#d9534f"
 		},
 		{
-			x: 8.5,
-			y: 20.6,
+			x: 12.5,
+			y: 21.55,
 			color: "#2a9d8f",
 			flip: true
 		},
 		{
-			x: 20.5,
-			y: 20.55,
+			x: 17.5,
+			y: 21.55,
 			color: "#e8794f"
 		},
 		{
-			x: 39.5,
-			y: 20.55,
+			x: 37.5,
+			y: 21.55,
 			color: "#8e6bbf",
 			flip: true
 		},
 		{
-			x: 51.5,
-			y: 16.5,
+			x: 50.5,
+			y: 17.5,
 			color: "#5b7c99"
 		},
 		{
-			x: 30.5,
-			y: 20.6,
+			x: 27.5,
+			y: 21.55,
 			color: "#f6d36b"
 		},
 		{
-			x: 44.5,
+			x: 42.5,
 			y: 22.55,
 			color: "#d9534f",
 			flip: true
 		},
 		{
-			x: 35.5,
-			y: 33.5,
+			x: 33.5,
+			y: 34.5,
 			color: "#2a9d8f"
 		}
 	],
 	stalls: [
 		{
-			x: 33.5,
-			y: 20.5,
-			color: "#e8794f",
-			label: "Angkringan Pogung",
-			hours: [[17, 24], [0, 2]]
+			x: 38.5,
+			y: 21.5,
+			color: "#2c6aa0",
+			label: "Angkringan Lik Man (Lesehan)",
+			hours: [[16, 24], [0, 3]],
+			kind: "angkringan"
 		},
 		{
 			x: 24.5,
-			y: 20.5,
-			color: "#2a9d8f",
-			label: "Es teh UGM",
-			hours: [[7, 21]]
+			y: 16.5,
+			color: "#d96b27",
+			label: "Angkringan Pogung",
+			hours: [[17, 24], [0, 2]],
+			kind: "angkringan"
 		},
 		{
-			x: 10.5,
-			y: 6.5,
-			color: "#f4a261",
-			label: "Nasi kucing",
-			hours: [[17, 24], [0, 1]]
+			x: 24.5,
+			y: 21.5,
+			color: "#2a7f77",
+			label: "Angkringan Kaliurang",
+			hours: [[17, 24], [0, 2]],
+			kind: "angkringan"
 		},
 		{
-			x: 40.5,
-			y: 6.5,
-			color: "#d9534f",
-			label: "Sate klathak",
-			hours: [[16, 24]]
+			x: 15.5,
+			y: 18.5,
+			color: "#c45b2c",
+			label: "Angkringan Kopi Joss UGM",
+			hours: [[17, 24], [0, 2]],
+			kind: "angkringan"
 		},
 		{
-			x: 29.5,
-			y: 23.5,
-			color: "#8e6bbf",
-			label: "Wedang ronde",
-			hours: [[18, 24], [0, 1]]
+			x: 43.5,
+			y: 32.5,
+			color: "#2c6aa0",
+			label: "Angkringan Monjali",
+			hours: [[17, 24], [0, 2]],
+			kind: "angkringan"
 		},
 		{
 			x: 3.5,
-			y: 20.5,
+			y: 21.5,
 			color: "#e8794f",
-			label: "Gudeg pagi",
+			label: "Gudeg Pagi Bu Tjitro",
 			hours: [[5, 11]]
 		},
 		{
-			x: 20.5,
-			y: 17.5,
+			x: 10.5,
+			y: 18.5,
 			color: "#2a9d8f",
-			label: "Es dawet",
-			hours: [[9, 19]]
+			label: "Es Dawet & Lotek UGM",
+			hours: [[9, 18]]
 		},
 		{
-			x: 44.5,
-			y: 32.5,
-			color: "#f4a261",
-			label: "Angkringan Monjali",
-			hours: [[17, 24], [0, 2]]
+			x: 35.5,
+			y: 10.5,
+			color: "#d9534f",
+			label: "Sate Klathak & Ronde",
+			hours: [[17, 24], [0, 1]]
 		}
 	],
-	juraganSpot: [33.4, 14.6],
+	juraganSpot: [27.3, 15.2],
 	jumps: [
 		{
-			icon: "🎓",
-			label: "Kampus",
-			x: 12,
-			y: 8
-		},
-		{
-			icon: "🏘️",
-			label: "Kampung",
-			x: 40,
-			y: 11
-		},
-		{
-			icon: "🌾",
+			icon: "🌋",
 			label: "Sawah",
-			x: 35,
-			y: 2
+			x: 22,
+			y: 4
 		},
 		{
-			icon: "🛍️",
+			icon: "🎓",
+			label: "UGM",
+			x: 12,
+			y: 14
+		},
+		{
+			icon: "🏮",
+			label: "Angkringan",
+			x: 39,
+			y: 22
+		},
+		{
+			icon: "🏛️",
 			label: "Monjali",
-			x: 38,
-			y: 35
+			x: 46,
+			y: 4
 		}
 	],
 	traffic: [
@@ -4320,7 +4341,7 @@ const core = {
 			id: "y1",
 			kind: "motor",
 			axis: "x",
-			lane: 18.4,
+			lane: 19.35,
 			from: 0,
 			to: 54,
 			dur: 34,
@@ -4331,7 +4352,7 @@ const core = {
 			id: "y2",
 			kind: "motor",
 			axis: "x",
-			lane: 18.7,
+			lane: 19.7,
 			from: 0,
 			to: 54,
 			dur: 30,
@@ -4342,7 +4363,7 @@ const core = {
 			id: "y3",
 			kind: "bus",
 			axis: "x",
-			lane: 18.55,
+			lane: 19.55,
 			from: 0,
 			to: 54,
 			dur: 62,
@@ -4353,7 +4374,7 @@ const core = {
 			id: "y4",
 			kind: "mpv",
 			axis: "x",
-			lane: 18.65,
+			lane: 19.65,
 			from: 0,
 			to: 54,
 			dur: 52,
@@ -4364,7 +4385,7 @@ const core = {
 			id: "y5",
 			kind: "motor",
 			axis: "x",
-			lane: 19.3,
+			lane: 20.3,
 			from: 0,
 			to: 54,
 			dur: 32,
@@ -4376,7 +4397,7 @@ const core = {
 			id: "y6",
 			kind: "sedan",
 			axis: "x",
-			lane: 19.6,
+			lane: 20.6,
 			from: 0,
 			to: 54,
 			dur: 48,
@@ -4388,7 +4409,7 @@ const core = {
 			id: "y7",
 			kind: "becak",
 			axis: "x",
-			lane: 19.45,
+			lane: 20.45,
 			from: 0,
 			to: 54,
 			dur: 96,
@@ -4400,7 +4421,7 @@ const core = {
 			id: "y8",
 			kind: "bus",
 			axis: "x",
-			lane: 19.4,
+			lane: 20.4,
 			from: 0,
 			to: 54,
 			dur: 66,
@@ -4412,7 +4433,7 @@ const core = {
 			id: "y9",
 			kind: "angkot",
 			axis: "x",
-			lane: 18.5,
+			lane: 19.5,
 			from: 0,
 			to: 54,
 			dur: 70,
@@ -4423,10 +4444,10 @@ const core = {
 			id: "y10",
 			kind: "motor",
 			axis: "x",
-			lane: 5.3,
-			from: 0,
+			lane: 9.3,
+			from: 22,
 			to: 54,
-			dur: 32,
+			dur: 24,
 			delay: -3,
 			color: "#1f8f4f"
 		},
@@ -4434,11 +4455,11 @@ const core = {
 			id: "y11",
 			kind: "mpv",
 			axis: "x",
-			lane: 5.7,
-			from: 0,
+			lane: 9.7,
+			from: 22,
 			to: 54,
-			dur: 50,
-			delay: -20,
+			dur: 40,
+			delay: -15,
 			color: "#e8794f",
 			reverse: true
 		},
@@ -4446,10 +4467,10 @@ const core = {
 			id: "y12",
 			kind: "becak",
 			axis: "x",
-			lane: 5.5,
-			from: 0,
+			lane: 9.5,
+			from: 22,
 			to: 54,
-			dur: 100,
+			dur: 78,
 			delay: -33,
 			color: "#3b9585"
 		},
@@ -4457,18 +4478,18 @@ const core = {
 			id: "y13",
 			kind: "motor",
 			axis: "x",
-			lane: 24.3,
+			lane: 33.3,
 			from: 0,
 			to: 54,
-			dur: 36,
-			delay: -11,
-			color: "#d9534f"
+			dur: 34,
+			delay: -9,
+			color: "#f6d36b"
 		},
 		{
 			id: "y14",
 			kind: "sedan",
 			axis: "x",
-			lane: 24.7,
+			lane: 33.7,
 			from: 0,
 			to: 54,
 			dur: 54,
@@ -4478,20 +4499,9 @@ const core = {
 		},
 		{
 			id: "y15",
-			kind: "motor",
-			axis: "x",
-			lane: 31.3,
-			from: 0,
-			to: 54,
-			dur: 34,
-			delay: -9,
-			color: "#f6d36b"
-		},
-		{
-			id: "y16",
 			kind: "angkot",
 			axis: "x",
-			lane: 31.7,
+			lane: 33.6,
 			from: 0,
 			to: 54,
 			dur: 64,
@@ -4500,10 +4510,10 @@ const core = {
 			reverse: true
 		},
 		{
-			id: "y17",
+			id: "y16",
 			kind: "motor",
 			axis: "y",
-			lane: 26.35,
+			lane: 22.35,
 			from: 0,
 			to: 40,
 			dur: 30,
@@ -4511,10 +4521,10 @@ const core = {
 			color: "#d9534f"
 		},
 		{
-			id: "y18",
+			id: "y17",
 			kind: "mpv",
 			axis: "y",
-			lane: 26.65,
+			lane: 22.65,
 			from: 0,
 			to: 40,
 			dur: 46,
@@ -4522,10 +4532,10 @@ const core = {
 			color: "#3b9585"
 		},
 		{
-			id: "y19",
+			id: "y18",
 			kind: "bus",
 			axis: "y",
-			lane: 26.5,
+			lane: 22.5,
 			from: 0,
 			to: 40,
 			dur: 60,
@@ -4533,10 +4543,10 @@ const core = {
 			color: "#e8a21c"
 		},
 		{
-			id: "y20",
+			id: "y19",
 			kind: "motor",
 			axis: "y",
-			lane: 27.35,
+			lane: 23.35,
 			from: 0,
 			to: 40,
 			dur: 28,
@@ -4545,10 +4555,10 @@ const core = {
 			reverse: true
 		},
 		{
-			id: "y21",
+			id: "y20",
 			kind: "sedan",
 			axis: "y",
-			lane: 27.65,
+			lane: 23.65,
 			from: 0,
 			to: 40,
 			dur: 44,
@@ -4557,10 +4567,10 @@ const core = {
 			reverse: true
 		},
 		{
-			id: "y22",
+			id: "y21",
 			kind: "andong",
 			axis: "y",
-			lane: 27.5,
+			lane: 23.5,
 			from: 0,
 			to: 40,
 			dur: 110,
@@ -4569,10 +4579,10 @@ const core = {
 			reverse: true
 		},
 		{
-			id: "y23",
+			id: "y22",
 			kind: "angkot",
 			axis: "y",
-			lane: 26.45,
+			lane: 22.45,
 			from: 0,
 			to: 40,
 			dur: 68,
@@ -4580,185 +4590,180 @@ const core = {
 			color: "#2a9d8f"
 		},
 		{
-			id: "y24",
+			id: "y23",
 			kind: "sedan",
 			axis: "y",
-			lane: 46.35,
-			from: 0,
+			lane: 45.35,
+			from: 9,
 			to: 40,
-			dur: 40,
+			dur: 36,
 			delay: -2,
 			color: "#3b6ea5"
 		},
 		{
-			id: "y25",
+			id: "y24",
 			kind: "motor",
 			axis: "y",
-			lane: 46.65,
-			from: 0,
+			lane: 45.65,
+			from: 9,
 			to: 40,
-			dur: 26,
+			dur: 24,
 			delay: -15,
 			color: "#1f8f4f"
 		},
 		{
-			id: "y26",
+			id: "y25",
 			kind: "mpv",
 			axis: "y",
-			lane: 47.35,
-			from: 0,
+			lane: 46.35,
+			from: 9,
 			to: 40,
-			dur: 48,
+			dur: 44,
 			delay: -21,
 			color: "#e8794f",
+			reverse: true
+		},
+		{
+			id: "y26",
+			kind: "motor",
+			axis: "y",
+			lane: 46.65,
+			from: 9,
+			to: 40,
+			dur: 26,
+			delay: -11,
+			color: "#d9534f",
 			reverse: true
 		},
 		{
 			id: "y27",
 			kind: "motor",
 			axis: "y",
-			lane: 47.65,
-			from: 0,
-			to: 40,
-			dur: 28,
-			delay: -11,
-			color: "#d9534f",
-			reverse: true
+			lane: 34.3,
+			from: 9,
+			to: 26,
+			dur: 24,
+			delay: -3,
+			color: "#2a9d8f"
 		},
 		{
 			id: "y28",
 			kind: "motor",
 			axis: "y",
-			lane: 36.3,
-			from: 5,
-			to: 25,
-			dur: 28,
-			delay: -3,
-			color: "#2a9d8f"
-		},
-		{
-			id: "y29",
-			kind: "motor",
-			axis: "y",
-			lane: 36.7,
-			from: 5,
-			to: 25,
-			dur: 30,
+			lane: 34.7,
+			from: 9,
+			to: 26,
+			dur: 26,
 			delay: -14,
 			color: "#f6d36b",
 			reverse: true
 		},
 		{
-			id: "y30",
+			id: "y29",
 			kind: "becak",
 			axis: "y",
-			lane: 36.5,
-			from: 5,
-			to: 25,
-			dur: 92,
+			lane: 34.5,
+			from: 9,
+			to: 26,
+			dur: 84,
 			delay: -38,
 			color: "#8e6bbf"
 		},
 		{
-			id: "y31",
+			id: "y30",
 			kind: "motor",
 			axis: "y",
-			lane: 12.3,
-			from: 0,
-			to: 25,
-			dur: 30,
+			lane: 9.3,
+			from: 11,
+			to: 23,
+			dur: 22,
 			delay: -6,
 			color: "#d9534f"
 		},
 		{
-			id: "y32",
-			kind: "sedan",
+			id: "y31",
+			kind: "becak",
 			axis: "y",
-			lane: 12.7,
-			from: 0,
-			to: 25,
-			dur: 46,
-			delay: -22,
-			color: "#5b7c99",
+			lane: 9.6,
+			from: 11,
+			to: 23,
+			dur: 66,
+			delay: -19,
+			color: "#e8794f",
 			reverse: true
 		}
 	],
 	crossings: {
 		x: [
-			[12, 13],
-			[26, 28],
-			[36, 37],
-			[46, 48]
+			[9, 10],
+			[22, 24],
+			[34, 35],
+			[45, 47]
 		],
 		y: [
-			[5, 6],
-			[18, 20],
-			[24, 25],
-			[31, 32]
+			[9, 10],
+			[19, 21],
+			[33, 34]
 		]
 	},
 	busStops: [
-		22.5,
-		31.5,
-		42.5
+		16.5,
+		29.5,
+		41.5
 	],
 	paint(fill) {
-		fill(0, 0, 25, 4, "c");
-		fill(29, 0, 20, 4, "w");
-		fill(49, 0, 5, 4, "c");
-		fill(0, 33, 25, 7, "w");
-		fill(25, 33, 4, 7, "w");
-		for (const y of [
-			4,
-			6,
-			17,
-			20,
-			23,
-			25,
-			30,
-			32
-		]) fill(0, y, 54, 1, "=");
-		for (const x of [
-			11,
-			13,
-			25,
-			28,
-			35,
-			37,
-			45,
-			48
-		]) {
-			fill(x, 0, 1, 26, "=");
-			fill(x, 30, 1, 10, "=");
-		}
-		for (const y of [
-			5,
-			24,
-			31
-		]) fill(0, y, 54, 1, "#");
-		fill(0, 18, 54, 2, "#");
-		for (const [x, w] of [
-			[12, 1],
-			[26, 2],
-			[36, 1],
-			[46, 2]
-		]) {
-			fill(x, 0, w, 26, "#");
-			fill(x, 30, w, 10, "#");
-		}
-		fill(0, 26, 54, 1, "s");
-		fill(0, 27, 54, 2, "~");
-		fill(0, 29, 54, 1, "s");
-		fill(6, 11, 5, 6, "p");
-		fill(19, 7, 6, 7, "p");
-		fill(19, 14, 6, 3, "p");
-		fill(20, 36, 5, 3, "g");
-		fill(43, 15, 2, 2, "g");
+		fill(0, 0, 21, 10, "w");
+		fill(25, 0, 29, 8, "w");
+		fill(0, 28, 21, 12, "w");
+		fill(5, 2, 7, 5, "s");
+		fill(6, 3, 5, 3, "~");
+		fill(42, 1, 9, 6, "p");
+		fill(0, 10, 21, 8, "c");
+		fill(15, 13, 6, 5, "p");
+		fill(1, 21, 7, 3, "p");
+		fill(39, 24, 5, 3, "p");
+		fill(25, 35, 5, 3, "g");
+		fill(8, 11, 1, 13, "=");
+		fill(10, 11, 1, 13, "=");
+		fill(21, 0, 1, 24, "=");
+		fill(24, 0, 1, 24, "=");
+		fill(21, 28, 1, 12, "=");
+		fill(24, 28, 1, 12, "=");
+		fill(33, 9, 1, 18, "=");
+		fill(35, 9, 1, 18, "=");
+		fill(44, 9, 1, 18, "=");
+		fill(47, 9, 1, 18, "=");
+		fill(44, 31, 1, 9, "=");
+		fill(47, 31, 1, 9, "=");
+		fill(21, 8, 33, 1, "=");
+		fill(21, 10, 33, 1, "=");
+		fill(0, 18, 54, 1, "=");
+		fill(0, 21, 54, 1, "=");
+		fill(0, 32, 54, 1, "=");
+		fill(0, 34, 54, 1, "=");
+		fill(22, 9, 32, 1, "#");
+		fill(0, 19, 54, 2, "#");
+		fill(0, 33, 54, 1, "#");
+		fill(9, 11, 1, 13, "#");
+		fill(22, 0, 2, 24, "#");
+		fill(22, 28, 2, 12, "#");
+		fill(34, 9, 1, 18, "#");
+		fill(45, 9, 2, 18, "#");
+		fill(45, 31, 2, 9, "#");
+		fill(0, 24, 29, 1, "s");
+		fill(0, 27, 27, 1, "s");
+		fill(26, 27, 1, 4, "s");
+		fill(29, 24, 1, 4, "s");
+		fill(29, 27, 25, 1, "s");
+		fill(27, 30, 27, 1, "s");
+		fill(0, 25, 28, 2, "~");
+		fill(27, 25, 2, 5, "~");
+		fill(27, 28, 27, 2, "~");
 	},
 	specialWalkers: [[
 		"bakso",
 		3,
-		6,
+		18,
 		{
 			kind: "pedagang",
 			shirt: "#2a9d8f",
@@ -4767,8 +4772,8 @@ const core = {
 		}
 	], [
 		"wedang",
-		35,
-		20,
+		36,
+		21,
 		{
 			kind: "pedagang",
 			shirt: "#8a5a3c",
@@ -4778,7 +4783,7 @@ const core = {
 	]],
 	ambient({ runs, walkerOf, idle }) {
 		const out = [];
-		const west = runs.filter((r) => r.axis === "x" && (r.fixed === 17 || r.fixed === 6) && r.a <= 12).sort((p, q) => q.b - q.a - (p.b - p.a));
+		const west = runs.filter((r) => r.axis === "x" && (r.fixed === 18 || r.fixed === 21) && r.a <= 12).sort((p, q) => q.b - q.a - (p.b - p.a));
 		const kampusHours = [
 			[7, 9.5],
 			[12, 13.5],
@@ -4794,34 +4799,49 @@ const core = {
 				delay: -k * 7
 			}));
 		});
-		out.push(idle("ojol1", "ojol", 24.5, 16.6, -1, {
+		out.push(idle("ojol1", "ojol", 20.5, 17.6, -1, {
 			hours: [[6, 22]],
 			crowd: .1
 		}));
-		out.push(idle("ojol2", "ojol", 28.5, 21.4, 1, {
+		out.push(idle("ojol2", "ojol", 24.5, 22.4, 1, {
 			hours: [[7, 22]],
 			crowd: .3,
 			shirt: "#2f7d4f"
 		}));
-		out.push(idle("ojol3", "ojol", 35.5, 32.4, 1, {
+		out.push(idle("ojol3", "ojol", 35.5, 34.4, 1, {
 			hours: [[8, 22]],
 			crowd: .25,
 			shirt: "#1f8f4f"
 		}));
-		out.push(idle("asongan1", "asongan", 28.6, 16.7, -1, {
+		out.push(idle("asongan1", "asongan", 24.6, 17.7, -1, {
 			hours: [[7, 21]],
 			crowd: .45,
 			shirt: "#e76f51"
 		}));
-		out.push(idle("asongan2", "asongan", 45.5, 20.4, 1, {
+		out.push(idle("asongan2", "asongan", 43.5, 21.4, 1, {
 			hours: [[8, 20]],
 			crowd: .4,
 			shirt: "#5b9bd5"
 		}));
+		out.push(idle("ngkr1", "mahasiswa", 39.4, 24.3, 1, {
+			hours: [[17, 24], [0, 2]],
+			crowd: 0,
+			shirt: "#2c5d8a"
+		}));
+		out.push(idle("ngkr2", "mahasiswa", 40.3, 24.4, -1, {
+			hours: [[17, 24], [0, 2]],
+			crowd: 0,
+			shirt: "#e8794f"
+		}));
+		out.push(idle("ngkr3", "mahasiswa", 41.2, 24.2, -1, {
+			hours: [[18, 24], [0, 2]],
+			crowd: .1,
+			shirt: "#2f7d4f"
+		}));
 		return out;
 	}
 };
-/** Pohon peneduh otomatis: rumput di tepi trotoar yang tidak menimpa bangunan, kavling, jalan, atau perabot. */
+/** Pohon peneduh otomatis: rumput/taman tepi trotoar + pohon kelapa jarang di pematang sawah. */
 function autoTrees(spec) {
 	const g = gridOf(spec);
 	const solid = solidOf(spec);
@@ -4833,19 +4853,20 @@ function autoTrees(spec) {
 	spec.stalls.forEach((s) => mark(s.x, s.y));
 	spec.signals.forEach((s) => mark(s.x, s.y));
 	spec.parked.forEach((p) => mark(p.x, p.y));
-	const near = (x, y) => [
+	const near = (x, y, ch = "=") => [
 		[1, 0],
 		[-1, 0],
 		[0, 1],
 		[0, -1]
-	].some(([dx, dy]) => g[y + dy]?.[x + dx] === "=");
+	].some(([dx, dy]) => g[y + dy]?.[x + dx] === ch);
 	const out = [];
 	for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
 		const c = g[y][x];
-		if (c !== "." && c !== "p" || taken.has(`${x},${y}`)) continue;
+		if (c !== "." && c !== "p" && c !== "w" || taken.has(`${x},${y}`)) continue;
 		if (solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) continue;
 		const h = tileHash(x, y, 3);
 		if (c === "." && near(x, y) && h % 5 === 0 || c === "p" && h % 4 === 0) out.push([x, y]);
+		else if (c === "w" && (near(x, y, "s") || near(x, y, "=")) && h % 9 === 0) out.push([x, y]);
 	}
 	return out;
 }
@@ -10141,6 +10162,8 @@ const dictionaries = { id: {
 	"world.name.kolonial": "Gedung bersejarah",
 	"world.type.ruko": "Rumah toko tiga lantai di tepi jalan raya. Lantai bawah berjualan, lantai atas hunian atau kantor kecil.",
 	"world.type.kolonial": "Bangunan kolonial peninggalan lama dengan jendela berlengkung dan jam di puncaknya. Jadi ikon kawasan.",
+	"world.type.joglo": "Pendopo joglo beratap limasan tumpang dengan tiang kayu jati terbuka. Tempat kumpul warga, latihan karawitan, dan rapat kampung.",
+	"world.type.angkringan": "Sentra angkringan khas Jogja lengkap dengan gerobak pikul, ceret kopi joss di atas anglo arang, dan tikar lesehan tempat mahasiswa nongkrong sampai dini hari.",
 	"world.effect_title": "Pengaruh ke kostmu",
 	"world.effect_line": "Calon {occ|t} +{pct}%",
 	"world.name.tower": "Gedung perkantoran",
@@ -41004,7 +41027,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "c084489dc755") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "829904291c97") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
