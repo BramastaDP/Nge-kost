@@ -30,7 +30,7 @@ function Hip({ x, y, w, d, z, rh, ridge, color, ov = 0.1 }: { x: number; y: numb
   );
 }
 
-export function JogloKost({ fp, level, hour = 12 }: { fp: { x: number; y: number; w: number; d: number }; level: number; hour?: number }): JSX.Element {
+export function JogloKost({ fp, level, hour = 12, occ }: { fp: { x: number; y: number; w: number; d: number }; level: number; hour?: number; occ?: { occupied: number; total: number } }): JSX.Element {
   const { x, y, w } = fp;
   const night = hour >= 18 || hour < 5;
   const wallH = 30 + Math.min(level, 3) * 4;
@@ -120,7 +120,7 @@ export function JogloKost({ fp, level, hour = 12 }: { fp: { x: number; y: number
       <g transform={`translate(${sign.sx},${sign.sy})`} pointer-events="none">
         <rect x={-48} y={-11} width={96} height={20} rx={3} fill="#5a3418" stroke="#e3b94f" stroke-width={1.2} />
         <text y={-2} text-anchor="middle" font-size={6.6} font-weight={800} fill="#f6e3a8">KOST JOGLO{level > 0 ? ' ' + '★'.repeat(level) : ''}</text>
-        <text y={5.8} text-anchor="middle" font-size={5.2} fill="#e8c88a">Pondok Mahasiswa · Yogyakarta</text>
+        <text y={5.8} text-anchor="middle" font-size={5.2} fill="#e8c88a">{occ && occ.total > 0 ? `Terisi ${occ.occupied}/${occ.total} · Ketuk untuk kelola` : 'Pondok Mahasiswa · Yogyakarta'}</text>
       </g>
     </g>
   );

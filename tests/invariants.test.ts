@@ -79,7 +79,7 @@ it('simulasi acak: semua invarian terjaga (kamar-penghuni, tagihan, pesan, uang,
           const lenBefore = g.finance.ledger.length;
           const loansBefore = g.loans.length;
           const r0 = applyCommand(g, c);
-          const exempt = ['take_loan', 'repay_loan', 'buy_lot', 'sell_lot', 'build_on_lot', 'open_branch'].includes(c.type);
+          const exempt = ['take_loan', 'repay_loan', 'buy_lot', 'sell_lot', 'build_on_lot', 'open_branch'].includes(c.type) || (c.type === 'choose_event' && g.loans.length > loansBefore); // pinjaman dari kejadian: kas masuk bukan pendapatan
           if (!exempt) {
             const added = g.finance.ledger.slice(lenBefore);
             const net = added.reduce((a, e) => a + (e.kind === 'income' ? e.amount : -e.amount), 0);

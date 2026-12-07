@@ -1463,7 +1463,8 @@ export function ParkingSign({ label, hint }: { label: string; hint: string }) {
  * Kost cabang di kota lain: bila belum dibuka tampak sebagai lahan kosong bertanda "Buka cabang"; bila sudah dibuka tampak
  * sebagai bangunan kost dua lantai milik pemain dengan papan nama, bintang renovasi, dan pendapatan bulan lalu.
  */
-export function BranchBuilding({ fp, owned, level, income, manager, openCost, title, cityId = 'jakarta', hour = 12 }: {
+export function BranchBuilding({ fp, owned, level, income, manager, openCost, title, cityId = 'jakarta', hour = 12, occ }: {
+  occ?: { occupied: number; total: number };
   cityId?: string;
   hour?: number;
   fp: { x: number; y: number; w: number; d: number };
@@ -1494,14 +1495,14 @@ export function BranchBuilding({ fp, owned, level, income, manager, openCost, ti
   return (
     <g class="tap" onClick={tap(() => interaction.onBranch())}>
       <polygon points={lot} fill="#6fb36a66" stroke="#2f7d4f" stroke-width={2} />
-      {joglo ? <JogloKost fp={fp} level={level} hour={hour} /> : (
+      {joglo ? <JogloKost fp={fp} level={level} hour={hour} {...(occ ? { occ } : {})} /> : (
         <>
           <Box b={{ id: 'branch_kost', type: 'rival', x: fp.x + 0.2, y: fp.y + 0.2, w: fp.w - 0.4, d: fp.d - 0.4, h, wall: '#bfe3d0', roof: '#2e8b6a' }} />
           <polygon points={points([[fp.x + 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 27], [fp.x + 0.6, fp.y + fp.d - 0.18, 27]])} fill="#1f7a70" stroke="#fff7e0" stroke-width={0.8} pointer-events="none" />
           <g transform={`translate(${c.sx},${c.sy - h - 22})`}>
             <rect x={-44} y={-10} width={88} height={20} rx={4} fill="#1f7a70" stroke="#fff" stroke-width={1} />
             <text y={-1} text-anchor="middle" font-size={6.4} font-weight={800} fill="#fff">KOST CABANG{level > 0 ? ' ' + '★'.repeat(level) : ''}</text>
-            <text y={6.4} text-anchor="middle" font-size={5.4} fill="#d4f0ea">{title}{manager ? ' · ada manajer' : ''}</text>
+            <text y={6.4} text-anchor="middle" font-size={5.4} fill="#d4f0ea">{title}{occ && occ.total > 0 ? ` · ${occ.occupied}/${occ.total}` : ''}{manager ? ' · manajer' : ''}</text>
           </g>
         </>
       )}

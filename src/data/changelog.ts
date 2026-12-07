@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.11',
+    date: '2026-12-07',
+    title: 'Kost cabang jadi pondok sungguhan',
+    items: [
+      'Kost cabang kini punya 8 bilik, penghuni, dan lamaran calon penghuni sungguhan. Ketuk bangunan joglo di peta Yogyakarta, atau tombol "Kelola pondok" di Cabang.',
+      'Atur sewa tiap bilik, terima atau tolak lamaran, bersihkan bilik, dan adakan kegiatan pondok: ngangkring bareng, kerja bakti, atau selamatan.',
+      'Manajer cabang merapikan bilik dan menerima lamaran yang cocok secara otomatis. Pendapatan cabang kini berasal dari sewa penghuni yang nyata.',
+      'Tampilan pondok bernuansa joglo dan batik, berbeda dari kost Jakarta.',
+    ],
+  },
+  {
     version: '1.10',
     date: '2026-12-07',
     title: 'Yogyakarta makin hidup',

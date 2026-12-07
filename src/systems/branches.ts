@@ -10,6 +10,8 @@ import { kostSeasonMult } from './cityEconomy';
 import { BUILDING_BY_ID } from '../data/invest';
 import { lotCityId } from '../data/world';
 import { hasStaff } from './staff';
+import { ensureOps, settleBranchMonth } from './branchOps';
+import { Rng } from '../engine/rng';
 import type { System } from './types';
 
 /** Cabang dihitung abstrak sebagai kost 8 kamar. */
@@ -88,6 +90,7 @@ export function openBranch(state: GameState, cityId: CityId): CommandResult {
   if (state.finance.cash < cost) return fail('err.no_cash');
   state.finance.cash -= cost; // pembelian aset: bukan pengeluaran operasional
   state.branches.push({ cityId, openedDay: state.clock.elapsedDays, paid: cost, base: BRANCH_COST[cityId], lastIncome: 0, manager: false, level: 0 });
+  ensureOps(state, state.branches[state.branches.length - 1]!, { rng: new Rng(state.rng), out: [] });
   addJournal(state, { kind: 'bangunan', textKey: 'journal.open_branch', params: { city: `city.${cityId}` } });
   return OK;
 }
@@ -129,7 +132,7 @@ export const branchesSystem: System = {
   onMonthStart(state, ctx) {
     const prev = prevPeriod(state.clock.date);
     for (const b of state.branches) {
-      const { revenue, cost } = branchIncome(state, b.cityId, ctx.rng.float(-0.05, 0.08));
+      const { revenue, cost } = b.ops ? settleBranchMonth(state, b, ctx) : branchIncome(state, b.cityId, ctx.rng.float(-0.05, 0.08));
       book(state, { kind: 'income', category: 'sewa_investasi', amount: revenue, period: prev, note: `cabang_${b.cityId}` });
       book(state, { kind: 'expense', category: 'biaya_investasi', amount: cost, period: prev, note: `cabang_${b.cityId}` });
       b.lastIncome = revenue - cost;

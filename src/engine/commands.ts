@@ -13,6 +13,7 @@ import { claimCityMoment } from '../systems/cityMoments';
 import { redeemDiamond, type DiamondShopItemId, type RedeemDiamondOptions } from '../systems/diamonds';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
+import { acceptBranchProspect, cleanBranchRoom, doBranchActivity, evictBranchTenant, rejectBranchProspect, setBranchRoomRent } from '../systems/branchOps';
 import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
 import { restockEverything, setAutomation } from '../systems/automation';
 import { addJournal } from '../systems/journal';
@@ -62,6 +63,12 @@ export type Command =
   | { type: 'open_branch'; cityId: CityId }
   | { type: 'upgrade_branch'; cityId: CityId }
   | { type: 'branch_manager'; cityId: CityId; hire: boolean }
+  | { type: 'branch_accept'; cityId: CityId; prospectId: string; roomId: string }
+  | { type: 'branch_reject'; cityId: CityId; prospectId: string }
+  | { type: 'branch_rent'; cityId: CityId; roomId: string; rent: number }
+  | { type: 'branch_clean'; cityId: CityId; roomId: string }
+  | { type: 'branch_evict'; cityId: CityId; roomId: string }
+  | { type: 'branch_activity'; cityId: CityId; activity: string }
   | { type: 'buy_upgrade'; roomId: string; upgrade: string }
   | { type: 'build_common'; id: string }
   | { type: 'hire_staff'; candidateId: string }
@@ -169,6 +176,12 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'open_branch': return openBranch(state, cmd.cityId);
     case 'upgrade_branch': return upgradeBranch(state, cmd.cityId);
     case 'branch_manager': return setBranchManager(state, cmd.cityId, cmd.hire);
+    case 'branch_accept': return acceptBranchProspect(state, cmd.cityId, cmd.prospectId, cmd.roomId);
+    case 'branch_reject': return rejectBranchProspect(state, cmd.cityId, cmd.prospectId);
+    case 'branch_rent': return setBranchRoomRent(state, cmd.cityId, cmd.roomId, cmd.rent);
+    case 'branch_clean': return cleanBranchRoom(state, cmd.cityId, cmd.roomId);
+    case 'branch_evict': return evictBranchTenant(state, cmd.cityId, cmd.roomId);
+    case 'branch_activity': return doBranchActivity(state, cmd.cityId, cmd.activity);
     case 'build_on_lot': return buildOnLot(state, cmd.lotId, cmd.kind);
     case 'upgrade_lot': return upgradeLotBuilding(state, cmd.lotId);
     case 'biz_promo': return runBizPromo(state, cmd.lotId);

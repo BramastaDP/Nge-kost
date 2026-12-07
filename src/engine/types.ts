@@ -302,6 +302,67 @@ export interface Branch {
   base?: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
   lastIncome: number;
+  /** Operasional pondok: kamar, penghuni, dan calon penghuni sungguhan (dibuat otomatis pada hari pertama cabang berjalan). */
+  ops?: BranchOps;
+}
+
+export type BranchRoomKind = 'bilik' | 'ac' | 'paviliun';
+
+export interface BranchRoom {
+  id: string;
+  name: string;
+  kind: BranchRoomKind;
+  /** Harga sewa per bulan yang dipasang pemain. */
+  rent: number;
+  /** Kebersihan 0-100. */
+  cleanliness: number;
+  tenantId: string | null;
+}
+
+export interface BranchTenant {
+  id: string;
+  name: string;
+  gender: Gender;
+  occupation: OccupationId;
+  roomId: string;
+  /** Batas sewa yang sanggup dibayar. */
+  budget: number;
+  sinceDay: number;
+  /** Lama tinggal yang direncanakan (bulan). */
+  stayMonths: number;
+  /** Kepuasan 0-100. */
+  mood: number;
+  /** Jumlah bulan menunggak berturut-turut. */
+  arrears: number;
+}
+
+export interface BranchProspect {
+  id: string;
+  name: string;
+  gender: Gender;
+  occupation: OccupationId;
+  budget: number;
+  /** Jenis kamar yang dicari (kosong = bebas). */
+  wants?: BranchRoomKind;
+  /** Rencana lama tinggal (bulan) bila diterima. */
+  stayMonths: number;
+  expiresDay: number;
+}
+
+export interface BranchOps {
+  rooms: BranchRoom[];
+  tenants: BranchTenant[];
+  prospects: BranchProspect[];
+  /** Reputasi pondok 0-100. */
+  reputation: number;
+  seq: number;
+  /** Hari terakhir tiap kegiatan pondok dilakukan (untuk jeda). */
+  activityDay?: Record<string, number>;
+  /** Laporan bulan lalu. */
+  report?: { revenue: number; cost: number; occupied: number; moveIns: number; moveOuts: number };
+  /** Hitung masuk/keluar bulan berjalan. */
+  moveIns?: number;
+  moveOuts?: number;
 }
 
 export interface WarungState {

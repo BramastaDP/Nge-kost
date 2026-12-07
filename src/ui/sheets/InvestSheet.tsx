@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import type { CityId } from '../../engine/types';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { allLots, hasWorld } from '../../data/world';
@@ -73,7 +74,7 @@ function Assets() {
   );
 }
 
-export function Cities() {
+export function Cities({ onPondok }: { onPondok?: (cityId: CityId) => void } = {}) {
   const s = useStore();
   const g = s.state!;
   const home = CITY_BY_ID[g.meta.cityId];
@@ -110,6 +111,9 @@ export function Cities() {
                   </small>
                 );
               })()}
+              {b && (
+                <button class="primary" onClick={() => (onPondok ? onPondok(id) : s.showMap(id))}>🛖 Kelola pondok{b.ops ? ` · ${b.ops.tenants.length}/${b.ops.rooms.length} terisi` : ''}</button>
+              )}
               {hasWorld(id)
                 ? <button class="link-btn" onClick={() => s.showMap(id)}>🗺️ Lihat peta {c.name}</button>
                 : <span class="tag" title={t('branch.map_soon_hint')}>🗺️ {t('branch.map_soon')}</span>}
