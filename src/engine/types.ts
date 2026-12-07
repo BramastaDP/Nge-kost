@@ -542,6 +542,18 @@ export interface LigaState {
   history: LigaSeasonResult[];
 }
 
+/** Seri misi bercerita: rantai langkah yang dikerjakan berurutan. */
+export interface SeriesState {
+  /** Indeks seri yang sedang berjalan (0-based); sama dengan jumlah seri bila semua selesai. */
+  index: number;
+  /** Langkah yang sedang dikerjakan di seri ini. */
+  step: number;
+  /** Nilai penghitung tindakan saat langkah ini dimulai. */
+  baseline: number;
+  /** Jumlah seri yang sudah tuntas. */
+  done: number;
+}
+
 export interface DailyMissionItem {
   id: string;
   /** Penghitung tindakan (state.stats) yang dipantau. */
@@ -680,7 +692,7 @@ export interface GameState {
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;
   liga?: LigaState | null;
-  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null; daily?: DailyMissions | null };
+  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null; daily?: DailyMissions | null; series?: SeriesState | null; challengesClaimed?: string[] };
   /** Proyek pembangunan yang sedang berjalan (maks. sebanyak kapasitas tukang). */
   projects: ConstructionProject[];
   supplies: SuppliesState;

@@ -137,6 +137,8 @@ ACHIEVEMENTS.push(
   },
   { id: 'juara_liga', tier: 'emas', check: (state) => (state.liga?.history ?? []).some((h) => h.rank === 1) },
   { id: 'langganan_podium', tier: 'perak', check: (state) => (state.liga?.history ?? []).filter((h) => h.rank <= 3).length >= 3 },
+  { id: 'seri_pertama', tier: 'perunggu', check: (state) => (state.missions.series?.done ?? 0) >= 1 },
+  { id: 'penakluk_tantangan', tier: 'emas', check: (state) => (state.missions.challengesClaimed ?? []).length >= 1 },
   { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
   {
     id: 'gedung_penuh',

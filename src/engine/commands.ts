@@ -10,6 +10,7 @@ import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { claimCityMoment, donateDana } from '../systems/cityMoments';
+import { claimChallenge, claimSeriesStep, themeBonusXp } from '../systems/quests';
 import { redeemDiamond, type DiamondShopItemId, type RedeemDiamondOptions } from '../systems/diamonds';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
@@ -106,6 +107,8 @@ export type Command =
   | { type: 'claim_monthly_mission' }
   | { type: 'claim_weekly_mission' }
   | { type: 'claim_daily_mission'; id: string }
+  | { type: 'claim_series' }
+  | { type: 'claim_challenge'; id: string }
   | { type: 'claim_seasonal_mission' }
   | { type: 'train_staff'; staffId: string }
   | { type: 'call_tukang' }
@@ -133,6 +136,8 @@ export function applyCommand(state: GameState, cmd: Command): CommandResult {
   if (r.ok) {
     const key = STAT_OF[cmd.type];
     if (key) bump(state, key);
+    const themeXp = themeBonusXp(state, cmd.type);
+    if (themeXp > 0) addXp(state, ctx, themeXp);
     const baseXp = COMMAND_XP[cmd.type];
     if (baseXp) {
       const ev = getLiveEvent();
@@ -238,6 +243,8 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
     case 'claim_daily_mission': return claimDailyMission(state, ctx, cmd.id);
+    case 'claim_series': return claimSeriesStep(state, ctx);
+    case 'claim_challenge': return claimChallenge(state, ctx, cmd.id);
     case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'call_tukang': return callTukang(state, ctx);

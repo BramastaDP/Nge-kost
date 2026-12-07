@@ -3,6 +3,8 @@ export const idPesan: Record<string, string> = {
   'msg.liga.podium': 'Musim {season} Liga Juragan selesai: kamu peringkat {rank}! Hadiah {cash|rp} dan berlian masuk akunmu.',
   'msg.liga.biasa': 'Musim {season} Liga Juragan selesai: kamu peringkat {rank}. Musim baru dimulai, kejar pertumbuhan kekayaan yang lebih tinggi!',
   'journal.liga': 'Musim {season} Liga Juragan selesai di peringkat {rank}.',
+  'msg.series_done': 'Seri misi "{title}" tuntas! Hadiah penutup dan berlian masuk akunmu.',
+  'msg.challenge_done': 'Tantangan "{title}" berhasil! Hadiah masuk akunmu.',
   'journal.dana_kampung': 'Menyumbang Dana Kampung: {label}.',
   'err.need_branch': 'Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.',
   'err.branch_not_ready': 'Pondok belum siap. Lanjutkan waktu satu hari.',

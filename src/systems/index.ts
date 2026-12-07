@@ -3,6 +3,7 @@ import { billingSystem } from './billing';
 import { branchesSystem } from './branches';
 import { branchOpsSystem } from './branchOps';
 import { ligaSystem } from './liga';
+import { questsSystem } from './quests';
 import { cityEventsSystem } from './cityEvents';
 import { economySystem } from './economy';
 import { eventsSystem } from './events';
@@ -58,6 +59,7 @@ export const SYSTEMS: System[] = [
   staffSystem,
   progressSystem,
   ligaSystem,
+  questsSystem,
   storiesSystem,
   achievementsSystem,
   careerSystem,

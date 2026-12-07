@@ -16,11 +16,12 @@ import { StoriesPanel } from '../panels/StoriesPanel';
 import { Tabs } from '../Tabs';
 import { OnceHint } from '../OnceHint';
 import { LigaPanel } from '../panels/LigaPanel';
+import { QuestsPanel } from '../panels/QuestsPanel';
 import { store, useStore } from '../store';
 
 const XP_SOURCES = ['accept_prospect', 'buy_upgrade', 'build_common', 'add_room', 'add_floor', 'open_branch'] as const;
 
-export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'misi' | 'medali' | 'cerita' | 'liga'; open?: (sheet: string) => void }) {
+export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'misi' | 'medali' | 'cerita' | 'liga' | 'seri'; open?: (sheet: string) => void }) {
   const s = useStore();
   const g = s.state!;
   const [tab, setTab] = useState<string>(initialTab);
@@ -41,10 +42,11 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
         { id: 'misi', label: t('mission.title'), badge: claimable },
         { id: 'medali', label: t('tab.medali') },
         { id: 'cerita', label: t('tab.cerita') },
+        { id: 'seri', label: 'Seri' },
         { id: 'liga', label: 'Liga' },
       ]}
     >
-      {tab === 'medali' ? <AchievementsPanel /> : tab === 'cerita' ? <StoriesPanel /> : tab === 'liga' ? <LigaPanel g={g} /> : (
+      {tab === 'medali' ? <AchievementsPanel /> : tab === 'cerita' ? <StoriesPanel /> : tab === 'liga' ? <LigaPanel g={g} /> : tab === 'seri' ? <QuestsPanel g={g} /> : (
         <section>
           <div class="card">
             <div class="row between">
