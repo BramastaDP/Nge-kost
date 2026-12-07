@@ -126,6 +126,9 @@ ACHIEVEMENTS.push(
     tier: 'emas',
     check: (state) => state.branches.some((b) => b.cityId === 'yogyakarta') && state.holdings.filter((h) => h.building && lotCityId(h.lotId) === 'yogyakarta').length >= 4,
   },
+  { id: 'warga_aktif', tier: 'perunggu', check: (state) => (state.world?.rtRep ?? 0) >= 20 },
+  { id: 'tokoh_kampung', tier: 'emas', check: (state) => (state.world?.rtRep ?? 0) >= 60 },
+  { id: 'pemburu_momen', tier: 'perak', check: (state) => (state.stats.moments ?? 0) >= 15 },
   { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
   {
     id: 'gedung_penuh',

@@ -505,6 +505,10 @@ export interface WorldState {
   landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
   /** Hari terakhir pemain mengambil momen acak kota di peta (maks. 1× per hari permainan). */
   lastMomentDay?: number;
+  /** Reputasi lingkungan (kepercayaan warga RT) 0-100. */
+  rtRep?: number;
+  /** Tahun terakhir hadiah festival kota diambil, per festival. */
+  festivalClaims?: Record<string, number>;
   /** Slot proyek tukang permanen tambahan dari Toko Berlian (maks. 2). */
   extraBuilderSlots?: number;
   /** Kacamata Detektif permanen: calon penghuni otomatis tersaring penuh saat datang. */

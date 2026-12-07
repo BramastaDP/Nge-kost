@@ -8190,7 +8190,7 @@ function hasLandmark(state, id) {
 	return !!state.world?.landmarks?.[id];
 }
 function landmarkMultipliers(state) {
-	let prospectMult = 1;
+	let prospectMult = 1 + (state.world?.rtRep ?? 0) / 100 * .08;
 	let rentMult = 1;
 	for (const id of LANDMARK_IDS) {
 		if (!hasLandmark(state, id)) continue;
@@ -9049,6 +9049,433 @@ function rivalRateMult(cityId, kind) {
 	if (cityId !== "yogyakarta") return 1;
 	return kind === "angkringan" ? 1.6 : kind === "burjo" || kind === "fotokopi" ? 1.3 : kind === "homestay" ? .8 : 1.15;
 }
+// src/data/branchOps.ts
+/** Pengali harga pasar tiap jenis kamar pondok. */
+const BRANCH_KIND_MULT = {
+	bilik: .75,
+	ac: 1,
+	paviliun: 1.4
+};
+/** Susunan 8 kamar pondok cabang: nama, jenis. */
+const BRANCH_LAYOUT = [
+	{
+		name: "Bilik Melati",
+		kind: "bilik"
+	},
+	{
+		name: "Bilik Mawar",
+		kind: "bilik"
+	},
+	{
+		name: "Bilik Kenanga",
+		kind: "bilik"
+	},
+	{
+		name: "Bilik Cempaka",
+		kind: "bilik"
+	},
+	{
+		name: "Kamar Sekar",
+		kind: "ac"
+	},
+	{
+		name: "Kamar Arum",
+		kind: "ac"
+	},
+	{
+		name: "Kamar Kinanti",
+		kind: "ac"
+	},
+	{
+		name: "Paviliun Joglo",
+		kind: "paviliun"
+	}
+];
+/** Asal daerah penghuni dan bauran pekerjaan khas tiap kota (Yogyakarta = kota pelajar). */
+const CITY_PROFILE = {
+	yogyakarta: {
+		regions: ["jawa"],
+		jobs: [
+			["mahasiswa", 70],
+			["karyawan", 8],
+			["freelancer", 8],
+			["ojol", 4],
+			["guru_honorer", 5],
+			["perawat", 5]
+		]
+	},
+	bandung: {
+		regions: ["sunda"],
+		jobs: [
+			["mahasiswa", 38],
+			["karyawan", 24],
+			["freelancer", 16],
+			["pekerja_pabrik", 10],
+			["ojol", 6],
+			["perawat", 6]
+		]
+	},
+	surabaya: {
+		regions: ["jawa", "madura"],
+		jobs: [
+			["karyawan", 32],
+			["pekerja_pabrik", 24],
+			["mahasiswa", 20],
+			["ojol", 10],
+			["freelancer", 8],
+			["perawat", 6]
+		]
+	}
+};
+/** Kegiatan pondok: kebersamaan khas anak kost. */
+const BRANCH_ACTIVITIES = [
+	{
+		id: "ngangkring",
+		cost: 15e4,
+		cooldownDays: 3,
+		mood: 6,
+		clean: 0,
+		rep: .5
+	},
+	{
+		id: "kerja_bakti",
+		cost: 0,
+		cooldownDays: 7,
+		mood: 3,
+		clean: 25,
+		rep: .3
+	},
+	{
+		id: "selamatan",
+		cost: 45e4,
+		cooldownDays: 30,
+		mood: 12,
+		clean: 0,
+		rep: 1.5
+	}
+];
+// src/systems/branchOps.ts
+const roundK$4 = (n) => Math.round(n / 1e3) * 1e3;
+const stayOf = (ctx, occ) => {
+	const [lo, hi] = OCCUPATION_BY_ID[occ].stayMonths;
+	return Math.max(3, Math.round(ctx.rng.int(lo, hi) * .6));
+};
+const round25 = (n) => Math.round(n / 25e3) * 25e3;
+const UPKEEP = 25e4;
+const UTILITIES_PER_ROOM = 12e4;
+/** Harga pasar kamar standar (AC) di kota itu sekarang. */
+function branchMarketRent(state, cityId) {
+	const city = CITY_BY_ID[cityId];
+	return round25(ECONOMY.marketRent * inflationFactor(state.clock.elapsedDays) * state.market.rentIndex * city.rentMult);
+}
+const branchRoomSuggested = (state, cityId, kind) => round25(branchMarketRent(state, cityId) * BRANCH_KIND_MULT[kind]);
+function newId(state, ops, prefix, cityId) {
+	ops.seq += 1;
+	return `${cityId}_${prefix}${ops.seq}`;
+}
+function makeProfile(ctx, cityId) {
+	const prof = CITY_PROFILE[cityId];
+	const occupation = prof ? ctx.rng.weighted(prof.jobs) : ctx.rng.weighted([
+		["mahasiswa", 40],
+		["karyawan", 40],
+		["freelancer", 20]
+	]);
+	const regionId = prof ? ctx.rng.pick(prof.regions) : "jawa";
+	const region = REGION_BY_ID[regionId] ?? REGION_BY_ID.jawa;
+	const gender = ctx.rng.chance(.5) ? "L" : "P";
+	const name = `${ctx.rng.pick(region.first[gender])} ${ctx.rng.pick(region.last)}`;
+	const [lo, hi] = OCCUPATION_BY_ID[occupation].income;
+	return {
+		name,
+		gender,
+		occupation,
+		income: ctx.rng.int(lo, hi)
+	};
+}
+/** Rencana awal: delapan kamar pondok dengan harga sesuai pasar kota. Cabang lama (≥ 30 hari) diisi beberapa penghuni awal. */
+function ensureOps(state, b, ctx) {
+	if (b.ops) return b.ops;
+	const ops = {
+		rooms: [],
+		tenants: [],
+		prospects: [],
+		reputation: clamp(45 + state.reputation * .15, 30, 70),
+		seq: 0
+	};
+	BRANCH_LAYOUT.forEach((l, i) => {
+		ops.rooms.push({
+			id: `${b.cityId}_r${i + 1}`,
+			name: l.name,
+			kind: l.kind,
+			rent: branchRoomSuggested(state, b.cityId, l.kind),
+			cleanliness: 80,
+			tenantId: null
+		});
+	});
+	b.ops = ops;
+	const age = state.clock.elapsedDays - b.openedDay;
+	{
+		const seed = age < 30 ? 3 : Math.min(5, 2 + Math.floor(age / 90));
+		for (let i = 0; i < seed; i++) {
+			const room = ops.rooms.find((r) => !r.tenantId && r.kind !== "paviliun");
+			if (!room) break;
+			const p = makeProfile(ctx, b.cityId);
+			moveIn(state, b, room, {
+				name: p.name,
+				gender: p.gender,
+				occupation: p.occupation,
+				budget: Math.max(room.rent, round25(p.income * .35)),
+				stayMonths: stayOf(ctx, p.occupation)
+			});
+		}
+	}
+	return ops;
+}
+function moveIn(state, b, room, p) {
+	const ops = b.ops;
+	const t = {
+		id: newId(state, ops, "t", b.cityId),
+		name: p.name,
+		gender: p.gender,
+		occupation: p.occupation,
+		roomId: room.id,
+		budget: p.budget,
+		sinceDay: state.clock.elapsedDays,
+		stayMonths: p.stayMonths,
+		mood: 62,
+		arrears: 0
+	};
+	ops.tenants.push(t);
+	room.tenantId = t.id;
+	ops.moveIns = (ops.moveIns ?? 0) + 1;
+	return t;
+}
+function moveOut(ops, t) {
+	const room = ops.rooms.find((r) => r.id === t.roomId);
+	if (room) room.tenantId = null;
+	ops.tenants = ops.tenants.filter((x) => x.id !== t.id);
+	ops.moveOuts = (ops.moveOuts ?? 0) + 1;
+}
+/** Daya tarik pondok untuk calon penghuni (≈ 0–1,5). */
+function branchDemand(state, b) {
+	const ops = b.ops;
+	const city = CITY_BY_ID[b.cityId];
+	const season = kostSeasonMult(b.cityId, state.clock.date.m);
+	const boost = 1 + cityBusinessBoost(state, b.cityId);
+	const quality = 1 + BRANCH_LEVEL_BONUS * (b.level ?? 0);
+	const rep = .6 + ops.reputation / 100 * .8;
+	return clamp(.32 * season * boost * quality * rep * city.demandMult * state.market.demandIndex, 0, 1.6);
+}
+/** Calon yang cocok menempati kamar itu: harga kamar tidak melebihi anggaran × 1,1 dan jenis kamar sesuai keinginan. */
+const prospectFits = (p, room) => !room.tenantId && room.rent <= p.budget * 1.1 && (!p.wants || p.wants === room.kind);
+function tenantMoodTarget(state, b, t, room) {
+	const ops = b.ops;
+	const fairness = clamp((t.budget - room.rent) / Math.max(1, t.budget) * 40, -25, 20);
+	const market = branchRoomSuggested(state, b.cityId, room.kind);
+	const value = clamp((market - room.rent) / Math.max(1, market) * 25, -15, 15);
+	return clamp(52 + (room.cleanliness - 60) * .3 + fairness * .6 + value * .5 + (ops.reputation - 50) * .12 + (b.manager ? 4 : 0) + (b.level ?? 0) * 2, 5, 95);
+}
+function dailyBranch(state, b, ctx) {
+	const ops = ensureOps(state, b, ctx);
+	const day = state.clock.elapsedDays;
+	ops.prospects = ops.prospects.filter((p) => p.expiresDay >= day);
+	for (const r of ops.rooms) if (r.tenantId) r.cleanliness = clamp(r.cleanliness - .6 + (b.manager ? 1 : 0), 0, 100);
+	else if (b.manager) r.cleanliness = clamp(r.cleanliness + 1, 0, 90);
+	for (const t of ops.tenants) {
+		const room = ops.rooms.find((r) => r.id === t.roomId);
+		if (room) t.mood = clamp(t.mood + (tenantMoodTarget(state, b, t, room) - t.mood) * .08, 0, 100);
+	}
+	const vacant = ops.rooms.filter((r) => !r.tenantId).length;
+	if (vacant > 0 && ops.prospects.length < Math.min(6, vacant + 2)) {
+		const demand = branchDemand(state, b);
+		const n = (ctx.rng.chance(Math.min(1, demand)) ? 1 : 0) + (demand > 1 && ctx.rng.chance(demand - 1) ? 1 : 0);
+		for (let i = 0; i < n && ops.prospects.length < 6; i++) {
+			const p = makeProfile(ctx, b.cityId);
+			const share = p.occupation === "mahasiswa" ? .3 : .36;
+			const budget = Math.max(35e4, round25(p.income * share * ctx.rng.float(.9, 1.15)));
+			const wants = ctx.rng.chance(.4) ? ctx.rng.pick([
+				"bilik",
+				"ac",
+				"paviliun"
+			]) : void 0;
+			ops.prospects.push({
+				id: newId(state, ops, "p", b.cityId),
+				name: p.name,
+				gender: p.gender,
+				occupation: p.occupation,
+				budget,
+				...wants ? { wants } : {},
+				stayMonths: stayOf(ctx, p.occupation),
+				expiresDay: day + ctx.rng.int(3, 6)
+			});
+		}
+	}
+	if (b.manager && ops.prospects.length > 0 && ctx.rng.chance(.7)) {
+		const p = ops.prospects[0];
+		const room = ops.rooms.filter((r) => prospectFits(p, r)).sort((x, y) => y.rent - x.rent)[0];
+		if (room) {
+			moveIn(state, b, room, p);
+			ops.prospects = ops.prospects.filter((x) => x.id !== p.id);
+		}
+	}
+}
+/** Penutupan bulan sebuah pondok: tarik sewa, penghuni pindah, hitung biaya. Mengembalikan pendapatan dan biaya bulan lalu. */
+function settleBranchMonth(state, b, ctx) {
+	const ops = ensureOps(state, b, ctx);
+	const f = inflationFactor(state.clock.elapsedDays);
+	let revenue = 0;
+	for (const t of [...ops.tenants]) {
+		const room = ops.rooms.find((r) => r.id === t.roomId);
+		if (!room) {
+			moveOut(ops, t);
+			continue;
+		}
+		if (t.mood >= 25 || ctx.rng.chance(.55)) {
+			revenue += room.rent;
+			t.arrears = 0;
+		} else t.arrears += 1;
+		const tenureMonths = (state.clock.elapsedDays - t.sinceDay) / 30;
+		if (t.arrears >= 2) {
+			moveOut(ops, t);
+			ops.reputation = clamp(ops.reputation - 1, 0, 100);
+			continue;
+		}
+		if (t.mood < 28) {
+			moveOut(ops, t);
+			ops.reputation = clamp(ops.reputation - 3, 0, 100);
+			continue;
+		}
+		if (room.rent > t.budget * 1.25) {
+			moveOut(ops, t);
+			continue;
+		}
+		if (tenureMonths >= t.stayMonths) {
+			moveOut(ops, t);
+			continue;
+		}
+	}
+	const occupied = ops.tenants.length;
+	const avgMood = occupied ? ops.tenants.reduce((a, t) => a + t.mood, 0) / occupied : 55;
+	ops.reputation = clamp(ops.reputation + (avgMood - 55) * .06, 0, 100);
+	const cost = roundK$4(UPKEEP * f + UTILITIES_PER_ROOM * f * occupied);
+	revenue = roundK$4(revenue);
+	ops.report = {
+		revenue,
+		cost,
+		occupied,
+		moveIns: ops.moveIns ?? 0,
+		moveOuts: ops.moveOuts ?? 0
+	};
+	ops.moveIns = 0;
+	ops.moveOuts = 0;
+	return {
+		revenue,
+		cost
+	};
+}
+const branchOpsSystem = {
+	id: "branchOps",
+	onDay(state, ctx) {
+		for (const b of state.branches) dailyBranch(state, b, ctx);
+	}
+};
+function getOps(state, cityId) {
+	const b = branchOf(state, cityId);
+	if (!b) return fail("err.branch_none");
+	if (!b.ops) return fail("err.branch_not_ready");
+	return {
+		b,
+		ops: b.ops
+	};
+}
+const isErr = (x) => "ok" in x;
+function acceptBranchProspect(state, cityId, prospectId, roomId) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	const { b, ops } = r;
+	const p = ops.prospects.find((x) => x.id === prospectId);
+	if (!p) return fail("err.no_prospect");
+	const room = ops.rooms.find((x) => x.id === roomId);
+	if (!room) return fail("err.no_room");
+	if (room.tenantId) return fail("err.room_occupied");
+	if (room.rent > p.budget * 1.1) return fail("err.over_budget");
+	moveIn(state, b, room, p);
+	ops.prospects = ops.prospects.filter((x) => x.id !== p.id);
+	return OK;
+}
+function rejectBranchProspect(state, cityId, prospectId) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	if (!r.ops.prospects.some((x) => x.id === prospectId)) return fail("err.no_prospect");
+	r.ops.prospects = r.ops.prospects.filter((x) => x.id !== prospectId);
+	return OK;
+}
+function setBranchRoomRent(state, cityId, roomId, rent) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	const room = r.ops.rooms.find((x) => x.id === roomId);
+	if (!room) return fail("err.no_room");
+	const v = Math.round(rent / 25e3) * 25e3;
+	if (!Number.isFinite(v) || v < 2e5 || v > 8e6) return fail("err.bad_rent");
+	if (v === room.rent) return fail("err.no_change");
+	room.rent = v;
+	return OK;
+}
+const branchCleanCost = (state) => roundK$4(4e4 * inflationFactor(state.clock.elapsedDays));
+function cleanBranchRoom(state, cityId, roomId) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	const room = r.ops.rooms.find((x) => x.id === roomId);
+	if (!room) return fail("err.no_room");
+	if (room.cleanliness >= 95) return fail("err.no_change");
+	const cost = branchCleanCost(state);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "perawatan",
+		amount: cost,
+		note: `pondok_${cityId}_bersih`
+	});
+	room.cleanliness = 100;
+	return OK;
+}
+function evictBranchTenant(state, cityId, roomId) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	const t = r.ops.tenants.find((x) => x.roomId === roomId);
+	if (!t) return fail("err.no_tenant");
+	moveOut(r.ops, t);
+	r.ops.reputation = clamp(r.ops.reputation - 1, 0, 100);
+	return OK;
+}
+const branchActivityCost = (state, id) => roundK$4((BRANCH_ACTIVITIES.find((a) => a.id === id)?.cost ?? 0) * inflationFactor(state.clock.elapsedDays));
+function branchActivityReady(state, b, id) {
+	const def = BRANCH_ACTIVITIES.find((a) => a.id === id);
+	const last = b.ops?.activityDay?.[id];
+	if (!def || last === void 0) return 0;
+	return Math.max(0, last + def.cooldownDays - state.clock.elapsedDays);
+}
+function doBranchActivity(state, cityId, id) {
+	const r = getOps(state, cityId);
+	if (isErr(r)) return r;
+	const def = BRANCH_ACTIVITIES.find((a) => a.id === id);
+	if (!def) return fail("err.bad_activity");
+	if (r.ops.tenants.length === 0) return fail("err.no_tenant");
+	if (branchActivityReady(state, r.b, id) > 0) return fail("err.cooldown");
+	const cost = branchActivityCost(state, id);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	if (cost > 0) book(state, {
+		kind: "expense",
+		category: "perawatan",
+		amount: cost,
+		note: `pondok_${cityId}_${id}`
+	});
+	for (const t of r.ops.tenants) t.mood = clamp(t.mood + def.mood, 0, 100);
+	if (def.clean) for (const room of r.ops.rooms) room.cleanliness = clamp(room.cleanliness + def.clean, 0, 100);
+	r.ops.reputation = clamp(r.ops.reputation + def.rep, 0, 100);
+	(r.ops.activityDay ??= {})[id] = state.clock.elapsedDays;
+	return OK;
+}
 const BRANCH_LEVEL_BONUS = .08;
 const UPGRADE_SHARE = [
 	.25,
@@ -9123,6 +9550,10 @@ function openBranch(state, cityId) {
 		manager: false,
 		level: 0
 	});
+	ensureOps(state, state.branches[state.branches.length - 1], {
+		rng: new Rng(state.rng),
+		out: []
+	});
 	addJournal(state, {
 		kind: "bangunan",
 		textKey: "journal.open_branch",
@@ -9167,7 +9598,7 @@ const branchesSystem = {
 	onMonthStart(state, ctx) {
 		const prev = prevPeriod(state.clock.date);
 		for (const b of state.branches) {
-			const { revenue, cost } = branchIncome(state, b.cityId, ctx.rng.float(-.05, .08));
+			const { revenue, cost } = b.ops ? settleBranchMonth(state, b, ctx) : branchIncome(state, b.cityId, ctx.rng.float(-.05, .08));
 			book(state, {
 				kind: "income",
 				category: "sewa_investasi",
@@ -10094,6 +10525,18 @@ const dictionaries = { id: {
 	"buildingdesc.rental_motor": "Sewa motor dan sepeda untuk wisatawan dan mahasiswa. Sangat ramai saat libur panjang dan akhir tahun.",
 	"buildingdesc.homestay": "Homestay bergaya joglo untuk turis dan keluarga mahasiswa. Laba besar, terutama di musim libur, tetapi butuh pengelola.",
 	"err.need_branch": "Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.",
+	"err.branch_not_ready": "Pondok belum siap. Lanjutkan waktu satu hari.",
+	"err.no_prospect": "Lamaran itu sudah tidak berlaku.",
+	"err.room_occupied": "Bilik itu sudah terisi.",
+	"err.bad_rent": "Sewa harus antara Rp 200 ribu dan Rp 8 juta.",
+	"err.bad_activity": "Kegiatan tidak dikenal.",
+	"err.cooldown": "Kegiatan itu baru saja dilakukan.",
+	"season.name.maba": "Musim mahasiswa baru",
+	"season.name.kuliah": "Perkuliahan normal",
+	"season.name.libur_akhir": "Libur semester",
+	"season.name.genap": "Semester genap",
+	"season.name.ujian": "Musim ujian",
+	"season.name.libur_panjang": "Libur panjang",
 	"msg.season.maba": "Musim mahasiswa baru di {city|t}! Hunian kost, burjo, angkringan, dan laundry ramai.",
 	"msg.season.kuliah": "Perkuliahan berjalan normal di {city|t}. Fotokopi dan warung mahasiswa stabil.",
 	"msg.season.libur_akhir": "Libur semester dan akhir tahun di {city|t}: kost lebih sepi, tetapi wisatawan memadati rental motor dan homestay.",
@@ -11013,6 +11456,18 @@ const dictionaries = { id: {
 	"tier.perak": "Perak",
 	"tier.emas": "Emas",
 	"tier.legenda": "Legenda",
+	"ach.juragan_jogja": "Juragan Jogja",
+	"achdesc.juragan_jogja": "Buka kost cabang di Yogyakarta.",
+	"ach.raja_angkringan": "Raja Angkringan",
+	"achdesc.raja_angkringan": "Bangun angkringan di kavling Yogyakarta.",
+	"ach.juragan_kampus": "Juragan Kampus",
+	"achdesc.juragan_kampus": "Punya kost cabang dan minimal 4 usaha di sekitar kampus Yogyakarta.",
+	"ach.warga_aktif": "Warga Aktif",
+	"achdesc.warga_aktif": "Capai reputasi lingkungan 20 lewat momen kota dan festival kampung.",
+	"ach.tokoh_kampung": "Tokoh Kampung",
+	"achdesc.tokoh_kampung": "Capai reputasi lingkungan 60: warga RT menganggapmu panutan.",
+	"ach.pemburu_momen": "Pemburu Momen",
+	"achdesc.pemburu_momen": "Ambil 15 momen kota di peta.",
 	"ach.summary": "Medali terbuka: {done} / {total}",
 	"ach.intro": "Prestasi seumur hidup mengelola kost. Tiap medali memberi bonus XP; medali Legenda adalah target jangka panjang setelah Juragan Legenda.",
 	"ach.xp": "+{xp} XP",
@@ -11498,7 +11953,7 @@ const dictionaries = { id: {
 	"tut.hud.title": "Kas, tanggal, dan jam",
 	"tut.hud.body": "Ini kas, tanggal, dan jam kost kamu. Waktu terus berjalan: pada 1× satu hari permainan = 1 menit nyata, jadi satu bulan ≈ 30 menit.",
 	"tut.speed.title": "Kecepatan waktu",
-	"tut.speed.body": "Pilih 1×, 2×, 8×, atau 24×. Waktu terus berjalan walau panel atau pesan sedang dibuka. Pakai 8× atau 24× untuk menunggu tagihan, calon, atau proyek tukang.",
+	"tut.speed.body": "Pilih 1×, 2×, atau 8×. Waktu terus berjalan walau panel atau pesan sedang dibuka. Pakai 8× untuk menunggu tagihan, calon, atau proyek tukang.",
 	"tut.calon.title": "Tujuan pertama: isi kamar",
 	"tut.calon.body": "Tujuan pertamamu: terima penyewa pertama. Ketuk Calon penghuni; calon datang tiap beberapa hari dan menunggu di depan kost. Terima yang cocok supaya kamar terisi dan uang sewa mengalir.",
 	"tut.pesan.title": "Pesan",
@@ -40065,6 +40520,30 @@ ACHIEVEMENTS.push({
 	tier: "legenda",
 	check: (state) => state.clock.elapsedDays >= 1825 && state.reputation >= 80
 }, {
+	id: "juragan_jogja",
+	tier: "perak",
+	check: (state) => state.branches.some((b) => b.cityId === "yogyakarta")
+}, {
+	id: "raja_angkringan",
+	tier: "perak",
+	check: (state) => state.holdings.some((h) => h.building === "angkringan" && lotCityId(h.lotId) === "yogyakarta")
+}, {
+	id: "juragan_kampus",
+	tier: "emas",
+	check: (state) => state.branches.some((b) => b.cityId === "yogyakarta") && state.holdings.filter((h) => h.building && lotCityId(h.lotId) === "yogyakarta").length >= 4
+}, {
+	id: "warga_aktif",
+	tier: "perunggu",
+	check: (state) => (state.world?.rtRep ?? 0) >= 20
+}, {
+	id: "tokoh_kampung",
+	tier: "emas",
+	check: (state) => (state.world?.rtRep ?? 0) >= 60
+}, {
+	id: "pemburu_momen",
+	tier: "perak",
+	check: (state) => (state.stats.moments ?? 0) >= 15
+}, {
 	id: "cabang_tiga",
 	tier: "legenda",
 	check: (state) => state.holdings.filter((h) => h.building === "cabang").length >= 3
@@ -40281,6 +40760,7 @@ const SYSTEMS = [
 	economySystem,
 	investSystem,
 	branchesSystem,
+	branchOpsSystem,
 	cityEventsSystem,
 	loansSystem,
 	warungSystem,
@@ -40392,6 +40872,54 @@ const MOMENTS = [
 		xp: 12
 	}
 ];
+const mk = (id, icon, title, place, desc, x, y, cash, rep, xp) => ({
+	id,
+	icon,
+	title,
+	place,
+	desc,
+	x,
+	y,
+	cash,
+	rep,
+	xp
+});
+/** Momen tambahan Jakarta: warna sehari-hari lingkungan kost. */
+const EXTRA_MOMENTS = [
+	mk("tukang_sayur", "🥬", "Tukang Sayur Langganan", "Gang Mawar", "Mang Ujang tukang sayur lewat, ibu-ibu kost belanja bareng. Kamu ikut ngobrol dan dapat kabar siapa yang cari kamar.", 9.5, 12.2, 15e4, 1, 8),
+	mk("kerja_bakti_rt", "🧹", "Kerja Bakti Minggu Pagi", "Gang Mawar", "Warga RT kerja bakti bersihkan selokan. Ikut turun tangan membuat pengurus RT makin menghargaimu.", 10, 12.4, 0, 2, 10),
+	mk("arisan_rt", "🍵", "Arisan Bapak-Bapak RT", "Pos Ronda", "Pak RT mengundangmu ke arisan. Silaturahmi ini membuka rujukan penyewa dari keluarga sekitar.", 13.5, 12.4, 3e5, 1, 10),
+	mk("ojol_mangkal", "🛵", "Ojol Mangkal Depan Gang", "Halte Sudirman", "Pengemudi ojol langganan menawarkan antar-jemput penghuni dengan harga bersahabat. Kost makin praktis!", 15.5, 17.6, 0, 2, 9),
+	mk("kopi_keliling", "☕", "Kopi Keliling Pagi Hari", "Jl. Sudirman", "Penjual kopi sepeda berhenti dekat kostmu. Sambil ngopi kamu dapat info tren sewa di sekitar.", 17, 15.7, 2e5, 0, 8),
+	mk("pengajian", "🕌", "Pengajian Rutin Warga", "Mushola Gang", "Kamu ikut menyumbang konsumsi pengajian warga. Nama kostmu makin harum di lingkungan.", 8.5, 20.5, 0, 3, 8),
+	mk("futsal_warga", "⚽", "Futsal Malam Warga", "Lapangan Gang Mawar", "Anak kost diajak futsal melawan tim warga. Seru, akrab, dan kostmu jadi bahan obrolan.", 2, 20.5, 1e5, 1, 10),
+	mk("banjir_kiriman", "🌧️", "Siaga Banjir Kiriman", "Kali Tebet", "Pengurus RT menyiapkan karung pasir. Kamu ikut menyumbang tenaga, warga mengingat kebaikanmu.", 14, 27.5, 0, 2, 12),
+	mk("pasar_kaget", "🛒", "Pasar Kaget Akhir Pekan", "Jl. Rasuna", "Pasar kaget ramai pengunjung. Bagi brosur kost dan beli jajanan untuk anak kost.", 43.5, 15.8, 25e4, 1, 10),
+	mk("mural_kampung", "🎨", "Mural Kampung Warna-Warni", "Dinding Gang", "Pemuda karang taruna melukis mural. Kamu ikut menyumbang cat, dinding gang jadi spot foto baru.", 9.5, 9.5, 0, 2, 10)
+];
+/** Hadiah festival tahunan Jakarta (sekali per tahun saat musimnya). */
+const JAKARTA_FESTIVALS = [
+	{
+		...mk("fest_agustusan", "🎌", "Lomba 17-an Kampung", "Lapangan Gang Mawar", "Panjat pinang, balap karung, dan tarik tambang! Anak kostmu ikut lomba dan kampung makin guyub.", 2, 20.5, 6e5, 2, 25),
+		rt: 5,
+		festival: "agustusan"
+	},
+	{
+		...mk("fest_ramadan", "🌙", "Bazar Takjil Ramadan", "Lapangan Gang Mawar", "Bazar takjil sore ramai pembeli. Kamu membeli takjil untuk penghuni dan ikut buka puasa bersama warga.", 2, 20.5, 4e5, 2, 22),
+		rt: 5,
+		festival: "ramadan"
+	},
+	{
+		...mk("fest_imlek", "🏮", "Lampion & Barongsai Imlek", "Lapangan Gang Mawar", "Pertunjukan barongsai dan lampion merah menghias kampung. Warga berkumpul dan kostmu ikut kecipratan keramaian.", 2, 20.5, 45e4, 2, 22),
+		rt: 4,
+		festival: "imlek"
+	},
+	{
+		...mk("fest_natal", "🎄", "Pohon Natal & Bazar Akhir Tahun", "Lapangan Gang Mawar", "Pohon natal raksasa dinyalakan dan bazar akhir tahun digelar. Suasana hangat membuat kostmu semakin dikenal.", 2, 20.5, 45e4, 2, 22),
+		rt: 4,
+		festival: "natal"
+	}
+];
 const NORTH_MOMENT = {
 	id: "startup_utara",
 	icon: "💼",
@@ -40476,7 +41004,12 @@ function cityMomentOf(state, cityId) {
 	for (const ch of String(state.meta.seed)) h = h * 31 + ch.charCodeAt(0) | 0;
 	const seed = Math.abs(h);
 	if (activeCity === "yogyakarta") return YOGYA_MOMENTS[seed % YOGYA_MOMENTS.length] ?? YOGYA_MOMENTS[0];
-	const pool = state.world?.unlockedNorth ? [...MOMENTS, NORTH_MOMENT] : MOMENTS;
+	const date = state.clock.date;
+	const seasons = seasonsOn(date);
+	const fest = JAKARTA_FESTIVALS.find((f) => seasons.has(f.festival) && state.world?.festivalClaims?.[f.festival] !== date.y);
+	if (fest && activeCity === "jakarta") return fest;
+	const base = [...MOMENTS, ...EXTRA_MOMENTS];
+	const pool = state.world?.unlockedNorth ? [...base, NORTH_MOMENT] : base;
 	return pool[seed % pool.length] ?? MOMENTS[0];
 }
 /** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
@@ -40484,6 +41017,12 @@ function claimCityMoment(state, ctx, cityId) {
 	const moment = cityMomentOf(state, cityId);
 	if (!moment) return fail("err.moment_claimed");
 	state.world.lastMomentDay = state.clock.elapsedDays;
+	if (moment.festival) state.world.festivalClaims = {
+		...state.world.festivalClaims ?? {},
+		[moment.festival]: state.clock.date.y
+	};
+	state.world.rtRep = clamp((state.world.rtRep ?? 0) + (moment.rt ?? 1), 0, 100);
+	state.stats.moments = (state.stats.moments ?? 0) + 1;
 	if (moment.cash > 0) book(state, {
 		kind: "income",
 		category: "lainnya",
@@ -40660,6 +41199,12 @@ function run(state, ctx, cmd) {
 		case "open_branch": return openBranch(state, cmd.cityId);
 		case "upgrade_branch": return upgradeBranch(state, cmd.cityId);
 		case "branch_manager": return setBranchManager(state, cmd.cityId, cmd.hire);
+		case "branch_accept": return acceptBranchProspect(state, cmd.cityId, cmd.prospectId, cmd.roomId);
+		case "branch_reject": return rejectBranchProspect(state, cmd.cityId, cmd.prospectId);
+		case "branch_rent": return setBranchRoomRent(state, cmd.cityId, cmd.roomId, cmd.rent);
+		case "branch_clean": return cleanBranchRoom(state, cmd.cityId, cmd.roomId);
+		case "branch_evict": return evictBranchTenant(state, cmd.cityId, cmd.roomId);
+		case "branch_activity": return doBranchActivity(state, cmd.cityId, cmd.activity);
 		case "build_on_lot": return buildOnLot(state, cmd.lotId, cmd.kind);
 		case "upgrade_lot": return upgradeLotBuilding(state, cmd.lotId);
 		case "biz_promo": return runBizPromo(state, cmd.lotId);
@@ -41158,7 +41703,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "27bde44003bd") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "66b78ed6123d") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {

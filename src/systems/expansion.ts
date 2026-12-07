@@ -271,7 +271,7 @@ export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProject
 }
 
 export function landmarkMultipliers(state: Pick<GameState, 'world'>): { prospectMult: number; rentMult: number } {
-  let prospectMult = 1;
+  let prospectMult = 1 + ((state.world?.rtRep ?? 0) / 100) * 0.08; // reputasi lingkungan (RT) menambah minat calon penghuni
   let rentMult = 1;
   for (const id of LANDMARK_IDS) {
     if (!hasLandmark(state, id)) continue;
