@@ -10,7 +10,8 @@ describe('ekonomi kota', () => {
       expect(b).not.toBeNull();
       expect(Math.abs(b.kost - 1)).toBeLessThanOrEqual(Math.abs(y.kost - 1) + 1e-9);
     }
-    expect(seasonOf('surabaya', 1)).toBeNull();
+    expect(seasonOf('surabaya', 1)).not.toBeNull();
+    expect(seasonOf('jakarta', 1)).toBeNull();
   });
   it('Yogyakarta punya musim, Jakarta tidak', () => {
     let yg = 0;

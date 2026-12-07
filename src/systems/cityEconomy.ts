@@ -41,7 +41,14 @@ const BANDUNG_BY_MONTH: Record<number, Season> = {
   7: B_LIBUR_PANJANG, 8: B_MABA, 9: B_MABA, 10: B_KULIAH, 11: B_KULIAH, 12: B_LIBUR_AKHIR,
 };
 
+/** Surabaya: kota pelabuhan dan bisnis; hunian pekerja stabil, hanya sedikit terdorong tahun ajaran baru dan libur Lebaran/akhir tahun. */
+const S_NORMAL: Season = { id: 'kuliah', kost: 1.0, kinds: { minimarket: 1.04 } };
+const S_MABA: Season = { id: 'maba', kost: 1.08, kinds: { laundry: 1.1, minimarket: 1.06 } };
+const S_LIBUR: Season = { id: 'libur_akhir', kost: 0.95, kinds: { kafe: 1.15, minimarket: 1.1 } };
+const SURABAYA_BY_MONTH: Record<number, Season> = { 1: S_LIBUR, 2: S_NORMAL, 3: S_NORMAL, 4: S_NORMAL, 5: S_NORMAL, 6: S_NORMAL, 7: S_NORMAL, 8: S_MABA, 9: S_MABA, 10: S_NORMAL, 11: S_NORMAL, 12: S_LIBUR };
+
 export function seasonOf(cityId: CityId, month: number): Season | null {
+  if (cityId === 'surabaya') return SURABAYA_BY_MONTH[month] ?? null;
   if (cityId === 'yogyakarta') return YOGYA_BY_MONTH[month] ?? null;
   if (cityId === 'bandung') return BANDUNG_BY_MONTH[month] ?? null;
   return null;

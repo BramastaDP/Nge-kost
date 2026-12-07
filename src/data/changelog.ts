@@ -8,6 +8,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.19',
+    date: '2026-12-07',
+    title: 'Liga, seri misi, dan kota Surabaya',
+    items: [
+      'Liga Juragan: musim 90 hari. Bersaing dengan juragan lain berdasarkan pertumbuhan kekayaan bersih; tiga besar mendapat uang, berlian, dan XP. Lihat tab Liga di Misi.',
+      'Seri Misi bercerita (rangkaian 5 langkah) dan Tantangan Sukarela seperti Bebas Utang 180 hari dan Kamar Selalu Penuh. Lihat tab Seri di Misi.',
+      'Tema Pekan: tiap 7 hari, tindakan tertentu (kebersihan, keakraban, bisnis, bertumbuh) memberi XP tambahan.',
+      'Tiga proyek raksasa untuk juragan kelas atas: Yayasan Beasiswa, Klinik Warga, dan Menara Kost Nusantara.',
+      'Peta Surabaya terbuka: pelabuhan Tanjung Perak, Tugu Pahlawan, Tunjungan Plaza, dan Kali Mas.',
+      'Empat hiasan kost baru (bonsai, taman vertikal, gazebo, gapura batik) dan empat warna fasad baru.',
+    ],
+  },
+  {
     version: '1.18',
     date: '2026-12-07',
     title: 'Untuk juragan kelas atas',

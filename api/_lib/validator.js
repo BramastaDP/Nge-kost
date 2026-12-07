@@ -1743,6 +1743,35 @@ const DECOR_BY_ID = Object.fromEntries([
 		sat: .5
 	},
 	{
+		id: "bonsai",
+		icon: "🌳",
+		cost: 12e5,
+		appeal: 1.2,
+		sat: .6
+	},
+	{
+		id: "taman_vertikal",
+		icon: "🌿",
+		cost: 35e5,
+		appeal: 2.2,
+		sat: .9
+	},
+	{
+		id: "gazebo",
+		icon: "🛖",
+		cost: 45e5,
+		appeal: 2.6,
+		sat: 1.2
+	},
+	{
+		id: "gapura_batik",
+		icon: "⛩️",
+		cost: 8e6,
+		appeal: 3.2,
+		sat: .8,
+		prospect: 1.03
+	},
+	{
 		id: "air_mancur_sultan",
 		icon: "⛲",
 		cost: 0,
@@ -1888,6 +1917,26 @@ const FACADE_BY_ID = Object.fromEntries([
 		wall: "#d9b88f",
 		dark: "#6b4a2b",
 		pattern: "kayu"
+	},
+	{
+		id: "toska",
+		wall: "#b8ece6",
+		dark: "#0f766e"
+	},
+	{
+		id: "peach",
+		wall: "#f8d9c4",
+		dark: "#b45f3b"
+	},
+	{
+		id: "abu_modern",
+		wall: "#c9ced3",
+		dark: "#343a40"
+	},
+	{
+		id: "zaitun",
+		wall: "#cdd5a8",
+		dark: "#5b6b2c"
 	},
 	{
 		id: "marmer",
@@ -3304,7 +3353,7 @@ function deriveWorld(spec) {
 	return d;
 }
 // src/data/worldYogya.ts
-const core$1 = {
+const core$2 = {
 	id: "yogyakarta",
 	districtName: "Pogung – Sinduadi, Sleman (Jl. Kaliurang)",
 	features: {
@@ -4888,7 +4937,7 @@ const core$1 = {
 	}
 };
 /** Pohon peneduh otomatis: rumput/taman tepi trotoar + pohon kelapa jarang di pematang sawah. */
-function autoTrees$1(spec) {
+function autoTrees$2(spec) {
 	const g = gridOf(spec);
 	const solid = solidOf(spec);
 	const taken = /* @__PURE__ */ new Set();
@@ -4917,8 +4966,8 @@ function autoTrees$1(spec) {
 	return out;
 }
 const YOGYAKARTA_SPEC = {
-	...core$1,
-	trees: autoTrees$1(core$1)
+	...core$2,
+	trees: autoTrees$2(core$2)
 };
 // src/data/worldBandung.ts
 /**
@@ -4929,22 +4978,22 @@ const YOGYAKARTA_SPEC = {
 * - Mal Paris Van Java dan Cihampelas Walk, deretan distro dan factory outlet di selatan.
 * - Lalu lintas campuran angkot, mobil, dan motor; udara sejuk dengan taman kota.
 */
-const KOST_SPOT$1 = {
+const KOST_SPOT$2 = {
 	x: 31,
 	y: 12,
 	d: 2
 };
-const PARKING$1 = {
+const PARKING$2 = {
 	x: 36,
 	y: 14,
 	w: 2,
 	d: 2
 };
-const GUARD_POST$1 = {
+const GUARD_POST$2 = {
 	x: 37,
 	y: 12
 };
-const LOTS$1 = [
+const LOTS$2 = [
 	{
 		id: "lot_bd_belakang",
 		x: 31,
@@ -5054,7 +5103,7 @@ const LOTS$1 = [
 		price: 11e7
 	}
 ];
-const BUILDINGS$1 = [
+const BUILDINGS$2 = [
 	{
 		id: "gedung_sate",
 		type: "kolonial",
@@ -5423,7 +5472,7 @@ const BUILDINGS$1 = [
 		roof: "#c0392b"
 	}
 ];
-const mk$1 = (id, kind, axis, lane, from, to, dur, delay, color, reverse = false) => ({
+const mk$2 = (id, kind, axis, lane, from, to, dur, delay, color, reverse = false) => ({
 	id,
 	kind,
 	axis,
@@ -5435,7 +5484,7 @@ const mk$1 = (id, kind, axis, lane, from, to, dur, delay, color, reverse = false
 	color,
 	...reverse ? { reverse: true } : {}
 });
-const core = {
+const core$1 = {
 	id: "bandung",
 	districtName: "Dago – Ganesha – Dipati Ukur, Bandung Utara",
 	features: {
@@ -5446,10 +5495,10 @@ const core = {
 		flood: false,
 		north: false
 	},
-	kostSpot: KOST_SPOT$1,
-	lots: LOTS$1,
-	parking: PARKING$1,
-	buildings: BUILDINGS$1,
+	kostSpot: KOST_SPOT$2,
+	lots: LOTS$2,
+	parking: PARKING$2,
+	buildings: BUILDINGS$2,
 	landmarks: [
 		{
 			id: "dago",
@@ -5516,7 +5565,7 @@ const core = {
 			tone: "dark"
 		}
 	],
-	guardPost: GUARD_POST$1,
+	guardPost: GUARD_POST$2,
 	staffSpots: {
 		satpam: [37.4, 12.6],
 		pengelola: [34.4, 15.4],
@@ -5699,29 +5748,29 @@ const core = {
 		}
 	],
 	traffic: [
-		mk$1("b1", "angkot", "x", 19.4, 0, 47, 64, 0, "#e76f51"),
-		mk$1("b2", "sedan", "x", 19.7, 0, 47, 44, -14, "#5b7c99"),
-		mk$1("b3", "motor", "x", 19.55, 0, 47, 30, -6, "#d9534f"),
-		mk$1("b4", "bus", "x", 19.6, 0, 47, 70, -30, "#2a9d8f"),
-		mk$1("b5", "mpv", "x", 20.35, 0, 47, 50, -8, "#8e6bbf", true),
-		mk$1("b6", "angkot", "x", 20.65, 0, 47, 68, -34, "#f4a261", true),
-		mk$1("b7", "motor", "x", 20.5, 0, 47, 28, -18, "#f6d36b", true),
-		mk$1("b8", "sedan", "x", 8.35, 13, 54, 40, -4, "#3b6ea5"),
-		mk$1("b9", "motor", "x", 8.7, 13, 54, 26, -12, "#1f8f4f"),
-		mk$1("b10", "mpv", "x", 9.4, 13, 54, 46, -20, "#e8794f", true),
-		mk$1("b11", "angkot", "x", 9.65, 13, 54, 66, -40, "#e76f51", true),
-		mk$1("b12", "angkot", "x", 30.4, 0, 54, 62, -5, "#e76f51"),
-		mk$1("b13", "sedan", "x", 30.7, 0, 54, 48, -24, "#8e6bbf"),
-		mk$1("b14", "motor", "x", 31.4, 0, 54, 30, -9, "#2a9d8f", true),
-		mk$1("b15", "mpv", "x", 31.65, 0, 54, 52, -28, "#5b7c99", true),
-		mk$1("b16", "sedan", "y", 27.35, 0, 40, 40, -3, "#d9534f"),
-		mk$1("b17", "bus", "y", 27.65, 0, 40, 64, -26, "#2a9d8f"),
-		mk$1("b18", "motor", "y", 28.35, 0, 40, 28, -10, "#f6d36b", true),
-		mk$1("b19", "angkot", "y", 28.65, 0, 40, 68, -36, "#e76f51", true),
-		mk$1("b20", "motor", "y", 13.35, 8, 33, 22, -4, "#2a9d8f"),
-		mk$1("b21", "mpv", "y", 14.4, 8, 33, 36, -15, "#e8794f", true),
-		mk$1("b22", "sedan", "y", 41.35, 8, 40, 38, -8, "#5b7c99"),
-		mk$1("b23", "angkot", "y", 42.4, 8, 40, 66, -30, "#e76f51", true)
+		mk$2("b1", "angkot", "x", 19.4, 0, 47, 64, 0, "#e76f51"),
+		mk$2("b2", "sedan", "x", 19.7, 0, 47, 44, -14, "#5b7c99"),
+		mk$2("b3", "motor", "x", 19.55, 0, 47, 30, -6, "#d9534f"),
+		mk$2("b4", "bus", "x", 19.6, 0, 47, 70, -30, "#2a9d8f"),
+		mk$2("b5", "mpv", "x", 20.35, 0, 47, 50, -8, "#8e6bbf", true),
+		mk$2("b6", "angkot", "x", 20.65, 0, 47, 68, -34, "#f4a261", true),
+		mk$2("b7", "motor", "x", 20.5, 0, 47, 28, -18, "#f6d36b", true),
+		mk$2("b8", "sedan", "x", 8.35, 13, 54, 40, -4, "#3b6ea5"),
+		mk$2("b9", "motor", "x", 8.7, 13, 54, 26, -12, "#1f8f4f"),
+		mk$2("b10", "mpv", "x", 9.4, 13, 54, 46, -20, "#e8794f", true),
+		mk$2("b11", "angkot", "x", 9.65, 13, 54, 66, -40, "#e76f51", true),
+		mk$2("b12", "angkot", "x", 30.4, 0, 54, 62, -5, "#e76f51"),
+		mk$2("b13", "sedan", "x", 30.7, 0, 54, 48, -24, "#8e6bbf"),
+		mk$2("b14", "motor", "x", 31.4, 0, 54, 30, -9, "#2a9d8f", true),
+		mk$2("b15", "mpv", "x", 31.65, 0, 54, 52, -28, "#5b7c99", true),
+		mk$2("b16", "sedan", "y", 27.35, 0, 40, 40, -3, "#d9534f"),
+		mk$2("b17", "bus", "y", 27.65, 0, 40, 64, -26, "#2a9d8f"),
+		mk$2("b18", "motor", "y", 28.35, 0, 40, 28, -10, "#f6d36b", true),
+		mk$2("b19", "angkot", "y", 28.65, 0, 40, 68, -36, "#e76f51", true),
+		mk$2("b20", "motor", "y", 13.35, 8, 33, 22, -4, "#2a9d8f"),
+		mk$2("b21", "mpv", "y", 14.4, 8, 33, 36, -15, "#e8794f", true),
+		mk$2("b22", "sedan", "y", 41.35, 8, 40, 38, -8, "#5b7c99"),
+		mk$2("b23", "angkot", "y", 42.4, 8, 40, 66, -30, "#e76f51", true)
 	],
 	crossings: {
 		x: [
@@ -5826,7 +5875,7 @@ const core = {
 	}
 };
 /** Pohon peneduh: rumput/taman tepi trotoar dan taman kota (Bandung sejuk dan rindang). */
-function autoTrees(spec) {
+function autoTrees$1(spec) {
 	const g = gridOf(spec);
 	const solid = solidOf(spec);
 	const taken = /* @__PURE__ */ new Set();
@@ -5854,6 +5903,931 @@ function autoTrees(spec) {
 	return out;
 }
 const BANDUNG_SPEC = {
+	...core$1,
+	trees: autoTrees$1(core$1)
+};
+// src/data/worldSurabaya.ts
+/**
+* Peta Surabaya: kawasan Tunjungan – Gubeng – Darmo di Kota Pahlawan.
+* Beda dari kota lain:
+* - Pelabuhan di utara (laut dan dermaga), Tugu Pahlawan dan Gedung Grahadi di jantung kota.
+* - Kali Mas mengalir tegak di barat dengan Jembatan Merah; kampus ITS/Unair di barat laut.
+* - Mal Tunjungan Plaza dan Siola, Pasar Atom, Hotel Majapahit bergaya kolonial.
+* - Lalu lintas padat: bemo, truk kontainer dan mobil, motor berbaur di jalan lebar.
+*/
+const KOST_SPOT$1 = {
+	x: 31,
+	y: 12,
+	d: 2
+};
+const PARKING$1 = {
+	x: 36,
+	y: 14,
+	w: 2,
+	d: 2
+};
+const GUARD_POST$1 = {
+	x: 37,
+	y: 12
+};
+const LOTS$1 = [
+	{
+		id: "lot_sb_belakang",
+		x: 31,
+		y: 14,
+		w: 2,
+		d: 2,
+		name: "Tanah belakang kost",
+		price: 6e7
+	},
+	{
+		id: "lot_sb_gubeng1",
+		x: 16,
+		y: 14,
+		w: 2,
+		d: 2,
+		name: "Kavling Gubeng 1",
+		price: 78e6
+	},
+	{
+		id: "lot_sb_gubeng2",
+		x: 19,
+		y: 14,
+		w: 2,
+		d: 2,
+		name: "Kavling Gubeng 2",
+		price: 82e6
+	},
+	{
+		id: "lot_sb_tunjungan1",
+		x: 31,
+		y: 23,
+		w: 2,
+		d: 2,
+		name: "Kavling Tunjungan 1",
+		price: 12e7
+	},
+	{
+		id: "lot_sb_tunjungan2",
+		x: 34,
+		y: 23,
+		w: 2,
+		d: 2,
+		name: "Kavling Tunjungan 2",
+		price: 126e6
+	},
+	{
+		id: "lot_sb_darmo1",
+		x: 8,
+		y: 23,
+		w: 2,
+		d: 2,
+		name: "Kavling Darmo 1",
+		price: 95e6
+	},
+	{
+		id: "lot_sb_darmo2",
+		x: 11,
+		y: 36,
+		w: 2,
+		d: 2,
+		name: "Kavling Darmo 2",
+		price: 9e7
+	},
+	{
+		id: "lot_sb_perak1",
+		x: 17,
+		y: 4,
+		w: 2,
+		d: 2,
+		name: "Kavling Dermaga 1",
+		price: 52e6
+	},
+	{
+		id: "lot_sb_perak2",
+		x: 31,
+		y: 4,
+		w: 2,
+		d: 2,
+		name: "Kavling Dermaga 2",
+		price: 55e6
+	},
+	{
+		id: "lot_sb_perak3",
+		x: 44,
+		y: 4,
+		w: 2,
+		d: 2,
+		name: "Kavling Dermaga 3",
+		price: 58e6
+	},
+	{
+		id: "lot_sb_diponegoro",
+		x: 44,
+		y: 14,
+		w: 2,
+		d: 2,
+		name: "Kavling Diponegoro",
+		price: 92e6
+	},
+	{
+		id: "lot_sb_ahmadyani",
+		x: 33,
+		y: 35,
+		w: 2,
+		d: 2,
+		name: "Kavling Ahmad Yani",
+		price: 11e7
+	}
+];
+const BUILDINGS$1 = [
+	{
+		id: "gudang1",
+		type: "ruko",
+		x: 5,
+		y: 4,
+		w: 5,
+		d: 2,
+		h: 22,
+		wall: "#cfd6dc",
+		label: "Gudang Tanjung Perak"
+	},
+	{
+		id: "gudang2",
+		type: "ruko",
+		x: 11,
+		y: 4,
+		w: 4,
+		d: 2,
+		h: 22,
+		wall: "#d9d2c4",
+		label: "Gudang Kontainer"
+	},
+	{
+		id: "syahbandar",
+		type: "kolonial",
+		x: 22,
+		y: 4,
+		w: 6,
+		d: 2,
+		h: 26,
+		wall: "#efe3c8",
+		label: "Kantor Syahbandar",
+		sub: "Pelabuhan"
+	},
+	{
+		id: "masjid_perak",
+		type: "masjid",
+		x: 36,
+		y: 4,
+		w: 4,
+		d: 2,
+		h: 22,
+		wall: "#f3efe2",
+		label: "Masjid Pelabuhan"
+	},
+	{
+		id: "rektorat_its",
+		type: "campus",
+		x: 5,
+		y: 10,
+		w: 4,
+		d: 3,
+		h: 38,
+		wall: "#ece0c6",
+		label: "Rektorat ITS",
+		sub: "Kampus Sukolilo"
+	},
+	{
+		id: "unair",
+		type: "campus",
+		x: 5,
+		y: 14,
+		w: 5,
+		d: 3,
+		h: 34,
+		wall: "#dfe6e8",
+		label: "Fakultas Unair"
+	},
+	{
+		id: "perpus_sb",
+		type: "kolonial",
+		x: 9,
+		y: 10,
+		w: 3,
+		d: 3,
+		h: 26,
+		wall: "#efe4c8",
+		label: "Perpustakaan Kampus"
+	},
+	{
+		id: "tugu_pahlawan",
+		type: "monumen",
+		x: 18,
+		y: 10,
+		w: 3,
+		d: 3,
+		h: 90,
+		wall: "#e8e2d2",
+		label: "Tugu Pahlawan",
+		sub: "Monumen"
+	},
+	{
+		id: "grahadi",
+		type: "kolonial",
+		x: 22,
+		y: 10,
+		w: 4,
+		d: 3,
+		h: 28,
+		wall: "#f4ecd8",
+		label: "Gedung Grahadi",
+		sub: "Bangunan kolonial"
+	},
+	{
+		id: "rv_gubeng",
+		type: "rival",
+		x: 16,
+		y: 17,
+		w: 2,
+		d: 1,
+		h: 24,
+		wall: "#f1e3c8",
+		roof: "#8e6bbf",
+		label: "Kost Gubeng Asri",
+		sub: "Saingan"
+	},
+	{
+		id: "h_g1",
+		type: "house",
+		x: 22,
+		y: 14,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#c9d9e8",
+		roof: "#e67e22"
+	},
+	{
+		id: "cafe_gubeng",
+		type: "shop",
+		x: 38,
+		y: 10,
+		w: 2,
+		d: 2,
+		h: 14,
+		wall: "#f6efe0",
+		roof: "#c0392b",
+		label: "Rawon Setan",
+		sub: "Kuliner"
+	},
+	{
+		id: "rv_diponegoro",
+		type: "rival",
+		x: 44,
+		y: 11,
+		w: 2,
+		d: 2,
+		h: 26,
+		wall: "#ece0c6",
+		roof: "#3b6ea5",
+		label: "Kost Diponegoro Putra",
+		sub: "Saingan"
+	},
+	{
+		id: "halte_gubeng",
+		type: "halte",
+		x: 29,
+		y: 18,
+		w: 3,
+		d: 1,
+		h: 10,
+		wall: "#bfe0ee",
+		label: "Halte Gubeng"
+	},
+	{
+		id: "h_e1",
+		type: "house",
+		x: 47,
+		y: 14,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#d9e8c9",
+		roof: "#2e8b6a"
+	},
+	{
+		id: "h_e2",
+		type: "house",
+		x: 50,
+		y: 11,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#c0392b"
+	},
+	{
+		id: "siola",
+		type: "kolonial",
+		x: 5,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 30,
+		wall: "#e8dcc0",
+		label: "Gedung Siola"
+	},
+	{
+		id: "pasar_atom",
+		type: "shop",
+		x: 8,
+		y: 26,
+		w: 4,
+		d: 2,
+		h: 16,
+		wall: "#f6efe0",
+		label: "Pasar Atom"
+	},
+	{
+		id: "tp",
+		type: "mall",
+		x: 16,
+		y: 23,
+		w: 8,
+		d: 5,
+		h: 38,
+		wall: "#e8e0d0",
+		label: "Tunjungan Plaza",
+		sub: "Mal"
+	},
+	{
+		id: "menara_sb",
+		type: "tower",
+		x: 30,
+		y: 26,
+		w: 2,
+		d: 2,
+		h: 90,
+		wall: "#9fc0da",
+		label: "Menara Pemuda"
+	},
+	{
+		id: "majapahit",
+		type: "kolonial",
+		x: 37,
+		y: 22,
+		w: 3,
+		d: 4,
+		h: 26,
+		wall: "#f4ecd8",
+		label: "Hotel Majapahit",
+		sub: "Hotel bersejarah"
+	},
+	{
+		id: "jbt_merah",
+		type: "bridge",
+		x: 0,
+		y: 19,
+		w: 4,
+		d: 2,
+		h: 6,
+		wall: "#b4533f",
+		label: "Jembatan Merah"
+	},
+	{
+		id: "ruko_e1",
+		type: "ruko",
+		x: 44,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#e5d4f0",
+		label: "Toko Kue Spiegel"
+	},
+	{
+		id: "ruko_e2",
+		type: "ruko",
+		x: 47,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#bfe0d6",
+		label: "Depot Bu Rudy"
+	},
+	{
+		id: "h_s1",
+		type: "house",
+		x: 50,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#d35400"
+	},
+	{
+		id: "sma_sb",
+		type: "school",
+		x: 5,
+		y: 35,
+		w: 4,
+		d: 2,
+		h: 24,
+		wall: "#d7c8e6",
+		roof: "#3b6ea5",
+		label: "SMA Negeri 5"
+	},
+	{
+		id: "h_s2",
+		type: "house",
+		x: 17,
+		y: 35,
+		w: 2,
+		d: 2,
+		h: 14,
+		wall: "#e8c58c",
+		roof: "#c0392b"
+	},
+	{
+		id: "balai_pemuda",
+		type: "kolonial",
+		x: 20,
+		y: 35,
+		w: 5,
+		d: 3,
+		h: 28,
+		wall: "#f2e8d0",
+		label: "Balai Pemuda"
+	},
+	{
+		id: "hotel_sb",
+		type: "flat",
+		x: 44,
+		y: 35,
+		w: 4,
+		d: 3,
+		h: 58,
+		wall: "#e8d2be",
+		label: "Hotel Ahmad Yani"
+	},
+	{
+		id: "rv_ahmadyani",
+		type: "rival",
+		x: 37,
+		y: 35,
+		w: 3,
+		d: 2,
+		h: 26,
+		wall: "#f1e3c8",
+		roof: "#8e6bbf",
+		label: "Kost Eksklusif Ahmad Yani",
+		sub: "Saingan"
+	},
+	{
+		id: "rusun_sb",
+		type: "flat",
+		x: 50,
+		y: 35,
+		w: 3,
+		d: 3,
+		h: 46,
+		wall: "#bcd7ec",
+		label: "Rusunawa Kota"
+	}
+];
+const mk$1 = (id, kind, axis, lane, from, to, dur, delay, color, reverse = false) => ({
+	id,
+	kind,
+	axis,
+	lane,
+	from,
+	to,
+	dur,
+	delay,
+	color,
+	...reverse ? { reverse: true } : {}
+});
+const core = {
+	id: "surabaya",
+	districtName: "Tunjungan – Gubeng – Darmo, Surabaya Pusat",
+	features: {
+		busway: false,
+		mrt: false,
+		cfd: false,
+		nightMarket: false,
+		flood: false,
+		north: false
+	},
+	kostSpot: KOST_SPOT$1,
+	lots: LOTS$1,
+	parking: PARKING$1,
+	buildings: BUILDINGS$1,
+	landmarks: [
+		{
+			id: "pemuda",
+			x: 8,
+			y: 19.5,
+			z: 6,
+			text: "JL. PEMUDA – TUNJUNGAN",
+			tone: "dark"
+		},
+		{
+			id: "gubeng",
+			x: 27.5,
+			y: 12,
+			z: 6,
+			text: "JL. RAYA GUBENG",
+			tone: "dark"
+		},
+		{
+			id: "darmo",
+			x: 13.5,
+			y: 13,
+			z: 6,
+			text: "JL. RAYA DARMO",
+			tone: "dark"
+		},
+		{
+			id: "perak",
+			x: 25,
+			y: 7.5,
+			z: 6,
+			text: "JL. TANJUNG PERAK",
+			tone: "dark"
+		},
+		{
+			id: "its",
+			x: 7,
+			y: 9.6,
+			z: 14,
+			text: "KAMPUS ITS & UNAIR",
+			tone: "red"
+		},
+		{
+			id: "kalimas",
+			x: 1.5,
+			y: 14,
+			z: 4,
+			text: "KALI MAS",
+			tone: "blue"
+		},
+		{
+			id: "pelabuhan",
+			x: 27,
+			y: 1,
+			z: 4,
+			text: "PELABUHAN TANJUNG PERAK",
+			tone: "blue"
+		},
+		{
+			id: "taman",
+			x: 22,
+			y: 12,
+			z: 4,
+			text: "TAMAN PAHLAWAN",
+			tone: "green"
+		}
+	],
+	guardPost: GUARD_POST$1,
+	staffSpots: {
+		satpam: [37.4, 12.6],
+		pengelola: [34.4, 15.4],
+		tukang: [30.6, 13.5],
+		sapu: [[30.5, 16.5], [36.5, 16.5]],
+		bahan: [30.6, 14.5]
+	},
+	poles: [
+		[29.5, 11.5],
+		[29.5, 15.5],
+		[25.5, 11.5],
+		[25.5, 15.5]
+	],
+	wires: [
+		[[29.5, 11.5], [29.5, 15.5]],
+		[[25.5, 11.5], [25.5, 15.5]],
+		[[25.5, 11.5], [29.5, 11.5]],
+		[[25.5, 15.5], [29.5, 15.5]]
+	],
+	bunting: [[[26.5, 11.5], [29.5, 11.5]], [[12.5, 22.5], [15.5, 22.5]]],
+	signals: [
+		{
+			x: 26,
+			y: 18,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 21,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 18,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 21,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 29,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 32,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 29,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 32,
+			phase: 1
+		},
+		{
+			x: 12,
+			y: 18,
+			phase: 0
+		},
+		{
+			x: 15,
+			y: 21,
+			phase: 0
+		}
+	],
+	parked: [
+		{
+			x: 38.5,
+			y: 13.5,
+			color: "#d9534f"
+		},
+		{
+			x: 29.5,
+			y: 16.5,
+			color: "#5b7c99"
+		},
+		{
+			x: 35.5,
+			y: 17.4,
+			color: "#f6d36b",
+			flip: true
+		},
+		{
+			x: 20.5,
+			y: 21.55,
+			color: "#2a9d8f",
+			flip: true
+		},
+		{
+			x: 33.5,
+			y: 21.55,
+			color: "#d9534f"
+		},
+		{
+			x: 45.5,
+			y: 21.55,
+			color: "#8e6bbf"
+		},
+		{
+			x: 15.5,
+			y: 32.5,
+			color: "#e8794f"
+		},
+		{
+			x: 36.5,
+			y: 32.5,
+			color: "#5b7c99",
+			flip: true
+		}
+	],
+	stalls: [
+		{
+			x: 9.5,
+			y: 18.5,
+			color: "#e8794f",
+			label: "Rujak Cingur Genteng Biru",
+			hours: [[9, 21]]
+		},
+		{
+			x: 31.5,
+			y: 18.5,
+			color: "#2a9d8f",
+			label: "Lontong Balap Pak Gendut",
+			hours: [[6, 12]]
+		},
+		{
+			x: 20.5,
+			y: 18.5,
+			color: "#d96b27",
+			label: "Sate Klopo Ondomohen",
+			hours: [[16, 24]]
+		},
+		{
+			x: 15.5,
+			y: 32.5,
+			color: "#c45b2c",
+			label: "Es Dawet Ireng",
+			hours: [[10, 21]]
+		},
+		{
+			x: 40.5,
+			y: 18.5,
+			color: "#2c6aa0",
+			label: "Kopi Tubruk Pelabuhan",
+			hours: [[17, 24]]
+		}
+	],
+	juraganSpot: [33.4, 15.4],
+	jumps: [
+		{
+			icon: "🎓",
+			label: "ITS",
+			x: 7,
+			y: 14
+		},
+		{
+			icon: "🏛️",
+			label: "Tugu",
+			x: 19,
+			y: 12
+		},
+		{
+			icon: "🛍️",
+			label: "Tunjungan",
+			x: 20,
+			y: 25
+		},
+		{
+			icon: "⚓",
+			label: "Pelabuhan",
+			x: 26,
+			y: 3
+		}
+	],
+	traffic: [
+		mk$1("s1", "bus", "x", 19.4, 4, 54, 62, 0, "#d9534f"),
+		mk$1("s2", "sedan", "x", 19.7, 4, 54, 42, -14, "#5b7c99"),
+		mk$1("s3", "motor", "x", 19.55, 4, 54, 28, -6, "#2a9d8f"),
+		mk$1("s4", "angkot", "x", 19.6, 4, 54, 66, -30, "#f4a261"),
+		mk$1("s5", "mpv", "x", 20.35, 4, 54, 48, -8, "#8e6bbf", true),
+		mk$1("s6", "bus", "x", 20.65, 4, 54, 64, -34, "#d9534f", true),
+		mk$1("s7", "motor", "x", 20.5, 4, 54, 26, -18, "#f6d36b", true),
+		mk$1("s8", "bus", "x", 7.35, 0, 54, 56, -4, "#3b6ea5"),
+		mk$1("s9", "motor", "x", 7.7, 0, 54, 26, -12, "#1f8f4f"),
+		mk$1("s10", "bus", "x", 8.4, 0, 54, 60, -20, "#e8794f", true),
+		mk$1("s11", "sedan", "x", 8.65, 0, 54, 44, -40, "#5b7c99", true),
+		mk$1("s12", "bus", "x", 30.4, 0, 54, 60, -5, "#d9534f"),
+		mk$1("s13", "sedan", "x", 30.7, 0, 54, 46, -24, "#8e6bbf"),
+		mk$1("s14", "motor", "x", 31.4, 0, 54, 28, -9, "#2a9d8f", true),
+		mk$1("s15", "mpv", "x", 31.65, 0, 54, 50, -28, "#5b7c99", true),
+		mk$1("s16", "sedan", "y", 27.35, 6, 40, 40, -3, "#d9534f"),
+		mk$1("s17", "bus", "y", 27.65, 6, 40, 62, -26, "#d9534f"),
+		mk$1("s18", "motor", "y", 28.35, 6, 40, 26, -10, "#f6d36b", true),
+		mk$1("s19", "bus", "y", 28.65, 6, 40, 64, -36, "#3b6ea5", true),
+		mk$1("s20", "motor", "y", 13.35, 6, 33, 22, -4, "#2a9d8f"),
+		mk$1("s21", "mpv", "y", 14.4, 6, 33, 36, -15, "#e8794f", true),
+		mk$1("s22", "sedan", "y", 41.35, 6, 40, 38, -8, "#5b7c99"),
+		mk$1("s23", "angkot", "y", 42.4, 6, 40, 66, -30, "#f4a261", true)
+	],
+	crossings: {
+		x: [
+			[13, 15],
+			[27, 29],
+			[41, 43]
+		],
+		y: [
+			[7, 9],
+			[19, 21],
+			[30, 32]
+		]
+	},
+	busStops: [
+		17.5,
+		30.5,
+		43.5
+	],
+	paint(fill) {
+		fill(0, 0, 54, 3, "~");
+		fill(0, 3, 54, 1, "s");
+		fill(16, 10, 10, 8, "p");
+		fill(0, 36, 4, 4, "p");
+		fill(26, 38, 8, 2, "p");
+		fill(4, 10, 9, 8, "c");
+		fill(0, 6, 4, 34, "s");
+		fill(1, 6, 2, 34, "~");
+		fill(12, 6, 1, 27, "=");
+		fill(15, 6, 1, 27, "=");
+		fill(26, 6, 1, 34, "=");
+		fill(29, 6, 1, 34, "=");
+		fill(40, 6, 1, 34, "=");
+		fill(43, 6, 1, 34, "=");
+		fill(4, 6, 50, 1, "=");
+		fill(4, 9, 50, 1, "=");
+		fill(4, 18, 50, 1, "=");
+		fill(4, 21, 50, 1, "=");
+		fill(4, 29, 50, 1, "=");
+		fill(4, 32, 50, 1, "=");
+		fill(4, 7, 50, 2, "#");
+		fill(4, 19, 50, 2, "#");
+		fill(4, 30, 50, 2, "#");
+		fill(13, 7, 2, 25, "#");
+		fill(27, 7, 2, 33, "#");
+		fill(41, 7, 2, 33, "#");
+		fill(0, 19, 4, 2, "#");
+	},
+	specialWalkers: [[
+		"rujak",
+		9,
+		18,
+		{
+			kind: "pedagang",
+			shirt: "#8a5a3c",
+			crowd: .1,
+			hours: [[9, 21]]
+		}
+	], [
+		"lontong",
+		31,
+		18,
+		{
+			kind: "pedagang",
+			shirt: "#2a9d8f",
+			crowd: .1,
+			hours: [[6, 12]]
+		}
+	]],
+	ambient({ runs, walkerOf, idle }) {
+		const out = [];
+		const west = runs.filter((r) => r.axis === "x" && (r.fixed === 18 || r.fixed === 21) && r.a <= 14).sort((p, q) => q.b - q.a - (p.b - p.a));
+		const hours = [
+			[7, 9.5],
+			[12, 13.5],
+			[15.5, 17.5]
+		];
+		west.slice(0, 2).forEach((r, i) => {
+			for (let k = 0; k < 3; k++) out.push(walkerOf(`its${i}_${k}`, r, 51 + k * 6 + i, {
+				kind: "mahasiswa",
+				shirt: "#1f5fa8",
+				hours,
+				crowd: void 0,
+				dur: 20 + k * 4,
+				delay: -k * 7
+			}));
+		});
+		out.push(idle("ojol1", "ojol", 18.5, 17.6, -1, {
+			hours: [[6, 22]],
+			crowd: .1
+		}));
+		out.push(idle("ojol2", "ojol", 30.5, 21.4, 1, {
+			hours: [[7, 22]],
+			crowd: .3,
+			shirt: "#2f7d4f"
+		}));
+		out.push(idle("asongan1", "asongan", 14.5, 17.7, -1, {
+			hours: [[7, 21]],
+			crowd: .45,
+			shirt: "#e76f51"
+		}));
+		return out;
+	}
+};
+function autoTrees(spec) {
+	const g = gridOf(spec);
+	const solid = solidOf(spec);
+	const taken = /* @__PURE__ */ new Set();
+	const mark = (x, y) => {
+		taken.add(`${Math.floor(x)},${Math.floor(y)}`);
+	};
+	spec.poles.forEach(([x, y]) => mark(x, y));
+	spec.stalls.forEach((s) => mark(s.x, s.y));
+	spec.signals.forEach((s) => mark(s.x, s.y));
+	spec.parked.forEach((p) => mark(p.x, p.y));
+	const near = (x, y, ch = "=") => [
+		[1, 0],
+		[-1, 0],
+		[0, 1],
+		[0, -1]
+	].some(([dx, dy]) => g[y + dy]?.[x + dx] === ch);
+	const out = [];
+	for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+		const c = g[y][x];
+		if (c !== "." && c !== "p" || taken.has(`${x},${y}`)) continue;
+		if (solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) continue;
+		const h = tileHash(x, y, 7);
+		if (c === "." && near(x, y) && h % 5 === 0 || c === "p" && h % 3 === 0) out.push([x, y]);
+	}
+	return out;
+}
+const SURABAYA_SPEC = {
 	...core,
 	trees: autoTrees(core)
 };
@@ -7859,7 +8833,8 @@ const JAKARTA_SPEC = {
 const WORLDS = {
 	jakarta: JAKARTA_SPEC,
 	yogyakarta: YOGYAKARTA_SPEC,
-	bandung: BANDUNG_SPEC
+	bandung: BANDUNG_SPEC,
+	surabaya: SURABAYA_SPEC
 };
 let active = JAKARTA_SPEC;
 const worldIds = () => Object.keys(WORLDS);
@@ -9077,7 +10052,10 @@ const LANDMARK_IDS = [
 	"jembatan",
 	"embung",
 	"taman",
-	"futsal"
+	"futsal",
+	"yayasan",
+	"klinik",
+	"menara"
 ];
 const BASE_PROJECTS = {
 	bioskop: {
@@ -9156,6 +10134,51 @@ const EXTRA_PROJECTS = {
 			"Pendapatan pasif ~Rp 6 juta/bulan dari sewa lapangan dan kantin",
 			"Reputasi lingkungan +8 dan minat calon penghuni naik 6%"
 		]
+	},
+	yayasan: {
+		id: "yayasan",
+		name: "Yayasan Beasiswa Juragan",
+		minLevel: 13,
+		cost: 3e9,
+		monthlyIncome: 45e6,
+		prospectMult: 1.08,
+		rentMult: 1.03,
+		repBonus: 10,
+		perks: [
+			"Yayasan yang membiayai anak berprestasi dan dikelola atas namamu",
+			"Pendapatan pasif ~Rp 45 juta/bulan dari dana abadi dan donatur",
+			"Reputasi lingkungan +20 dan minat calon penghuni naik 8%"
+		]
+	},
+	klinik: {
+		id: "klinik",
+		name: "Klinik & Rumah Sehat Warga",
+		minLevel: 14,
+		cost: 12e9,
+		monthlyIncome: 19e7,
+		prospectMult: 1.12,
+		rentMult: 1.05,
+		repBonus: 15,
+		perks: [
+			"Klinik dan rumah sehat untuk warga sekitar dan penghuni kostmu",
+			"Pendapatan pasif ~Rp 190 juta/bulan dari layanan kesehatan",
+			"Reputasi lingkungan +25 dan minat calon penghuni naik 12%"
+		]
+	},
+	menara: {
+		id: "menara",
+		name: "Menara Kost Nusantara",
+		minLevel: 15,
+		cost: 4e10,
+		monthlyIncome: 7e8,
+		prospectMult: 1.18,
+		rentMult: 1.08,
+		repBonus: 20,
+		perks: [
+			"Ikon kerajaan kost nasional: menara hunian dan perkantoran milikmu",
+			"Pendapatan pasif ~Rp 700 juta/bulan dari sewa dan hak nama",
+			"Reputasi lingkungan +30 dan minat calon penghuni naik 18%"
+		]
 	}
 };
 const CITY_PROJECTS = {
@@ -9164,7 +10187,10 @@ const CITY_PROJECTS = {
 };
 const PROJECT_RT = {
 	taman: 6,
-	futsal: 8
+	futsal: 8,
+	yayasan: 20,
+	klinik: 25,
+	menara: 30
 };
 function hasLandmark(state, id) {
 	return !!state.world?.landmarks?.[id];
@@ -10084,7 +11110,44 @@ const BANDUNG_BY_MONTH = {
 	11: B_KULIAH,
 	12: B_LIBUR_AKHIR
 };
+/** Surabaya: kota pelabuhan dan bisnis; hunian pekerja stabil, hanya sedikit terdorong tahun ajaran baru dan libur Lebaran/akhir tahun. */
+const S_NORMAL = {
+	id: "kuliah",
+	kost: 1,
+	kinds: { minimarket: 1.04 }
+};
+const S_MABA = {
+	id: "maba",
+	kost: 1.08,
+	kinds: {
+		laundry: 1.1,
+		minimarket: 1.06
+	}
+};
+const S_LIBUR = {
+	id: "libur_akhir",
+	kost: .95,
+	kinds: {
+		kafe: 1.15,
+		minimarket: 1.1
+	}
+};
+const SURABAYA_BY_MONTH = {
+	1: S_LIBUR,
+	2: S_NORMAL,
+	3: S_NORMAL,
+	4: S_NORMAL,
+	5: S_NORMAL,
+	6: S_NORMAL,
+	7: S_NORMAL,
+	8: S_MABA,
+	9: S_MABA,
+	10: S_NORMAL,
+	11: S_NORMAL,
+	12: S_LIBUR
+};
 function seasonOf(cityId, month) {
+	if (cityId === "surabaya") return SURABAYA_BY_MONTH[month] ?? null;
 	if (cityId === "yogyakarta") return YOGYA_BY_MONTH[month] ?? null;
 	if (cityId === "bandung") return BANDUNG_BY_MONTH[month] ?? null;
 	return null;
@@ -10203,7 +11266,7 @@ const BRANCH_ACTIVITIES = [
 	}
 ];
 // src/systems/branchOps.ts
-const roundK$4 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$5 = (n) => Math.round(n / 1e3) * 1e3;
 const stayOf = (ctx, occ) => {
 	const [lo, hi] = OCCUPATION_BY_ID[occ].stayMonths;
 	return Math.max(3, Math.round(ctx.rng.int(lo, hi) * .5));
@@ -10468,8 +11531,8 @@ function settleBranchMonth(state, b, ctx) {
 	const occupied = ops.tenants.length;
 	const avgMood = occupied ? ops.tenants.reduce((a, t) => a + t.mood, 0) / occupied : 55;
 	ops.reputation = clamp(ops.reputation + (avgMood - 55) * .06, 0, 100);
-	const cost = roundK$4(UPKEEP * f + UTILITIES_PER_ROOM * f * occupied);
-	revenue = roundK$4(revenue);
+	const cost = roundK$5(UPKEEP * f + UTILITIES_PER_ROOM * f * occupied);
+	revenue = roundK$5(revenue);
 	ops.report = {
 		revenue,
 		cost,
@@ -10480,7 +11543,7 @@ function settleBranchMonth(state, b, ctx) {
 	if (occupied >= 7 && avgMood >= 60) {
 		ops.streak = (ops.streak ?? 0) + 1;
 		if (ops.streak % 3 === 0) {
-			const bonus = roundK$4(1e6 * f * Math.min(4, ops.streak / 3));
+			const bonus = roundK$5(1e6 * f * Math.min(4, ops.streak / 3));
 			book(state, {
 				kind: "income",
 				category: "lainnya",
@@ -10502,7 +11565,7 @@ function settleBranchMonth(state, b, ctx) {
 	} else ops.streak = 0;
 	if (ops.alumni?.length && ctx.rng.chance(.2)) {
 		const a = ops.alumni.shift();
-		const gift = roundK$4(ctx.rng.int(15e4, 4e5) * f);
+		const gift = roundK$5(ctx.rng.int(15e4, 4e5) * f);
 		book(state, {
 			kind: "income",
 			category: "lainnya",
@@ -10577,7 +11640,7 @@ function setBranchRoomRent(state, cityId, roomId, rent) {
 	room.rent = v;
 	return OK;
 }
-const branchCleanCost = (state) => roundK$4(4e4 * inflationFactor(state.clock.elapsedDays));
+const branchCleanCost = (state) => roundK$5(4e4 * inflationFactor(state.clock.elapsedDays));
 function cleanBranchRoom(state, cityId, roomId) {
 	const r = getOps(state, cityId);
 	if (isErr(r)) return r;
@@ -10604,7 +11667,7 @@ function evictBranchTenant(state, cityId, roomId) {
 	r.ops.reputation = clamp(r.ops.reputation - 1, 0, 100);
 	return OK;
 }
-const branchActivityCost = (state, id) => roundK$4((BRANCH_ACTIVITIES.find((a) => a.id === id)?.cost ?? 0) * inflationFactor(state.clock.elapsedDays));
+const branchActivityCost = (state, id) => roundK$5((BRANCH_ACTIVITIES.find((a) => a.id === id)?.cost ?? 0) * inflationFactor(state.clock.elapsedDays));
 function branchActivityReady(state, b, id) {
 	const def = BRANCH_ACTIVITIES.find((a) => a.id === id);
 	const last = b.ops?.activityDay?.[id];
@@ -10640,21 +11703,21 @@ const UPGRADE_SHARE = [
 ];
 const MANAGER_WAGE = 16e5;
 const BRANCH_UPKEEP = 25e4;
-const roundK$3 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$4 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
 /** Harga dasar cabang: cabang yang sudah dimiliki memakai harga saat dibuka (cabang lama = harga lama), yang belum dibuka memakai harga sekarang. */
 const branchBase = (state, cityId) => {
 	const b = branchOf(state, cityId);
 	return b ? b.base ?? LEGACY_BRANCH_COST[cityId] : BRANCH_COST[cityId];
 };
-const branchCost = (state, cityId) => roundK$3(branchBase(state, cityId) * inflationFactor(state.clock.elapsedDays));
+const branchCost = (state, cityId) => roundK$4(branchBase(state, cityId) * inflationFactor(state.clock.elapsedDays));
 /** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
 function branchBookValue(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = Math.max(0, Math.min(3, b?.level ?? 0));
 	let upShare = 0;
 	for (let i = 0; i < lv; i++) upShare += UPGRADE_SHARE[i] ?? 0;
-	return roundK$3(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
+	return roundK$4(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
 }
 const totalBranchValue = (state) => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
 /** Usaha kavling milik pemain di kota itu menarik penghuni cabang: tiap poin bonus kepuasan usaha menambah 1% pendapatan cabang, maks. +10%. */
@@ -10676,10 +11739,10 @@ function branchIncome(state, cityId, noise = 0) {
 	const manager = b?.manager || hasStaff(state, "pengelola") ? 1 : .6;
 	const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
 	const season = kostSeasonMult(cityId, state.clock.date.m);
-	const revenue = roundK$3(8 * rent * .95 * occ * manager * quality * season * (1 + cityBusinessBoost(state, cityId)));
+	const revenue = roundK$4(8 * rent * .95 * occ * manager * quality * season * (1 + cityBusinessBoost(state, cityId)));
 	return {
 		revenue,
-		cost: roundK$3(revenue * .3 + BRANCH_UPKEEP * f)
+		cost: roundK$4(revenue * .3 + BRANCH_UPKEEP * f)
 	};
 }
 /** Alasan cabang belum bisa dibuka (kunci i18n), atau null. */
@@ -10718,13 +11781,13 @@ function openBranch(state, cityId) {
 	return OK;
 }
 /** Gaji manajer cabang per bulan (mengikuti inflasi). */
-const managerWage = (state) => roundK$3(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
+const managerWage = (state) => roundK$4(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
 /** Biaya renovasi ke tingkat berikutnya; null bila sudah maksimal. */
 function branchUpgradeCost(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = b?.level ?? 0;
 	if (!b || lv >= 3) return null;
-	return roundK$3(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
+	return roundK$4(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
 }
 function upgradeBranch(state, cityId) {
 	const b = branchOf(state, cityId);
@@ -10785,7 +11848,7 @@ const branchesSystem = {
 				const pick = ctx.rng.int(0, 2);
 				const base = Math.max(3e5, revenue - cost);
 				if (pick === 0) {
-					const amount = roundK$3(base * ctx.rng.float(.3, .9));
+					const amount = roundK$4(base * ctx.rng.float(.3, .9));
 					book(state, {
 						kind: "expense",
 						category: "perawatan",
@@ -10803,7 +11866,7 @@ const branchesSystem = {
 						}
 					});
 				} else if (pick === 1) {
-					const amount = roundK$3(base * ctx.rng.float(.2, .6));
+					const amount = roundK$4(base * ctx.rng.float(.2, .6));
 					book(state, {
 						kind: "income",
 						category: "sewa_investasi",
@@ -10835,7 +11898,7 @@ const branchesSystem = {
 };
 /** Usaha baru dibiarkan tenang dulu sebelum pesaing mulai berdatangan. */
 const GRACE_DAYS = 45;
-const RIVAL_NAMES = {
+const RIVAL_NAMES$1 = {
 	kontrakan: [
 		"Kontrakan Pak Haji",
 		"Kontrakan Griya Asri",
@@ -10899,7 +11962,7 @@ const RIVAL_NAMES = {
 };
 const levelOf = (h) => Math.max(1, Math.min(3, h.level ?? 1));
 const stockOf = (h) => h.stock === void 0 ? 100 : clamp(h.stock, 0, 100);
-const roundK$2 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$3 = (n) => Math.round(n / 1e3) * 1e3;
 const promoActive = (state, h) => (h.promoUntilDay ?? 0) > state.clock.elapsedDays;
 /** Kekuatan usahamu: tingkat bangunan, stok terjaga, reputasi kost, dan promo yang sedang berjalan. */
 function playerStrength(state, h) {
@@ -10926,7 +11989,7 @@ function bizPromoCost(state, h) {
 	if (!h.building) return 0;
 	const def = BUILDING_BY_ID[h.building];
 	const base = h.building === "cabang" ? 3e6 : def.income;
-	return Math.max(15e4, roundK$2(base * inflationFactor(state.clock.elapsedDays) * .4 * (1 + .45 * (levelOf(h) - 1))));
+	return Math.max(15e4, roundK$3(base * inflationFactor(state.clock.elapsedDays) * .4 * (1 + .45 * (levelOf(h) - 1))));
 }
 function runBizPromo(state, lotId) {
 	const h = state.holdings.find((x) => x.lotId === lotId);
@@ -10988,8 +12051,8 @@ function tickCompetition(state, ctx) {
 		}
 		const pOpen = (.09 + (h.lastIncome > (kind === "cabang" ? 15e5 : def.income * .5) * inflationFactor(day) * .6 ? .07 : 0) + (state.market.regime === "boom" ? .05 : 0) - (state.market.regime === "resesi" ? .04 : 0)) * rivalRateMult(lotCityId(h.lotId), kind);
 		if (rivals.length < 3 && ctx.rng.chance(pOpen)) {
-			const names = RIVAL_NAMES[kind].filter((n) => !rivals.some((r) => r.name === n));
-			const name = names[ctx.rng.int(0, Math.max(0, names.length - 1))] ?? RIVAL_NAMES[kind][0];
+			const names = RIVAL_NAMES$1[kind].filter((n) => !rivals.some((r) => r.name === n));
+			const name = names[ctx.rng.int(0, Math.max(0, names.length - 1))] ?? RIVAL_NAMES$1[kind][0];
 			rivals.push({
 				id: `bz_${day}_${rivals.length}`,
 				name,
@@ -11010,17 +12073,17 @@ function tickCompetition(state, ctx) {
 	}
 }
 // src/systems/invest.ts
-const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$2 = (n) => Math.round(n / 1e3) * 1e3;
 /** Kavling dicari di semua kota (kavling Yogyakarta tetap dikenali saat peta yang aktif Jakarta, dan sebaliknya). */
 const lotById = (id) => allLots().find((l) => l.id === id);
 const holdingOf = (state, lotId) => state.holdings.find((h) => h.lotId === lotId);
 /** Nilai lahan sekarang: mengikuti inflasi dan harga pasar. */
 function lotValue(state, lot) {
-	return roundK$1(lot.price * inflationFactor(state.clock.elapsedDays) * (.85 + .3 * state.market.rentIndex));
+	return roundK$2(lot.price * inflationFactor(state.clock.elapsedDays) * (.85 + .3 * state.market.rentIndex));
 }
-const buildingCost = (state, kind) => roundK$1(BUILDING_BY_ID[kind].cost * inflationFactor(state.clock.elapsedDays));
+const buildingCost = (state, kind) => roundK$2(BUILDING_BY_ID[kind].cost * inflationFactor(state.clock.elapsedDays));
 const lotLevelOf = (h) => Math.max(1, Math.min(3, h.level ?? 1));
-const buildingBookValue = (state, kind, level = 1) => roundK$1(buildingCost(state, kind) * (1 + .45 * (Math.max(1, level) - 1)) * BUILDING_RESALE);
+const buildingBookValue = (state, kind, level = 1) => roundK$2(buildingCost(state, kind) * (1 + .45 * (Math.max(1, level) - 1)) * BUILDING_RESALE);
 /** Nilai satu aset (lahan + bangunan + tingkatnya bila ada). */
 function holdingValue(state, h) {
 	const lot = lotById(h.lotId);
@@ -11029,7 +12092,7 @@ function holdingValue(state, h) {
 function lotUpgradeCost(state, h) {
 	if (!h.building) return 0;
 	const factor = lotLevelOf(h) === 1 ? .55 : .9;
-	return roundK$1(buildingCost(state, h.building) * factor);
+	return roundK$2(buildingCost(state, h.building) * factor);
 }
 function upgradeLotBuilding(state, lotId) {
 	const h = holdingOf(state, lotId);
@@ -11062,7 +12125,7 @@ const CAPEX_BOOK_RATIO = .75;
 /** Nilai dasar properti kost awal (tanah + 2 kamar awal warisan) yang ikut mengapresiasi bersama inflasi & harga sewa kota. */
 function kostBaseValue(state) {
 	const mult = cityOf(state).rentMult;
-	return roundK$1(125e5 * mult * inflationFactor(state.clock.elapsedDays) * (.9 + .2 * state.market.rentIndex));
+	return roundK$2(125e5 * mult * inflationFactor(state.clock.elapsedDays) * (.9 + .2 * state.market.rentIndex));
 }
 /** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
 function assetBreakdown(state) {
@@ -11204,7 +12267,7 @@ function buildingIncome(state, kind, noise = 0, level = 1, holding) {
 	if (!holding) return base;
 	const season = kindSeasonMult(lotCityId(holding.lotId), state.clock.date.m, kind);
 	return {
-		revenue: roundK$1(base.revenue * season * bizCompetition(state, holding).mult),
+		revenue: roundK$2(base.revenue * season * bizCompetition(state, holding).mult),
 		cost: base.cost
 	};
 }
@@ -11217,17 +12280,17 @@ function buildingIncomeBase(state, kind, noise, level) {
 	if (kind !== "cabang") {
 		const occ = clamp(.8 * demand + noise, .5, 1.05);
 		return {
-			revenue: roundK$1(def.income * f * state.market.rentIndex * occ * lvMult),
-			cost: roundK$1(def.upkeep * f * upkeepMult)
+			revenue: roundK$2(def.income * f * state.market.rentIndex * occ * lvMult),
+			cost: roundK$2(def.upkeep * f * upkeepMult)
 		};
 	}
 	const occ = clamp(.5 + (competitionMult(state) - .6) * .35 + (demand - 1) * .3 + noise, .35, .95);
 	const manager = hasStaff(state, "pengelola") ? 1 : .6;
 	const rooms = allRooms(state).length || 6;
-	const revenue = roundK$1(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * .95 * occ * manager * lvMult);
+	const revenue = roundK$2(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * .95 * occ * manager * lvMult);
 	return {
 		revenue,
-		cost: roundK$1(revenue * .3 + def.upkeep * f * upkeepMult)
+		cost: roundK$2(revenue * .3 + def.upkeep * f * upkeepMult)
 	};
 }
 const investSystem = {
@@ -11264,7 +12327,7 @@ const investSystem = {
 			}
 			const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-.05, .08), lotLevelOf(h), h);
 			const st = businessStock(h);
-			const adjRev = roundK$1(revenue * (st <= 0 ? .75 : st >= 40 && autoOn ? 1.08 : 1));
+			const adjRev = roundK$2(revenue * (st <= 0 ? .75 : st >= 40 && autoOn ? 1.08 : 1));
 			book(state, {
 				kind: "income",
 				category: "sewa_investasi",
@@ -11287,7 +12350,7 @@ const investSystem = {
 			book(state, {
 				kind: "income",
 				category: "sewa_investasi",
-				amount: roundK$1(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex),
+				amount: roundK$2(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex),
 				period: prev,
 				note: `landmark_${id}`
 			});
@@ -11340,6 +12403,2312 @@ const automationSystem = {
 		if (auto.autoCollect) {
 			const due = state.invoices.filter((i) => i.status === "open" && compareDate(i.due, state.clock.date) <= 0);
 			for (const inv of due) collectInvoice(state, ctx, inv.id);
+		}
+	}
+};
+// src/systems/tenants.ts
+function pickTraits(rng, allowNocturnal) {
+	const count = rng.weighted([
+		[1, 50],
+		[2, 35],
+		[3, 15]
+	]);
+	const chosen = [];
+	for (let i = 0; i < count; i++) {
+		const pool = Object.keys(TRAITS).filter((t) => (allowNocturnal || t !== "nokturnal") && !chosen.includes(t) && !chosen.some((c) => TRAITS[c].conflicts.includes(t) || TRAITS[t].conflicts.includes(c)));
+		if (pool.length === 0) break;
+		chosen.push(rng.weighted(pool.map((t) => [t, TRAITS[t].weight])));
+	}
+	return chosen;
+}
+/** Peluang tiap kebiasaan, dipengaruhi sifat dan pekerjaan. */
+function pickHabits(rng, traits, occ, gender) {
+	const has = (t) => traits.includes(t);
+	const p = {
+		bangun_siang: .15 + (has("nokturnal") ? .25 : 0),
+		masak_di_kamar: .25 + (has("hemat") ? .1 : 0) + (occ === "mahasiswa" ? .1 : 0),
+		bawa_tamu: .12 + (has("ramah") ? .15 : 0) - (has("pendiam") ? .08 : 0),
+		kucing_diam_diam: .07,
+		merokok: gender === "L" ? .22 : .05,
+		main_gitar_malam: .06 + (has("nokturnal") ? .1 : 0),
+		kerja_online: occ === "freelancer" ? .7 : occ === "karyawan" ? .12 : occ === "mahasiswa" ? .15 : .03,
+		musik_keras: .1 - (has("pendiam") ? .06 : 0) - (has("religius") ? .04 : 0)
+	};
+	return Object.keys(p).filter((h) => rng.chance(Math.max(0, p[h])));
+}
+/** Bangun profil penghuni acak. Bila `targetRent` tinggi (≥ Rp 1,8 jt), pendapatan digeser ke segmen atas profesi agar sepadan dengan kelas kamar. */
+function generateProfile(rng, state, occMult = {}, targetRent = 0) {
+	const region = REGION_BY_ID[rng.weighted(REGIONS.map((r) => [r.id, r.weight]))];
+	const occ = OCCUPATION_BY_ID[rng.weighted(OCCUPATIONS.map((o) => [o.id, o.weight * (occMult[o.id] ?? 1)]))];
+	const gender = rng.chance(.5) ? "L" : "P";
+	const first = rng.pick(region.first[gender]);
+	const last = rng.chance(.85) ? ` ${rng.pick(region.last)}` : "";
+	const cityIncomeScale = .75 + .25 * cityOf(state).rentMult;
+	const loInc = targetRent >= 18e5 ? Math.min(occ.income[1], Math.max(occ.income[0], Math.round(targetRent * 2.25 / cityIncomeScale))) : occ.income[0];
+	const income = Math.round(rng.float(loInc, occ.income[1]) * cityIncomeScale / 5e4) * 5e4;
+	const diff = DIFFICULTY[state.meta.difficulty];
+	const traits = pickTraits(rng, NOCTURNAL_OCCUPATIONS.includes(occ.id));
+	const has = (t) => traits.includes(t);
+	const schedule = has("nokturnal") ? "nokturnal" : rng.weighted(occ.schedules);
+	const reliabilityShift = (has("hemat") ? .1 : 0) - (has("boros") ? .1 : 0);
+	return {
+		name: `${first}${last}`,
+		gender,
+		age: rng.int(occ.age[0], occ.age[1]),
+		region: region.id,
+		religion: rng.weighted(region.religions),
+		occupation: occ.id,
+		monthlyIncome: income,
+		budget: Math.round(income * rng.float(.3, .44) / 1e4) * 1e4,
+		payReliability: clamp(rng.float(.46, 1) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, .08, 1),
+		plannedStayMonths: rng.int(occ.stayMonths[0], occ.stayMonths[1]),
+		traits,
+		patience: clamp(Math.round(rng.float(25, 90) - (has("pemarah") ? 25 : 0) + (has("religius") ? 5 : 0)), 5, 100),
+		compliance: clamp(Math.round(rng.float(35, 95) + (has("religius") ? 10 : 0) - (has("jorok") ? 10 : 0)), 5, 100),
+		sociability: clamp(Math.round(rng.float(25, 80) + (has("ramah") ? 20 : 0) - (has("pendiam") ? 25 : 0)), 5, 100),
+		habits: pickHabits(rng, traits, occ.id, gender),
+		schedule,
+		kwhBase: Math.round(rng.float(2.3, 4.3) * 10) / 10
+	};
+}
+/** Anggaran sewa efektif calon penghuni saat ini (sudah disesuaikan inflasi dan reputasi kost). */
+function prospectBudget(state, profile) {
+	return profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
+}
+/** Tawaran sewa calon untuk sebuah kamar: harga kamar bila terjangkau, selain itu sebesar anggarannya. */
+const prospectOffer = (rent, budget) => rent <= budget ? rent : Math.round(budget / 1e4) * 1e4;
+function roomFits(room, gender) {
+	return room.type === "campur" || (room.type === "putra" ? gender === "L" : gender === "P");
+}
+/** Masukkan penghuni ke kamar. Deposit dan sewa bulan pertama dibayar di muka. */
+function moveInTenant(state, rng, profile, room, rent, opts = {}) {
+	const moveIn = opts.moveIn ?? { ...state.clock.date };
+	const id = nextId(state, "ten");
+	const tenant = {
+		...profile,
+		id,
+		roomId: room.id,
+		rent,
+		deposit: rent * ECONOMY.depositMonths,
+		cash: Math.max(Math.round(rent * .7), Math.round(profile.monthlyIncome * rng.float(.35, 1))),
+		incomeDay: rng.int(1, 28),
+		dueDay: Math.min(moveIn.d, 28),
+		satisfaction: 70,
+		moveIn,
+		leaveOn: null,
+		leaveReason: null,
+		status: "tinggal",
+		memories: [],
+		revealedHabits: [],
+		stress: 30,
+		health: 100,
+		sickUntil: null,
+		pendingIncome: null,
+		noiseHeard: 0,
+		record: {
+			onTime: 0,
+			late: 0,
+			violations: 0,
+			complaints: 0
+		},
+		rentNotice: null,
+		lastRaiseDay: opts.free ? -9999 : state.clock.elapsedDays,
+		openViolations: []
+	};
+	state.tenants[id] = tenant;
+	room.tenantId = id;
+	if (!opts.free) {
+		book(state, {
+			kind: "income",
+			category: "deposit",
+			amount: tenant.deposit,
+			note: tenant.name
+		});
+		book(state, {
+			kind: "income",
+			category: "sewa",
+			amount: rent,
+			note: tenant.name
+		});
+	}
+	return tenant;
+}
+/** Penghuni pergi: lunasi tunggakan dari deposit, kembalikan sisa. */
+function settleAndLeave(state, tenant, reason, refund) {
+	let deposit = tenant.deposit;
+	let writtenOff = 0;
+	for (const inv of state.invoices) {
+		if (inv.tenantId !== tenant.id || inv.status !== "open") continue;
+		const remaining = inv.amount - inv.paid;
+		const take = Math.min(deposit, remaining);
+		deposit -= take;
+		inv.paid += take;
+		if (inv.paid >= inv.amount) inv.status = "paid";
+		else {
+			writtenOff += inv.amount - inv.paid;
+			inv.status = "hapus";
+		}
+	}
+	const refunded = refund ? deposit : 0;
+	if (refunded > 0) book(state, {
+		kind: "expense",
+		category: "deposit_kembali",
+		amount: refunded,
+		note: tenant.name
+	});
+	const room = tenant.roomId ? findRoom(state, tenant.roomId) : void 0;
+	if (room) room.tenantId = null;
+	tenant.roomId = null;
+	tenant.status = "pindah";
+	tenant.leaveReason = reason;
+	tenant.deposit = 0;
+	return {
+		refunded,
+		writtenOff
+	};
+}
+const spendRate = (t) => (.022 + (1 - t.payReliability) * .012) * (t.traits.includes("boros") ? 1.25 : t.traits.includes("hemat") ? .8 : 1);
+const tenantsSystem = {
+	id: "tenants",
+	onDay(state, ctx) {
+		const date = state.clock.date;
+		for (const t of livingTenants(state)) {
+			if (date.d === t.incomeDay) {
+				const [p, maxDays] = OCCUPATION_BY_ID[t.occupation].incomeDelay;
+				const pay = Math.round(t.monthlyIncome * incomeMult(state));
+				if (ctx.rng.chance(p * delayMult(state))) t.pendingIncome = {
+					amount: pay,
+					on: addDays(date, ctx.rng.int(1, maxDays))
+				};
+				else t.cash += pay;
+			}
+			if (t.rentNotice && compareDate(date, t.rentNotice.on) >= 0) {
+				t.rent = t.rentNotice.rent;
+				t.rentNotice = null;
+				t.lastRaiseDay = state.clock.elapsedDays;
+			}
+			if (t.pendingIncome && compareDate(date, t.pendingIncome.on) >= 0) {
+				t.cash += t.pendingIncome.amount;
+				t.pendingIncome = null;
+			}
+			const reserve = t.payReliability >= .6 ? t.rent : t.payReliability >= .4 ? Math.round(t.rent * .75) : 0;
+			const spend = Math.min(t.monthlyIncome * spendRate(t), Math.max(0, t.cash - reserve));
+			t.cash -= spend;
+			if (t.status === "pamit" && t.leaveOn && compareDate(date, t.leaveOn) >= 0) {
+				const reason = t.leaveReason ?? "pindah_kerja";
+				const { refunded } = settleAndLeave(state, t, reason, reason !== "kabur");
+				addReview(state, ctx, t, reason);
+				onTenantLeft(state, ctx, t);
+				pushMessage(state, ctx, {
+					from: "Sistem",
+					kind: "info",
+					textKey: "msg.moved_out",
+					params: {
+						name: t.name,
+						refund: refunded
+					}
+				});
+				if (reason === "lulus" || reason === "menikah") addJournal(state, {
+					kind: "penghuni",
+					textKey: "journal.tenant_left_good",
+					params: {
+						name: t.name,
+						reason: `reason.${reason}`
+					}
+				});
+				else if (reason === "kabur" || reason === "diusir" || reason === "pindah_saingan") addJournal(state, {
+					kind: "penghuni",
+					textKey: "journal.tenant_left_bad",
+					params: {
+						name: t.name,
+						reason: `reason.${reason}`
+					}
+				});
+				if (reason === "lulus" || reason === "menikah") state.reputation = clamp(state.reputation + .5, 0, 100);
+			}
+		}
+	},
+	onMonthStart(state, ctx) {
+		const date = state.clock.date;
+		const bu = playerTitle(state);
+		for (const t of livingTenants(state)) {
+			if (t.status !== "tinggal") continue;
+			const lived = monthsBetween(t.moveIn, date);
+			if (state.invoices.filter((i) => i.tenantId === t.id && i.status === "open").length >= 2 && t.payReliability < .35 && ctx.rng.chance(.25 * (1 - .5 * staffSkill(state, "satpam")))) {
+				t.status = "pamit";
+				t.leaveReason = "kabur";
+				t.leaveOn = { ...date };
+				state.reputation = clamp(state.reputation - 2, 0, 100);
+				pushMessage(state, ctx, {
+					from: "Sistem",
+					kind: "info",
+					textKey: "msg.kabur",
+					params: {
+						name: t.name,
+						bu
+					}
+				});
+				continue;
+			}
+			const golden = !!t.goldenLeaseUntilDay && state.clock.elapsedDays < t.goldenLeaseUntilDay;
+			if (golden && t.satisfaction < 68) t.satisfaction = 68;
+			let reason = null;
+			if (lived >= t.plannedStayMonths) reason = ctx.rng.pick(OCCUPATION_BY_ID[t.occupation].reasons);
+			else if (!golden && t.satisfaction < 35 && ctx.rng.chance(.25)) reason = "tidak_betah";
+			if (!reason) continue;
+			t.status = "pamit";
+			t.leaveReason = reason;
+			t.leaveOn = addDays(date, ctx.rng.int(10, 24));
+			pushMessage(state, ctx, {
+				from: t.name,
+				kind: "tenant",
+				textKey: `msg.notice.${reason}`,
+				params: {
+					name: t.name,
+					bu,
+					sorry: REGION_BY_ID[t.region].sorry,
+					date: leaveIso(t)
+				},
+				ref: {
+					type: "tenant",
+					id: t.id
+				}
+			});
+		}
+	}
+};
+function leaveIso(t) {
+	const d = t.leaveOn;
+	return d ? `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}` : "";
+}
+function acceptProspect(state, ctx, prospectId, roomId) {
+	const idx = state.prospects.findIndex((p) => p.id === prospectId);
+	const p = state.prospects[idx];
+	if (!p) return fail("err.prospect_gone");
+	if (roomId && roomId !== p.roomId) {
+		const alt = findRoom(state, roomId);
+		if (!alt || alt.tenantId || alt.renovation) return fail("err.room_taken");
+		if (!roomFits(alt, p.profile.gender)) return fail("err.room_type");
+		if (state.prospects.some((o) => o.id !== p.id && o.roomId === roomId)) return fail("err.room_reserved");
+		const budget = prospectBudget(state, p.profile);
+		if (alt.rent > budget * 1.25) return fail("err.over_budget");
+		p.roomId = alt.id;
+		p.offer = prospectOffer(alt.rent, budget);
+	}
+	const room = findRoom(state, p.roomId);
+	if (!room || room.tenantId) {
+		state.prospects.splice(idx, 1);
+		return fail("err.room_taken");
+	}
+	if (room.renovation) return fail("err.room_renovating");
+	state.prospects.splice(idx, 1);
+	const tenant = moveInTenant(state, ctx.rng, p.profile, room, p.offer);
+	pushMessage(state, ctx, {
+		from: tenant.name,
+		kind: "tenant",
+		textKey: "msg.moved_in",
+		params: {
+			name: tenant.name,
+			room: room.name,
+			bu: playerTitle(state)
+		},
+		ref: {
+			type: "tenant",
+			id: tenant.id
+		}
+	});
+	return OK;
+}
+function rejectProspect(state, prospectId) {
+	const idx = state.prospects.findIndex((p) => p.id === prospectId);
+	if (idx < 0) return fail("err.prospect_gone");
+	state.prospects.splice(idx, 1);
+	return OK;
+}
+function evictTenant(state, ctx, tenantId) {
+	const t = state.tenants[tenantId];
+	if (!t || t.status === "pindah") return fail("err.no_tenant");
+	if (t.status === "pamit") return fail("err.already_leaving");
+	t.status = "pamit";
+	t.leaveReason = "diusir";
+	t.leaveOn = addDays(state.clock.date, 3);
+	state.reputation = clamp(state.reputation - 1, 0, 100);
+	addMemory(t, state, "diusir", -10);
+	pushMessage(state, ctx, {
+		from: t.name,
+		kind: "tenant",
+		textKey: "msg.evicted",
+		params: {
+			name: t.name,
+			bu: playerTitle(state)
+		},
+		ref: {
+			type: "tenant",
+			id: t.id
+		}
+	});
+	return OK;
+}
+/** Hasil penyaringan penuh (dipakai Kacamata Detektif permanen dari Toko Berlian): seluruh sifat, kebiasaan, & keandalan langsung terlihat. */
+function fullScreenOf(pr) {
+	return {
+		traits: [...pr.traits],
+		habits: [...pr.habits],
+		reliability: pr.payReliability >= .7 ? "baik" : pr.payReliability >= .45 ? "sedang" : "ragu"
+	};
+}
+/**
+* Saring calon penghuni: tanya-tanya, minta KTP dan referensi. Sifat dan kebiasaan bisa terungkap
+* (kebiasaan tersembunyi lebih sulit), tapi calon yang tak sabar bisa tersinggung lalu batal.
+*/
+function screenProspect(state, ctx, prospectId) {
+	const idx = state.prospects.findIndex((p) => p.id === prospectId);
+	const p = state.prospects[idx];
+	if (!p) return fail("err.prospect_gone");
+	if (p.screened) return fail("err.already_screened");
+	const pr = p.profile;
+	if (ctx.rng.chance((1 - pr.patience / 100) * .15)) {
+		state.prospects.splice(idx, 1);
+		pushMessage(state, ctx, {
+			from: pr.name,
+			kind: "info",
+			textKey: "msg.prospect.offended",
+			params: {
+				name: pr.name,
+				bu: playerTitle(state),
+				sorry: REGION_BY_ID[pr.region].sorry
+			}
+		});
+		return OK;
+	}
+	p.screened = {
+		traits: pr.traits.filter(() => ctx.rng.chance(.85)),
+		habits: pr.habits.filter((h) => ctx.rng.chance(HABITS[h].hidden ? .45 : .88)),
+		reliability: ctx.rng.chance(.88) ? pr.payReliability >= .7 ? "baik" : pr.payReliability >= .45 ? "sedang" : "ragu" : ctx.rng.pick([
+			"baik",
+			"sedang",
+			"ragu"
+		])
+	};
+	return OK;
+}
+/** Naikkan sewa penghuni lama dengan pemberitahuan 30 hari; jangan lebih sering dari 6 bulan sekali. */
+function raiseRent(state, ctx, tenantId, pct) {
+	const t = state.tenants[tenantId];
+	if (!t || t.status !== "tinggal") return fail("err.no_tenant");
+	if (![
+		.05,
+		.1,
+		.15
+	].includes(pct)) return fail("err.bad_pct");
+	if (t.rentNotice) return fail("err.rent_notice_pending");
+	if (state.clock.elapsedDays - t.lastRaiseDay < 180) return fail("err.rent_too_soon");
+	const newRent = Math.min(MAX_ROOM_RENT, Math.round(t.rent * (1 + pct) / 1e4) * 1e4);
+	if (newRent <= t.rent) return fail("err.no_change");
+	const on = addDays(state.clock.date, 30);
+	t.rentNotice = {
+		rent: newRent,
+		on
+	};
+	const frugal = t.traits.includes("hemat") ? 1.5 : 1;
+	t.satisfaction = clamp(t.satisfaction - pct * 80 * frugal, 0, 100);
+	addMemory(t, state, "sewa_naik", -pct * 30 * frugal);
+	if (newRent > t.budget * inflationFactor(state.clock.elapsedDays) * 1.15 && ctx.rng.chance(.5)) {
+		t.status = "pamit";
+		t.leaveReason = "tidak_betah";
+		t.leaveOn = on;
+		t.rentNotice = null;
+		pushMessage(state, ctx, {
+			from: t.name,
+			kind: "tenant",
+			textKey: "msg.notice.tidak_betah",
+			params: {
+				name: t.name,
+				bu: playerTitle(state),
+				sorry: REGION_BY_ID[t.region].sorry,
+				date: leaveIso(t)
+			},
+			ref: {
+				type: "tenant",
+				id: t.id
+			}
+		});
+	}
+	return OK;
+}
+/** Pindahkan penghuni ke kamar kosong lain (tagihan terbuka ikut pindah). */
+function relocateTenant(state, t, room) {
+	const from = t.roomId ? findRoom(state, t.roomId) : void 0;
+	if (from) from.tenantId = null;
+	room.tenantId = t.id;
+	t.roomId = room.id;
+	for (const inv of state.invoices) if (inv.tenantId === t.id && inv.status === "open") inv.roomId = room.id;
+}
+/** Perintah pemain: pindah kamar. Repot sedikit, jadi kepuasan turun tipis. */
+function moveTenant(state, tenantId, roomId) {
+	const t = state.tenants[tenantId];
+	if (!t || t.status !== "tinggal") return fail("err.no_tenant");
+	const room = findRoom(state, roomId);
+	if (!room) return fail("err.no_room");
+	if (room.tenantId) return fail("err.room_taken");
+	if (room.renovation) return fail("err.room_renovating");
+	if (!roomFits(room, t.gender)) return fail("err.room_mismatch");
+	relocateTenant(state, t, room);
+	t.satisfaction = clamp(t.satisfaction - 2, 0, 100);
+	return OK;
+}
+/** Kamar kosong yang cocok untuk `t`, diutamakan yang tidak bersebelahan dengan `avoid`. */
+function pickRelocationRoom(state, rng, t, avoid) {
+	const vacant = state.properties.flatMap((p) => p.rooms).filter((r) => !r.tenantId && !r.renovation && roomFits(r, t.gender));
+	if (vacant.length === 0) return void 0;
+	const avoidRoom = avoid?.roomId ? findRoom(state, avoid.roomId) : void 0;
+	const far = avoidRoom ? vacant.filter((r) => r.id !== avoidRoom.id && !avoidRoom.neighbors.includes(r.id)) : vacant;
+	return rng.pick(far.length > 0 ? far : vacant);
+}
+// src/systems/diamonds.ts
+const WEEKLY_MISSION_DIAMONDS = .1;
+const MONTHLY_MISSION_DIAMONDS = .3;
+const SEASONAL_MISSION_DIAMONDS = .3;
+const LEVEL_UP_DIAMONDS = .2;
+const CITY_MOMENT_DIAMONDS = .1;
+const DIAMOND_SHOP_BY_ID = Object.fromEntries([
+	{
+		id: "facade_marmer",
+		category: "eksklusif",
+		icon: "🏛️",
+		name: "Cat Fasad Marmer Mewah",
+		cost: 15,
+		tag: "Fasad Eksklusif",
+		desc: "Warna dinding marmer putih berbingkai emas — eksklusif Berlian, langsung terpasang & gratis gonta-ganti.",
+		oneTime: true
+	},
+	{
+		id: "facade_cyber",
+		category: "eksklusif",
+		icon: "🌃",
+		name: "Cat Fasad Cyber Midnight",
+		cost: 20,
+		tag: "Fasad Eksklusif",
+		desc: "Tampilan dinding biru malam modern beraksen neon cyan — mencolok di peta kota & kunjungan teman.",
+		oneTime: true
+	},
+	{
+		id: "facade_sultan",
+		category: "eksklusif",
+		icon: "✨",
+		name: "Cat Fasad Emas Sultan",
+		cost: 25,
+		tag: "Fasad Sultan",
+		desc: "Fasad bergaris elegan bernuansa emas kerajaan — simbol kost termewah di Jakarta.",
+		oneTime: true
+	},
+	{
+		id: "sign_neon_sultan",
+		category: "eksklusif",
+		icon: "⚡",
+		name: "Papan Nama Neon Sultan",
+		cost: 18,
+		tag: "Papan Eksklusif",
+		desc: "Papan nama hitam menyala dengan pendar neon emas & biru elektrik.",
+		oneTime: true
+	},
+	{
+		id: "sign_marmer_emas",
+		category: "eksklusif",
+		icon: "👑",
+		name: "Papan Nama Marmer Emas",
+		cost: 22,
+		tag: "Papan Sultan",
+		desc: "Papan nama marmer klasik berbingkai emas megah yang langsung mengangkat pamor kost.",
+		oneTime: true
+	},
+	{
+		id: "theme_japandi",
+		category: "eksklusif",
+		icon: "🎋",
+		name: "Tema Kamar Japandi Estetik",
+		cost: 15,
+		tag: "Tema Kamar",
+		desc: "Desain kamar kayu hangat minimalis — gratis dipasang di semua kamar & disukai banyak tipe penghuni.",
+		oneTime: true
+	},
+	{
+		id: "theme_suite_hotel",
+		category: "eksklusif",
+		icon: "🛎️",
+		name: "Tema Kamar Suite Hotel VIP",
+		cost: 25,
+		tag: "Tema VIP",
+		desc: "Wallpaper & sprei kelas hotel bintang lima — gratis dipasang di semua kamar kost.",
+		oneTime: true
+	},
+	{
+		id: "theme_gaming_rgb",
+		category: "eksklusif",
+		icon: "🎮",
+		name: "Tema Kamar Gaming RGB",
+		cost: 22,
+		tag: "Tema Spesial",
+		desc: "Nuansa neon ungu gelap favorit freelancer & penghuni nokturnal — gratis dipasang di semua kamar.",
+		oneTime: true
+	},
+	{
+		id: "theme_villa_bali",
+		category: "eksklusif",
+		icon: "🌴",
+		name: "Tema Kamar Villa Bali Tropis",
+		cost: 25,
+		tag: "Tema Spesial",
+		desc: "Suasana resor tropis kayu & hijau alami — disukai banyak profil penghuni kelas atas.",
+		oneTime: true
+	},
+	{
+		id: "theme_loft_industrial",
+		category: "eksklusif",
+		icon: "🧱",
+		name: "Tema Kamar Loft Industrial",
+		cost: 22,
+		tag: "Tema Spesial",
+		desc: "Gaya loft urban modern semen ekspos & aksen tembaga hangat — gratis pasang di semua kamar.",
+		oneTime: true
+	},
+	{
+		id: "decor_air_mancur",
+		category: "eksklusif",
+		icon: "⛲",
+		name: "Air Mancur Halaman Sultan",
+		cost: 30,
+		tag: "Dekor Eksklusif",
+		desc: "Air mancur mewah di depan kost (+4,5 daya tarik, +1,4 kepuasan, +7% calon penghuni).",
+		oneTime: true
+	},
+	{
+		id: "decor_patung",
+		category: "eksklusif",
+		icon: "🗽",
+		name: "Patung Maskot Juragan Emas",
+		cost: 40,
+		tag: "Dekor Legenda",
+		desc: "Monumen emas ikonik di pekarangan kost (+5,5 daya tarik, +1,5 kepuasan, +10% calon penghuni).",
+		oneTime: true
+	},
+	{
+		id: "decor_kucing_oren",
+		category: "eksklusif",
+		icon: "🐈",
+		name: "Kucing Oren Juragan",
+		cost: 35,
+		tag: "Maskot Hidup",
+		desc: "Kucing oren gemoy beranimasi yang santai di halaman kost — ikut tampil saat teman berkunjung!",
+		oneTime: true
+	},
+	{
+		id: "decor_kolam_koi",
+		category: "eksklusif",
+		icon: "🐟",
+		name: "Kolam Ikan Koi Hidup",
+		cost: 40,
+		tag: "Maskot Hidup",
+		desc: "Kolam batu alam dengan ikan koi berenang di halaman kost (+4,5 daya tarik, +1,6 kepuasan).",
+		oneTime: true
+	},
+	{
+		id: "decor_vespa_klasik",
+		category: "eksklusif",
+		icon: "🛵",
+		name: "Vespa Klasik Juragan",
+		cost: 30,
+		tag: "Kendaraan",
+		desc: "Skuter retro warna mint-krem terparkir manis di depan gerbang kost (+3,5 daya tarik, +5% calon).",
+		oneTime: true
+	},
+	{
+		id: "decor_mobil_sport",
+		category: "eksklusif",
+		icon: "🏎️",
+		name: "Mobil Sport Juragan",
+		cost: 45,
+		tag: "Kendaraan Sultan",
+		desc: "Mobil sport merah-emas gagah terparkir di depan kost — mencolok di Peta & kunjungan teman!",
+		oneTime: true
+	},
+	{
+		id: "decor_rooftop_taman",
+		category: "eksklusif",
+		icon: "🌿",
+		name: "Taman Gantung Rooftop",
+		cost: 40,
+		tag: "Atap Eksklusif",
+		desc: "Pergola hijau & tanaman tropis di puncak gedung kost (+5 daya tarik, +1,8 kepuasan).",
+		oneTime: true
+	},
+	{
+		id: "decor_helipad_sultan",
+		category: "eksklusif",
+		icon: "🚁",
+		name: "Helipad Mini Sultan",
+		cost: 60,
+		tag: "Atap Legenda",
+		desc: "Landasan helikopter mini berikon H di puncak gedung kost — simbol juragan paling ikonik!",
+		oneTime: true
+	},
+	{
+		id: "decor_lampu_gantung",
+		category: "eksklusif",
+		icon: "✨",
+		name: "Lampu Gantung String Lights",
+		cost: 28,
+		tag: "Suasana Malam",
+		desc: "Deretan lampu hangat bergelantungan di kost yang menyala syahdu saat malam (+3,5 daya tarik, lebih aman).",
+		oneTime: true
+	},
+	{
+		id: "sultan_badge",
+		category: "eksklusif",
+		icon: "👑",
+		name: "Lencana Juragan Sultan",
+		cost: 35,
+		tag: "Lencana Profil",
+		desc: "Tampilkan lencana eksklusif \"👑 Sultan\" di samping nama kostmu pada HUD & profil.",
+		oneTime: true
+	},
+	{
+		id: "golden_frame",
+		category: "eksklusif",
+		icon: "🌟",
+		name: "Bingkai & Nama Berkilau Emas",
+		cost: 30,
+		tag: "Status Sosial",
+		desc: "Bingkai emas berkilau untuk nama kost & profilmu di HUD, Papan Peringkat, serta kartu kunjungan teman.",
+		oneTime: true
+	},
+	{
+		id: "auto_screen",
+		category: "qol",
+		icon: "🕶️",
+		name: "Kacamata Detektif (Auto-Screening)",
+		cost: 25,
+		tag: "QoL Permanen",
+		desc: "Seluruh sifat, kebiasaan tersembunyi, & keandalan calon penghuni langsung terbongkar otomatis tanpa risiko tersinggung.",
+		oneTime: true
+	},
+	{
+		id: "smart_assist",
+		category: "qol",
+		icon: "🤖",
+		name: "Asisten Pintar: Auto-Supply & Rawat",
+		cost: 30,
+		tag: "QoL Permanen",
+		desc: "Otomatis isi stok (<35%) & rawat kamar (<65%) lebih cepat + diskon biaya isi ulang otomatis 15% (tetap bayar kas normal).",
+		oneTime: true
+	},
+	{
+		id: "decor_presets",
+		category: "qol",
+		icon: "🎨",
+		name: "Slot Preset Tema Kost (3 Slot)",
+		cost: 15,
+		tag: "QoL Permanen",
+		desc: "Simpan hingga 3 kombinasi Fasad + Papan Nama + Tema Kamar favorit, lalu ganti tampilan seluruh kost dalam 1 klik!",
+		oneTime: true
+	},
+	{
+		id: "builder_slot",
+		category: "qol",
+		icon: "👷",
+		name: "+1 Slot Proyek Tukang",
+		cost: 20,
+		tag: "Permanen",
+		desc: "Tambah permanen kapasitas proyek pembangunan bersamaan (maks. +2 slot tambahan)."
+	},
+	{
+		id: "rush_projects",
+		category: "utilitas",
+		icon: "⚡",
+		name: "Percepat Semua Tukang",
+		cost: 8,
+		tag: "Instan",
+		desc: "Selesaikan seluruh proyek bangun kamar & lantai yang sedang berjalan saat ini juga."
+	},
+	{
+		id: "vip_prospects",
+		category: "utilitas",
+		icon: "🌟",
+		name: "Iklan VIP Instan",
+		cost: 10,
+		tag: "Calon Penghuni",
+		desc: "Datangkan hingga 2 calon penghuni berkualitas tinggi (andal bayar & anggaran mantap) ke kamar kosong."
+	},
+	{
+		id: "sparkle_kost",
+		category: "utilitas",
+		icon: "✨",
+		name: "Perawatan Total + Pamor",
+		cost: 12,
+		tag: "Reputasi",
+		desc: "Seluruh kamar langsung bersih & kondisi 100%, ditambah +5 Reputasi kost."
+	},
+	{
+		id: "anti_sial_30d",
+		category: "utilitas",
+		icon: "🛡️",
+		name: "Asuransi Anti-Sial 30 Hari",
+		cost: 10,
+		tag: "Perlindungan",
+		desc: "Lindungi kost selama 30 hari in-game dari kejadian kerusakan mendadak & gangguan keamanan (bisa ditumpuk maks. 90 hari)."
+	},
+	{
+		id: "golden_lease",
+		category: "utilitas",
+		icon: "📜",
+		name: "Surat Kontrak Emas",
+		cost: 12,
+		tag: "Penghuni Setia",
+		desc: "Ikat 1 penghuni pilihan jadi betah 6 bulan ke depan: tidak pamit mendadak, kepuasan melonjak, & keandalan bayar ≥95%."
+	},
+	{
+		id: "rename_voucher",
+		category: "utilitas",
+		icon: "🏷️",
+		name: "Voucher Ganti Nama Kost & Juragan",
+		cost: 10,
+		tag: "Identitas",
+		desc: "Ubah nama kost dan/atau nama juragan kapan saja tanpa syarat level maupun potongan uang kas."
+	}
+].map((x) => [x.id, x]));
+/** Bulatkan nilai berlian ke presisi 0,1 💎 agar bebas galat floating-point. */
+const roundDiamonds = (n) => Math.max(0, Math.round((Number(n) || 0) * 10) / 10);
+/** Saldo berlian pemain saat ini (presisi 0,1 💎; aman untuk simpanan lama yang belum punya field `diamonds`). */
+const diamondsOf = (state) => roundDiamonds(state.diamonds ?? 0);
+/** Tambah berlian ke akun pemain (mendukung pecahan 0,1 💎). */
+function addDiamonds(state, amount) {
+	const add = roundDiamonds(amount);
+	if (add <= 0) return;
+	state.diamonds = roundDiamonds(diamondsOf(state) + add);
+}
+/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (0,1 sampai 1 💎). */
+function missionDiamonds(def) {
+	if (def.xp >= 140 || def.cash >= 5e6) return 1;
+	if (def.xp >= 90 || def.cash >= 3e6) return .6;
+	if (def.xp >= 60 || def.cash >= 2e6) return .4;
+	if (def.xp >= 40 || def.cash >= 1e6) return .3;
+	if (def.xp >= 25 || def.cash >= 5e5) return .2;
+	return .1;
+}
+const DECOR_ITEM_MAP = {
+	decor_air_mancur: "air_mancur_sultan",
+	decor_patung: "patung_juragan",
+	decor_kucing_oren: "kucing_oren",
+	decor_kolam_koi: "kolam_koi",
+	decor_vespa_klasik: "vespa_klasik",
+	decor_mobil_sport: "mobil_sport",
+	decor_rooftop_taman: "rooftop_taman",
+	decor_helipad_sultan: "helipad_sultan",
+	decor_lampu_gantung: "lampu_gantung"
+};
+/** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
+function ownsDiamondItem(state, itemId) {
+	const decId = DECOR_ITEM_MAP[itemId];
+	if (decId) return hasDecor(state, decId);
+	switch (itemId) {
+		case "facade_marmer": return hasFacade(state, "marmer");
+		case "facade_cyber": return hasFacade(state, "cyber");
+		case "facade_sultan": return hasFacade(state, "sultan");
+		case "sign_neon_sultan": return hasSign(state, "neon_sultan");
+		case "sign_marmer_emas": return hasSign(state, "marmer_emas");
+		case "theme_japandi": return hasRoomTheme(state, "japandi");
+		case "theme_suite_hotel": return hasRoomTheme(state, "suite_hotel");
+		case "theme_gaming_rgb": return hasRoomTheme(state, "gaming_rgb");
+		case "theme_villa_bali": return hasRoomTheme(state, "villa_bali");
+		case "theme_loft_industrial": return hasRoomTheme(state, "loft_industrial");
+		case "sultan_badge": return !!state.decor.supporterBadge;
+		case "golden_frame": return !!state.decor.goldenFrame;
+		case "auto_screen": return !!state.world?.autoScreen;
+		case "smart_assist": return !!state.world?.smartAssist;
+		case "decor_presets": return !!state.decor.presetsUnlocked;
+		default: return false;
+	}
+}
+function unlockFacade(state, id) {
+	const prev = state.decor.facade;
+	const list = state.decor.ownedFacades ??= ["mint"];
+	if (!list.includes(prev)) list.push(prev);
+	if (!list.includes(id)) list.push(id);
+	state.decor.facade = id;
+}
+function unlockSign(state, id) {
+	const prev = state.decor.sign;
+	const list = state.decor.ownedSigns ??= ["klasik"];
+	if (!list.includes(prev)) list.push(prev);
+	if (!list.includes(id)) list.push(id);
+	state.decor.sign = id;
+}
+function unlockTheme(state, id) {
+	const list = state.decor.ownedThemes ??= ["polos"];
+	if (!list.includes(id)) list.push(id);
+}
+/** Tukar Berlian (💎) di Toko Berlian — 100% eksklusif, deterministik & aman terhadap replay server. */
+function redeemDiamond(state, ctx, itemId, opts) {
+	const item = DIAMOND_SHOP_BY_ID[itemId];
+	if (!item) return fail("err.bad_item");
+	if (item.oneTime && ownsDiamondItem(state, itemId)) return fail("err.already_has");
+	if (diamondsOf(state) < item.cost) return fail("err.no_diamonds");
+	if (itemId === "facade_marmer" || itemId === "facade_cyber" || itemId === "facade_sultan") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		unlockFacade(state, itemId.slice(7));
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "sign_neon_sultan" || itemId === "sign_marmer_emas") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		unlockSign(state, itemId.slice(5));
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "theme_japandi" || itemId === "theme_suite_hotel" || itemId === "theme_gaming_rgb" || itemId === "theme_villa_bali" || itemId === "theme_loft_industrial") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		unlockTheme(state, itemId.slice(6));
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	const decId = DECOR_ITEM_MAP[itemId];
+	if (decId) {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "sultan_badge") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.decor.supporterBadge = true;
+		addJournal(state, {
+			kind: "prestasi",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "golden_frame") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.decor.goldenFrame = true;
+		addJournal(state, {
+			kind: "prestasi",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "auto_screen") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.world.autoScreen = true;
+		for (const p of state.prospects) p.screened = fullScreenOf(p.profile);
+		addJournal(state, {
+			kind: "prestasi",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "smart_assist") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.world.smartAssist = true;
+		state.automation = {
+			...state.automation ?? {},
+			autoSupply: true,
+			autoCare: true
+		};
+		addJournal(state, {
+			kind: "prestasi",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "decor_presets") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.decor.presetsUnlocked = true;
+		state.decor.presets ??= [
+			null,
+			null,
+			null
+		];
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "rush_projects") {
+		if (state.projects.length === 0) return fail("err.no_projects");
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		rushAllProjects(state, ctx);
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "vip_prospects") {
+		const reserved = new Set(state.prospects.map((p) => p.roomId));
+		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
+		if (vacant.length === 0) return fail("err.no_vacant_room");
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		const count = Math.min(2, vacant.length);
+		for (let i = 0; i < count; i++) {
+			const room = vacant[i];
+			const profile = generateProfile(ctx.rng, state, {
+				karyawan: 2.2,
+				freelancer: 1.6,
+				perawat: 1.3
+			}, room.rent);
+			if (room.type === "putra") profile.gender = "L";
+			else if (room.type === "putri") profile.gender = "P";
+			profile.payReliability = clamp(Math.max(profile.payReliability, .82), .82, 1);
+			const minIncome = Math.ceil(room.rent * 2.4 / 5e4) * 5e4;
+			if (profile.monthlyIncome < minIncome) profile.monthlyIncome = minIncome;
+			const minBudget = Math.ceil(room.rent / Math.max(.8, inflationFactor(state.clock.elapsedDays)) / 1e4) * 1e4;
+			if (profile.budget < minBudget) profile.budget = minBudget;
+			const budget = prospectBudget(state, profile);
+			const offer = prospectOffer(room.rent, Math.max(budget, room.rent));
+			const id = nextId(state, "pro");
+			if (!roomFits(room, profile.gender)) continue;
+			state.prospects.push({
+				id,
+				profile,
+				roomId: room.id,
+				offer,
+				expires: addDays(state.clock.date, 14),
+				source: "vip_berlian",
+				...state.world?.autoScreen ? { screened: fullScreenOf(profile) } : {}
+			});
+			pushMessage(state, ctx, {
+				from: profile.name,
+				kind: "prospect",
+				textKey: "msg.prospect.ok",
+				params: {
+					name: profile.name,
+					bu: playerTitle(state),
+					sorry: REGION_BY_ID[profile.region].sorry,
+					room: room.name,
+					offer,
+					rent: room.rent,
+					occupation: `occupation.${OCCUPATION_BY_ID[profile.occupation].id}`
+				},
+				ref: {
+					type: "prospect",
+					id
+				}
+			});
+		}
+		addJournal(state, {
+			kind: "penghuni",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "sparkle_kost") {
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		for (const r of allRooms(state)) {
+			r.cleanliness = 100;
+			r.condition = 100;
+		}
+		state.reputation = clamp(state.reputation + 5, 0, 100);
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "builder_slot") {
+		const cur = state.world.extraBuilderSlots ?? 0;
+		if (cur >= 2) return fail("err.maxed");
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.world.extraBuilderSlots = cur + 1;
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "anti_sial_30d") {
+		const now = state.clock.elapsedDays;
+		const curUntil = state.events.flags.anti_sial ?? 0;
+		const base = curUntil > now ? curUntil : now;
+		if (base - now >= 90) return fail("err.anti_sial_max");
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		state.events.flags.anti_sial = Math.min(now + 90, base + 30);
+		addJournal(state, {
+			kind: "prestasi",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "golden_lease") {
+		const active = livingTenants(state).filter((t) => t.status !== "pindah");
+		if (active.length === 0) return fail("err.no_tenant");
+		const target = (opts?.tenantId ? active.find((t) => t.id === opts.tenantId) : null) ?? [...active].sort((a, b) => a.satisfaction - b.satisfaction)[0];
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		target.goldenLeaseUntilDay = Math.max(target.goldenLeaseUntilDay ?? 0, state.clock.elapsedDays) + 180;
+		target.payReliability = Math.max(target.payReliability, .95);
+		target.satisfaction = Math.max(target.satisfaction, 88);
+		target.plannedStayMonths += 6;
+		if (target.status === "pamit" && target.leaveReason === "tidak_betah") {
+			target.status = "tinggal";
+			target.leaveOn = null;
+			target.leaveReason = null;
+		}
+		addJournal(state, {
+			kind: "penghuni",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: `${item.name} (${target.name})`,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	if (itemId === "rename_voucher") {
+		const prop = state.properties[0];
+		if (!prop) return fail("err.generic");
+		const cleanKost = opts?.kostName?.trim() ?? "";
+		const cleanPlayer = opts?.playerName?.trim() ?? "";
+		if (!cleanKost && !cleanPlayer) return fail("err.name_length");
+		if (cleanKost && (cleanKost.length < 3 || cleanKost.length > 30)) return fail("err.name_length");
+		if (cleanPlayer && (cleanPlayer.length < 2 || cleanPlayer.length > 24)) return fail("err.name_length");
+		if (cleanKost && containsProfanity(cleanKost) || cleanPlayer && containsProfanity(cleanPlayer)) return fail("err.profanity");
+		if ((!cleanKost || cleanKost === prop.name) && (!cleanPlayer || cleanPlayer === state.player.name)) return fail("err.already_has");
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+		if (cleanKost) prop.name = cleanKost;
+		if (cleanPlayer) state.player.name = cleanPlayer;
+		addJournal(state, {
+			kind: "bangunan",
+			textKey: "journal.redeem_diamond",
+			params: {
+				item: item.name,
+				cost: item.cost
+			}
+		});
+		return OK;
+	}
+	return fail("err.bad_item");
+}
+// src/systems/progress.ts
+const bump = (state, key, n = 1) => {
+	state.stats[key] = (state.stats[key] ?? 0) + n;
+};
+/** Tambah XP; naik level memunculkan pesan (dan pembukaan fitur bila ada). */
+function addXp(state, ctx, n) {
+	if (n <= 0) return;
+	const before = levelOf$1(state.progress.xp);
+	state.progress.xp += n;
+	const after = levelOf$1(state.progress.xp);
+	for (let lv = before + 1; lv <= after; lv++) {
+		addDiamonds(state, LEVEL_UP_DIAMONDS);
+		const unlocked = Object.keys(GATES).find((f) => GATES[f] === lv);
+		pushMessage(state, ctx, {
+			from: "Kabar Kost",
+			kind: "info",
+			textKey: unlocked ? "msg.level_up_unlock" : "msg.level_up",
+			params: {
+				level: lv,
+				feature: unlocked ? `gate.${unlocked}` : "gate.none"
+			}
+		});
+	}
+}
+const occupied = (s) => allRooms(s).filter((r) => r.tenantId).length;
+const stat = (k) => (s) => s.stats[k] ?? 0;
+const avgSat = (s) => {
+	const ts = livingTenants(s).filter((t) => t.status === "tinggal");
+	return ts.length ? ts.reduce((a, t) => a + t.satisfaction, 0) / ts.length : 0;
+};
+const profitStreak = (s) => {
+	let n = 0;
+	for (const r of [...s.finance.reports].reverse()) if (r.net > 0) n++;
+	else break;
+	return Math.min(n, 3);
+};
+const MISSIONS = [
+	{
+		id: "isi_kamar",
+		cash: 5e5,
+		xp: 30,
+		goal: (s) => allRooms(s).length,
+		value: occupied
+	},
+	{
+		id: "pasang_iklan",
+		cash: 2e5,
+		xp: 15,
+		goal: () => 1,
+		value: stat("campaigns")
+	},
+	{
+		id: "tanya_calon",
+		cash: 15e4,
+		xp: 15,
+		goal: () => 3,
+		value: stat("screens")
+	},
+	{
+		id: "acara_pertama",
+		cash: 2e5,
+		xp: 20,
+		goal: () => 1,
+		value: stat("gatherings")
+	},
+	{
+		id: "fasilitas_pertama",
+		cash: 3e5,
+		xp: 20,
+		goal: () => 1,
+		value: stat("upgrades")
+	},
+	{
+		id: "hias_pertama",
+		cash: 2e5,
+		xp: 20,
+		goal: () => 1,
+		value: (s) => s.decor.owned.length + (s.decor.facade !== "mint" ? 1 : 0) + (s.decor.sign !== "klasik" ? 1 : 0)
+	},
+	{
+		id: "rekrut_karyawan",
+		cash: 3e5,
+		xp: 25,
+		goal: () => 1,
+		value: stat("hires")
+	},
+	{
+		id: "tiga_untung",
+		cash: 1e6,
+		xp: 40,
+		goal: () => 3,
+		value: profitStreak
+	},
+	{
+		id: "rep_60",
+		cash: 1e6,
+		xp: 40,
+		goal: () => 60,
+		value: (s) => Math.round(s.reputation)
+	},
+	{
+		id: "puas_80",
+		cash: 8e5,
+		xp: 40,
+		goal: () => 80,
+		value: (s) => Math.round(avgSat(s))
+	},
+	{
+		id: "bangun_warung",
+		cash: 5e5,
+		xp: 40,
+		goal: () => 1,
+		value: (s) => s.warung.level
+	},
+	{
+		id: "kas_30jt",
+		cash: 15e5,
+		xp: 50,
+		goal: () => 3e7,
+		value: (s) => Math.max(0, s.finance.cash)
+	},
+	{
+		id: "setahun",
+		cash: 15e5,
+		xp: 80,
+		goal: () => 365,
+		value: (s) => s.clock.elapsedDays
+	},
+	{
+		id: "lahan_pertama",
+		cash: 2e6,
+		xp: 60,
+		goal: () => 1,
+		value: (s) => s.holdings.length
+	},
+	{
+		id: "peringkat_1",
+		cash: 2e6,
+		xp: 70,
+		goal: () => 1,
+		value: (s) => ranking(s)[0]?.player ? 1 : 0
+	},
+	{
+		id: "rep_80",
+		cash: 3e6,
+		xp: 100,
+		goal: () => 80,
+		value: (s) => Math.round(s.reputation)
+	},
+	{
+		id: "kekayaan_100jt",
+		cash: 5e6,
+		xp: 150,
+		goal: () => 1e8,
+		value: (s) => Math.max(0, netWorth(s))
+	}
+];
+const MISSION_BY_ID = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
+function missionStatuses(state) {
+	return MISSIONS.map((def) => {
+		const goal = def.goal(state);
+		const value = Math.min(def.value(state), goal);
+		return {
+			def,
+			value,
+			goal,
+			done: value >= goal,
+			claimed: state.missions.claimed.includes(def.id)
+		};
+	});
+}
+/** Kumpulan misi harian: tindakan ringan yang sudah biasa dilakukan pemain. */
+const DAILY_POOL = [
+	{
+		id: "tagih",
+		stat: "collects",
+		goal: 1,
+		cash: 12e4,
+		xp: 6
+	},
+	{
+		id: "penghuni",
+		stat: "moveIns",
+		goal: 1,
+		cash: 16e4,
+		xp: 8
+	},
+	{
+		id: "rawat",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 12e4,
+		xp: 6
+	},
+	{
+		id: "momen",
+		stat: "moments",
+		goal: 1,
+		cash: 15e4,
+		xp: 8
+	},
+	{
+		id: "iklan",
+		stat: "campaigns",
+		goal: 1,
+		cash: 15e4,
+		xp: 8
+	},
+	{
+		id: "kumpul",
+		stat: "gatherings",
+		goal: 1,
+		cash: 2e5,
+		xp: 10
+	},
+	{
+		id: "stok",
+		stat: "suppliesRefilled",
+		goal: 1,
+		cash: 11e4,
+		xp: 6
+	},
+	{
+		id: "pondok_kegiatan",
+		stat: "pondokActs",
+		goal: 1,
+		cash: 18e4,
+		xp: 9,
+		need: "cabang"
+	},
+	{
+		id: "pondok_terima",
+		stat: "pondokAccepts",
+		goal: 1,
+		cash: 18e4,
+		xp: 9,
+		need: "cabang"
+	},
+	{
+		id: "pondok_bersih",
+		stat: "pondokClean",
+		goal: 2,
+		cash: 14e4,
+		xp: 7,
+		need: "cabang"
+	}
+];
+const DAILY_BONUS = {
+	cash: 25e4,
+	xp: 15
+};
+/** Susun tiga misi harian secara deterministik dari seed + hari (tanpa ctx.rng). */
+function createDailyMissions(state) {
+	const day = state.clock.elapsedDays;
+	const hasBranch = state.branches.some((b) => !!b.ops);
+	const pool = DAILY_POOL.filter((d) => d.need === "cabang" ? hasBranch : true);
+	const picked = [];
+	let h = hashMission(`${state.meta.seed}|daily|${day}`);
+	while (picked.length < 3 && picked.length < pool.length) {
+		const d = pool[h % pool.length];
+		if (!picked.includes(d)) picked.push(d);
+		h = hashMission(`${h}|${picked.length}`);
+	}
+	return {
+		day,
+		items: picked.map((d) => ({
+			id: d.id,
+			stat: d.stat,
+			goal: d.goal,
+			baseline: state.stats[d.stat] ?? 0,
+			cash: d.cash,
+			xp: d.xp,
+			claimed: false
+		})),
+		bonusClaimed: false
+	};
+}
+function dailyStatuses(state) {
+	const d = state.missions.daily;
+	if (!d) return [];
+	return d.items.map((item) => {
+		const value = Math.min(item.goal, Math.max(0, (state.stats[item.stat] ?? 0) - item.baseline));
+		return {
+			item,
+			value,
+			done: value >= item.goal
+		};
+	});
+}
+function claimDailyMission(state, ctx, id) {
+	const d = state.missions.daily;
+	const st = dailyStatuses(state).find((x) => x.item.id === id);
+	if (!d || !st) return fail("err.bad_mission");
+	if (st.item.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	const period = periodOf(state.clock.date);
+	st.item.claimed = true;
+	state.finance.cash += st.item.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period,
+		kind: "income",
+		category: "misi",
+		amount: st.item.cash
+	});
+	addXp(state, ctx, st.item.xp);
+	if (!d.bonusClaimed && d.items.every((x) => x.claimed)) {
+		d.bonusClaimed = true;
+		state.finance.cash += DAILY_BONUS.cash;
+		state.finance.ledger.push({
+			date: { ...state.clock.date },
+			period,
+			kind: "income",
+			category: "misi",
+			amount: DAILY_BONUS.cash
+		});
+		addXp(state, ctx, DAILY_BONUS.xp);
+		pushMessage(state, ctx, {
+			from: "Misi",
+			kind: "info",
+			textKey: "msg.daily_all_done",
+			params: { amount: DAILY_BONUS.cash }
+		});
+	}
+	return OK;
+}
+const MONTHLY_KINDS = [
+	"profit",
+	"avg_sat",
+	"clean_rooms",
+	"care_actions",
+	"occupancy"
+];
+function hashMission(key) {
+	let h = 2166136261;
+	for (let i = 0; i < key.length; i++) {
+		h ^= key.charCodeAt(i);
+		h = Math.imul(h, 16777619);
+	}
+	return h >>> 0;
+}
+const careActionTotal = (s) => (s.stats.roomManaged ?? 0) + (s.stats.upgrades ?? 0) + (s.stats.gatherings ?? 0) + (s.stats.suppliesRefilled ?? 0);
+/** Buat misi bulanan baru secara deterministik (tanpa menyentuh ctx.rng). */
+function createMonthlyMission(state) {
+	const period = periodOf(state.clock.date);
+	const idx = hashMission(`${state.meta.seed}|${period}`) % MONTHLY_KINDS.length;
+	const kind = MONTHLY_KINDS[idx];
+	const rooms = allRooms(state).length || 6;
+	switch (kind) {
+		case "profit": return {
+			period,
+			kind,
+			goal: Math.max(1e6, rooms * 3e5),
+			baseline: 0,
+			cash: 6e5,
+			xp: 25,
+			claimed: false
+		};
+		case "avg_sat": return {
+			period,
+			kind,
+			goal: 75,
+			baseline: 0,
+			cash: 5e5,
+			xp: 25,
+			claimed: false
+		};
+		case "clean_rooms": return {
+			period,
+			kind,
+			goal: 85,
+			baseline: 0,
+			cash: 45e4,
+			xp: 20,
+			claimed: false
+		};
+		case "care_actions": return {
+			period,
+			kind,
+			goal: 3,
+			baseline: careActionTotal(state),
+			cash: 5e5,
+			xp: 25,
+			claimed: false
+		};
+		case "occupancy": return {
+			period,
+			kind,
+			goal: 75,
+			baseline: 0,
+			cash: 65e4,
+			xp: 30,
+			claimed: false
+		};
+	}
+}
+const WEEKLY_KINDS = [
+	"avg_sat",
+	"clean_rooms",
+	"care_actions",
+	"occupancy"
+];
+/**
+* Misi mingguan: berganti tiap 7 hari permainan (deterministik, tanpa ctx.rng). Targetnya relatif terhadap keadaan saat
+* dibuat (naik sedikit dari sekarang), sehingga tak pernah langsung selesai begitu muncul.
+*/
+function createWeeklyMission(state) {
+	const period = `w${Math.floor(state.clock.elapsedDays / 7)}`;
+	const rooms = allRooms(state);
+	const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+	const sat = Math.round(avgSat(state));
+	const clean = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
+	const occ = rooms.length ? Math.round(occupied(state) / rooms.length * 100) : 0;
+	const kinds = WEEKLY_KINDS.filter((k) => k === "avg_sat" ? sat < 92 : k === "clean_rooms" ? clean < 94 : k === "occupancy" ? occ <= 85 : true);
+	const kind = kinds[hashMission(`${state.meta.seed}|${period}`) % kinds.length];
+	switch (kind) {
+		case "avg_sat": return {
+			period,
+			kind,
+			goal: clamp(sat + 5, 65, 96),
+			baseline: 0,
+			cash: 25e4,
+			xp: 10,
+			claimed: false
+		};
+		case "clean_rooms": return {
+			period,
+			kind,
+			goal: clamp(clean + 6, 70, 98),
+			baseline: 0,
+			cash: 22e4,
+			xp: 10,
+			claimed: false
+		};
+		case "occupancy": return {
+			period,
+			kind,
+			goal: clamp(occ + 12, 60, 100),
+			baseline: 0,
+			cash: 3e5,
+			xp: 12,
+			claimed: false
+		};
+		default: return {
+			period,
+			kind: "care_actions",
+			goal: 2,
+			baseline: careActionTotal(state),
+			cash: 26e4,
+			xp: 12,
+			claimed: false
+		};
+	}
+}
+function monthlyMissionStatus(state) {
+	return statusOfMission(state, state.missions.monthly);
+}
+function weeklyMissionStatus(state) {
+	return statusOfMission(state, state.missions.weekly);
+}
+function statusOfMission(state, m) {
+	if (!m) return null;
+	let raw = 0;
+	switch (m.kind) {
+		case "profit": {
+			const rep = state.finance.reports.find((r) => r.period === m.period);
+			const net = rep ? rep.net : state.finance.ledger.filter((e) => e.period === m.period).reduce((a, e) => a + (e.kind === "income" ? e.amount : -e.amount), 0);
+			raw = Math.max(0, net);
+			break;
+		}
+		case "avg_sat":
+			raw = Math.round(avgSat(state));
+			break;
+		case "clean_rooms": {
+			const rooms = allRooms(state);
+			raw = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
+			break;
+		}
+		case "care_actions":
+			raw = Math.max(0, careActionTotal(state) - m.baseline);
+			break;
+		case "occupancy": {
+			const total = allRooms(state).length;
+			raw = total ? Math.round(occupied(state) / total * 100) : 0;
+			break;
+		}
+	}
+	const value = Math.min(raw, m.goal);
+	return {
+		mission: m,
+		value,
+		goal: m.goal,
+		done: value >= m.goal,
+		claimed: m.claimed
+	};
+}
+function claimMonthlyMission(state, ctx) {
+	return claimPeriodMission(state, ctx, monthlyMissionStatus(state), MONTHLY_MISSION_DIAMONDS);
+}
+function claimWeeklyMission(state, ctx) {
+	return claimPeriodMission(state, ctx, weeklyMissionStatus(state), WEEKLY_MISSION_DIAMONDS);
+}
+function claimPeriodMission(state, ctx, st, diamonds = 0) {
+	if (!st) return fail("err.bad_mission");
+	if (st.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	st.mission.claimed = true;
+	state.finance.cash += st.mission.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: periodOf(state.clock.date),
+		kind: "income",
+		category: "misi",
+		amount: st.mission.cash
+	});
+	addDiamonds(state, diamonds);
+	addXp(state, ctx, st.mission.xp);
+	return OK;
+}
+function claimMission(state, ctx, id) {
+	const def = MISSION_BY_ID[id];
+	if (!def) return fail("err.bad_mission");
+	const st = missionStatuses(state).find((m) => m.def.id === id);
+	if (st.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	state.missions.claimed.push(id);
+	state.finance.cash += def.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, "0")}`,
+		kind: "income",
+		category: "misi",
+		amount: def.cash
+	});
+	addDiamonds(state, missionDiamonds(def));
+	addXp(state, ctx, def.xp);
+	return OK;
+}
+const progressSystem = {
+	id: "progress",
+	onDay(state, ctx) {
+		const want = wantedSeasonal(state);
+		const cur = state.missions.seasonal;
+		if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
+		else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
+		if (!state.missions.daily || state.missions.daily.day !== state.clock.elapsedDays) state.missions.daily = createDailyMissions(state);
+		if (!state.missions.weekly || state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`) state.missions.weekly = createWeeklyMission(state);
+		for (const m of missionStatuses(state)) {
+			const key = `notified_${m.def.id}`;
+			if (m.done && !m.claimed && !state.stats[key]) {
+				state.stats[key] = 1;
+				pushMessage(state, ctx, {
+					from: "Misi",
+					kind: "info",
+					textKey: "msg.mission_done",
+					params: { mission: `mission.${m.def.id}` }
+				});
+			}
+		}
+	},
+	onMonthStart(state, ctx) {
+		const rooms = allRooms(state);
+		const occ = rooms.length ? occupied(state) / rooms.length : 0;
+		const last = state.finance.reports.at(-1);
+		addXp(state, ctx, 25 + Math.round(occ * 25) + (last && last.net > 0 ? 15 : 0));
+		state.missions.monthly = createMonthlyMission(state);
+	}
+};
+/** Misi tiap musim: urutan = prioritas bila beberapa musim berlangsung bersamaan. */
+const SEASON_MISSIONS = [
+	{
+		season: "tahun_ajaran",
+		stat: "moveIns",
+		goal: 2,
+		cash: 7e5,
+		xp: 25,
+		renew: "year"
+	},
+	{
+		season: "ramadan",
+		stat: "gatherings",
+		goal: 1,
+		cash: 5e5,
+		xp: 20,
+		renew: "year"
+	},
+	{
+		season: "agustusan",
+		stat: "gatherings",
+		goal: 1,
+		cash: 4e5,
+		xp: 20,
+		renew: "year"
+	},
+	{
+		season: "lebaran",
+		stat: "suppliesRefilled",
+		goal: 1,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "natal",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "imlek",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "akhir_tahun",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 3e5,
+		xp: 15,
+		renew: "year"
+	},
+	{
+		season: "hujan",
+		stat: "roomManaged",
+		goal: 4,
+		cash: 35e4,
+		xp: 15,
+		renew: "month"
+	}
+];
+/** Misi musiman yang seharusnya aktif hari ini (null bila tak ada musim bermisi). */
+function wantedSeasonal(state) {
+	const now = seasonsOn(state.clock.date);
+	const def = SEASON_MISSIONS.find((m) => now.has(m.season));
+	if (!def) return null;
+	const d = state.clock.date;
+	return {
+		key: def.renew === "month" ? `${def.season}:${d.y}-${d.m}` : `${def.season}:${d.y}`,
+		season: def.season,
+		stat: def.stat,
+		goal: def.goal,
+		baseline: state.stats[def.stat] ?? 0,
+		cash: def.cash,
+		xp: def.xp,
+		claimed: false
+	};
+}
+function seasonalMissionStatus(state) {
+	const m = state.missions.seasonal;
+	if (!m) return null;
+	const value = Math.min(m.goal, Math.max(0, (state.stats[m.stat] ?? 0) - m.baseline));
+	return {
+		mission: m,
+		value,
+		goal: m.goal,
+		done: value >= m.goal,
+		claimed: m.claimed
+	};
+}
+function claimSeasonalMission(state, ctx) {
+	const st = seasonalMissionStatus(state);
+	if (!st) return fail("err.bad_mission");
+	if (st.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	st.mission.claimed = true;
+	state.finance.cash += st.mission.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: periodOf(state.clock.date),
+		kind: "income",
+		category: "misi",
+		amount: st.mission.cash
+	});
+	addDiamonds(state, SEASONAL_MISSION_DIAMONDS);
+	addXp(state, ctx, st.mission.xp);
+	return OK;
+}
+const RIVAL_NAMES = [
+	"Pak Hartono",
+	"Bu Melati",
+	"Koh Aming",
+	"Mbak Sari",
+	"Pak Darto",
+	"Bu Ratna"
+];
+const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+function hash(key) {
+	let h = 2166136261;
+	for (let i = 0; i < key.length; i++) {
+		h ^= key.charCodeAt(i);
+		h = Math.imul(h, 16777619);
+	}
+	return h >>> 0;
+}
+/** Juragan pesaing untuk satu musim: pertumbuhan akhir ditentukan deterministik dari seed dan nomor musim (tanpa ctx.rng). */
+function ligaRivals(seed, season) {
+	return RIVAL_NAMES.map((name, i) => {
+		const u = hash(`${seed}|liga|${season}|${i}`) % 1e4 / 1e4;
+		return {
+			name,
+			finalGain: Math.round((-.04 + u * .34) * 1e3) / 1e3
+		};
+	});
+}
+const ligaGain = (state, liga) => (netWorth(state) - liga.startNW) / Math.max(1e6, liga.startNW);
+/** Pertumbuhan juragan pesaing pada hari ini (naik bertahap sepanjang musim, dengan sedikit gelombang). */
+function rivalGainNow(seed, liga, r, i, day) {
+	const t = Math.min(1, Math.max(0, (day - liga.startDay) / 90));
+	const wobble = (hash(`${seed}|w|${liga.season}|${i}|${Math.floor(t * 9)}`) % 1e3 / 1e3 - .5) * .02;
+	return r.finalGain * Math.pow(t, .9) + wobble * t;
+}
+/** Papan peringkat liga saat ini, dari pertumbuhan terbesar. */
+function ligaStanding(state) {
+	const liga = state.liga;
+	if (!liga) return [];
+	const rows = liga.rivals.map((r, i) => ({
+		name: r.name,
+		gain: rivalGainNow(state.meta.seed, liga, r, i, state.clock.elapsedDays),
+		player: false
+	}));
+	rows.push({
+		name: state.player.name,
+		gain: ligaGain(state, liga),
+		player: true
+	});
+	return rows.sort((a, b) => b.gain - a.gain);
+}
+/** Hadiah musim menurut peringkat (skala mengikuti kekayaan saat musim dimulai, agar berarti bagi pemain kecil maupun besar). */
+function ligaReward(startNW, rank) {
+	const base = Math.max(5e5, Math.min(5e8, startNW * .01));
+	if (rank === 1) return {
+		cash: roundK$1(base * 3),
+		diamonds: .5,
+		xp: 120
+	};
+	if (rank === 2) return {
+		cash: roundK$1(base * 2),
+		diamonds: .3,
+		xp: 80
+	};
+	if (rank === 3) return {
+		cash: roundK$1(base),
+		diamonds: .2,
+		xp: 50
+	};
+	return {
+		cash: 0,
+		diamonds: 0,
+		xp: 15
+	};
+}
+function startSeason(state, season, history) {
+	state.liga = {
+		season,
+		startDay: state.clock.elapsedDays,
+		startNW: Math.max(0, Math.round(netWorth(state))),
+		rivals: ligaRivals(state.meta.seed, season),
+		history
+	};
+}
+function settle(state, ctx, liga) {
+	const rank = ligaStanding(state).findIndex((r) => r.player) + 1;
+	const gain = ligaGain(state, liga);
+	const rw = ligaReward(liga.startNW, rank);
+	if (rw.cash > 0) book(state, {
+		kind: "income",
+		category: "lainnya",
+		amount: rw.cash,
+		note: `liga_musim_${liga.season}`
+	});
+	if (rw.diamonds > 0) addDiamonds(state, rw.diamonds);
+	addXp(state, ctx, rw.xp);
+	const history = [...liga.history, {
+		season: liga.season,
+		rank,
+		gain: Math.round(gain * 1e3) / 1e3,
+		reward: rw.cash
+	}].slice(-12);
+	pushMessage(state, ctx, {
+		from: "Liga Juragan",
+		kind: "info",
+		textKey: rank <= 3 ? "msg.liga.podium" : "msg.liga.biasa",
+		params: {
+			season: liga.season,
+			rank,
+			cash: rw.cash
+		}
+	});
+	addJournal(state, {
+		kind: "prestasi",
+		textKey: "journal.liga",
+		params: {
+			season: liga.season,
+			rank
+		}
+	});
+	startSeason(state, liga.season + 1, history);
+}
+const ligaSystem = {
+	id: "liga",
+	onDay(state, ctx) {
+		if (state.clock.elapsedDays < 1) return;
+		if (!state.liga) {
+			startSeason(state, 1, []);
+			return;
+		}
+		if (state.clock.elapsedDays - state.liga.startDay >= 90) settle(state, ctx, state.liga);
+	}
+};
+// src/systems/quests.ts
+const SERIES = [
+	{
+		id: "mahasiswa_baru",
+		title: "Pindahan Mahasiswa Baru",
+		bonusDiamonds: .3,
+		intro: "Seorang mahasiswa baru mencari kost dekat kampus. Bantu dia betah dari hari pertama.",
+		steps: [
+			{
+				stat: "moveIns",
+				goal: 1,
+				cash: 2e5,
+				xp: 10,
+				text: "Terima satu penghuni baru."
+			},
+			{
+				stat: "screens",
+				goal: 1,
+				cash: 15e4,
+				xp: 8,
+				text: "Periksa latar calon penghuni lewat penyaringan."
+			},
+			{
+				stat: "rentSet",
+				goal: 1,
+				cash: 15e4,
+				xp: 8,
+				text: "Atur sewa sebuah kamar agar bersahabat."
+			},
+			{
+				stat: "gatherings",
+				goal: 1,
+				cash: 25e4,
+				xp: 12,
+				text: "Adakan acara kumpul supaya dia mudah berkenalan."
+			},
+			{
+				stat: "moments",
+				goal: 1,
+				cash: 4e5,
+				xp: 20,
+				text: "Ambil satu momen kota untuk memperkenalkan lingkungan."
+			}
+		]
+	},
+	{
+		id: "kost_naik_kelas",
+		title: "Kost Naik Kelas",
+		bonusDiamonds: .4,
+		intro: "Tamu penting akan berkunjung bulan depan. Saatnya mempercantik kostmu.",
+		steps: [
+			{
+				stat: "upgrades",
+				goal: 2,
+				cash: 3e5,
+				xp: 14,
+				text: "Lakukan 2 peningkatan kamar atau fasilitas."
+			},
+			{
+				stat: "roomManaged",
+				goal: 3,
+				cash: 25e4,
+				xp: 12,
+				text: "Bersihkan atau rawat 3 kamar."
+			},
+			{
+				stat: "campaigns",
+				goal: 1,
+				cash: 3e5,
+				xp: 12,
+				text: "Pasang iklan baru untuk kostmu."
+			},
+			{
+				stat: "suppliesRefilled",
+				goal: 1,
+				cash: 2e5,
+				xp: 8,
+				text: "Isi ulang stok perlengkapan."
+			},
+			{
+				stat: "hires",
+				goal: 1,
+				cash: 6e5,
+				xp: 25,
+				text: "Rekrut satu karyawan untuk membantumu."
+			}
+		]
+	},
+	{
+		id: "juragan_kampung",
+		title: "Juragan Kampung",
+		bonusDiamonds: .5,
+		intro: "Pak RT mengajakmu lebih akrab dengan warga. Jadilah juragan yang dikenal baik.",
+		steps: [
+			{
+				stat: "moments",
+				goal: 3,
+				cash: 4e5,
+				xp: 18,
+				text: "Ambil 3 momen kota."
+			},
+			{
+				stat: "gatherings",
+				goal: 2,
+				cash: 4e5,
+				xp: 18,
+				text: "Adakan 2 acara kumpul."
+			},
+			{
+				stat: "collects",
+				goal: 3,
+				cash: 3e5,
+				xp: 12,
+				text: "Tagih sewa 3 kali."
+			},
+			{
+				stat: "moveIns",
+				goal: 2,
+				cash: 5e5,
+				xp: 20,
+				text: "Terima 2 penghuni baru."
+			},
+			{
+				stat: "pondokActs",
+				goal: 1,
+				cash: 8e5,
+				xp: 30,
+				text: "Adakan satu kegiatan di pondok cabang (atau selesaikan dengan kegiatan kost lain bila belum punya)."
+			}
+		]
+	}
+];
+function seriesState(state) {
+	return state.missions.series ??= {
+		index: 0,
+		step: 0,
+		baseline: state.stats[SERIES[0].steps[0].stat] ?? 0,
+		done: 0
+	};
+}
+function seriesStatus(state) {
+	const s = state.missions.series ?? null;
+	if (!s) return null;
+	const def = SERIES[s.index];
+	if (!def) return null;
+	const st = def.steps[s.step];
+	const value = Math.min(st.goal, Math.max(0, (state.stats[st.stat] ?? 0) - s.baseline));
+	return {
+		def,
+		step: s.step,
+		total: def.steps.length,
+		value,
+		goal: st.goal,
+		done: value >= st.goal,
+		finished: false,
+		text: st.text
+	};
+}
+function claimSeriesStep(state, ctx) {
+	const status = seriesStatus(state);
+	const s = state.missions.series;
+	if (!status || !s) return fail("err.bad_mission");
+	if (!status.done) return fail("err.mission_open");
+	const st = status.def.steps[s.step];
+	state.finance.cash += st.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, "0")}`,
+		kind: "income",
+		category: "misi",
+		amount: st.cash
+	});
+	addXp(state, ctx, st.xp);
+	if (s.step + 1 >= status.def.steps.length) {
+		addDiamonds(state, status.def.bonusDiamonds);
+		pushMessage(state, ctx, {
+			from: "Misi",
+			kind: "info",
+			textKey: "msg.series_done",
+			params: { title: status.def.title }
+		});
+		s.done += 1;
+		s.index += 1;
+		s.step = 0;
+		const next = SERIES[s.index];
+		s.baseline = next ? state.stats[next.steps[0].stat] ?? 0 : 0;
+	} else {
+		s.step += 1;
+		s.baseline = state.stats[status.def.steps[s.step].stat] ?? 0;
+	}
+	return OK;
+}
+const CHALLENGES = [
+	{
+		id: "tanpa_utang",
+		title: "Bebas Utang",
+		desc: "Tidak punya pinjaman sama sekali selama 180 hari berturut-turut.",
+		days: 180,
+		cash: 5e6,
+		diamonds: .4
+	},
+	{
+		id: "kamar_penuh",
+		title: "Kamar Selalu Penuh",
+		desc: "Seluruh kamar terisi selama 90 hari berturut-turut.",
+		days: 90,
+		cash: 4e6,
+		diamonds: .4
+	},
+	{
+		id: "penghuni_betah",
+		title: "Penghuni Betah",
+		desc: "Kepuasan rata-rata penghuni minimal 85 selama 60 hari berturut-turut.",
+		days: 60,
+		cash: 3e6,
+		diamonds: .3
+	},
+	{
+		id: "nama_harum",
+		title: "Nama Harum",
+		desc: "Reputasi kost minimal 95 selama 45 hari berturut-turut.",
+		days: 45,
+		cash: 3e6,
+		diamonds: .3
+	}
+];
+const streakKey = (id) => `ch_${id}`;
+function conditionMet(state, id) {
+	const rooms = allRooms(state);
+	switch (id) {
+		case "tanpa_utang": return state.loans.length === 0 && state.clock.elapsedDays > 0;
+		case "kamar_penuh": return rooms.length > 0 && rooms.every((r) => !!r.tenantId);
+		case "penghuni_betah": {
+			const t = Object.values(state.tenants).filter((x) => x.status !== "pindah");
+			return t.length > 0 && t.reduce((a, x) => a + x.satisfaction, 0) / t.length >= 85;
+		}
+		case "nama_harum": return state.reputation >= 95;
+		default: return false;
+	}
+}
+function challengeStatuses(state) {
+	const claimed = state.missions.challengesClaimed ?? [];
+	return CHALLENGES.map((def) => {
+		const streak = Math.min(def.days, state.stats[streakKey(def.id)] ?? 0);
+		return {
+			def,
+			streak,
+			done: streak >= def.days,
+			claimed: claimed.includes(def.id)
+		};
+	});
+}
+function claimChallenge(state, ctx, id) {
+	const st = challengeStatuses(state).find((x) => x.def.id === id);
+	if (!st) return fail("err.bad_mission");
+	if (st.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	(state.missions.challengesClaimed ??= []).push(id);
+	book(state, {
+		kind: "income",
+		category: "misi",
+		amount: st.def.cash,
+		note: `tantangan_${id}`
+	});
+	addDiamonds(state, st.def.diamonds);
+	addXp(state, ctx, 60);
+	pushMessage(state, ctx, {
+		from: "Misi",
+		kind: "info",
+		textKey: "msg.challenge_done",
+		params: { title: st.def.title }
+	});
+	return OK;
+}
+const THEMES = [
+	{
+		id: "kebersihan",
+		title: "Pekan Kebersihan",
+		desc: "Tindakan membersihkan dan merawat kamar memberi XP tambahan.",
+		commands: [
+			"clean_room",
+			"repair_room",
+			"care_all",
+			"refill_supply"
+		]
+	},
+	{
+		id: "sosial",
+		title: "Pekan Keakraban",
+		desc: "Acara kumpul, momen kota, dan kegiatan pondok memberi XP tambahan.",
+		commands: [
+			"host_gathering",
+			"claim_city_moment",
+			"branch_activity"
+		]
+	},
+	{
+		id: "bisnis",
+		title: "Pekan Bisnis",
+		desc: "Menagih sewa, mengatur harga, dan memasang iklan memberi XP tambahan.",
+		commands: [
+			"collect",
+			"collect_all",
+			"set_rent",
+			"start_campaign"
+		]
+	},
+	{
+		id: "tumbuh",
+		title: "Pekan Bertumbuh",
+		desc: "Menerima penghuni dan meningkatkan kost memberi XP tambahan.",
+		commands: [
+			"accept_prospect",
+			"branch_accept",
+			"buy_upgrade",
+			"build_common"
+		]
+	}
+];
+const weeklyTheme = (state) => THEMES[Math.floor(state.clock.elapsedDays / 7) % THEMES.length];
+/** XP tambahan untuk tindakan yang cocok dengan tema pekan ini (maks. 3 kali per hari). */
+function themeBonusXp(state, cmdType) {
+	if (!weeklyTheme(state).commands.includes(cmdType)) return 0;
+	const day = state.clock.elapsedDays;
+	if (state.stats["themeDay"] !== day) {
+		state.stats["themeDay"] = day;
+		state.stats["themeCount"] = 0;
+	}
+	if ((state.stats["themeCount"] ?? 0) >= 3) return 0;
+	state.stats["themeCount"] = (state.stats["themeCount"] ?? 0) + 1;
+	return 5;
+}
+const questsSystem = {
+	id: "quests",
+	onDay(state) {
+		seriesState(state);
+		for (const c of CHALLENGES) {
+			const k = streakKey(c.id);
+			state.stats[k] = conditionMet(state, c.id) ? (state.stats[k] ?? 0) + 1 : 0;
 		}
 	}
 };
@@ -11448,6 +14817,11 @@ const cityEventsSystem = {
 // src/i18n/id.pesan.ts
 /** Kamus pesan: kabar, jurnal, galat, dan toast. */
 const idPesan = {
+	"msg.liga.podium": "Musim {season} Liga Juragan selesai: kamu peringkat {rank}! Hadiah {cash|rp} dan berlian masuk akunmu.",
+	"msg.liga.biasa": "Musim {season} Liga Juragan selesai: kamu peringkat {rank}. Musim baru dimulai, kejar pertumbuhan kekayaan yang lebih tinggi!",
+	"journal.liga": "Musim {season} Liga Juragan selesai di peringkat {rank}.",
+	"msg.series_done": "Seri misi \"{title}\" tuntas! Hadiah penutup dan berlian masuk akunmu.",
+	"msg.challenge_done": "Tantangan \"{title}\" berhasil! Hadiah masuk akunmu.",
 	"journal.dana_kampung": "Menyumbang Dana Kampung: {label}.",
 	"err.need_branch": "Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.",
 	"err.branch_not_ready": "Pondok belum siap. Lanjutkan waktu satu hari.",
@@ -11728,6 +15102,14 @@ const idPesan = {
 // src/i18n/id.progres.ts
 /** Kamus progres: medali, misi, musim, level, dan karier. */
 const idProgres = {
+	"ach.seri_pertama": "Penutur Cerita",
+	"achdesc.seri_pertama": "Selesaikan satu seri misi bercerita.",
+	"ach.penakluk_tantangan": "Penakluk Tantangan",
+	"achdesc.penakluk_tantangan": "Selesaikan satu tantangan sukarela (mis. bebas utang 180 hari).",
+	"ach.juara_liga": "Juara Liga Juragan",
+	"achdesc.juara_liga": "Raih peringkat 1 di satu musim Liga Juragan.",
+	"ach.langganan_podium": "Langganan Podium",
+	"achdesc.langganan_podium": "Masuk tiga besar Liga Juragan sebanyak 3 musim.",
 	"daily.tagih": "Tagih sewa {goal}×",
 	"daily.penghuni": "Terima {goal} penghuni baru",
 	"daily.rawat": "Rawat atau bersihkan {goal} kamar",
@@ -12062,6 +15444,9 @@ const idPeta = {
 	"world.landmark_btn_bioskop": "Akuisisi Bioskop",
 	"world.landmark_btn_jembatan": "Danai Revitalisasi Jembatan",
 	"world.landmark_btn_embung": "Revitalisasi Embung Wisata",
+	"world.landmark_btn_yayasan": "Dirikan Yayasan",
+	"world.landmark_btn_klinik": "Bangun Klinik Warga",
+	"world.landmark_btn_menara": "Bangun Menara Kost",
 	"world.landmark_btn_taman": "Bangun Taman Warga",
 	"world.landmark_btn_futsal": "Bangun Lapangan Futsal"
 };
@@ -12841,6 +16226,18 @@ const dictionaries = { id: {
 	"decoritem.poster_aturan": "Poster peraturan",
 	"decoritem.pot_tanaman": "Pot tanaman",
 	"decoritem.lampu_taman": "Lampu taman",
+	"decoritem.bonsai": "Bonsai",
+	"decordesc.bonsai": "Bonsai terawat di teras: kost tampak teduh dan rapi.",
+	"decoritem.taman_vertikal": "Taman vertikal",
+	"decordesc.taman_vertikal": "Dinding hijau yang menyejukkan; daya tarik dan kepuasan naik.",
+	"decoritem.gazebo": "Gazebo santai",
+	"decordesc.gazebo": "Tempat nongkrong penghuni di halaman; kepuasan naik cukup besar.",
+	"decoritem.gapura_batik": "Gapura batik",
+	"decordesc.gapura_batik": "Gerbang bermotif batik yang menarik calon penghuni (+3% calon).",
+	"facade.toska": "Toska segar",
+	"facade.peach": "Peach hangat",
+	"facade.abu_modern": "Abu modern",
+	"facade.zaitun": "Hijau zaitun",
 	"decoritem.mural": "Mural dinding",
 	"decoritem.air_mancur_sultan": "Air Mancur Halaman Sultan",
 	"decoritem.patung_juragan": "Patung Maskot Juragan Emas",
@@ -38792,465 +42189,6 @@ function annuity(principal, rate, months) {
 	const f = Math.pow(1 + rate, -months);
 	return Math.round(principal * rate / (1 - f));
 }
-// src/systems/tenants.ts
-function pickTraits(rng, allowNocturnal) {
-	const count = rng.weighted([
-		[1, 50],
-		[2, 35],
-		[3, 15]
-	]);
-	const chosen = [];
-	for (let i = 0; i < count; i++) {
-		const pool = Object.keys(TRAITS).filter((t) => (allowNocturnal || t !== "nokturnal") && !chosen.includes(t) && !chosen.some((c) => TRAITS[c].conflicts.includes(t) || TRAITS[t].conflicts.includes(c)));
-		if (pool.length === 0) break;
-		chosen.push(rng.weighted(pool.map((t) => [t, TRAITS[t].weight])));
-	}
-	return chosen;
-}
-/** Peluang tiap kebiasaan, dipengaruhi sifat dan pekerjaan. */
-function pickHabits(rng, traits, occ, gender) {
-	const has = (t) => traits.includes(t);
-	const p = {
-		bangun_siang: .15 + (has("nokturnal") ? .25 : 0),
-		masak_di_kamar: .25 + (has("hemat") ? .1 : 0) + (occ === "mahasiswa" ? .1 : 0),
-		bawa_tamu: .12 + (has("ramah") ? .15 : 0) - (has("pendiam") ? .08 : 0),
-		kucing_diam_diam: .07,
-		merokok: gender === "L" ? .22 : .05,
-		main_gitar_malam: .06 + (has("nokturnal") ? .1 : 0),
-		kerja_online: occ === "freelancer" ? .7 : occ === "karyawan" ? .12 : occ === "mahasiswa" ? .15 : .03,
-		musik_keras: .1 - (has("pendiam") ? .06 : 0) - (has("religius") ? .04 : 0)
-	};
-	return Object.keys(p).filter((h) => rng.chance(Math.max(0, p[h])));
-}
-/** Bangun profil penghuni acak. Bila `targetRent` tinggi (≥ Rp 1,8 jt), pendapatan digeser ke segmen atas profesi agar sepadan dengan kelas kamar. */
-function generateProfile(rng, state, occMult = {}, targetRent = 0) {
-	const region = REGION_BY_ID[rng.weighted(REGIONS.map((r) => [r.id, r.weight]))];
-	const occ = OCCUPATION_BY_ID[rng.weighted(OCCUPATIONS.map((o) => [o.id, o.weight * (occMult[o.id] ?? 1)]))];
-	const gender = rng.chance(.5) ? "L" : "P";
-	const first = rng.pick(region.first[gender]);
-	const last = rng.chance(.85) ? ` ${rng.pick(region.last)}` : "";
-	const cityIncomeScale = .75 + .25 * cityOf(state).rentMult;
-	const loInc = targetRent >= 18e5 ? Math.min(occ.income[1], Math.max(occ.income[0], Math.round(targetRent * 2.25 / cityIncomeScale))) : occ.income[0];
-	const income = Math.round(rng.float(loInc, occ.income[1]) * cityIncomeScale / 5e4) * 5e4;
-	const diff = DIFFICULTY[state.meta.difficulty];
-	const traits = pickTraits(rng, NOCTURNAL_OCCUPATIONS.includes(occ.id));
-	const has = (t) => traits.includes(t);
-	const schedule = has("nokturnal") ? "nokturnal" : rng.weighted(occ.schedules);
-	const reliabilityShift = (has("hemat") ? .1 : 0) - (has("boros") ? .1 : 0);
-	return {
-		name: `${first}${last}`,
-		gender,
-		age: rng.int(occ.age[0], occ.age[1]),
-		region: region.id,
-		religion: rng.weighted(region.religions),
-		occupation: occ.id,
-		monthlyIncome: income,
-		budget: Math.round(income * rng.float(.3, .44) / 1e4) * 1e4,
-		payReliability: clamp(rng.float(.46, 1) + occ.reliabilityShift + diff.reliabilityShift + reliabilityShift, .08, 1),
-		plannedStayMonths: rng.int(occ.stayMonths[0], occ.stayMonths[1]),
-		traits,
-		patience: clamp(Math.round(rng.float(25, 90) - (has("pemarah") ? 25 : 0) + (has("religius") ? 5 : 0)), 5, 100),
-		compliance: clamp(Math.round(rng.float(35, 95) + (has("religius") ? 10 : 0) - (has("jorok") ? 10 : 0)), 5, 100),
-		sociability: clamp(Math.round(rng.float(25, 80) + (has("ramah") ? 20 : 0) - (has("pendiam") ? 25 : 0)), 5, 100),
-		habits: pickHabits(rng, traits, occ.id, gender),
-		schedule,
-		kwhBase: Math.round(rng.float(2.3, 4.3) * 10) / 10
-	};
-}
-/** Anggaran sewa efektif calon penghuni saat ini (sudah disesuaikan inflasi dan reputasi kost). */
-function prospectBudget(state, profile) {
-	return profile.budget * inflationFactor(state.clock.elapsedDays) * reputationPremium(state);
-}
-/** Tawaran sewa calon untuk sebuah kamar: harga kamar bila terjangkau, selain itu sebesar anggarannya. */
-const prospectOffer = (rent, budget) => rent <= budget ? rent : Math.round(budget / 1e4) * 1e4;
-function roomFits(room, gender) {
-	return room.type === "campur" || (room.type === "putra" ? gender === "L" : gender === "P");
-}
-/** Masukkan penghuni ke kamar. Deposit dan sewa bulan pertama dibayar di muka. */
-function moveInTenant(state, rng, profile, room, rent, opts = {}) {
-	const moveIn = opts.moveIn ?? { ...state.clock.date };
-	const id = nextId(state, "ten");
-	const tenant = {
-		...profile,
-		id,
-		roomId: room.id,
-		rent,
-		deposit: rent * ECONOMY.depositMonths,
-		cash: Math.max(Math.round(rent * .7), Math.round(profile.monthlyIncome * rng.float(.35, 1))),
-		incomeDay: rng.int(1, 28),
-		dueDay: Math.min(moveIn.d, 28),
-		satisfaction: 70,
-		moveIn,
-		leaveOn: null,
-		leaveReason: null,
-		status: "tinggal",
-		memories: [],
-		revealedHabits: [],
-		stress: 30,
-		health: 100,
-		sickUntil: null,
-		pendingIncome: null,
-		noiseHeard: 0,
-		record: {
-			onTime: 0,
-			late: 0,
-			violations: 0,
-			complaints: 0
-		},
-		rentNotice: null,
-		lastRaiseDay: opts.free ? -9999 : state.clock.elapsedDays,
-		openViolations: []
-	};
-	state.tenants[id] = tenant;
-	room.tenantId = id;
-	if (!opts.free) {
-		book(state, {
-			kind: "income",
-			category: "deposit",
-			amount: tenant.deposit,
-			note: tenant.name
-		});
-		book(state, {
-			kind: "income",
-			category: "sewa",
-			amount: rent,
-			note: tenant.name
-		});
-	}
-	return tenant;
-}
-/** Penghuni pergi: lunasi tunggakan dari deposit, kembalikan sisa. */
-function settleAndLeave(state, tenant, reason, refund) {
-	let deposit = tenant.deposit;
-	let writtenOff = 0;
-	for (const inv of state.invoices) {
-		if (inv.tenantId !== tenant.id || inv.status !== "open") continue;
-		const remaining = inv.amount - inv.paid;
-		const take = Math.min(deposit, remaining);
-		deposit -= take;
-		inv.paid += take;
-		if (inv.paid >= inv.amount) inv.status = "paid";
-		else {
-			writtenOff += inv.amount - inv.paid;
-			inv.status = "hapus";
-		}
-	}
-	const refunded = refund ? deposit : 0;
-	if (refunded > 0) book(state, {
-		kind: "expense",
-		category: "deposit_kembali",
-		amount: refunded,
-		note: tenant.name
-	});
-	const room = tenant.roomId ? findRoom(state, tenant.roomId) : void 0;
-	if (room) room.tenantId = null;
-	tenant.roomId = null;
-	tenant.status = "pindah";
-	tenant.leaveReason = reason;
-	tenant.deposit = 0;
-	return {
-		refunded,
-		writtenOff
-	};
-}
-const spendRate = (t) => (.022 + (1 - t.payReliability) * .012) * (t.traits.includes("boros") ? 1.25 : t.traits.includes("hemat") ? .8 : 1);
-const tenantsSystem = {
-	id: "tenants",
-	onDay(state, ctx) {
-		const date = state.clock.date;
-		for (const t of livingTenants(state)) {
-			if (date.d === t.incomeDay) {
-				const [p, maxDays] = OCCUPATION_BY_ID[t.occupation].incomeDelay;
-				const pay = Math.round(t.monthlyIncome * incomeMult(state));
-				if (ctx.rng.chance(p * delayMult(state))) t.pendingIncome = {
-					amount: pay,
-					on: addDays(date, ctx.rng.int(1, maxDays))
-				};
-				else t.cash += pay;
-			}
-			if (t.rentNotice && compareDate(date, t.rentNotice.on) >= 0) {
-				t.rent = t.rentNotice.rent;
-				t.rentNotice = null;
-				t.lastRaiseDay = state.clock.elapsedDays;
-			}
-			if (t.pendingIncome && compareDate(date, t.pendingIncome.on) >= 0) {
-				t.cash += t.pendingIncome.amount;
-				t.pendingIncome = null;
-			}
-			const reserve = t.payReliability >= .6 ? t.rent : t.payReliability >= .4 ? Math.round(t.rent * .75) : 0;
-			const spend = Math.min(t.monthlyIncome * spendRate(t), Math.max(0, t.cash - reserve));
-			t.cash -= spend;
-			if (t.status === "pamit" && t.leaveOn && compareDate(date, t.leaveOn) >= 0) {
-				const reason = t.leaveReason ?? "pindah_kerja";
-				const { refunded } = settleAndLeave(state, t, reason, reason !== "kabur");
-				addReview(state, ctx, t, reason);
-				onTenantLeft(state, ctx, t);
-				pushMessage(state, ctx, {
-					from: "Sistem",
-					kind: "info",
-					textKey: "msg.moved_out",
-					params: {
-						name: t.name,
-						refund: refunded
-					}
-				});
-				if (reason === "lulus" || reason === "menikah") addJournal(state, {
-					kind: "penghuni",
-					textKey: "journal.tenant_left_good",
-					params: {
-						name: t.name,
-						reason: `reason.${reason}`
-					}
-				});
-				else if (reason === "kabur" || reason === "diusir" || reason === "pindah_saingan") addJournal(state, {
-					kind: "penghuni",
-					textKey: "journal.tenant_left_bad",
-					params: {
-						name: t.name,
-						reason: `reason.${reason}`
-					}
-				});
-				if (reason === "lulus" || reason === "menikah") state.reputation = clamp(state.reputation + .5, 0, 100);
-			}
-		}
-	},
-	onMonthStart(state, ctx) {
-		const date = state.clock.date;
-		const bu = playerTitle(state);
-		for (const t of livingTenants(state)) {
-			if (t.status !== "tinggal") continue;
-			const lived = monthsBetween(t.moveIn, date);
-			if (state.invoices.filter((i) => i.tenantId === t.id && i.status === "open").length >= 2 && t.payReliability < .35 && ctx.rng.chance(.25 * (1 - .5 * staffSkill(state, "satpam")))) {
-				t.status = "pamit";
-				t.leaveReason = "kabur";
-				t.leaveOn = { ...date };
-				state.reputation = clamp(state.reputation - 2, 0, 100);
-				pushMessage(state, ctx, {
-					from: "Sistem",
-					kind: "info",
-					textKey: "msg.kabur",
-					params: {
-						name: t.name,
-						bu
-					}
-				});
-				continue;
-			}
-			const golden = !!t.goldenLeaseUntilDay && state.clock.elapsedDays < t.goldenLeaseUntilDay;
-			if (golden && t.satisfaction < 68) t.satisfaction = 68;
-			let reason = null;
-			if (lived >= t.plannedStayMonths) reason = ctx.rng.pick(OCCUPATION_BY_ID[t.occupation].reasons);
-			else if (!golden && t.satisfaction < 35 && ctx.rng.chance(.25)) reason = "tidak_betah";
-			if (!reason) continue;
-			t.status = "pamit";
-			t.leaveReason = reason;
-			t.leaveOn = addDays(date, ctx.rng.int(10, 24));
-			pushMessage(state, ctx, {
-				from: t.name,
-				kind: "tenant",
-				textKey: `msg.notice.${reason}`,
-				params: {
-					name: t.name,
-					bu,
-					sorry: REGION_BY_ID[t.region].sorry,
-					date: leaveIso(t)
-				},
-				ref: {
-					type: "tenant",
-					id: t.id
-				}
-			});
-		}
-	}
-};
-function leaveIso(t) {
-	const d = t.leaveOn;
-	return d ? `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}` : "";
-}
-function acceptProspect(state, ctx, prospectId, roomId) {
-	const idx = state.prospects.findIndex((p) => p.id === prospectId);
-	const p = state.prospects[idx];
-	if (!p) return fail("err.prospect_gone");
-	if (roomId && roomId !== p.roomId) {
-		const alt = findRoom(state, roomId);
-		if (!alt || alt.tenantId || alt.renovation) return fail("err.room_taken");
-		if (!roomFits(alt, p.profile.gender)) return fail("err.room_type");
-		if (state.prospects.some((o) => o.id !== p.id && o.roomId === roomId)) return fail("err.room_reserved");
-		const budget = prospectBudget(state, p.profile);
-		if (alt.rent > budget * 1.25) return fail("err.over_budget");
-		p.roomId = alt.id;
-		p.offer = prospectOffer(alt.rent, budget);
-	}
-	const room = findRoom(state, p.roomId);
-	if (!room || room.tenantId) {
-		state.prospects.splice(idx, 1);
-		return fail("err.room_taken");
-	}
-	if (room.renovation) return fail("err.room_renovating");
-	state.prospects.splice(idx, 1);
-	const tenant = moveInTenant(state, ctx.rng, p.profile, room, p.offer);
-	pushMessage(state, ctx, {
-		from: tenant.name,
-		kind: "tenant",
-		textKey: "msg.moved_in",
-		params: {
-			name: tenant.name,
-			room: room.name,
-			bu: playerTitle(state)
-		},
-		ref: {
-			type: "tenant",
-			id: tenant.id
-		}
-	});
-	return OK;
-}
-function rejectProspect(state, prospectId) {
-	const idx = state.prospects.findIndex((p) => p.id === prospectId);
-	if (idx < 0) return fail("err.prospect_gone");
-	state.prospects.splice(idx, 1);
-	return OK;
-}
-function evictTenant(state, ctx, tenantId) {
-	const t = state.tenants[tenantId];
-	if (!t || t.status === "pindah") return fail("err.no_tenant");
-	if (t.status === "pamit") return fail("err.already_leaving");
-	t.status = "pamit";
-	t.leaveReason = "diusir";
-	t.leaveOn = addDays(state.clock.date, 3);
-	state.reputation = clamp(state.reputation - 1, 0, 100);
-	addMemory(t, state, "diusir", -10);
-	pushMessage(state, ctx, {
-		from: t.name,
-		kind: "tenant",
-		textKey: "msg.evicted",
-		params: {
-			name: t.name,
-			bu: playerTitle(state)
-		},
-		ref: {
-			type: "tenant",
-			id: t.id
-		}
-	});
-	return OK;
-}
-/** Hasil penyaringan penuh (dipakai Kacamata Detektif permanen dari Toko Berlian): seluruh sifat, kebiasaan, & keandalan langsung terlihat. */
-function fullScreenOf(pr) {
-	return {
-		traits: [...pr.traits],
-		habits: [...pr.habits],
-		reliability: pr.payReliability >= .7 ? "baik" : pr.payReliability >= .45 ? "sedang" : "ragu"
-	};
-}
-/**
-* Saring calon penghuni: tanya-tanya, minta KTP dan referensi. Sifat dan kebiasaan bisa terungkap
-* (kebiasaan tersembunyi lebih sulit), tapi calon yang tak sabar bisa tersinggung lalu batal.
-*/
-function screenProspect(state, ctx, prospectId) {
-	const idx = state.prospects.findIndex((p) => p.id === prospectId);
-	const p = state.prospects[idx];
-	if (!p) return fail("err.prospect_gone");
-	if (p.screened) return fail("err.already_screened");
-	const pr = p.profile;
-	if (ctx.rng.chance((1 - pr.patience / 100) * .15)) {
-		state.prospects.splice(idx, 1);
-		pushMessage(state, ctx, {
-			from: pr.name,
-			kind: "info",
-			textKey: "msg.prospect.offended",
-			params: {
-				name: pr.name,
-				bu: playerTitle(state),
-				sorry: REGION_BY_ID[pr.region].sorry
-			}
-		});
-		return OK;
-	}
-	p.screened = {
-		traits: pr.traits.filter(() => ctx.rng.chance(.85)),
-		habits: pr.habits.filter((h) => ctx.rng.chance(HABITS[h].hidden ? .45 : .88)),
-		reliability: ctx.rng.chance(.88) ? pr.payReliability >= .7 ? "baik" : pr.payReliability >= .45 ? "sedang" : "ragu" : ctx.rng.pick([
-			"baik",
-			"sedang",
-			"ragu"
-		])
-	};
-	return OK;
-}
-/** Naikkan sewa penghuni lama dengan pemberitahuan 30 hari; jangan lebih sering dari 6 bulan sekali. */
-function raiseRent(state, ctx, tenantId, pct) {
-	const t = state.tenants[tenantId];
-	if (!t || t.status !== "tinggal") return fail("err.no_tenant");
-	if (![
-		.05,
-		.1,
-		.15
-	].includes(pct)) return fail("err.bad_pct");
-	if (t.rentNotice) return fail("err.rent_notice_pending");
-	if (state.clock.elapsedDays - t.lastRaiseDay < 180) return fail("err.rent_too_soon");
-	const newRent = Math.min(MAX_ROOM_RENT, Math.round(t.rent * (1 + pct) / 1e4) * 1e4);
-	if (newRent <= t.rent) return fail("err.no_change");
-	const on = addDays(state.clock.date, 30);
-	t.rentNotice = {
-		rent: newRent,
-		on
-	};
-	const frugal = t.traits.includes("hemat") ? 1.5 : 1;
-	t.satisfaction = clamp(t.satisfaction - pct * 80 * frugal, 0, 100);
-	addMemory(t, state, "sewa_naik", -pct * 30 * frugal);
-	if (newRent > t.budget * inflationFactor(state.clock.elapsedDays) * 1.15 && ctx.rng.chance(.5)) {
-		t.status = "pamit";
-		t.leaveReason = "tidak_betah";
-		t.leaveOn = on;
-		t.rentNotice = null;
-		pushMessage(state, ctx, {
-			from: t.name,
-			kind: "tenant",
-			textKey: "msg.notice.tidak_betah",
-			params: {
-				name: t.name,
-				bu: playerTitle(state),
-				sorry: REGION_BY_ID[t.region].sorry,
-				date: leaveIso(t)
-			},
-			ref: {
-				type: "tenant",
-				id: t.id
-			}
-		});
-	}
-	return OK;
-}
-/** Pindahkan penghuni ke kamar kosong lain (tagihan terbuka ikut pindah). */
-function relocateTenant(state, t, room) {
-	const from = t.roomId ? findRoom(state, t.roomId) : void 0;
-	if (from) from.tenantId = null;
-	room.tenantId = t.id;
-	t.roomId = room.id;
-	for (const inv of state.invoices) if (inv.tenantId === t.id && inv.status === "open") inv.roomId = room.id;
-}
-/** Perintah pemain: pindah kamar. Repot sedikit, jadi kepuasan turun tipis. */
-function moveTenant(state, tenantId, roomId) {
-	const t = state.tenants[tenantId];
-	if (!t || t.status !== "tinggal") return fail("err.no_tenant");
-	const room = findRoom(state, roomId);
-	if (!room) return fail("err.no_room");
-	if (room.tenantId) return fail("err.room_taken");
-	if (room.renovation) return fail("err.room_renovating");
-	if (!roomFits(room, t.gender)) return fail("err.room_mismatch");
-	relocateTenant(state, t, room);
-	t.satisfaction = clamp(t.satisfaction - 2, 0, 100);
-	return OK;
-}
-/** Kamar kosong yang cocok untuk `t`, diutamakan yang tidak bersebelahan dengan `avoid`. */
-function pickRelocationRoom(state, rng, t, avoid) {
-	const vacant = state.properties.flatMap((p) => p.rooms).filter((r) => !r.tenantId && !r.renovation && roomFits(r, t.gender));
-	if (vacant.length === 0) return void 0;
-	const avoidRoom = avoid?.roomId ? findRoom(state, avoid.roomId) : void 0;
-	const far = avoidRoom ? vacant.filter((r) => r.id !== avoidRoom.id && !avoidRoom.neighbors.includes(r.id)) : vacant;
-	return rng.pick(far.length > 0 ? far : vacant);
-}
 // src/engine/events/effects.ts
 function targets(state, who, s) {
 	const get = (id) => id ? state.tenants[id] : void 0;
@@ -40243,1379 +43181,6 @@ const prospectsSystem = {
 		});
 	}
 };
-// src/systems/diamonds.ts
-const WEEKLY_MISSION_DIAMONDS = .1;
-const MONTHLY_MISSION_DIAMONDS = .3;
-const SEASONAL_MISSION_DIAMONDS = .3;
-const LEVEL_UP_DIAMONDS = .2;
-const CITY_MOMENT_DIAMONDS = .1;
-const DIAMOND_SHOP_BY_ID = Object.fromEntries([
-	{
-		id: "facade_marmer",
-		category: "eksklusif",
-		icon: "🏛️",
-		name: "Cat Fasad Marmer Mewah",
-		cost: 15,
-		tag: "Fasad Eksklusif",
-		desc: "Warna dinding marmer putih berbingkai emas — eksklusif Berlian, langsung terpasang & gratis gonta-ganti.",
-		oneTime: true
-	},
-	{
-		id: "facade_cyber",
-		category: "eksklusif",
-		icon: "🌃",
-		name: "Cat Fasad Cyber Midnight",
-		cost: 20,
-		tag: "Fasad Eksklusif",
-		desc: "Tampilan dinding biru malam modern beraksen neon cyan — mencolok di peta kota & kunjungan teman.",
-		oneTime: true
-	},
-	{
-		id: "facade_sultan",
-		category: "eksklusif",
-		icon: "✨",
-		name: "Cat Fasad Emas Sultan",
-		cost: 25,
-		tag: "Fasad Sultan",
-		desc: "Fasad bergaris elegan bernuansa emas kerajaan — simbol kost termewah di Jakarta.",
-		oneTime: true
-	},
-	{
-		id: "sign_neon_sultan",
-		category: "eksklusif",
-		icon: "⚡",
-		name: "Papan Nama Neon Sultan",
-		cost: 18,
-		tag: "Papan Eksklusif",
-		desc: "Papan nama hitam menyala dengan pendar neon emas & biru elektrik.",
-		oneTime: true
-	},
-	{
-		id: "sign_marmer_emas",
-		category: "eksklusif",
-		icon: "👑",
-		name: "Papan Nama Marmer Emas",
-		cost: 22,
-		tag: "Papan Sultan",
-		desc: "Papan nama marmer klasik berbingkai emas megah yang langsung mengangkat pamor kost.",
-		oneTime: true
-	},
-	{
-		id: "theme_japandi",
-		category: "eksklusif",
-		icon: "🎋",
-		name: "Tema Kamar Japandi Estetik",
-		cost: 15,
-		tag: "Tema Kamar",
-		desc: "Desain kamar kayu hangat minimalis — gratis dipasang di semua kamar & disukai banyak tipe penghuni.",
-		oneTime: true
-	},
-	{
-		id: "theme_suite_hotel",
-		category: "eksklusif",
-		icon: "🛎️",
-		name: "Tema Kamar Suite Hotel VIP",
-		cost: 25,
-		tag: "Tema VIP",
-		desc: "Wallpaper & sprei kelas hotel bintang lima — gratis dipasang di semua kamar kost.",
-		oneTime: true
-	},
-	{
-		id: "theme_gaming_rgb",
-		category: "eksklusif",
-		icon: "🎮",
-		name: "Tema Kamar Gaming RGB",
-		cost: 22,
-		tag: "Tema Spesial",
-		desc: "Nuansa neon ungu gelap favorit freelancer & penghuni nokturnal — gratis dipasang di semua kamar.",
-		oneTime: true
-	},
-	{
-		id: "theme_villa_bali",
-		category: "eksklusif",
-		icon: "🌴",
-		name: "Tema Kamar Villa Bali Tropis",
-		cost: 25,
-		tag: "Tema Spesial",
-		desc: "Suasana resor tropis kayu & hijau alami — disukai banyak profil penghuni kelas atas.",
-		oneTime: true
-	},
-	{
-		id: "theme_loft_industrial",
-		category: "eksklusif",
-		icon: "🧱",
-		name: "Tema Kamar Loft Industrial",
-		cost: 22,
-		tag: "Tema Spesial",
-		desc: "Gaya loft urban modern semen ekspos & aksen tembaga hangat — gratis pasang di semua kamar.",
-		oneTime: true
-	},
-	{
-		id: "decor_air_mancur",
-		category: "eksklusif",
-		icon: "⛲",
-		name: "Air Mancur Halaman Sultan",
-		cost: 30,
-		tag: "Dekor Eksklusif",
-		desc: "Air mancur mewah di depan kost (+4,5 daya tarik, +1,4 kepuasan, +7% calon penghuni).",
-		oneTime: true
-	},
-	{
-		id: "decor_patung",
-		category: "eksklusif",
-		icon: "🗽",
-		name: "Patung Maskot Juragan Emas",
-		cost: 40,
-		tag: "Dekor Legenda",
-		desc: "Monumen emas ikonik di pekarangan kost (+5,5 daya tarik, +1,5 kepuasan, +10% calon penghuni).",
-		oneTime: true
-	},
-	{
-		id: "decor_kucing_oren",
-		category: "eksklusif",
-		icon: "🐈",
-		name: "Kucing Oren Juragan",
-		cost: 35,
-		tag: "Maskot Hidup",
-		desc: "Kucing oren gemoy beranimasi yang santai di halaman kost — ikut tampil saat teman berkunjung!",
-		oneTime: true
-	},
-	{
-		id: "decor_kolam_koi",
-		category: "eksklusif",
-		icon: "🐟",
-		name: "Kolam Ikan Koi Hidup",
-		cost: 40,
-		tag: "Maskot Hidup",
-		desc: "Kolam batu alam dengan ikan koi berenang di halaman kost (+4,5 daya tarik, +1,6 kepuasan).",
-		oneTime: true
-	},
-	{
-		id: "decor_vespa_klasik",
-		category: "eksklusif",
-		icon: "🛵",
-		name: "Vespa Klasik Juragan",
-		cost: 30,
-		tag: "Kendaraan",
-		desc: "Skuter retro warna mint-krem terparkir manis di depan gerbang kost (+3,5 daya tarik, +5% calon).",
-		oneTime: true
-	},
-	{
-		id: "decor_mobil_sport",
-		category: "eksklusif",
-		icon: "🏎️",
-		name: "Mobil Sport Juragan",
-		cost: 45,
-		tag: "Kendaraan Sultan",
-		desc: "Mobil sport merah-emas gagah terparkir di depan kost — mencolok di Peta & kunjungan teman!",
-		oneTime: true
-	},
-	{
-		id: "decor_rooftop_taman",
-		category: "eksklusif",
-		icon: "🌿",
-		name: "Taman Gantung Rooftop",
-		cost: 40,
-		tag: "Atap Eksklusif",
-		desc: "Pergola hijau & tanaman tropis di puncak gedung kost (+5 daya tarik, +1,8 kepuasan).",
-		oneTime: true
-	},
-	{
-		id: "decor_helipad_sultan",
-		category: "eksklusif",
-		icon: "🚁",
-		name: "Helipad Mini Sultan",
-		cost: 60,
-		tag: "Atap Legenda",
-		desc: "Landasan helikopter mini berikon H di puncak gedung kost — simbol juragan paling ikonik!",
-		oneTime: true
-	},
-	{
-		id: "decor_lampu_gantung",
-		category: "eksklusif",
-		icon: "✨",
-		name: "Lampu Gantung String Lights",
-		cost: 28,
-		tag: "Suasana Malam",
-		desc: "Deretan lampu hangat bergelantungan di kost yang menyala syahdu saat malam (+3,5 daya tarik, lebih aman).",
-		oneTime: true
-	},
-	{
-		id: "sultan_badge",
-		category: "eksklusif",
-		icon: "👑",
-		name: "Lencana Juragan Sultan",
-		cost: 35,
-		tag: "Lencana Profil",
-		desc: "Tampilkan lencana eksklusif \"👑 Sultan\" di samping nama kostmu pada HUD & profil.",
-		oneTime: true
-	},
-	{
-		id: "golden_frame",
-		category: "eksklusif",
-		icon: "🌟",
-		name: "Bingkai & Nama Berkilau Emas",
-		cost: 30,
-		tag: "Status Sosial",
-		desc: "Bingkai emas berkilau untuk nama kost & profilmu di HUD, Papan Peringkat, serta kartu kunjungan teman.",
-		oneTime: true
-	},
-	{
-		id: "auto_screen",
-		category: "qol",
-		icon: "🕶️",
-		name: "Kacamata Detektif (Auto-Screening)",
-		cost: 25,
-		tag: "QoL Permanen",
-		desc: "Seluruh sifat, kebiasaan tersembunyi, & keandalan calon penghuni langsung terbongkar otomatis tanpa risiko tersinggung.",
-		oneTime: true
-	},
-	{
-		id: "smart_assist",
-		category: "qol",
-		icon: "🤖",
-		name: "Asisten Pintar: Auto-Supply & Rawat",
-		cost: 30,
-		tag: "QoL Permanen",
-		desc: "Otomatis isi stok (<35%) & rawat kamar (<65%) lebih cepat + diskon biaya isi ulang otomatis 15% (tetap bayar kas normal).",
-		oneTime: true
-	},
-	{
-		id: "decor_presets",
-		category: "qol",
-		icon: "🎨",
-		name: "Slot Preset Tema Kost (3 Slot)",
-		cost: 15,
-		tag: "QoL Permanen",
-		desc: "Simpan hingga 3 kombinasi Fasad + Papan Nama + Tema Kamar favorit, lalu ganti tampilan seluruh kost dalam 1 klik!",
-		oneTime: true
-	},
-	{
-		id: "builder_slot",
-		category: "qol",
-		icon: "👷",
-		name: "+1 Slot Proyek Tukang",
-		cost: 20,
-		tag: "Permanen",
-		desc: "Tambah permanen kapasitas proyek pembangunan bersamaan (maks. +2 slot tambahan)."
-	},
-	{
-		id: "rush_projects",
-		category: "utilitas",
-		icon: "⚡",
-		name: "Percepat Semua Tukang",
-		cost: 8,
-		tag: "Instan",
-		desc: "Selesaikan seluruh proyek bangun kamar & lantai yang sedang berjalan saat ini juga."
-	},
-	{
-		id: "vip_prospects",
-		category: "utilitas",
-		icon: "🌟",
-		name: "Iklan VIP Instan",
-		cost: 10,
-		tag: "Calon Penghuni",
-		desc: "Datangkan hingga 2 calon penghuni berkualitas tinggi (andal bayar & anggaran mantap) ke kamar kosong."
-	},
-	{
-		id: "sparkle_kost",
-		category: "utilitas",
-		icon: "✨",
-		name: "Perawatan Total + Pamor",
-		cost: 12,
-		tag: "Reputasi",
-		desc: "Seluruh kamar langsung bersih & kondisi 100%, ditambah +5 Reputasi kost."
-	},
-	{
-		id: "anti_sial_30d",
-		category: "utilitas",
-		icon: "🛡️",
-		name: "Asuransi Anti-Sial 30 Hari",
-		cost: 10,
-		tag: "Perlindungan",
-		desc: "Lindungi kost selama 30 hari in-game dari kejadian kerusakan mendadak & gangguan keamanan (bisa ditumpuk maks. 90 hari)."
-	},
-	{
-		id: "golden_lease",
-		category: "utilitas",
-		icon: "📜",
-		name: "Surat Kontrak Emas",
-		cost: 12,
-		tag: "Penghuni Setia",
-		desc: "Ikat 1 penghuni pilihan jadi betah 6 bulan ke depan: tidak pamit mendadak, kepuasan melonjak, & keandalan bayar ≥95%."
-	},
-	{
-		id: "rename_voucher",
-		category: "utilitas",
-		icon: "🏷️",
-		name: "Voucher Ganti Nama Kost & Juragan",
-		cost: 10,
-		tag: "Identitas",
-		desc: "Ubah nama kost dan/atau nama juragan kapan saja tanpa syarat level maupun potongan uang kas."
-	}
-].map((x) => [x.id, x]));
-/** Bulatkan nilai berlian ke presisi 0,1 💎 agar bebas galat floating-point. */
-const roundDiamonds = (n) => Math.max(0, Math.round((Number(n) || 0) * 10) / 10);
-/** Saldo berlian pemain saat ini (presisi 0,1 💎; aman untuk simpanan lama yang belum punya field `diamonds`). */
-const diamondsOf = (state) => roundDiamonds(state.diamonds ?? 0);
-/** Tambah berlian ke akun pemain (mendukung pecahan 0,1 💎). */
-function addDiamonds(state, amount) {
-	const add = roundDiamonds(amount);
-	if (add <= 0) return;
-	state.diamonds = roundDiamonds(diamondsOf(state) + add);
-}
-/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (0,1 sampai 1 💎). */
-function missionDiamonds(def) {
-	if (def.xp >= 140 || def.cash >= 5e6) return 1;
-	if (def.xp >= 90 || def.cash >= 3e6) return .6;
-	if (def.xp >= 60 || def.cash >= 2e6) return .4;
-	if (def.xp >= 40 || def.cash >= 1e6) return .3;
-	if (def.xp >= 25 || def.cash >= 5e5) return .2;
-	return .1;
-}
-const DECOR_ITEM_MAP = {
-	decor_air_mancur: "air_mancur_sultan",
-	decor_patung: "patung_juragan",
-	decor_kucing_oren: "kucing_oren",
-	decor_kolam_koi: "kolam_koi",
-	decor_vespa_klasik: "vespa_klasik",
-	decor_mobil_sport: "mobil_sport",
-	decor_rooftop_taman: "rooftop_taman",
-	decor_helipad_sultan: "helipad_sultan",
-	decor_lampu_gantung: "lampu_gantung"
-};
-/** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
-function ownsDiamondItem(state, itemId) {
-	const decId = DECOR_ITEM_MAP[itemId];
-	if (decId) return hasDecor(state, decId);
-	switch (itemId) {
-		case "facade_marmer": return hasFacade(state, "marmer");
-		case "facade_cyber": return hasFacade(state, "cyber");
-		case "facade_sultan": return hasFacade(state, "sultan");
-		case "sign_neon_sultan": return hasSign(state, "neon_sultan");
-		case "sign_marmer_emas": return hasSign(state, "marmer_emas");
-		case "theme_japandi": return hasRoomTheme(state, "japandi");
-		case "theme_suite_hotel": return hasRoomTheme(state, "suite_hotel");
-		case "theme_gaming_rgb": return hasRoomTheme(state, "gaming_rgb");
-		case "theme_villa_bali": return hasRoomTheme(state, "villa_bali");
-		case "theme_loft_industrial": return hasRoomTheme(state, "loft_industrial");
-		case "sultan_badge": return !!state.decor.supporterBadge;
-		case "golden_frame": return !!state.decor.goldenFrame;
-		case "auto_screen": return !!state.world?.autoScreen;
-		case "smart_assist": return !!state.world?.smartAssist;
-		case "decor_presets": return !!state.decor.presetsUnlocked;
-		default: return false;
-	}
-}
-function unlockFacade(state, id) {
-	const prev = state.decor.facade;
-	const list = state.decor.ownedFacades ??= ["mint"];
-	if (!list.includes(prev)) list.push(prev);
-	if (!list.includes(id)) list.push(id);
-	state.decor.facade = id;
-}
-function unlockSign(state, id) {
-	const prev = state.decor.sign;
-	const list = state.decor.ownedSigns ??= ["klasik"];
-	if (!list.includes(prev)) list.push(prev);
-	if (!list.includes(id)) list.push(id);
-	state.decor.sign = id;
-}
-function unlockTheme(state, id) {
-	const list = state.decor.ownedThemes ??= ["polos"];
-	if (!list.includes(id)) list.push(id);
-}
-/** Tukar Berlian (💎) di Toko Berlian — 100% eksklusif, deterministik & aman terhadap replay server. */
-function redeemDiamond(state, ctx, itemId, opts) {
-	const item = DIAMOND_SHOP_BY_ID[itemId];
-	if (!item) return fail("err.bad_item");
-	if (item.oneTime && ownsDiamondItem(state, itemId)) return fail("err.already_has");
-	if (diamondsOf(state) < item.cost) return fail("err.no_diamonds");
-	if (itemId === "facade_marmer" || itemId === "facade_cyber" || itemId === "facade_sultan") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		unlockFacade(state, itemId.slice(7));
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "sign_neon_sultan" || itemId === "sign_marmer_emas") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		unlockSign(state, itemId.slice(5));
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "theme_japandi" || itemId === "theme_suite_hotel" || itemId === "theme_gaming_rgb" || itemId === "theme_villa_bali" || itemId === "theme_loft_industrial") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		unlockTheme(state, itemId.slice(6));
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	const decId = DECOR_ITEM_MAP[itemId];
-	if (decId) {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "sultan_badge") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.decor.supporterBadge = true;
-		addJournal(state, {
-			kind: "prestasi",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "golden_frame") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.decor.goldenFrame = true;
-		addJournal(state, {
-			kind: "prestasi",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "auto_screen") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.world.autoScreen = true;
-		for (const p of state.prospects) p.screened = fullScreenOf(p.profile);
-		addJournal(state, {
-			kind: "prestasi",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "smart_assist") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.world.smartAssist = true;
-		state.automation = {
-			...state.automation ?? {},
-			autoSupply: true,
-			autoCare: true
-		};
-		addJournal(state, {
-			kind: "prestasi",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "decor_presets") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.decor.presetsUnlocked = true;
-		state.decor.presets ??= [
-			null,
-			null,
-			null
-		];
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "rush_projects") {
-		if (state.projects.length === 0) return fail("err.no_projects");
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		rushAllProjects(state, ctx);
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "vip_prospects") {
-		const reserved = new Set(state.prospects.map((p) => p.roomId));
-		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
-		if (vacant.length === 0) return fail("err.no_vacant_room");
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		const count = Math.min(2, vacant.length);
-		for (let i = 0; i < count; i++) {
-			const room = vacant[i];
-			const profile = generateProfile(ctx.rng, state, {
-				karyawan: 2.2,
-				freelancer: 1.6,
-				perawat: 1.3
-			}, room.rent);
-			if (room.type === "putra") profile.gender = "L";
-			else if (room.type === "putri") profile.gender = "P";
-			profile.payReliability = clamp(Math.max(profile.payReliability, .82), .82, 1);
-			const minIncome = Math.ceil(room.rent * 2.4 / 5e4) * 5e4;
-			if (profile.monthlyIncome < minIncome) profile.monthlyIncome = minIncome;
-			const minBudget = Math.ceil(room.rent / Math.max(.8, inflationFactor(state.clock.elapsedDays)) / 1e4) * 1e4;
-			if (profile.budget < minBudget) profile.budget = minBudget;
-			const budget = prospectBudget(state, profile);
-			const offer = prospectOffer(room.rent, Math.max(budget, room.rent));
-			const id = nextId(state, "pro");
-			if (!roomFits(room, profile.gender)) continue;
-			state.prospects.push({
-				id,
-				profile,
-				roomId: room.id,
-				offer,
-				expires: addDays(state.clock.date, 14),
-				source: "vip_berlian",
-				...state.world?.autoScreen ? { screened: fullScreenOf(profile) } : {}
-			});
-			pushMessage(state, ctx, {
-				from: profile.name,
-				kind: "prospect",
-				textKey: "msg.prospect.ok",
-				params: {
-					name: profile.name,
-					bu: playerTitle(state),
-					sorry: REGION_BY_ID[profile.region].sorry,
-					room: room.name,
-					offer,
-					rent: room.rent,
-					occupation: `occupation.${OCCUPATION_BY_ID[profile.occupation].id}`
-				},
-				ref: {
-					type: "prospect",
-					id
-				}
-			});
-		}
-		addJournal(state, {
-			kind: "penghuni",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "sparkle_kost") {
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		for (const r of allRooms(state)) {
-			r.cleanliness = 100;
-			r.condition = 100;
-		}
-		state.reputation = clamp(state.reputation + 5, 0, 100);
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "builder_slot") {
-		const cur = state.world.extraBuilderSlots ?? 0;
-		if (cur >= 2) return fail("err.maxed");
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.world.extraBuilderSlots = cur + 1;
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "anti_sial_30d") {
-		const now = state.clock.elapsedDays;
-		const curUntil = state.events.flags.anti_sial ?? 0;
-		const base = curUntil > now ? curUntil : now;
-		if (base - now >= 90) return fail("err.anti_sial_max");
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		state.events.flags.anti_sial = Math.min(now + 90, base + 30);
-		addJournal(state, {
-			kind: "prestasi",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "golden_lease") {
-		const active = livingTenants(state).filter((t) => t.status !== "pindah");
-		if (active.length === 0) return fail("err.no_tenant");
-		const target = (opts?.tenantId ? active.find((t) => t.id === opts.tenantId) : null) ?? [...active].sort((a, b) => a.satisfaction - b.satisfaction)[0];
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		target.goldenLeaseUntilDay = Math.max(target.goldenLeaseUntilDay ?? 0, state.clock.elapsedDays) + 180;
-		target.payReliability = Math.max(target.payReliability, .95);
-		target.satisfaction = Math.max(target.satisfaction, 88);
-		target.plannedStayMonths += 6;
-		if (target.status === "pamit" && target.leaveReason === "tidak_betah") {
-			target.status = "tinggal";
-			target.leaveOn = null;
-			target.leaveReason = null;
-		}
-		addJournal(state, {
-			kind: "penghuni",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: `${item.name} (${target.name})`,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	if (itemId === "rename_voucher") {
-		const prop = state.properties[0];
-		if (!prop) return fail("err.generic");
-		const cleanKost = opts?.kostName?.trim() ?? "";
-		const cleanPlayer = opts?.playerName?.trim() ?? "";
-		if (!cleanKost && !cleanPlayer) return fail("err.name_length");
-		if (cleanKost && (cleanKost.length < 3 || cleanKost.length > 30)) return fail("err.name_length");
-		if (cleanPlayer && (cleanPlayer.length < 2 || cleanPlayer.length > 24)) return fail("err.name_length");
-		if (cleanKost && containsProfanity(cleanKost) || cleanPlayer && containsProfanity(cleanPlayer)) return fail("err.profanity");
-		if ((!cleanKost || cleanKost === prop.name) && (!cleanPlayer || cleanPlayer === state.player.name)) return fail("err.already_has");
-		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-		if (cleanKost) prop.name = cleanKost;
-		if (cleanPlayer) state.player.name = cleanPlayer;
-		addJournal(state, {
-			kind: "bangunan",
-			textKey: "journal.redeem_diamond",
-			params: {
-				item: item.name,
-				cost: item.cost
-			}
-		});
-		return OK;
-	}
-	return fail("err.bad_item");
-}
-// src/systems/progress.ts
-const bump = (state, key, n = 1) => {
-	state.stats[key] = (state.stats[key] ?? 0) + n;
-};
-/** Tambah XP; naik level memunculkan pesan (dan pembukaan fitur bila ada). */
-function addXp(state, ctx, n) {
-	if (n <= 0) return;
-	const before = levelOf$1(state.progress.xp);
-	state.progress.xp += n;
-	const after = levelOf$1(state.progress.xp);
-	for (let lv = before + 1; lv <= after; lv++) {
-		addDiamonds(state, LEVEL_UP_DIAMONDS);
-		const unlocked = Object.keys(GATES).find((f) => GATES[f] === lv);
-		pushMessage(state, ctx, {
-			from: "Kabar Kost",
-			kind: "info",
-			textKey: unlocked ? "msg.level_up_unlock" : "msg.level_up",
-			params: {
-				level: lv,
-				feature: unlocked ? `gate.${unlocked}` : "gate.none"
-			}
-		});
-	}
-}
-const occupied = (s) => allRooms(s).filter((r) => r.tenantId).length;
-const stat = (k) => (s) => s.stats[k] ?? 0;
-const avgSat = (s) => {
-	const ts = livingTenants(s).filter((t) => t.status === "tinggal");
-	return ts.length ? ts.reduce((a, t) => a + t.satisfaction, 0) / ts.length : 0;
-};
-const profitStreak = (s) => {
-	let n = 0;
-	for (const r of [...s.finance.reports].reverse()) if (r.net > 0) n++;
-	else break;
-	return Math.min(n, 3);
-};
-const MISSIONS = [
-	{
-		id: "isi_kamar",
-		cash: 5e5,
-		xp: 30,
-		goal: (s) => allRooms(s).length,
-		value: occupied
-	},
-	{
-		id: "pasang_iklan",
-		cash: 2e5,
-		xp: 15,
-		goal: () => 1,
-		value: stat("campaigns")
-	},
-	{
-		id: "tanya_calon",
-		cash: 15e4,
-		xp: 15,
-		goal: () => 3,
-		value: stat("screens")
-	},
-	{
-		id: "acara_pertama",
-		cash: 2e5,
-		xp: 20,
-		goal: () => 1,
-		value: stat("gatherings")
-	},
-	{
-		id: "fasilitas_pertama",
-		cash: 3e5,
-		xp: 20,
-		goal: () => 1,
-		value: stat("upgrades")
-	},
-	{
-		id: "hias_pertama",
-		cash: 2e5,
-		xp: 20,
-		goal: () => 1,
-		value: (s) => s.decor.owned.length + (s.decor.facade !== "mint" ? 1 : 0) + (s.decor.sign !== "klasik" ? 1 : 0)
-	},
-	{
-		id: "rekrut_karyawan",
-		cash: 3e5,
-		xp: 25,
-		goal: () => 1,
-		value: stat("hires")
-	},
-	{
-		id: "tiga_untung",
-		cash: 1e6,
-		xp: 40,
-		goal: () => 3,
-		value: profitStreak
-	},
-	{
-		id: "rep_60",
-		cash: 1e6,
-		xp: 40,
-		goal: () => 60,
-		value: (s) => Math.round(s.reputation)
-	},
-	{
-		id: "puas_80",
-		cash: 8e5,
-		xp: 40,
-		goal: () => 80,
-		value: (s) => Math.round(avgSat(s))
-	},
-	{
-		id: "bangun_warung",
-		cash: 5e5,
-		xp: 40,
-		goal: () => 1,
-		value: (s) => s.warung.level
-	},
-	{
-		id: "kas_30jt",
-		cash: 15e5,
-		xp: 50,
-		goal: () => 3e7,
-		value: (s) => Math.max(0, s.finance.cash)
-	},
-	{
-		id: "setahun",
-		cash: 15e5,
-		xp: 80,
-		goal: () => 365,
-		value: (s) => s.clock.elapsedDays
-	},
-	{
-		id: "lahan_pertama",
-		cash: 2e6,
-		xp: 60,
-		goal: () => 1,
-		value: (s) => s.holdings.length
-	},
-	{
-		id: "peringkat_1",
-		cash: 2e6,
-		xp: 70,
-		goal: () => 1,
-		value: (s) => ranking(s)[0]?.player ? 1 : 0
-	},
-	{
-		id: "rep_80",
-		cash: 3e6,
-		xp: 100,
-		goal: () => 80,
-		value: (s) => Math.round(s.reputation)
-	},
-	{
-		id: "kekayaan_100jt",
-		cash: 5e6,
-		xp: 150,
-		goal: () => 1e8,
-		value: (s) => Math.max(0, netWorth(s))
-	}
-];
-const MISSION_BY_ID = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
-function missionStatuses(state) {
-	return MISSIONS.map((def) => {
-		const goal = def.goal(state);
-		const value = Math.min(def.value(state), goal);
-		return {
-			def,
-			value,
-			goal,
-			done: value >= goal,
-			claimed: state.missions.claimed.includes(def.id)
-		};
-	});
-}
-/** Kumpulan misi harian: tindakan ringan yang sudah biasa dilakukan pemain. */
-const DAILY_POOL = [
-	{
-		id: "tagih",
-		stat: "collects",
-		goal: 1,
-		cash: 12e4,
-		xp: 6
-	},
-	{
-		id: "penghuni",
-		stat: "moveIns",
-		goal: 1,
-		cash: 16e4,
-		xp: 8
-	},
-	{
-		id: "rawat",
-		stat: "roomManaged",
-		goal: 2,
-		cash: 12e4,
-		xp: 6
-	},
-	{
-		id: "momen",
-		stat: "moments",
-		goal: 1,
-		cash: 15e4,
-		xp: 8
-	},
-	{
-		id: "iklan",
-		stat: "campaigns",
-		goal: 1,
-		cash: 15e4,
-		xp: 8
-	},
-	{
-		id: "kumpul",
-		stat: "gatherings",
-		goal: 1,
-		cash: 2e5,
-		xp: 10
-	},
-	{
-		id: "stok",
-		stat: "suppliesRefilled",
-		goal: 1,
-		cash: 11e4,
-		xp: 6
-	},
-	{
-		id: "pondok_kegiatan",
-		stat: "pondokActs",
-		goal: 1,
-		cash: 18e4,
-		xp: 9,
-		need: "cabang"
-	},
-	{
-		id: "pondok_terima",
-		stat: "pondokAccepts",
-		goal: 1,
-		cash: 18e4,
-		xp: 9,
-		need: "cabang"
-	},
-	{
-		id: "pondok_bersih",
-		stat: "pondokClean",
-		goal: 2,
-		cash: 14e4,
-		xp: 7,
-		need: "cabang"
-	}
-];
-const DAILY_BONUS = {
-	cash: 25e4,
-	xp: 15
-};
-/** Susun tiga misi harian secara deterministik dari seed + hari (tanpa ctx.rng). */
-function createDailyMissions(state) {
-	const day = state.clock.elapsedDays;
-	const hasBranch = state.branches.some((b) => !!b.ops);
-	const pool = DAILY_POOL.filter((d) => d.need === "cabang" ? hasBranch : true);
-	const picked = [];
-	let h = hashMission(`${state.meta.seed}|daily|${day}`);
-	while (picked.length < 3 && picked.length < pool.length) {
-		const d = pool[h % pool.length];
-		if (!picked.includes(d)) picked.push(d);
-		h = hashMission(`${h}|${picked.length}`);
-	}
-	return {
-		day,
-		items: picked.map((d) => ({
-			id: d.id,
-			stat: d.stat,
-			goal: d.goal,
-			baseline: state.stats[d.stat] ?? 0,
-			cash: d.cash,
-			xp: d.xp,
-			claimed: false
-		})),
-		bonusClaimed: false
-	};
-}
-function dailyStatuses(state) {
-	const d = state.missions.daily;
-	if (!d) return [];
-	return d.items.map((item) => {
-		const value = Math.min(item.goal, Math.max(0, (state.stats[item.stat] ?? 0) - item.baseline));
-		return {
-			item,
-			value,
-			done: value >= item.goal
-		};
-	});
-}
-function claimDailyMission(state, ctx, id) {
-	const d = state.missions.daily;
-	const st = dailyStatuses(state).find((x) => x.item.id === id);
-	if (!d || !st) return fail("err.bad_mission");
-	if (st.item.claimed) return fail("err.already_claimed");
-	if (!st.done) return fail("err.mission_open");
-	const period = periodOf(state.clock.date);
-	st.item.claimed = true;
-	state.finance.cash += st.item.cash;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period,
-		kind: "income",
-		category: "misi",
-		amount: st.item.cash
-	});
-	addXp(state, ctx, st.item.xp);
-	if (!d.bonusClaimed && d.items.every((x) => x.claimed)) {
-		d.bonusClaimed = true;
-		state.finance.cash += DAILY_BONUS.cash;
-		state.finance.ledger.push({
-			date: { ...state.clock.date },
-			period,
-			kind: "income",
-			category: "misi",
-			amount: DAILY_BONUS.cash
-		});
-		addXp(state, ctx, DAILY_BONUS.xp);
-		pushMessage(state, ctx, {
-			from: "Misi",
-			kind: "info",
-			textKey: "msg.daily_all_done",
-			params: { amount: DAILY_BONUS.cash }
-		});
-	}
-	return OK;
-}
-const MONTHLY_KINDS = [
-	"profit",
-	"avg_sat",
-	"clean_rooms",
-	"care_actions",
-	"occupancy"
-];
-function hashMission(key) {
-	let h = 2166136261;
-	for (let i = 0; i < key.length; i++) {
-		h ^= key.charCodeAt(i);
-		h = Math.imul(h, 16777619);
-	}
-	return h >>> 0;
-}
-const careActionTotal = (s) => (s.stats.roomManaged ?? 0) + (s.stats.upgrades ?? 0) + (s.stats.gatherings ?? 0) + (s.stats.suppliesRefilled ?? 0);
-/** Buat misi bulanan baru secara deterministik (tanpa menyentuh ctx.rng). */
-function createMonthlyMission(state) {
-	const period = periodOf(state.clock.date);
-	const idx = hashMission(`${state.meta.seed}|${period}`) % MONTHLY_KINDS.length;
-	const kind = MONTHLY_KINDS[idx];
-	const rooms = allRooms(state).length || 6;
-	switch (kind) {
-		case "profit": return {
-			period,
-			kind,
-			goal: Math.max(1e6, rooms * 3e5),
-			baseline: 0,
-			cash: 6e5,
-			xp: 25,
-			claimed: false
-		};
-		case "avg_sat": return {
-			period,
-			kind,
-			goal: 75,
-			baseline: 0,
-			cash: 5e5,
-			xp: 25,
-			claimed: false
-		};
-		case "clean_rooms": return {
-			period,
-			kind,
-			goal: 85,
-			baseline: 0,
-			cash: 45e4,
-			xp: 20,
-			claimed: false
-		};
-		case "care_actions": return {
-			period,
-			kind,
-			goal: 3,
-			baseline: careActionTotal(state),
-			cash: 5e5,
-			xp: 25,
-			claimed: false
-		};
-		case "occupancy": return {
-			period,
-			kind,
-			goal: 75,
-			baseline: 0,
-			cash: 65e4,
-			xp: 30,
-			claimed: false
-		};
-	}
-}
-const WEEKLY_KINDS = [
-	"avg_sat",
-	"clean_rooms",
-	"care_actions",
-	"occupancy"
-];
-/**
-* Misi mingguan: berganti tiap 7 hari permainan (deterministik, tanpa ctx.rng). Targetnya relatif terhadap keadaan saat
-* dibuat (naik sedikit dari sekarang), sehingga tak pernah langsung selesai begitu muncul.
-*/
-function createWeeklyMission(state) {
-	const period = `w${Math.floor(state.clock.elapsedDays / 7)}`;
-	const rooms = allRooms(state);
-	const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-	const sat = Math.round(avgSat(state));
-	const clean = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
-	const occ = rooms.length ? Math.round(occupied(state) / rooms.length * 100) : 0;
-	const kinds = WEEKLY_KINDS.filter((k) => k === "avg_sat" ? sat < 92 : k === "clean_rooms" ? clean < 94 : k === "occupancy" ? occ <= 85 : true);
-	const kind = kinds[hashMission(`${state.meta.seed}|${period}`) % kinds.length];
-	switch (kind) {
-		case "avg_sat": return {
-			period,
-			kind,
-			goal: clamp(sat + 5, 65, 96),
-			baseline: 0,
-			cash: 25e4,
-			xp: 10,
-			claimed: false
-		};
-		case "clean_rooms": return {
-			period,
-			kind,
-			goal: clamp(clean + 6, 70, 98),
-			baseline: 0,
-			cash: 22e4,
-			xp: 10,
-			claimed: false
-		};
-		case "occupancy": return {
-			period,
-			kind,
-			goal: clamp(occ + 12, 60, 100),
-			baseline: 0,
-			cash: 3e5,
-			xp: 12,
-			claimed: false
-		};
-		default: return {
-			period,
-			kind: "care_actions",
-			goal: 2,
-			baseline: careActionTotal(state),
-			cash: 26e4,
-			xp: 12,
-			claimed: false
-		};
-	}
-}
-function monthlyMissionStatus(state) {
-	return statusOfMission(state, state.missions.monthly);
-}
-function weeklyMissionStatus(state) {
-	return statusOfMission(state, state.missions.weekly);
-}
-function statusOfMission(state, m) {
-	if (!m) return null;
-	let raw = 0;
-	switch (m.kind) {
-		case "profit": {
-			const rep = state.finance.reports.find((r) => r.period === m.period);
-			const net = rep ? rep.net : state.finance.ledger.filter((e) => e.period === m.period).reduce((a, e) => a + (e.kind === "income" ? e.amount : -e.amount), 0);
-			raw = Math.max(0, net);
-			break;
-		}
-		case "avg_sat":
-			raw = Math.round(avgSat(state));
-			break;
-		case "clean_rooms": {
-			const rooms = allRooms(state);
-			raw = rooms.length ? Math.round(rooms.reduce((a, r) => a + r.cleanliness, 0) / rooms.length) : 0;
-			break;
-		}
-		case "care_actions":
-			raw = Math.max(0, careActionTotal(state) - m.baseline);
-			break;
-		case "occupancy": {
-			const total = allRooms(state).length;
-			raw = total ? Math.round(occupied(state) / total * 100) : 0;
-			break;
-		}
-	}
-	const value = Math.min(raw, m.goal);
-	return {
-		mission: m,
-		value,
-		goal: m.goal,
-		done: value >= m.goal,
-		claimed: m.claimed
-	};
-}
-function claimMonthlyMission(state, ctx) {
-	return claimPeriodMission(state, ctx, monthlyMissionStatus(state), MONTHLY_MISSION_DIAMONDS);
-}
-function claimWeeklyMission(state, ctx) {
-	return claimPeriodMission(state, ctx, weeklyMissionStatus(state), WEEKLY_MISSION_DIAMONDS);
-}
-function claimPeriodMission(state, ctx, st, diamonds = 0) {
-	if (!st) return fail("err.bad_mission");
-	if (st.claimed) return fail("err.already_claimed");
-	if (!st.done) return fail("err.mission_open");
-	st.mission.claimed = true;
-	state.finance.cash += st.mission.cash;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period: periodOf(state.clock.date),
-		kind: "income",
-		category: "misi",
-		amount: st.mission.cash
-	});
-	addDiamonds(state, diamonds);
-	addXp(state, ctx, st.mission.xp);
-	return OK;
-}
-function claimMission(state, ctx, id) {
-	const def = MISSION_BY_ID[id];
-	if (!def) return fail("err.bad_mission");
-	const st = missionStatuses(state).find((m) => m.def.id === id);
-	if (st.claimed) return fail("err.already_claimed");
-	if (!st.done) return fail("err.mission_open");
-	state.missions.claimed.push(id);
-	state.finance.cash += def.cash;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period: `${state.clock.date.y}-${String(state.clock.date.m).padStart(2, "0")}`,
-		kind: "income",
-		category: "misi",
-		amount: def.cash
-	});
-	addDiamonds(state, missionDiamonds(def));
-	addXp(state, ctx, def.xp);
-	return OK;
-}
-const progressSystem = {
-	id: "progress",
-	onDay(state, ctx) {
-		const want = wantedSeasonal(state);
-		const cur = state.missions.seasonal;
-		if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
-		else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
-		if (!state.missions.daily || state.missions.daily.day !== state.clock.elapsedDays) state.missions.daily = createDailyMissions(state);
-		if (!state.missions.weekly || state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`) state.missions.weekly = createWeeklyMission(state);
-		for (const m of missionStatuses(state)) {
-			const key = `notified_${m.def.id}`;
-			if (m.done && !m.claimed && !state.stats[key]) {
-				state.stats[key] = 1;
-				pushMessage(state, ctx, {
-					from: "Misi",
-					kind: "info",
-					textKey: "msg.mission_done",
-					params: { mission: `mission.${m.def.id}` }
-				});
-			}
-		}
-	},
-	onMonthStart(state, ctx) {
-		const rooms = allRooms(state);
-		const occ = rooms.length ? occupied(state) / rooms.length : 0;
-		const last = state.finance.reports.at(-1);
-		addXp(state, ctx, 25 + Math.round(occ * 25) + (last && last.net > 0 ? 15 : 0));
-		state.missions.monthly = createMonthlyMission(state);
-	}
-};
-/** Misi tiap musim: urutan = prioritas bila beberapa musim berlangsung bersamaan. */
-const SEASON_MISSIONS = [
-	{
-		season: "tahun_ajaran",
-		stat: "moveIns",
-		goal: 2,
-		cash: 7e5,
-		xp: 25,
-		renew: "year"
-	},
-	{
-		season: "ramadan",
-		stat: "gatherings",
-		goal: 1,
-		cash: 5e5,
-		xp: 20,
-		renew: "year"
-	},
-	{
-		season: "agustusan",
-		stat: "gatherings",
-		goal: 1,
-		cash: 4e5,
-		xp: 20,
-		renew: "year"
-	},
-	{
-		season: "lebaran",
-		stat: "suppliesRefilled",
-		goal: 1,
-		cash: 3e5,
-		xp: 15,
-		renew: "year"
-	},
-	{
-		season: "natal",
-		stat: "roomManaged",
-		goal: 2,
-		cash: 3e5,
-		xp: 15,
-		renew: "year"
-	},
-	{
-		season: "imlek",
-		stat: "roomManaged",
-		goal: 2,
-		cash: 3e5,
-		xp: 15,
-		renew: "year"
-	},
-	{
-		season: "akhir_tahun",
-		stat: "roomManaged",
-		goal: 2,
-		cash: 3e5,
-		xp: 15,
-		renew: "year"
-	},
-	{
-		season: "hujan",
-		stat: "roomManaged",
-		goal: 4,
-		cash: 35e4,
-		xp: 15,
-		renew: "month"
-	}
-];
-/** Misi musiman yang seharusnya aktif hari ini (null bila tak ada musim bermisi). */
-function wantedSeasonal(state) {
-	const now = seasonsOn(state.clock.date);
-	const def = SEASON_MISSIONS.find((m) => now.has(m.season));
-	if (!def) return null;
-	const d = state.clock.date;
-	return {
-		key: def.renew === "month" ? `${def.season}:${d.y}-${d.m}` : `${def.season}:${d.y}`,
-		season: def.season,
-		stat: def.stat,
-		goal: def.goal,
-		baseline: state.stats[def.stat] ?? 0,
-		cash: def.cash,
-		xp: def.xp,
-		claimed: false
-	};
-}
-function seasonalMissionStatus(state) {
-	const m = state.missions.seasonal;
-	if (!m) return null;
-	const value = Math.min(m.goal, Math.max(0, (state.stats[m.stat] ?? 0) - m.baseline));
-	return {
-		mission: m,
-		value,
-		goal: m.goal,
-		done: value >= m.goal,
-		claimed: m.claimed
-	};
-}
-function claimSeasonalMission(state, ctx) {
-	const st = seasonalMissionStatus(state);
-	if (!st) return fail("err.bad_mission");
-	if (st.claimed) return fail("err.already_claimed");
-	if (!st.done) return fail("err.mission_open");
-	st.mission.claimed = true;
-	state.finance.cash += st.mission.cash;
-	state.finance.ledger.push({
-		date: { ...state.clock.date },
-		period: periodOf(state.clock.date),
-		kind: "income",
-		category: "misi",
-		amount: st.mission.cash
-	});
-	addDiamonds(state, SEASONAL_MISSION_DIAMONDS);
-	addXp(state, ctx, st.mission.xp);
-	return OK;
-}
 // src/data/stories.ts
 const STORY_ARCS = [
 	{
@@ -41912,6 +43477,22 @@ ACHIEVEMENTS.push({
 	tier: "emas",
 	check: (state) => state.branches.some((b) => !!b.ops && b.ops.tenants.length >= 6 && b.ops.tenants.reduce((a, t) => a + t.mood, 0) / b.ops.tenants.length >= 75)
 }, {
+	id: "juara_liga",
+	tier: "emas",
+	check: (state) => (state.liga?.history ?? []).some((h) => h.rank === 1)
+}, {
+	id: "langganan_podium",
+	tier: "perak",
+	check: (state) => (state.liga?.history ?? []).filter((h) => h.rank <= 3).length >= 3
+}, {
+	id: "seri_pertama",
+	tier: "perunggu",
+	check: (state) => (state.missions.series?.done ?? 0) >= 1
+}, {
+	id: "penakluk_tantangan",
+	tier: "emas",
+	check: (state) => (state.missions.challengesClaimed ?? []).length >= 1
+}, {
 	id: "cabang_tiga",
 	tier: "legenda",
 	check: (state) => state.holdings.filter((h) => h.building === "cabang").length >= 3
@@ -42148,6 +43729,8 @@ const SYSTEMS = [
 	financeSystem,
 	staffSystem,
 	progressSystem,
+	ligaSystem,
+	questsSystem,
 	storiesSystem,
 	achievementsSystem,
 	careerSystem,
@@ -42648,6 +44231,8 @@ function applyCommand(state, cmd) {
 	if (r.ok) {
 		const key = STAT_OF[cmd.type];
 		if (key) bump(state, key);
+		const themeXp = themeBonusXp(state, cmd.type);
+		if (themeXp > 0) addXp(state, ctx, themeXp);
 		const baseXp = COMMAND_XP[cmd.type];
 		if (baseXp) {
 			const ev = getLiveEvent();
@@ -42766,6 +44351,8 @@ function run(state, ctx, cmd) {
 		case "claim_monthly_mission": return claimMonthlyMission(state, ctx);
 		case "claim_weekly_mission": return claimWeeklyMission(state, ctx);
 		case "claim_daily_mission": return claimDailyMission(state, ctx, cmd.id);
+		case "claim_series": return claimSeriesStep(state, ctx);
+		case "claim_challenge": return claimChallenge(state, ctx, cmd.id);
 		case "claim_seasonal_mission": return claimSeasonalMission(state, ctx);
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "call_tukang": return callTukang(state, ctx);
@@ -43223,7 +44810,7 @@ function verifyReplay(req, truth, budgetMs = REPLAY_BUDGET_MS) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "60d892f39604") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "7492fa63d1b4") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
