@@ -226,7 +226,7 @@ export class GameStore {
       });
     }
     this.saves.save('auto', st, 'auto');
-    this.audio.play(cash > 0 ? 'coin' : 'level');
+    this.audio.play(diamonds > 0 ? 'diamond' : cash > 0 ? 'coin' : 'level');
     triggerHaptic('success');
     this.pushToast(`🎁 ${reward.label ?? 'Hadiah Admin'}${summary ? `: ${summary}` : ''}`, 'pos');
     this.emit();
@@ -718,6 +718,9 @@ export class GameStore {
           this.audio.play('toktok');
           triggerHaptic('tap');
         }
+      } else if (cmd.type === 'redeem_diamond' || cmd.type === 'claim_city_moment') {
+        this.audio.play('diamond');
+        triggerHaptic('success');
       } else if (cmd.type === 'add_floor' || cmd.type === 'unlock_district' || cmd.type === 'open_branch') {
         this.audio.play('win');
         triggerHaptic('success');

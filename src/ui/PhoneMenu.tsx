@@ -10,6 +10,8 @@ import { store } from './store';
 import { disablePush, enablePush, fetchVapidKey, isPushEnabled, pushSupported } from '../online/push';
 import { quality, applyQualitySetting, type QualitySetting } from './world/quality';
 import { applyContrast, applyTextSize, loadContrast, loadTextSize, type TextSize } from './textSize';
+import { shareKostCard } from './shareCard';
+import { triggerHaptic } from './audio';
 import { Watermark } from './Watermark';
 
 interface Props {
@@ -77,6 +79,23 @@ export function PhoneMenu({ g, hour, open }: Props) {
   const muted = store.audio.isMuted();
   const ambOn = store.audio.isAmbienceOn();
   const [musicOn, setMusicOn] = useState(() => store.audio.isMusicOn());
+  const [shareBusy, setShareBusy] = useState(false);
+
+  const handleShareKost = async (): Promise<void> => {
+    if (shareBusy) return;
+    setShareBusy(true);
+    try {
+      const uname = store.online.currentUser()?.isGuest ? undefined : store.online.currentUser()?.username;
+      const res = await shareKostCard(g, uname);
+      if (res.ok) {
+        store.audio.play('diamond');
+        triggerHaptic('success');
+        store.pushToast(res.text, 'pos');
+      }
+    } finally {
+      setShareBusy(false);
+    }
+  };
 
   return (
     <>
@@ -103,6 +122,14 @@ export function PhoneMenu({ g, hour, open }: Props) {
                     {a.dot && <i class="dot urgent" />}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={shareBusy}
+                  onClick={() => void handleShareKost()}
+                  style="grid-column:1 / -1;margin-top:4px;padding:9px 12px;border-radius:12px;border:1.5px solid #38bdf8;background:linear-gradient(135deg,#0f3d47,#165b63);color:#e0f7ff;font-weight:800;font-size:0.82rem;cursor:pointer;"
+                >
+                  {shareBusy ? '⏳ Menyiapkan kartu...' : '📸 Pamer Kost (Simpan Kartu & Tautan)'}
+                </button>
               </div>
             ) : (
               <div class="hp-settings">

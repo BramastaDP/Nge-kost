@@ -3,9 +3,7 @@
  * Folder ini tidak boleh mengimpor kode di luar src/warnet (kecuali src/shared bila nanti ada).
  */
 import { render } from 'preact';
-import '@fontsource-variable/fredoka/index.css';
-import '@fontsource-variable/plus-jakarta-sans/index.css';
-import '@fontsource-variable/jetbrains-mono/index.css';
+import './fonts.css';
 import './styles.css';
 import './pages.css';
 import { WarnetApp } from './WarnetApp';

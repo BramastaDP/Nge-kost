@@ -1,4 +1,4 @@
-const CACHE = 'nge-kost-v13';
+const CACHE = 'nge-kost-v14';
 const PRECACHE = [
   './',
   './index.html',

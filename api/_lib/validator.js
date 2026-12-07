@@ -2871,12 +2871,19 @@ const BRANCH_ORDER = [
 	"jakarta"
 ];
 const BRANCH_LEVELS = [
-	8,
 	10,
-	12
+	12,
+	14
 ];
 /** Modal membuka cabang (Rupiah, sebelum inflasi). */
 const BRANCH_COST = {
+	yogyakarta: 2e8,
+	bandung: 35e7,
+	surabaya: 55e7,
+	jakarta: 8e8
+};
+/** Harga lama (sebelum dinaikkan): dipakai menilai cabang yang sudah dibuka sebelum perubahan agar kekayaan pemain tidak melonjak. */
+const LEGACY_BRANCH_COST = {
 	yogyakarta: 6e7,
 	bandung: 7e7,
 	surabaya: 8e7,
@@ -2957,7 +2964,8 @@ const CITY_BY_ID = Object.fromEntries([
 	}
 ].map((c) => [c.id, c]));
 const cityOf = (state) => CITY_BY_ID[state.meta.cityId] ?? CITY_BY_ID["bandung"];
-const BUILDING_BY_ID = Object.fromEntries([
+// src/data/invest.ts
+const BUILDINGS_INVEST = [
 	{
 		id: "kontrakan",
 		icon: "🏘️",
@@ -3006,1411 +3014,80 @@ const BUILDING_BY_ID = Object.fromEntries([
 		minRep: 60,
 		needsManager: true
 	}
-].map((b) => [b.id, b]));
+];
+/** Usaha khas Yogyakarta: kota pelajar dan wisata, jadi modalnya lebih kecil tetapi sangat dipengaruhi kalender kampus dan musim turis. */
+const YOGYA_BUILDINGS = [
+	{
+		id: "angkringan",
+		icon: "🍢",
+		cost: 28e6,
+		income: 15e5,
+		upkeep: 25e4,
+		minRep: 0,
+		needsManager: false,
+		satBonus: 2
+	},
+	{
+		id: "burjo",
+		icon: "🍲",
+		cost: 42e6,
+		income: 23e5,
+		upkeep: 5e5,
+		minRep: 15,
+		needsManager: false,
+		satBonus: 3
+	},
+	{
+		id: "fotokopi",
+		icon: "🖨️",
+		cost: 38e6,
+		income: 19e5,
+		upkeep: 35e4,
+		minRep: 20,
+		needsManager: false,
+		satBonus: 1
+	},
+	{
+		id: "rental_motor",
+		icon: "🛵",
+		cost: 7e7,
+		income: 33e5,
+		upkeep: 65e4,
+		minRep: 35,
+		needsManager: false
+	},
+	{
+		id: "homestay",
+		icon: "🏡",
+		cost: 13e7,
+		income: 52e5,
+		upkeep: 95e4,
+		minRep: 50,
+		needsManager: true
+	}
+];
+/** Semua jenis usaha (untuk mencari definisi), dan katalog yang ditawarkan di tiap kota. */
+const BUILDING_BY_ID = Object.fromEntries([...BUILDINGS_INVEST, ...YOGYA_BUILDINGS].map((b) => [b.id, b]));
+const CATALOGS = {
+	jakarta: BUILDINGS_INVEST,
+	yogyakarta: [
+		...YOGYA_BUILDINGS,
+		BUILDINGS_INVEST.find((b) => b.id === "laundry"),
+		BUILDINGS_INVEST.find((b) => b.id === "kafe")
+	]
+};
+/** Usaha yang boleh dibangun di kota `cityId` (kota tanpa katalog sendiri memakai katalog Jakarta). */
+const catalogOf = (cityId) => CATALOGS[cityId] ?? BUILDINGS_INVEST;
 const SELL_FEE = .03;
 /** Nilai buku bangunan saat dijual, dibanding biaya bangunnya. */
 const BUILDING_RESALE = .85;
-/** Lokasi kost milik pemain (tepi kiri-atas bangunan). Lebar mengikuti jumlah kamar per lantai. */
-const KOST_SPOT = {
-	x: 11,
-	y: 9,
-	d: 2
-};
-const LOTS = [
-	{
-		id: "lot_belakang",
-		x: 11,
-		y: 7,
-		w: 2,
-		d: 2,
-		name: "Tanah belakang kost",
-		price: 4e7
-	},
-	{
-		id: "lot_pojok",
-		x: 11,
-		y: 21,
-		w: 2,
-		d: 2,
-		name: "Tanah pojok gang",
-		price: 75e6
-	},
-	{
-		id: "lot_ujung",
-		x: 14,
-		y: 20,
-		w: 2,
-		d: 3,
-		name: "Tanah ujung gang",
-		price: 6e7
-	},
-	{
-		id: "lot_c1",
-		x: 23,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Blok C1",
-		price: 45e6
-	},
-	{
-		id: "lot_c2",
-		x: 26,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Blok C2",
-		price: 48e6
-	},
-	{
-		id: "lot_c3",
-		x: 33,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Blok C3",
-		price: 52e6
-	},
-	{
-		id: "lot_c4",
-		x: 36,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Blok C4",
-		price: 58e6
-	},
-	{
-		id: "lot_d1",
-		x: 45,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Rasuna 1",
-		price: 85e6
-	},
-	{
-		id: "lot_d2",
-		x: 48,
-		y: 1,
-		w: 2,
-		d: 2,
-		name: "Kavling Rasuna 2",
-		price: 95e6
-	},
-	{
-		id: "lot_tebet1",
-		x: 11,
-		y: 37,
-		w: 2,
-		d: 2,
-		name: "Kavling Tebet Barat",
-		price: 7e7
-	},
-	{
-		id: "lot_tebet2",
-		x: 14,
-		y: 37,
-		w: 2,
-		d: 2,
-		name: "Kavling Tebet Tengah",
-		price: 78e6
-	},
-	{
-		id: "lot_tebet3",
-		x: 45,
-		y: 37,
-		w: 2,
-		d: 2,
-		name: "Kavling Mega Kuningan",
-		price: 115e6
-	},
-	{
-		id: "lot_utara1",
-		x: 3,
-		y: 2,
-		w: 2,
-		d: 2,
-		name: "Kavling Menteng Utara",
-		price: 105e6,
-		requiresNorth: true
-	},
-	{
-		id: "lot_utara2",
-		x: 13,
-		y: 2,
-		w: 2,
-		d: 2,
-		name: "Kavling Boulevard Utara",
-		price: 125e6,
-		requiresNorth: true
-	}
-];
-/** Lahan parkir milik kost (belum dibangun). */
-const PARKING = {
-	x: 16,
-	y: 9,
-	w: 2,
-	d: 2
-};
-const BUILDINGS = [
-	{
-		id: "lk1",
-		type: "locked",
-		x: 0,
-		y: 0,
-		w: 2,
-		d: 2,
-		h: 70,
-		wall: "#4a5058"
-	},
-	{
-		id: "lk2",
-		type: "locked",
-		x: 3,
-		y: 0,
-		w: 3,
-		d: 2,
-		h: 52,
-		wall: "#454b53"
-	},
-	{
-		id: "lk3",
-		type: "locked",
-		x: 7,
-		y: 0,
-		w: 2,
-		d: 3,
-		h: 84,
-		wall: "#4a5058"
-	},
-	{
-		id: "lk4",
-		type: "locked",
-		x: 10,
-		y: 0,
-		w: 2,
-		d: 2,
-		h: 60,
-		wall: "#41474f"
-	},
-	{
-		id: "lk5",
-		type: "locked",
-		x: 0,
-		y: 3,
-		w: 3,
-		d: 1,
-		h: 36,
-		wall: "#525a63"
-	},
-	{
-		id: "lk6",
-		type: "locked",
-		x: 13,
-		y: 0,
-		w: 3,
-		d: 2,
-		h: 66,
-		wall: "#454b53"
-	},
-	{
-		id: "lk7",
-		type: "locked",
-		x: 16,
-		y: 1,
-		w: 2,
-		d: 2,
-		h: 48,
-		wall: "#4a5058"
-	},
-	{
-		id: "h1",
-		type: "house",
-		x: 0,
-		y: 7,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#e8c58c",
-		roof: "#c0392b",
-		tin: true
-	},
-	{
-		id: "h2",
-		type: "house",
-		x: 3,
-		y: 7,
-		w: 2,
-		d: 2,
-		h: 18,
-		wall: "#c9d9e8",
-		roof: "#e67e22"
-	},
-	{
-		id: "h3",
-		type: "house",
-		x: 6,
-		y: 7,
-		w: 1,
-		d: 2,
-		h: 14,
-		wall: "#f0d6c0",
-		roof: "#d35400"
-	},
-	{
-		id: "rv1",
-		type: "rival",
-		x: 0,
-		y: 10,
-		w: 2,
-		d: 2,
-		h: 26,
-		wall: "#f1e3c8",
-		roof: "#8e6bbf",
-		label: "Kost Pak Joko",
-		sub: "Saingan"
-	},
-	{
-		id: "h4",
-		type: "house",
-		x: 3,
-		y: 10,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#d9e8c9",
-		roof: "#2e8b6a",
-		tin: true
-	},
-	{
-		id: "h5",
-		type: "house",
-		x: 6,
-		y: 10,
-		w: 1,
-		d: 2,
-		h: 15,
-		wall: "#e5d4f0",
-		roof: "#c0392b",
-		tin: true
-	},
-	{
-		id: "rv3",
-		type: "rival",
-		x: 14,
-		y: 7,
-		w: 2,
-		d: 2,
-		h: 26,
-		wall: "#ece0c6",
-		roof: "#3b6ea5",
-		label: "Kost Putri Melati Indah",
-		sub: "Saingan"
-	},
-	{
-		id: "h6",
-		type: "house",
-		x: 17,
-		y: 7,
-		w: 1,
-		d: 2,
-		h: 14,
-		wall: "#c9d9e8",
-		roof: "#2e8b6a"
-	},
-	{
-		id: "warteg",
-		type: "shop",
-		x: 16,
-		y: 12,
-		w: 2,
-		d: 1,
-		h: 12,
-		wall: "#cfe8dd",
-		roof: "#e8794f",
-		label: "Warteg Bahari"
-	},
-	{
-		id: "ronda",
-		type: "house",
-		x: 13,
-		y: 12,
-		w: 1,
-		d: 1,
-		h: 10,
-		wall: "#e8d9b0",
-		roof: "#7a5233",
-		label: "Pos Ronda"
-	},
-	{
-		id: "bb1",
-		type: "billboard",
-		x: 6,
-		y: 12,
-		w: 1,
-		d: 1,
-		h: 46,
-		wall: "#e9c46a"
-	},
-	{
-		id: "bb2",
-		type: "billboard",
-		x: 36,
-		y: 13,
-		w: 1,
-		d: 1,
-		h: 46,
-		wall: "#2a9d8f"
-	},
-	{
-		id: "halte1",
-		type: "halte",
-		x: 14,
-		y: 17,
-		w: 3,
-		d: 1,
-		h: 10,
-		wall: "#bfe0ee",
-		label: "Halte Setiabudi"
-	},
-	{
-		id: "halte2",
-		type: "halte",
-		x: 24,
-		y: 13,
-		w: 3,
-		d: 1,
-		h: 10,
-		wall: "#bfe0ee",
-		label: "Halte Karet"
-	},
-	{
-		id: "jpo1",
-		type: "jpo",
-		x: 12,
-		y: 13,
-		w: 1,
-		d: 5,
-		h: 18,
-		wall: "#d9dde2",
-		label: "JPO"
-	},
-	{
-		id: "jpo2",
-		type: "jpo",
-		x: 28,
-		y: 13,
-		w: 1,
-		d: 5,
-		h: 18,
-		wall: "#d9dde2"
-	},
-	{
-		id: "mrt",
-		type: "mrt",
-		x: 23,
-		y: 7,
-		w: 4,
-		d: 2,
-		h: 16,
-		wall: "#e6edf2",
-		label: "MRT Setiabudi",
-		sub: "Stasiun"
-	},
-	{
-		id: "tugu",
-		type: "monumen",
-		x: 25,
-		y: 10,
-		w: 2,
-		d: 2,
-		h: 76,
-		wall: "#d8d2c2",
-		label: "Tugu Selamat Datang"
-	},
-	{
-		id: "tw0",
-		type: "tower",
-		x: 27,
-		y: 7,
-		w: 2,
-		d: 2,
-		h: 92,
-		wall: "#6f93ad",
-		label: "Menara Setiabudi"
-	},
-	{
-		id: "bb3",
-		type: "billboard",
-		x: 26,
-		y: 17,
-		w: 1,
-		d: 1,
-		h: 46,
-		wall: "#d9534f"
-	},
-	{
-		id: "tw3",
-		type: "tower",
-		x: 32,
-		y: 7,
-		w: 3,
-		d: 3,
-		h: 126,
-		wall: "#5d7f99",
-		label: "Menara Kuningan"
-	},
-	{
-		id: "tw4",
-		type: "tower",
-		x: 36,
-		y: 7,
-		w: 3,
-		d: 3,
-		h: 146,
-		wall: "#7b8fa3"
-	},
-	{
-		id: "flat1",
-		type: "flat",
-		x: 32,
-		y: 11,
-		w: 3,
-		d: 2,
-		h: 58,
-		wall: "#f2c6c2",
-		roof: void 0,
-		label: "Rusun Setiabudi"
-	},
-	{
-		id: "tw7",
-		type: "tower",
-		x: 36,
-		y: 11,
-		w: 2,
-		d: 2,
-		h: 98,
-		wall: "#8aa9bd"
-	},
-	{
-		id: "ruko1",
-		type: "ruko",
-		x: 0,
-		y: 18,
-		w: 2,
-		d: 1,
-		h: 36,
-		wall: "#f4c7a1",
-		label: "Ruko Sudirman"
-	},
-	{
-		id: "ruko2",
-		type: "ruko",
-		x: 2,
-		y: 18,
-		w: 2,
-		d: 1,
-		h: 36,
-		wall: "#bfe0d6"
-	},
-	{
-		id: "sd",
-		type: "school",
-		x: 4,
-		y: 18,
-		w: 3,
-		d: 2,
-		h: 24,
-		wall: "#d7c8e6",
-		roof: "#3b6ea5",
-		label: "SD Negeri 07"
-	},
-	{
-		id: "h7",
-		type: "house",
-		x: 4,
-		y: 21,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#f0d6c0",
-		roof: "#c0392b",
-		tin: true
-	},
-	{
-		id: "h8",
-		type: "house",
-		x: 6,
-		y: 21,
-		w: 1,
-		d: 2,
-		h: 14,
-		wall: "#c9d9e8",
-		roof: "#e67e22",
-		tin: true
-	},
-	{
-		id: "masjid",
-		type: "masjid",
-		x: 11,
-		y: 18,
-		w: 4,
-		d: 2,
-		h: 20,
-		wall: "#f3efe2",
-		label: "Masjid Al-Ikhlas"
-	},
-	{
-		id: "pasar",
-		type: "shop",
-		x: 16,
-		y: 21,
-		w: 3,
-		d: 2,
-		h: 14,
-		wall: "#f6efe0",
-		roof: void 0,
-		label: "Pasar Rakyat"
-	},
-	{
-		id: "rusun",
-		type: "flat",
-		x: 16,
-		y: 18,
-		w: 3,
-		d: 2,
-		h: 44,
-		wall: "#bcd7ec",
-		label: "Rusun Gang Mawar"
-	},
-	{
-		id: "mall",
-		type: "mall",
-		x: 23,
-		y: 18,
-		w: 5,
-		d: 3,
-		h: 36,
-		wall: "#c9d2da",
-		label: "Plaza Setiabudi",
-		sub: "Mal"
-	},
-	{
-		id: "bioskop",
-		type: "cinema",
-		x: 23,
-		y: 21,
-		w: 3,
-		d: 2,
-		h: 26,
-		wall: "#b9c7d1",
-		label: "Bioskop & Foodcourt",
-		sub: "Level 10 • Rp 250jt"
-	},
-	{
-		id: "kampus",
-		type: "campus",
-		x: 32,
-		y: 20,
-		w: 4,
-		d: 3,
-		h: 40,
-		wall: "#ece0c6",
-		label: "Universitas Nusantara",
-		sub: "Blok B"
-	},
-	{
-		id: "rv2",
-		type: "rival",
-		x: 36,
-		y: 20,
-		w: 2,
-		d: 2,
-		h: 34,
-		wall: "#e6d5ef",
-		roof: "#8e6bbf",
-		label: "Griya Anyar",
-		sub: "Saingan"
-	},
-	{
-		id: "tw5",
-		type: "tower",
-		x: 32,
-		y: 18,
-		w: 3,
-		d: 2,
-		h: 112,
-		wall: "#6a8aa4"
-	},
-	{
-		id: "tw6",
-		type: "tower",
-		x: 36,
-		y: 18,
-		w: 3,
-		d: 2,
-		h: 100,
-		wall: "#7f97ab"
-	},
-	{
-		id: "arsip",
-		type: "kolonial",
-		x: 38,
-		y: 0,
-		w: 2,
-		d: 3,
-		h: 34,
-		wall: "#efe4c8",
-		label: "Gedung Arsip Tua",
-		sub: "Bangunan kolonial"
-	},
-	{
-		id: "jembatan",
-		type: "bridge",
-		x: 20,
-		y: 26,
-		w: 2,
-		d: 5,
-		h: 6,
-		wall: "#c9b79a",
-		label: "Jembatan",
-		sub: "Level 14 • Rp 1,2M"
-	},
-	{
-		id: "jembatan_timur",
-		type: "bridge",
-		x: 42,
-		y: 26,
-		w: 2,
-		d: 5,
-		h: 6,
-		wall: "#c9b79a",
-		label: "Jembatan Rasuna"
-	},
-	{
-		id: "tw8",
-		type: "tower",
-		x: 51,
-		y: 0,
-		w: 3,
-		d: 3,
-		h: 158,
-		wall: "#56758f",
-		label: "Menara SCBD"
-	},
-	{
-		id: "tw9",
-		type: "tower",
-		x: 45,
-		y: 7,
-		w: 3,
-		d: 3,
-		h: 138,
-		wall: "#6687a1",
-		label: "Menara Rasuna"
-	},
-	{
-		id: "tw10",
-		type: "tower",
-		x: 49,
-		y: 7,
-		w: 3,
-		d: 3,
-		h: 164,
-		wall: "#4d6b82",
-		label: "Wisma Nusantara"
-	},
-	{
-		id: "flat2",
-		type: "flat",
-		x: 50,
-		y: 11,
-		w: 3,
-		d: 2,
-		h: 68,
-		wall: "#e8d2be",
-		label: "Apartemen Rasuna"
-	},
-	{
-		id: "halte3",
-		type: "halte",
-		x: 45,
-		y: 17,
-		w: 3,
-		d: 1,
-		h: 10,
-		wall: "#bfe0ee",
-		label: "Halte Rasuna Said"
-	},
-	{
-		id: "jpo3",
-		type: "jpo",
-		x: 49,
-		y: 13,
-		w: 1,
-		d: 5,
-		h: 18,
-		wall: "#d9dde2",
-		label: "JPO Rasuna"
-	},
-	{
-		id: "bb4",
-		type: "billboard",
-		x: 45,
-		y: 13,
-		w: 1,
-		d: 1,
-		h: 48,
-		wall: "#e76f51"
-	},
-	{
-		id: "mall2",
-		type: "mall",
-		x: 45,
-		y: 18,
-		w: 4,
-		d: 3,
-		h: 40,
-		wall: "#d3dce3",
-		label: "SCBD Gallery",
-		sub: "Mal"
-	},
-	{
-		id: "tw11",
-		type: "tower",
-		x: 50,
-		y: 18,
-		w: 3,
-		d: 3,
-		h: 122,
-		wall: "#6f8ea6",
-		label: "Menara Mega"
-	},
-	{
-		id: "ruko3",
-		type: "ruko",
-		x: 45,
-		y: 21,
-		w: 2,
-		d: 2,
-		h: 36,
-		wall: "#f3d1b0",
-		label: "Kafe Rasuna"
-	},
-	{
-		id: "ruko4",
-		type: "ruko",
-		x: 48,
-		y: 21,
-		w: 2,
-		d: 2,
-		h: 36,
-		wall: "#c7e3da"
-	},
-	{
-		id: "kolonial2",
-		type: "kolonial",
-		x: 51,
-		y: 21,
-		w: 3,
-		d: 2,
-		h: 32,
-		wall: "#f0e6cc",
-		label: "Balai Budaya",
-		sub: "Bangunan kolonial"
-	},
-	{
-		id: "ruko5",
-		type: "ruko",
-		x: 1,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 34,
-		wall: "#f4c7a1",
-		label: "Kuliner Tebet"
-	},
-	{
-		id: "ruko6",
-		type: "ruko",
-		x: 4,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 34,
-		wall: "#cfe8dd"
-	},
-	{
-		id: "shop_tebet",
-		type: "shop",
-		x: 7,
-		y: 32,
-		w: 3,
-		d: 2,
-		h: 14,
-		wall: "#f6e7c8",
-		roof: "#e8794f",
-		label: "Pasar Tebet"
-	},
-	{
-		id: "h9",
-		type: "house",
-		x: 11,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#e8c58c",
-		roof: "#c0392b",
-		tin: true
-	},
-	{
-		id: "h10",
-		type: "house",
-		x: 14,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 18,
-		wall: "#c9d9e8",
-		roof: "#2e8b6a"
-	},
-	{
-		id: "h11",
-		type: "house",
-		x: 17,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#f0d6c0",
-		roof: "#d35400"
-	},
-	{
-		id: "flat3",
-		type: "flat",
-		x: 34,
-		y: 32,
-		w: 3,
-		d: 2,
-		h: 52,
-		wall: "#d9e4ec",
-		label: "Apartemen Tebet"
-	},
-	{
-		id: "ruko7",
-		type: "ruko",
-		x: 38,
-		y: 32,
-		w: 2,
-		d: 2,
-		h: 36,
-		wall: "#e5d4f0",
-		label: "Ruko Tebet Timur"
-	},
-	{
-		id: "tw12",
-		type: "tower",
-		x: 45,
-		y: 32,
-		w: 3,
-		d: 2,
-		h: 96,
-		wall: "#6c8ca3",
-		label: "Menara Selatan"
-	},
-	{
-		id: "flat4",
-		type: "flat",
-		x: 49,
-		y: 32,
-		w: 3,
-		d: 2,
-		h: 60,
-		wall: "#f2d3c2",
-		label: "Rusun Rasuna"
-	},
-	{
-		id: "sd2",
-		type: "school",
-		x: 6,
-		y: 37,
-		w: 3,
-		d: 2,
-		h: 24,
-		wall: "#d7c8e6",
-		roof: "#3b6ea5",
-		label: "SMA Negeri 26"
-	},
-	{
-		id: "h12",
-		type: "house",
-		x: 17,
-		y: 37,
-		w: 2,
-		d: 2,
-		h: 16,
-		wall: "#d9e8c9",
-		roof: "#2e8b6a"
-	},
-	{
-		id: "masjid2",
-		type: "masjid",
-		x: 35,
-		y: 37,
-		w: 4,
-		d: 2,
-		h: 22,
-		wall: "#f3efe2",
-		label: "Masjid Agung Tebet"
-	},
-	{
-		id: "kolonial3",
-		type: "kolonial",
-		x: 48,
-		y: 37,
-		w: 3,
-		d: 2,
-		h: 30,
-		wall: "#efe4c8",
-		label: "Museum Menteng",
-		sub: "Bangunan kolonial"
-	},
-	{
-		id: "h13",
-		type: "house",
-		x: 52,
-		y: 37,
-		w: 2,
-		d: 2,
-		h: 18,
-		wall: "#f0d6c0",
-		roof: "#c0392b"
-	}
-];
-const TREES = [
-	[1, 12],
-	[3, 12],
-	[5, 12],
-	[12, 11],
-	[15, 12],
-	[11, 12],
-	[13, 7],
-	[13, 8],
-	[18, 8],
-	[18, 10],
-	[18, 11],
-	[23, 10],
-	[24, 11],
-	[28, 10],
-	[28, 11],
-	[7, 19],
-	[3, 23],
-	[7, 20],
-	[12, 20],
-	[13, 22],
-	[19, 19],
-	[19, 21],
-	[39, 22],
-	[25, 3],
-	[28, 3],
-	[35, 3],
-	[39, 3],
-	[31, 2],
-	[24, 12],
-	[39, 12],
-	[39, 20],
-	[3, 13],
-	[16, 13],
-	[23, 13],
-	[34, 13],
-	[5, 17],
-	[24, 17],
-	[37, 17],
-	[46, 11],
-	[48, 10],
-	[48, 12],
-	[49, 11],
-	[47, 3],
-	[50, 3],
-	[53, 10],
-	[53, 12],
-	[47, 13],
-	[52, 13],
-	[51, 17],
-	[24, 32],
-	[26, 33],
-	[29, 32],
-	[31, 33],
-	[24, 38],
-	[27, 37],
-	[29, 38],
-	[32, 37],
-	[33, 39],
-	[10, 32],
-	[16, 33],
-	[39, 38],
-	[40, 32],
-	[48, 33],
-	[52, 32],
-	[10, 38],
-	[16, 39],
-	[47, 39]
-];
-function buildGrid() {
-	const g = Array.from({ length: 40 }, () => Array(54).fill("."));
-	const fill = (x, y, w, d, c) => {
-		for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) if (g[yy]?.[xx] !== void 0) g[yy][xx] = c;
-	};
-	for (const [x, y, w, d] of [
-		[
-			23,
-			0,
-			6,
-			4
-		],
-		[
-			32,
-			0,
-			9,
-			4
-		],
-		[
-			23,
-			7,
-			6,
-			6
-		],
-		[
-			32,
-			7,
-			9,
-			6
-		],
-		[
-			23,
-			18,
-			6,
-			5
-		],
-		[
-			32,
-			18,
-			9,
-			5
-		],
-		[
-			45,
-			0,
-			9,
-			4
-		],
-		[
-			45,
-			7,
-			9,
-			6
-		],
-		[
-			45,
-			18,
-			9,
-			5
-		]
-	]) fill(x, y, w, d, "c");
-	fill(0, 0, 19, 4, "x");
-	for (const y of [
-		4,
-		6,
-		13,
-		17,
-		23,
-		25,
-		31,
-		34,
-		36
-	]) fill(0, y, 54, 1, "=");
-	fill(8, 7, 1, 16, "=");
-	fill(10, 7, 1, 16, "=");
-	fill(19, 0, 1, 26, "=");
-	fill(22, 0, 1, 26, "=");
-	fill(19, 31, 1, 9, "=");
-	fill(22, 31, 1, 9, "=");
-	fill(29, 0, 1, 26, "=");
-	fill(31, 0, 1, 26, "=");
-	fill(41, 0, 1, 26, "=");
-	fill(44, 0, 1, 26, "=");
-	fill(41, 31, 1, 9, "=");
-	fill(44, 31, 1, 9, "=");
-	for (const y of [
-		5,
-		14,
-		16,
-		24,
-		35
-	]) fill(0, y, 54, 1, "#");
-	fill(0, 15, 54, 1, "b");
-	fill(20, 0, 2, 26, "#");
-	fill(20, 31, 2, 9, "#");
-	fill(9, 5, 1, 20, "#");
-	fill(30, 0, 1, 26, "#");
-	fill(42, 0, 2, 26, "#");
-	fill(42, 31, 2, 9, "#");
-	for (const x of [
-		9,
-		20,
-		21,
-		30,
-		42,
-		43
-	]) g[15][x] = "#";
-	fill(0, 26, 54, 1, "s");
-	fill(0, 27, 54, 3, "~");
-	fill(0, 30, 54, 1, "s");
-	fill(23, 9, 6, 3, "p");
-	fill(45, 10, 4, 3, "p");
-	fill(23, 32, 10, 2, "p");
-	fill(23, 37, 11, 3, "p");
-	fill(0, 19, 4, 4, "g");
-	fill(0, 37, 5, 3, "g");
-	for (const l of LOTS) if (!l.requiresNorth) fill(l.x, l.y, l.w, l.d, "d");
-	fill(PARKING.x, PARKING.y, PARKING.w, PARKING.d, "d");
-	return g;
-}
-/** Pos satpam di halaman depan kost (petak kosong di antara rumah ronda dan pohon): selalu berdiri, dihuni satpam bila direkrut. */
-const GUARD_POST = {
-	x: 14,
-	y: 12
-};
-/** Semua tapak yang tak boleh ditimpa benda kecil (bangunan, lahan, parkir, dan kost selebar maksimal 5 kamar). */
-function solidFootprints() {
-	return [
-		{
-			x: GUARD_POST.x,
-			y: GUARD_POST.y,
-			w: 1,
-			d: 1
-		},
-		...BUILDINGS.map((b) => ({
-			x: b.x,
-			y: b.y,
-			w: b.w,
-			d: b.d
-		})),
-		...LOTS.map((l) => ({
-			x: l.x,
-			y: l.y,
-			w: l.w,
-			d: l.d
-		})),
-		{
-			x: PARKING.x,
-			y: PARKING.y,
-			w: PARKING.w,
-			d: PARKING.d
-		},
-		{
-			x: KOST_SPOT.x,
-			y: KOST_SPOT.y,
-			w: 5,
-			d: KOST_SPOT.d
-		}
-	];
-}
 /** Hash kecil yang stabil untuk pilihan "acak" yang tetap sama tiap kali. */
 function tileHash(x, y, salt) {
 	let h = x * 73856093 ^ y * 19349663 ^ salt * 83492791;
 	h = Math.imul(h ^ h >>> 13, 1274126177);
 	return (h ^ h >>> 16) >>> 0;
 }
-/** Tiang listrik di gang (kabel semrawut khas kampung kota): ujung-ujung kabel menyambung tiang-tiang ini. */
-const POLES = [
-	[8.5, 7.5],
-	[8.5, 11.5],
-	[10.5, 7.5],
-	[10.5, 11.5],
-	[8.5, 18.5],
-	[8.5, 21.5],
-	[10.5, 18.5],
-	[10.5, 21.5]
-];
-/** Lampu lalu lintas di sudut persimpangan (tiang di trotoar, menghadap perempatan). */
-const SIGNALS = [
-	{
-		x: 19,
-		y: 13,
-		phase: 0
-	},
-	{
-		x: 22,
-		y: 17,
-		phase: 0
-	},
-	{
-		x: 22,
-		y: 13,
-		phase: 1
-	},
-	{
-		x: 19,
-		y: 17,
-		phase: 1
-	},
-	{
-		x: 29,
-		y: 13,
-		phase: 1
-	},
-	{
-		x: 31,
-		y: 17,
-		phase: 1
-	},
-	{
-		x: 31,
-		y: 13,
-		phase: 0
-	},
-	{
-		x: 29,
-		y: 17,
-		phase: 0
-	},
-	{
-		x: 8,
-		y: 13,
-		phase: 0
-	},
-	{
-		x: 10,
-		y: 17,
-		phase: 0
-	},
-	{
-		x: 41,
-		y: 13,
-		phase: 0
-	},
-	{
-		x: 44,
-		y: 17,
-		phase: 0
-	},
-	{
-		x: 44,
-		y: 13,
-		phase: 1
-	},
-	{
-		x: 41,
-		y: 17,
-		phase: 1
-	},
-	{
-		x: 19,
-		y: 34,
-		phase: 0
-	},
-	{
-		x: 22,
-		y: 36,
-		phase: 0
-	},
-	{
-		x: 41,
-		y: 34,
-		phase: 0
-	},
-	{
-		x: 44,
-		y: 36,
-		phase: 0
-	}
-];
-/** Kios/tenda kaki lima di pinggir jalan (angkringan, kopi keliling, warung tenda). */
-const STALLS = [
-	{
-		x: 11.5,
-		y: 6,
-		color: "#e8794f",
-		label: "Nasi uduk",
-		hours: [[5, 11]]
-	},
-	{
-		x: 28.5,
-		y: 12.5,
-		color: "#2a9d8f",
-		label: "Kopi",
-		hours: [[6, 23]]
-	},
-	{
-		x: 22.5,
-		y: 22.5,
-		color: "#d9534f",
-		label: "Sate malam",
-		hours: [[17, 24], [0, 1]]
-	},
-	{
-		x: 47.5,
-		y: 12.5,
-		color: "#e8794f",
-		label: "Es kopi SCBD",
-		hours: [[7, 21]]
-	},
-	{
-		x: 25.5,
-		y: 31.5,
-		color: "#2a9d8f",
-		label: "Es kelapa Tebet",
-		hours: [[8, 19]]
-	},
-	{
-		x: 10.5,
-		y: 34.5,
-		color: "#f4a261",
-		label: "Angkringan Tebet",
-		hours: [[17, 24], [0, 2]]
-	}
-];
-/** Petak yang tak boleh dilewati pejalan kaki: bangunan/lahan, pohon, tiang listrik, dan kios. */
-function walkerBlockedTiles() {
-	const blocked = /* @__PURE__ */ new Set();
-	for (const r of solidFootprints()) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) blocked.add(`${x},${y}`);
-	for (const [x, y] of TREES) blocked.add(`${x},${y}`);
-	for (const [x, y] of POLES) blocked.add(`${Math.floor(x)},${Math.floor(y)}`);
-	for (const st of STALLS) blocked.add(`${Math.floor(st.x)},${Math.floor(st.y)}`);
-	for (const sg of SIGNALS) blocked.add(`${sg.x},${sg.y}`);
-	return blocked;
-}
-/** Semua ruas trotoar yang boleh dilalui (≥ 3 petak), tanpa menyeberang jalan dan tanpa menembus apa pun. */
-function sidewalkRuns() {
-	const g = buildGrid();
-	const blocked = walkerBlockedTiles();
-	const ok = (x, y) => g[y]?.[x] === "=" && !blocked.has(`${x},${y}`);
-	const runs = [];
-	for (const axis of ["x", "y"]) {
-		const outer = axis === "x" ? 40 : 54;
-		const inner = axis === "x" ? 54 : 40;
-		for (let fixed = 0; fixed < outer; fixed++) {
-			let start = -1;
-			for (let i = 0; i <= inner; i++) {
-				const free = i < inner && (axis === "x" ? ok(i, fixed) : ok(fixed, i));
-				if (free && start < 0) start = i;
-				if (!free && start >= 0) {
-					if (i - start >= 3) runs.push({
-						axis,
-						fixed,
-						a: start,
-						b: i - 1
-					});
-					start = -1;
-				}
-			}
-		}
-	}
-	return runs.filter((r) => r.b - r.a + 1 >= 3);
-}
+const inside = (r, x, y, margin = 0) => x >= r.x - margin && x < r.x + r.w + margin && y >= r.y - margin && y < r.y + r.d + margin;
 const SHIRTS = [
 	"#e8794f",
 	"#3b9585",
@@ -4445,13 +3122,3622 @@ function walkerOf(id, run, salt, over = {}) {
 		...over
 	};
 }
-/** Pejalan kaki: tiap ruas trotoar bebas rintangan diberi satu atau dua orang secara deterministik, ditambah ikon Jakarta. */
-function buildWalkers() {
-	const runs = sidewalkRuns();
+const idleOf = (id, kind, x, y, face, over = {}) => ({
+	id,
+	kind,
+	from: [x, y],
+	to: [x, y],
+	dur: 100,
+	delay: 0,
+	shirt: "#2a9d8f",
+	idle: true,
+	face,
+	...over
+});
+function gridOf(spec) {
+	const g = Array.from({ length: 40 }, () => Array(54).fill("."));
+	const fill = (x, y, w, d, c) => {
+		for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) if (g[yy]?.[xx] !== void 0) g[yy][xx] = c;
+	};
+	spec.paint(fill);
+	for (const l of spec.lots) if (!l.requiresNorth) fill(l.x, l.y, l.w, l.d, "d");
+	fill(spec.parking.x, spec.parking.y, spec.parking.w, spec.parking.d, "d");
+	return g;
+}
+function solidOf(spec) {
+	return [
+		{
+			x: spec.guardPost.x,
+			y: spec.guardPost.y,
+			w: 1,
+			d: 1
+		},
+		...spec.buildings.map((b) => ({
+			x: b.x,
+			y: b.y,
+			w: b.w,
+			d: b.d
+		})),
+		...spec.lots.map((l) => ({
+			x: l.x,
+			y: l.y,
+			w: l.w,
+			d: l.d
+		})),
+		{
+			x: spec.parking.x,
+			y: spec.parking.y,
+			w: spec.parking.w,
+			d: spec.parking.d
+		},
+		{
+			x: spec.kostSpot.x,
+			y: spec.kostSpot.y,
+			w: 5,
+			d: spec.kostSpot.d
+		}
+	];
+}
+function blockedOf(spec, solid) {
+	const blocked = /* @__PURE__ */ new Set();
+	for (const r of solid) for (let y = r.y; y < r.y + r.d; y++) for (let x = r.x; x < r.x + r.w; x++) blocked.add(`${x},${y}`);
+	for (const [x, y] of spec.trees) blocked.add(`${x},${y}`);
+	for (const [x, y] of spec.poles) blocked.add(`${Math.floor(x)},${Math.floor(y)}`);
+	for (const st of spec.stalls) blocked.add(`${Math.floor(st.x)},${Math.floor(st.y)}`);
+	for (const sg of spec.signals) blocked.add(`${sg.x},${sg.y}`);
+	return blocked;
+}
+function runsOf(g, blocked) {
+	const ok = (x, y) => g[y]?.[x] === "=" && !blocked.has(`${x},${y}`);
+	const runs = [];
+	for (const axis of ["x", "y"]) {
+		const outer = axis === "x" ? 40 : 54;
+		const inner = axis === "x" ? 54 : 40;
+		for (let fixed = 0; fixed < outer; fixed++) {
+			let start = -1;
+			for (let i = 0; i <= inner; i++) {
+				const free = i < inner && (axis === "x" ? ok(i, fixed) : ok(fixed, i));
+				if (free && start < 0) start = i;
+				if (!free && start >= 0) {
+					if (i - start >= 3) runs.push({
+						axis,
+						fixed,
+						a: start,
+						b: i - 1
+					});
+					start = -1;
+				}
+			}
+		}
+	}
+	return runs.filter((r) => r.b - r.a + 1 >= 3);
+}
+function lampsOf(spec, g, solid) {
+	const road = (x, y) => g[y]?.[x] === "#" || g[y]?.[x] === "b";
+	const poles = new Set(spec.poles.map(([x, y]) => `${Math.floor(x)},${Math.floor(y)}`));
+	const out = [];
+	for (let y = 0; y < 40; y++) for (let x = 0; x < 54; x++) {
+		if (g[y][x] !== "=") continue;
+		const alongH = road(x, y - 1) || road(x, y + 1);
+		if (alongH === (road(x - 1, y) || road(x + 1, y))) continue;
+		if (!(alongH ? x % 3 === (road(x, y + 1) ? 1 : 2) : y % 3 === (road(x + 1, y) ? 1 : 2))) continue;
+		if (poles.has(`${x},${y}`) || solid.some((r) => inside(r, x, y))) continue;
+		out.push([x + .5, y + .5]);
+	}
+	return out;
+}
+function propsOf(spec, g, solid) {
+	const trees = new Set(spec.trees.map(([x, y]) => `${x},${y}`));
+	const out = [];
+	const near = (x, y, ch) => [
+		[1, 0],
+		[-1, 0],
+		[0, 1],
+		[0, -1]
+	].some(([dx, dy]) => g[y + dy]?.[x + dx] === ch);
+	for (let y = 0; y < 40; y++) for (let x = 0; x < 54; x++) {
+		const c = g[y][x];
+		if (c !== "." && c !== "p" || solid.some((r) => inside(r, x, y, 0)) || trees.has(`${x},${y}`)) continue;
+		const h = tileHash(x, y, 7);
+		if (c === "p" && h % 3 === 0) out.push({
+			kind: "bench",
+			x: x + .5,
+			y: y + .5
+		});
+		else if (c === "." && near(x, y, "=") && h % 3 === 0) out.push({
+			kind: "bush",
+			x: x + .5,
+			y: y + .5
+		});
+		else if (c === "." && near(x, y, "=") && h % 9 === 1) out.push({
+			kind: "bin",
+			x: x + .5,
+			y: y + .5
+		});
+	}
+	return out;
+}
+function walkersOf(spec, runs) {
 	const out = [];
 	const runAt = (x, y) => runs.filter((r) => r.axis === "x" ? r.fixed === y && x >= r.a && x <= r.b : r.fixed === x && y >= r.a && y <= r.b).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
 	const used = /* @__PURE__ */ new Set();
-	for (const [id, x, y, over] of [
+	for (const [id, x, y, over] of spec.specialWalkers) {
+		const r = runAt(x, y);
+		if (!r) continue;
+		used.add(r);
+		out.push(walkerOf(id, r, 99, over));
+	}
+	runs.forEach((r, i) => {
+		if (used.has(r)) return;
+		const h = tileHash(r.fixed + (r.axis === "x" ? 100 : 0), r.a, 5);
+		const len = r.b - r.a + 1;
+		if (h % 100 < 40) out.push(walkerOf(`w${i}`, r, 11));
+		if (len >= 11 && (h >> 4) % 4 === 0) out.push(walkerOf(`w${i}b`, r, 23));
+	});
+	out.push(...spec.ambient({
+		runs,
+		walkerOf,
+		idle: idleOf
+	}));
+	return out;
+}
+const derivedCache = /* @__PURE__ */ new Map();
+/** Turunan dunia (grid, ruas trotoar, lampu, dst.) dihitung sekali per kota lalu disimpan. */
+function deriveWorld(spec) {
+	const hit = derivedCache.get(spec.id);
+	if (hit && hit.spec === spec) return hit;
+	const g = gridOf(spec);
+	const solid = solidOf(spec);
+	const blocked = blockedOf(spec, solid);
+	const runs = runsOf(g, blocked);
+	const d = {
+		spec,
+		grid: () => g.map((row) => row.slice()),
+		solid,
+		blocked,
+		runs,
+		lamps: lampsOf(spec, g, solid),
+		props: propsOf(spec, g, solid),
+		walkers: walkersOf(spec, runs)
+	};
+	derivedCache.set(spec.id, d);
+	return d;
+}
+// src/data/worldYogya.ts
+const core = {
+	id: "yogyakarta",
+	districtName: "Pogung – Sinduadi, Sleman (Jl. Kaliurang)",
+	features: {
+		busway: false,
+		mrt: false,
+		cfd: false,
+		nightMarket: false,
+		flood: false,
+		north: false
+	},
+	kostSpot: {
+		x: 30,
+		y: 12,
+		d: 2
+	},
+	lots: [
+		{
+			id: "lot_yg_belakang1",
+			x: 30,
+			y: 9,
+			w: 2,
+			d: 2,
+			name: "Tanah belakang kost",
+			price: 35e6
+		},
+		{
+			id: "lot_yg_belakang2",
+			x: 32,
+			y: 9,
+			w: 2,
+			d: 2,
+			name: "Tanah samping kost",
+			price: 38e6
+		},
+		{
+			id: "lot_yg_gang1",
+			x: 38,
+			y: 15,
+			w: 2,
+			d: 2,
+			name: "Kavling Gang Pogung 1",
+			price: 42e6
+		},
+		{
+			id: "lot_yg_gang2",
+			x: 41,
+			y: 15,
+			w: 2,
+			d: 2,
+			name: "Kavling Gang Pogung 2",
+			price: 45e6
+		},
+		{
+			id: "lot_yg_kaliurang1",
+			x: 29,
+			y: 21,
+			w: 2,
+			d: 2,
+			name: "Kavling Kaliurang Km 5",
+			price: 7e7
+		},
+		{
+			id: "lot_yg_kaliurang2",
+			x: 32,
+			y: 21,
+			w: 2,
+			d: 2,
+			name: "Kavling Kaliurang Km 5,5",
+			price: 78e6
+		},
+		{
+			id: "lot_yg_sawah1",
+			x: 30,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Sawah Sinduadi 1",
+			price: 3e7
+		},
+		{
+			id: "lot_yg_sawah2",
+			x: 34,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Sawah Sinduadi 2",
+			price: 32e6
+		},
+		{
+			id: "lot_yg_sawah3",
+			x: 39,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Sawah Sinduadi 3",
+			price: 36e6
+		},
+		{
+			id: "lot_yg_selatan1",
+			x: 38,
+			y: 34,
+			w: 2,
+			d: 2,
+			name: "Kavling Monjali Selatan 1",
+			price: 55e6
+		},
+		{
+			id: "lot_yg_selatan2",
+			x: 41,
+			y: 34,
+			w: 2,
+			d: 2,
+			name: "Kavling Monjali Selatan 2",
+			price: 58e6
+		},
+		{
+			id: "lot_yg_palagan",
+			x: 49,
+			y: 21,
+			w: 2,
+			d: 2,
+			name: "Kavling Palagan Tentara Pelajar",
+			price: 85e6
+		}
+	],
+	parking: {
+		x: 33,
+		y: 14,
+		w: 2,
+		d: 2
+	},
+	buildings: [
+		{
+			id: "gsp",
+			type: "kolonial",
+			x: 5,
+			y: 0,
+			w: 5,
+			d: 3,
+			h: 34,
+			wall: "#efe4c8",
+			label: "Grha Sabha Pramana",
+			sub: "Balairung UGM"
+		},
+		{
+			id: "rektorat",
+			type: "campus",
+			x: 14,
+			y: 0,
+			w: 4,
+			d: 3,
+			h: 40,
+			wall: "#ece0c6",
+			label: "Rektorat UGM",
+			sub: "Gedung Pusat"
+		},
+		{
+			id: "masjid_ugm",
+			type: "masjid",
+			x: 18,
+			y: 0,
+			w: 5,
+			d: 3,
+			h: 22,
+			wall: "#f3efe2",
+			label: "Masjid Kampus UGM"
+		},
+		{
+			id: "ft",
+			type: "campus",
+			x: 1,
+			y: 7,
+			w: 5,
+			d: 4,
+			h: 44,
+			wall: "#ece0c6",
+			label: "Fakultas Teknik UGM",
+			sub: "Blok T"
+		},
+		{
+			id: "fmipa",
+			type: "campus",
+			x: 1,
+			y: 12,
+			w: 5,
+			d: 3,
+			h: 36,
+			wall: "#e8dcc0",
+			label: "Fakultas MIPA"
+		},
+		{
+			id: "perpus",
+			type: "kolonial",
+			x: 7,
+			y: 7,
+			w: 3,
+			d: 3,
+			h: 32,
+			wall: "#efe4c8",
+			label: "Perpustakaan Pusat",
+			sub: "Bangunan kolonial"
+		},
+		{
+			id: "fk",
+			type: "campus",
+			x: 14,
+			y: 7,
+			w: 5,
+			d: 4,
+			h: 40,
+			wall: "#ece0c6",
+			label: "Fakultas Kedokteran"
+		},
+		{
+			id: "bundaran",
+			type: "monumen",
+			x: 21,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 64,
+			wall: "#d8d2c2",
+			label: "Tugu Bundaran UGM"
+		},
+		{
+			id: "koperasi",
+			type: "shop",
+			x: 14,
+			y: 13,
+			w: 3,
+			d: 2,
+			h: 14,
+			wall: "#f6efe0",
+			roof: "#c0392b",
+			label: "Koperasi Mahasiswa"
+		},
+		{
+			id: "halte_ugm",
+			type: "halte",
+			x: 21,
+			y: 17,
+			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Trans Jogja UGM"
+		},
+		{
+			id: "rv_pogung1",
+			type: "rival",
+			x: 29,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 26,
+			wall: "#f1e3c8",
+			roof: "#8e6bbf",
+			label: "Kost Putri Pogung Asri",
+			sub: "Saingan"
+		},
+		{
+			id: "rv_pogung2",
+			type: "rival",
+			x: 33,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 26,
+			wall: "#ece0c6",
+			roof: "#3b6ea5",
+			label: "Kost Pak Darto",
+			sub: "Saingan"
+		},
+		{
+			id: "burjo",
+			type: "shop",
+			x: 29,
+			y: 16,
+			w: 2,
+			d: 1,
+			h: 12,
+			wall: "#cfe8dd",
+			roof: "#e8794f",
+			label: "Burjo Pogung 24 Jam"
+		},
+		{
+			id: "fotokopi",
+			type: "shop",
+			x: 33,
+			y: 16,
+			w: 2,
+			d: 1,
+			h: 12,
+			wall: "#f6e7c8",
+			roof: "#3b6ea5",
+			label: "Fotokopi & ATK"
+		},
+		{
+			id: "h_e1a",
+			type: "house",
+			x: 38,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#e8c58c",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h_e1b",
+			type: "house",
+			x: 41,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#c9d9e8",
+			roof: "#e67e22"
+		},
+		{
+			id: "rv_merapi",
+			type: "rival",
+			x: 38,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 26,
+			wall: "#e6d5ef",
+			roof: "#8e6bbf",
+			label: "Kost Putra Merapi",
+			sub: "Saingan"
+		},
+		{
+			id: "h_e1c",
+			type: "house",
+			x: 41,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 15,
+			wall: "#d9e8c9",
+			roof: "#2e8b6a",
+			tin: true
+		},
+		{
+			id: "joglo",
+			type: "house",
+			x: 38,
+			y: 13,
+			w: 3,
+			d: 2,
+			h: 22,
+			wall: "#e8d9b0",
+			roof: "#7a5233",
+			label: "Pendopo Joglo",
+			sub: "Balai warga"
+		},
+		{
+			id: "h_e1d",
+			type: "house",
+			x: 42,
+			y: 13,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#f0d6c0",
+			roof: "#d35400",
+			tin: true
+		},
+		{
+			id: "monjali",
+			type: "monumen",
+			x: 50,
+			y: 9,
+			w: 3,
+			d: 3,
+			h: 96,
+			wall: "#d8d2c2",
+			label: "Monumen Jogja Kembali",
+			sub: "Monjali"
+		},
+		{
+			id: "bb_palagan",
+			type: "billboard",
+			x: 49,
+			y: 14,
+			w: 1,
+			d: 1,
+			h: 46,
+			wall: "#e9c46a"
+		},
+		{
+			id: "h_e2",
+			type: "house",
+			x: 51,
+			y: 13,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#f0d6c0",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "apt_castle",
+			type: "flat",
+			x: 49,
+			y: 0,
+			w: 4,
+			d: 3,
+			h: 62,
+			wall: "#f2c6c2",
+			label: "Apartemen Student Castle"
+		},
+		{
+			id: "h_w0a",
+			type: "house",
+			x: 1,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#e8c58c",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h_w0b",
+			type: "house",
+			x: 4,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#c9d9e8",
+			roof: "#e67e22"
+		},
+		{
+			id: "sd_muh",
+			type: "school",
+			x: 7,
+			y: 21,
+			w: 3,
+			d: 2,
+			h: 24,
+			wall: "#d7c8e6",
+			roof: "#3b6ea5",
+			label: "SD Muhammadiyah Pogung"
+		},
+		{
+			id: "ruko_k1",
+			type: "ruko",
+			x: 14,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#f4c7a1",
+			label: "Gudeg Kaliurang"
+		},
+		{
+			id: "ruko_k2",
+			type: "ruko",
+			x: 16,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#bfe0d6",
+			label: "Fotokopi Skripsi"
+		},
+		{
+			id: "pasar",
+			type: "shop",
+			x: 19,
+			y: 21,
+			w: 4,
+			d: 2,
+			h: 14,
+			wall: "#f6efe0",
+			label: "Pasar Pogung"
+		},
+		{
+			id: "ruko_e1",
+			type: "ruko",
+			x: 38,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#e5d4f0",
+			label: "Ruko Pogung Baru"
+		},
+		{
+			id: "angkringan",
+			type: "shop",
+			x: 41,
+			y: 21,
+			w: 3,
+			d: 2,
+			h: 12,
+			wall: "#e8d9b0",
+			roof: "#8a5a3c",
+			label: "Angkringan Lik Man"
+		},
+		{
+			id: "h_e2b",
+			type: "house",
+			x: 52,
+			y: 21,
+			w: 1,
+			d: 2,
+			h: 16,
+			wall: "#d9e8c9",
+			roof: "#2e8b6a"
+		},
+		{
+			id: "jbt_kaliurang",
+			type: "bridge",
+			x: 26,
+			y: 26,
+			w: 2,
+			d: 4,
+			h: 6,
+			wall: "#c9b79a",
+			label: "Jembatan Selokan Mataram"
+		},
+		{
+			id: "jbt_palagan",
+			type: "bridge",
+			x: 46,
+			y: 26,
+			w: 2,
+			d: 4,
+			h: 6,
+			wall: "#c9b79a",
+			label: "Jembatan Palagan"
+		},
+		{
+			id: "hartono",
+			type: "mall",
+			x: 29,
+			y: 34,
+			w: 5,
+			d: 3,
+			h: 36,
+			wall: "#c9d2da",
+			label: "Hartono Mall",
+			sub: "Mal"
+		},
+		{
+			id: "halte_palagan",
+			type: "halte",
+			x: 41,
+			y: 17,
+			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Trans Jogja Palagan"
+		},
+		{
+			id: "sma7",
+			type: "school",
+			x: 38,
+			y: 37,
+			w: 4,
+			d: 2,
+			h: 24,
+			wall: "#d7c8e6",
+			roof: "#3b6ea5",
+			label: "SMA Negeri Sinduadi"
+		},
+		{
+			id: "rusunawa",
+			type: "flat",
+			x: 42,
+			y: 36,
+			w: 3,
+			d: 2,
+			h: 48,
+			wall: "#bcd7ec",
+			label: "Rusunawa Sinduadi"
+		},
+		{
+			id: "hotel",
+			type: "flat",
+			x: 49,
+			y: 34,
+			w: 4,
+			d: 3,
+			h: 58,
+			wall: "#e8d2be",
+			label: "Hotel Sinduadi"
+		},
+		{
+			id: "h_s1",
+			type: "house",
+			x: 4,
+			y: 35,
+			w: 2,
+			d: 2,
+			h: 14,
+			wall: "#e8c58c",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h_s2",
+			type: "house",
+			x: 14,
+			y: 36,
+			w: 2,
+			d: 2,
+			h: 14,
+			wall: "#f0d6c0",
+			roof: "#d35400",
+			tin: true
+		},
+		{
+			id: "rv_selatan",
+			type: "rival",
+			x: 29,
+			y: 38,
+			w: 3,
+			d: 2,
+			h: 26,
+			wall: "#f1e3c8",
+			roof: "#8e6bbf",
+			label: "Kost Eksklusif Monjali",
+			sub: "Saingan"
+		}
+	],
+	landmarks: [
+		{
+			id: "kaliurang",
+			x: 26.5,
+			y: 12,
+			z: 6,
+			text: "JL. KALIURANG",
+			tone: "dark"
+		},
+		{
+			id: "persatuan",
+			x: 6,
+			y: 18.5,
+			z: 6,
+			text: "JL. PERSATUAN",
+			tone: "dark"
+		},
+		{
+			id: "palagan",
+			x: 46.5,
+			y: 12,
+			z: 6,
+			text: "JL. PALAGAN TENTARA PELAJAR",
+			tone: "dark"
+		},
+		{
+			id: "gang",
+			x: 36.5,
+			y: 11,
+			z: 6,
+			text: "GANG POGUNG",
+			tone: "green"
+		},
+		{
+			id: "kampus",
+			x: 10,
+			y: 5.2,
+			z: 14,
+			text: "KAMPUS UGM",
+			tone: "red"
+		},
+		{
+			id: "selokan",
+			x: 8,
+			y: 27.8,
+			z: 4,
+			text: "SELOKAN MATARAM",
+			tone: "blue"
+		},
+		{
+			id: "sawah",
+			x: 38,
+			y: 2.6,
+			z: 4,
+			text: "PERSAWAHAN SINDUADI",
+			tone: "green"
+		},
+		{
+			id: "sawah2",
+			x: 10,
+			y: 36,
+			z: 4,
+			text: "SAWAH KARANGWUNI",
+			tone: "green"
+		},
+		{
+			id: "taman",
+			x: 21.5,
+			y: 8.3,
+			z: 6,
+			text: "BUNDARAN UGM",
+			tone: "green"
+		},
+		{
+			id: "lapangan",
+			x: 22,
+			y: 37,
+			z: 4,
+			text: "LAPANGAN DESA",
+			tone: "green"
+		}
+	],
+	guardPost: {
+		x: 31,
+		y: 15
+	},
+	staffSpots: {
+		satpam: [31.55, 14.6],
+		pengelola: [32.55, 14.6],
+		tukang: [29.6, 15.5],
+		sapu: [[29.5, 17.5], [33.5, 17.5]],
+		bahan: [29.6, 14.5]
+	},
+	poles: [
+		[35.5, 8.5],
+		[37.5, 8.5],
+		[35.5, 12.5],
+		[37.5, 12.5],
+		[35.5, 21.5],
+		[37.5, 21.5],
+		[11.5, 9.5],
+		[13.5, 9.5]
+	],
+	wires: [
+		[[35.5, 8.5], [35.5, 12.5]],
+		[[37.5, 8.5], [37.5, 12.5]],
+		[[35.5, 8.5], [37.5, 8.5]],
+		[[35.5, 12.5], [37.5, 12.5]],
+		[[35.5, 12.5], [35.5, 21.5]],
+		[[37.5, 12.5], [37.5, 21.5]],
+		[[35.5, 21.5], [37.5, 21.5]],
+		[[11.5, 9.5], [13.5, 9.5]]
+	],
+	bunting: [
+		[[25.5, 9.5], [28.5, 9.5]],
+		[[35.5, 9.5], [37.5, 9.5]],
+		[[45.5, 9.5], [48.5, 9.5]],
+		[[11.5, 21.5], [13.5, 21.5]],
+		[[25.5, 21.5], [28.5, 21.5]]
+	],
+	signals: [
+		{
+			x: 25,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 28,
+			y: 20,
+			phase: 0
+		},
+		{
+			x: 28,
+			y: 17,
+			phase: 1
+		},
+		{
+			x: 25,
+			y: 20,
+			phase: 1
+		},
+		{
+			x: 25,
+			y: 4,
+			phase: 0
+		},
+		{
+			x: 28,
+			y: 6,
+			phase: 0
+		},
+		{
+			x: 28,
+			y: 4,
+			phase: 1
+		},
+		{
+			x: 25,
+			y: 6,
+			phase: 1
+		},
+		{
+			x: 45,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 48,
+			y: 20,
+			phase: 0
+		},
+		{
+			x: 48,
+			y: 17,
+			phase: 1
+		},
+		{
+			x: 45,
+			y: 20,
+			phase: 1
+		},
+		{
+			x: 25,
+			y: 23,
+			phase: 0
+		},
+		{
+			x: 28,
+			y: 25,
+			phase: 0
+		}
+	],
+	parked: [
+		{
+			x: 39.5,
+			y: 9.55,
+			color: "#d9534f"
+		},
+		{
+			x: 42.5,
+			y: 9.55,
+			color: "#2a9d8f",
+			flip: true
+		},
+		{
+			x: 39.5,
+			y: 12.55,
+			color: "#5b7c99"
+		},
+		{
+			x: 42.5,
+			y: 12.55,
+			color: "#f6d36b",
+			flip: true
+		},
+		{
+			x: 30.4,
+			y: 14.6,
+			color: "#8e6bbf"
+		},
+		{
+			x: 32.4,
+			y: 16.4,
+			color: "#d9534f",
+			flip: true
+		},
+		{
+			x: 31.5,
+			y: 8.5,
+			color: "#2a9d8f"
+		},
+		{
+			x: 2.5,
+			y: 16.5,
+			color: "#e8794f"
+		},
+		{
+			x: 8.5,
+			y: 16.45,
+			color: "#5b7c99",
+			flip: true
+		},
+		{
+			x: 15.5,
+			y: 16.5,
+			color: "#f6d36b"
+		},
+		{
+			x: 2.5,
+			y: 22.55,
+			color: "#d9534f"
+		},
+		{
+			x: 8.5,
+			y: 20.6,
+			color: "#2a9d8f",
+			flip: true
+		},
+		{
+			x: 20.5,
+			y: 20.55,
+			color: "#e8794f"
+		},
+		{
+			x: 39.5,
+			y: 20.55,
+			color: "#8e6bbf",
+			flip: true
+		},
+		{
+			x: 51.5,
+			y: 16.5,
+			color: "#5b7c99"
+		},
+		{
+			x: 30.5,
+			y: 20.6,
+			color: "#f6d36b"
+		},
+		{
+			x: 44.5,
+			y: 22.55,
+			color: "#d9534f",
+			flip: true
+		},
+		{
+			x: 35.5,
+			y: 33.5,
+			color: "#2a9d8f"
+		}
+	],
+	stalls: [
+		{
+			x: 33.5,
+			y: 20.5,
+			color: "#e8794f",
+			label: "Angkringan Pogung",
+			hours: [[17, 24], [0, 2]]
+		},
+		{
+			x: 24.5,
+			y: 20.5,
+			color: "#2a9d8f",
+			label: "Es teh UGM",
+			hours: [[7, 21]]
+		},
+		{
+			x: 10.5,
+			y: 6.5,
+			color: "#f4a261",
+			label: "Nasi kucing",
+			hours: [[17, 24], [0, 1]]
+		},
+		{
+			x: 40.5,
+			y: 6.5,
+			color: "#d9534f",
+			label: "Sate klathak",
+			hours: [[16, 24]]
+		},
+		{
+			x: 29.5,
+			y: 23.5,
+			color: "#8e6bbf",
+			label: "Wedang ronde",
+			hours: [[18, 24], [0, 1]]
+		},
+		{
+			x: 3.5,
+			y: 20.5,
+			color: "#e8794f",
+			label: "Gudeg pagi",
+			hours: [[5, 11]]
+		},
+		{
+			x: 20.5,
+			y: 17.5,
+			color: "#2a9d8f",
+			label: "Es dawet",
+			hours: [[9, 19]]
+		},
+		{
+			x: 44.5,
+			y: 32.5,
+			color: "#f4a261",
+			label: "Angkringan Monjali",
+			hours: [[17, 24], [0, 2]]
+		}
+	],
+	juraganSpot: [33.4, 14.6],
+	jumps: [
+		{
+			icon: "🎓",
+			label: "Kampus",
+			x: 12,
+			y: 8
+		},
+		{
+			icon: "🏘️",
+			label: "Kampung",
+			x: 40,
+			y: 11
+		},
+		{
+			icon: "🌾",
+			label: "Sawah",
+			x: 35,
+			y: 2
+		},
+		{
+			icon: "🛍️",
+			label: "Monjali",
+			x: 38,
+			y: 35
+		}
+	],
+	traffic: [
+		{
+			id: "y1",
+			kind: "motor",
+			axis: "x",
+			lane: 18.4,
+			from: 0,
+			to: 54,
+			dur: 34,
+			delay: 0,
+			color: "#d9534f"
+		},
+		{
+			id: "y2",
+			kind: "motor",
+			axis: "x",
+			lane: 18.7,
+			from: 0,
+			to: 54,
+			dur: 30,
+			delay: -12,
+			color: "#2a9d8f"
+		},
+		{
+			id: "y3",
+			kind: "bus",
+			axis: "x",
+			lane: 18.55,
+			from: 0,
+			to: 54,
+			dur: 62,
+			delay: -22,
+			color: "#e8a21c"
+		},
+		{
+			id: "y4",
+			kind: "mpv",
+			axis: "x",
+			lane: 18.65,
+			from: 0,
+			to: 54,
+			dur: 52,
+			delay: -35,
+			color: "#5b7c99"
+		},
+		{
+			id: "y5",
+			kind: "motor",
+			axis: "x",
+			lane: 19.3,
+			from: 0,
+			to: 54,
+			dur: 32,
+			delay: -6,
+			color: "#f6d36b",
+			reverse: true
+		},
+		{
+			id: "y6",
+			kind: "sedan",
+			axis: "x",
+			lane: 19.6,
+			from: 0,
+			to: 54,
+			dur: 48,
+			delay: -26,
+			color: "#8e6bbf",
+			reverse: true
+		},
+		{
+			id: "y7",
+			kind: "becak",
+			axis: "x",
+			lane: 19.45,
+			from: 0,
+			to: 54,
+			dur: 96,
+			delay: -40,
+			color: "#e8794f",
+			reverse: true
+		},
+		{
+			id: "y8",
+			kind: "bus",
+			axis: "x",
+			lane: 19.4,
+			from: 0,
+			to: 54,
+			dur: 66,
+			delay: -50,
+			color: "#e8a21c",
+			reverse: true
+		},
+		{
+			id: "y9",
+			kind: "angkot",
+			axis: "x",
+			lane: 18.5,
+			from: 0,
+			to: 54,
+			dur: 70,
+			delay: -8,
+			color: "#2a9d8f"
+		},
+		{
+			id: "y10",
+			kind: "motor",
+			axis: "x",
+			lane: 5.3,
+			from: 0,
+			to: 54,
+			dur: 32,
+			delay: -3,
+			color: "#1f8f4f"
+		},
+		{
+			id: "y11",
+			kind: "mpv",
+			axis: "x",
+			lane: 5.7,
+			from: 0,
+			to: 54,
+			dur: 50,
+			delay: -20,
+			color: "#e8794f",
+			reverse: true
+		},
+		{
+			id: "y12",
+			kind: "becak",
+			axis: "x",
+			lane: 5.5,
+			from: 0,
+			to: 54,
+			dur: 100,
+			delay: -33,
+			color: "#3b9585"
+		},
+		{
+			id: "y13",
+			kind: "motor",
+			axis: "x",
+			lane: 24.3,
+			from: 0,
+			to: 54,
+			dur: 36,
+			delay: -11,
+			color: "#d9534f"
+		},
+		{
+			id: "y14",
+			kind: "sedan",
+			axis: "x",
+			lane: 24.7,
+			from: 0,
+			to: 54,
+			dur: 54,
+			delay: -28,
+			color: "#5b7c99",
+			reverse: true
+		},
+		{
+			id: "y15",
+			kind: "motor",
+			axis: "x",
+			lane: 31.3,
+			from: 0,
+			to: 54,
+			dur: 34,
+			delay: -9,
+			color: "#f6d36b"
+		},
+		{
+			id: "y16",
+			kind: "angkot",
+			axis: "x",
+			lane: 31.7,
+			from: 0,
+			to: 54,
+			dur: 64,
+			delay: -30,
+			color: "#e76f51",
+			reverse: true
+		},
+		{
+			id: "y17",
+			kind: "motor",
+			axis: "y",
+			lane: 26.35,
+			from: 0,
+			to: 40,
+			dur: 30,
+			delay: -4,
+			color: "#d9534f"
+		},
+		{
+			id: "y18",
+			kind: "mpv",
+			axis: "y",
+			lane: 26.65,
+			from: 0,
+			to: 40,
+			dur: 46,
+			delay: -18,
+			color: "#3b9585"
+		},
+		{
+			id: "y19",
+			kind: "bus",
+			axis: "y",
+			lane: 26.5,
+			from: 0,
+			to: 40,
+			dur: 60,
+			delay: -34,
+			color: "#e8a21c"
+		},
+		{
+			id: "y20",
+			kind: "motor",
+			axis: "y",
+			lane: 27.35,
+			from: 0,
+			to: 40,
+			dur: 28,
+			delay: -9,
+			color: "#f6d36b",
+			reverse: true
+		},
+		{
+			id: "y21",
+			kind: "sedan",
+			axis: "y",
+			lane: 27.65,
+			from: 0,
+			to: 40,
+			dur: 44,
+			delay: -24,
+			color: "#8e6bbf",
+			reverse: true
+		},
+		{
+			id: "y22",
+			kind: "andong",
+			axis: "y",
+			lane: 27.5,
+			from: 0,
+			to: 40,
+			dur: 110,
+			delay: -50,
+			color: "#a9783f",
+			reverse: true
+		},
+		{
+			id: "y23",
+			kind: "angkot",
+			axis: "y",
+			lane: 26.45,
+			from: 0,
+			to: 40,
+			dur: 68,
+			delay: -42,
+			color: "#2a9d8f"
+		},
+		{
+			id: "y24",
+			kind: "sedan",
+			axis: "y",
+			lane: 46.35,
+			from: 0,
+			to: 40,
+			dur: 40,
+			delay: -2,
+			color: "#3b6ea5"
+		},
+		{
+			id: "y25",
+			kind: "motor",
+			axis: "y",
+			lane: 46.65,
+			from: 0,
+			to: 40,
+			dur: 26,
+			delay: -15,
+			color: "#1f8f4f"
+		},
+		{
+			id: "y26",
+			kind: "mpv",
+			axis: "y",
+			lane: 47.35,
+			from: 0,
+			to: 40,
+			dur: 48,
+			delay: -21,
+			color: "#e8794f",
+			reverse: true
+		},
+		{
+			id: "y27",
+			kind: "motor",
+			axis: "y",
+			lane: 47.65,
+			from: 0,
+			to: 40,
+			dur: 28,
+			delay: -11,
+			color: "#d9534f",
+			reverse: true
+		},
+		{
+			id: "y28",
+			kind: "motor",
+			axis: "y",
+			lane: 36.3,
+			from: 5,
+			to: 25,
+			dur: 28,
+			delay: -3,
+			color: "#2a9d8f"
+		},
+		{
+			id: "y29",
+			kind: "motor",
+			axis: "y",
+			lane: 36.7,
+			from: 5,
+			to: 25,
+			dur: 30,
+			delay: -14,
+			color: "#f6d36b",
+			reverse: true
+		},
+		{
+			id: "y30",
+			kind: "becak",
+			axis: "y",
+			lane: 36.5,
+			from: 5,
+			to: 25,
+			dur: 92,
+			delay: -38,
+			color: "#8e6bbf"
+		},
+		{
+			id: "y31",
+			kind: "motor",
+			axis: "y",
+			lane: 12.3,
+			from: 0,
+			to: 25,
+			dur: 30,
+			delay: -6,
+			color: "#d9534f"
+		},
+		{
+			id: "y32",
+			kind: "sedan",
+			axis: "y",
+			lane: 12.7,
+			from: 0,
+			to: 25,
+			dur: 46,
+			delay: -22,
+			color: "#5b7c99",
+			reverse: true
+		}
+	],
+	crossings: {
+		x: [
+			[12, 13],
+			[26, 28],
+			[36, 37],
+			[46, 48]
+		],
+		y: [
+			[5, 6],
+			[18, 20],
+			[24, 25],
+			[31, 32]
+		]
+	},
+	busStops: [
+		22.5,
+		31.5,
+		42.5
+	],
+	paint(fill) {
+		fill(0, 0, 25, 4, "c");
+		fill(29, 0, 20, 4, "w");
+		fill(49, 0, 5, 4, "c");
+		fill(0, 33, 25, 7, "w");
+		fill(25, 33, 4, 7, "w");
+		for (const y of [
+			4,
+			6,
+			17,
+			20,
+			23,
+			25,
+			30,
+			32
+		]) fill(0, y, 54, 1, "=");
+		for (const x of [
+			11,
+			13,
+			25,
+			28,
+			35,
+			37,
+			45,
+			48
+		]) {
+			fill(x, 0, 1, 26, "=");
+			fill(x, 30, 1, 10, "=");
+		}
+		for (const y of [
+			5,
+			24,
+			31
+		]) fill(0, y, 54, 1, "#");
+		fill(0, 18, 54, 2, "#");
+		for (const [x, w] of [
+			[12, 1],
+			[26, 2],
+			[36, 1],
+			[46, 2]
+		]) {
+			fill(x, 0, w, 26, "#");
+			fill(x, 30, w, 10, "#");
+		}
+		fill(0, 26, 54, 1, "s");
+		fill(0, 27, 54, 2, "~");
+		fill(0, 29, 54, 1, "s");
+		fill(6, 11, 5, 6, "p");
+		fill(19, 7, 6, 7, "p");
+		fill(19, 14, 6, 3, "p");
+		fill(20, 36, 5, 3, "g");
+		fill(43, 15, 2, 2, "g");
+	},
+	specialWalkers: [[
+		"bakso",
+		3,
+		6,
+		{
+			kind: "pedagang",
+			shirt: "#2a9d8f",
+			crowd: .1,
+			hours: [[10, 22]]
+		}
+	], [
+		"wedang",
+		35,
+		20,
+		{
+			kind: "pedagang",
+			shirt: "#8a5a3c",
+			crowd: .1,
+			hours: [[17, 24]]
+		}
+	]],
+	ambient({ runs, walkerOf, idle }) {
+		const out = [];
+		const west = runs.filter((r) => r.axis === "x" && (r.fixed === 17 || r.fixed === 6) && r.a <= 12).sort((p, q) => q.b - q.a - (p.b - p.a));
+		const kampusHours = [
+			[7, 9.5],
+			[12, 13.5],
+			[15.5, 17.5]
+		];
+		west.slice(0, 2).forEach((r, i) => {
+			for (let k = 0; k < 3; k++) out.push(walkerOf(`mhs${i}_${k}`, r, 31 + k * 6 + i, {
+				kind: "mahasiswa",
+				shirt: "#2c5d8a",
+				hours: kampusHours,
+				crowd: void 0,
+				dur: 20 + k * 4,
+				delay: -k * 7
+			}));
+		});
+		out.push(idle("ojol1", "ojol", 24.5, 16.6, -1, {
+			hours: [[6, 22]],
+			crowd: .1
+		}));
+		out.push(idle("ojol2", "ojol", 28.5, 21.4, 1, {
+			hours: [[7, 22]],
+			crowd: .3,
+			shirt: "#2f7d4f"
+		}));
+		out.push(idle("ojol3", "ojol", 35.5, 32.4, 1, {
+			hours: [[8, 22]],
+			crowd: .25,
+			shirt: "#1f8f4f"
+		}));
+		out.push(idle("asongan1", "asongan", 28.6, 16.7, -1, {
+			hours: [[7, 21]],
+			crowd: .45,
+			shirt: "#e76f51"
+		}));
+		out.push(idle("asongan2", "asongan", 45.5, 20.4, 1, {
+			hours: [[8, 20]],
+			crowd: .4,
+			shirt: "#5b9bd5"
+		}));
+		return out;
+	}
+};
+/** Pohon peneduh otomatis: rumput di tepi trotoar yang tidak menimpa bangunan, kavling, jalan, atau perabot. */
+function autoTrees(spec) {
+	const g = gridOf(spec);
+	const solid = solidOf(spec);
+	const taken = /* @__PURE__ */ new Set();
+	const mark = (x, y) => {
+		taken.add(`${Math.floor(x)},${Math.floor(y)}`);
+	};
+	spec.poles.forEach(([x, y]) => mark(x, y));
+	spec.stalls.forEach((s) => mark(s.x, s.y));
+	spec.signals.forEach((s) => mark(s.x, s.y));
+	spec.parked.forEach((p) => mark(p.x, p.y));
+	const near = (x, y) => [
+		[1, 0],
+		[-1, 0],
+		[0, 1],
+		[0, -1]
+	].some(([dx, dy]) => g[y + dy]?.[x + dx] === "=");
+	const out = [];
+	for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+		const c = g[y][x];
+		if (c !== "." && c !== "p" || taken.has(`${x},${y}`)) continue;
+		if (solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) continue;
+		const h = tileHash(x, y, 3);
+		if (c === "." && near(x, y) && h % 5 === 0 || c === "p" && h % 4 === 0) out.push([x, y]);
+	}
+	return out;
+}
+const YOGYAKARTA_SPEC = {
+	...core,
+	trees: autoTrees(core)
+};
+const JAKARTA_SPEC = {
+	id: "jakarta",
+	districtName: "Setiabudi – SCBD – Tebet, Jakarta Selatan",
+	features: {
+		busway: true,
+		mrt: true,
+		cfd: true,
+		nightMarket: true,
+		flood: true,
+		north: true
+	},
+	kostSpot: {
+		x: 11,
+		y: 9,
+		d: 2
+	},
+	lots: [
+		{
+			id: "lot_belakang",
+			x: 11,
+			y: 7,
+			w: 2,
+			d: 2,
+			name: "Tanah belakang kost",
+			price: 4e7
+		},
+		{
+			id: "lot_pojok",
+			x: 11,
+			y: 21,
+			w: 2,
+			d: 2,
+			name: "Tanah pojok gang",
+			price: 75e6
+		},
+		{
+			id: "lot_ujung",
+			x: 14,
+			y: 20,
+			w: 2,
+			d: 3,
+			name: "Tanah ujung gang",
+			price: 6e7
+		},
+		{
+			id: "lot_c1",
+			x: 23,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Blok C1",
+			price: 45e6
+		},
+		{
+			id: "lot_c2",
+			x: 26,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Blok C2",
+			price: 48e6
+		},
+		{
+			id: "lot_c3",
+			x: 33,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Blok C3",
+			price: 52e6
+		},
+		{
+			id: "lot_c4",
+			x: 36,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Blok C4",
+			price: 58e6
+		},
+		{
+			id: "lot_d1",
+			x: 45,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Rasuna 1",
+			price: 85e6
+		},
+		{
+			id: "lot_d2",
+			x: 48,
+			y: 1,
+			w: 2,
+			d: 2,
+			name: "Kavling Rasuna 2",
+			price: 95e6
+		},
+		{
+			id: "lot_tebet1",
+			x: 11,
+			y: 37,
+			w: 2,
+			d: 2,
+			name: "Kavling Tebet Barat",
+			price: 7e7
+		},
+		{
+			id: "lot_tebet2",
+			x: 14,
+			y: 37,
+			w: 2,
+			d: 2,
+			name: "Kavling Tebet Tengah",
+			price: 78e6
+		},
+		{
+			id: "lot_tebet3",
+			x: 45,
+			y: 37,
+			w: 2,
+			d: 2,
+			name: "Kavling Mega Kuningan",
+			price: 115e6
+		},
+		{
+			id: "lot_utara1",
+			x: 3,
+			y: 2,
+			w: 2,
+			d: 2,
+			name: "Kavling Menteng Utara",
+			price: 105e6,
+			requiresNorth: true
+		},
+		{
+			id: "lot_utara2",
+			x: 13,
+			y: 2,
+			w: 2,
+			d: 2,
+			name: "Kavling Boulevard Utara",
+			price: 125e6,
+			requiresNorth: true
+		}
+	],
+	parking: {
+		x: 16,
+		y: 9,
+		w: 2,
+		d: 2
+	},
+	buildings: [
+		{
+			id: "lk1",
+			type: "locked",
+			x: 0,
+			y: 0,
+			w: 2,
+			d: 2,
+			h: 70,
+			wall: "#4a5058"
+		},
+		{
+			id: "lk2",
+			type: "locked",
+			x: 3,
+			y: 0,
+			w: 3,
+			d: 2,
+			h: 52,
+			wall: "#454b53"
+		},
+		{
+			id: "lk3",
+			type: "locked",
+			x: 7,
+			y: 0,
+			w: 2,
+			d: 3,
+			h: 84,
+			wall: "#4a5058"
+		},
+		{
+			id: "lk4",
+			type: "locked",
+			x: 10,
+			y: 0,
+			w: 2,
+			d: 2,
+			h: 60,
+			wall: "#41474f"
+		},
+		{
+			id: "lk5",
+			type: "locked",
+			x: 0,
+			y: 3,
+			w: 3,
+			d: 1,
+			h: 36,
+			wall: "#525a63"
+		},
+		{
+			id: "lk6",
+			type: "locked",
+			x: 13,
+			y: 0,
+			w: 3,
+			d: 2,
+			h: 66,
+			wall: "#454b53"
+		},
+		{
+			id: "lk7",
+			type: "locked",
+			x: 16,
+			y: 1,
+			w: 2,
+			d: 2,
+			h: 48,
+			wall: "#4a5058"
+		},
+		{
+			id: "h1",
+			type: "house",
+			x: 0,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#e8c58c",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h2",
+			type: "house",
+			x: 3,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#c9d9e8",
+			roof: "#e67e22"
+		},
+		{
+			id: "h3",
+			type: "house",
+			x: 6,
+			y: 7,
+			w: 1,
+			d: 2,
+			h: 14,
+			wall: "#f0d6c0",
+			roof: "#d35400"
+		},
+		{
+			id: "rv1",
+			type: "rival",
+			x: 0,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 26,
+			wall: "#f1e3c8",
+			roof: "#8e6bbf",
+			label: "Kost Pak Joko",
+			sub: "Saingan"
+		},
+		{
+			id: "h4",
+			type: "house",
+			x: 3,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#d9e8c9",
+			roof: "#2e8b6a",
+			tin: true
+		},
+		{
+			id: "h5",
+			type: "house",
+			x: 6,
+			y: 10,
+			w: 1,
+			d: 2,
+			h: 15,
+			wall: "#e5d4f0",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "rv3",
+			type: "rival",
+			x: 14,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 26,
+			wall: "#ece0c6",
+			roof: "#3b6ea5",
+			label: "Kost Putri Melati Indah",
+			sub: "Saingan"
+		},
+		{
+			id: "h6",
+			type: "house",
+			x: 17,
+			y: 7,
+			w: 1,
+			d: 2,
+			h: 14,
+			wall: "#c9d9e8",
+			roof: "#2e8b6a"
+		},
+		{
+			id: "warteg",
+			type: "shop",
+			x: 16,
+			y: 12,
+			w: 2,
+			d: 1,
+			h: 12,
+			wall: "#cfe8dd",
+			roof: "#e8794f",
+			label: "Warteg Bahari"
+		},
+		{
+			id: "ronda",
+			type: "house",
+			x: 13,
+			y: 12,
+			w: 1,
+			d: 1,
+			h: 10,
+			wall: "#e8d9b0",
+			roof: "#7a5233",
+			label: "Pos Ronda"
+		},
+		{
+			id: "bb1",
+			type: "billboard",
+			x: 6,
+			y: 12,
+			w: 1,
+			d: 1,
+			h: 46,
+			wall: "#e9c46a"
+		},
+		{
+			id: "bb2",
+			type: "billboard",
+			x: 36,
+			y: 13,
+			w: 1,
+			d: 1,
+			h: 46,
+			wall: "#2a9d8f"
+		},
+		{
+			id: "halte1",
+			type: "halte",
+			x: 14,
+			y: 17,
+			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Setiabudi"
+		},
+		{
+			id: "halte2",
+			type: "halte",
+			x: 24,
+			y: 13,
+			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Karet"
+		},
+		{
+			id: "jpo1",
+			type: "jpo",
+			x: 12,
+			y: 13,
+			w: 1,
+			d: 5,
+			h: 18,
+			wall: "#d9dde2",
+			label: "JPO"
+		},
+		{
+			id: "jpo2",
+			type: "jpo",
+			x: 28,
+			y: 13,
+			w: 1,
+			d: 5,
+			h: 18,
+			wall: "#d9dde2"
+		},
+		{
+			id: "mrt",
+			type: "mrt",
+			x: 23,
+			y: 7,
+			w: 4,
+			d: 2,
+			h: 16,
+			wall: "#e6edf2",
+			label: "MRT Setiabudi",
+			sub: "Stasiun"
+		},
+		{
+			id: "tugu",
+			type: "monumen",
+			x: 25,
+			y: 10,
+			w: 2,
+			d: 2,
+			h: 76,
+			wall: "#d8d2c2",
+			label: "Tugu Selamat Datang"
+		},
+		{
+			id: "tw0",
+			type: "tower",
+			x: 27,
+			y: 7,
+			w: 2,
+			d: 2,
+			h: 92,
+			wall: "#6f93ad",
+			label: "Menara Setiabudi"
+		},
+		{
+			id: "bb3",
+			type: "billboard",
+			x: 26,
+			y: 17,
+			w: 1,
+			d: 1,
+			h: 46,
+			wall: "#d9534f"
+		},
+		{
+			id: "tw3",
+			type: "tower",
+			x: 32,
+			y: 7,
+			w: 3,
+			d: 3,
+			h: 126,
+			wall: "#5d7f99",
+			label: "Menara Kuningan"
+		},
+		{
+			id: "tw4",
+			type: "tower",
+			x: 36,
+			y: 7,
+			w: 3,
+			d: 3,
+			h: 146,
+			wall: "#7b8fa3"
+		},
+		{
+			id: "flat1",
+			type: "flat",
+			x: 32,
+			y: 11,
+			w: 3,
+			d: 2,
+			h: 58,
+			wall: "#f2c6c2",
+			roof: void 0,
+			label: "Rusun Setiabudi"
+		},
+		{
+			id: "tw7",
+			type: "tower",
+			x: 36,
+			y: 11,
+			w: 2,
+			d: 2,
+			h: 98,
+			wall: "#8aa9bd"
+		},
+		{
+			id: "ruko1",
+			type: "ruko",
+			x: 0,
+			y: 18,
+			w: 2,
+			d: 1,
+			h: 36,
+			wall: "#f4c7a1",
+			label: "Ruko Sudirman"
+		},
+		{
+			id: "ruko2",
+			type: "ruko",
+			x: 2,
+			y: 18,
+			w: 2,
+			d: 1,
+			h: 36,
+			wall: "#bfe0d6"
+		},
+		{
+			id: "sd",
+			type: "school",
+			x: 4,
+			y: 18,
+			w: 3,
+			d: 2,
+			h: 24,
+			wall: "#d7c8e6",
+			roof: "#3b6ea5",
+			label: "SD Negeri 07"
+		},
+		{
+			id: "h7",
+			type: "house",
+			x: 4,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#f0d6c0",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h8",
+			type: "house",
+			x: 6,
+			y: 21,
+			w: 1,
+			d: 2,
+			h: 14,
+			wall: "#c9d9e8",
+			roof: "#e67e22",
+			tin: true
+		},
+		{
+			id: "masjid",
+			type: "masjid",
+			x: 11,
+			y: 18,
+			w: 4,
+			d: 2,
+			h: 20,
+			wall: "#f3efe2",
+			label: "Masjid Al-Ikhlas"
+		},
+		{
+			id: "pasar",
+			type: "shop",
+			x: 16,
+			y: 21,
+			w: 3,
+			d: 2,
+			h: 14,
+			wall: "#f6efe0",
+			roof: void 0,
+			label: "Pasar Rakyat"
+		},
+		{
+			id: "rusun",
+			type: "flat",
+			x: 16,
+			y: 18,
+			w: 3,
+			d: 2,
+			h: 44,
+			wall: "#bcd7ec",
+			label: "Rusun Gang Mawar"
+		},
+		{
+			id: "mall",
+			type: "mall",
+			x: 23,
+			y: 18,
+			w: 5,
+			d: 3,
+			h: 36,
+			wall: "#c9d2da",
+			label: "Plaza Setiabudi",
+			sub: "Mal"
+		},
+		{
+			id: "bioskop",
+			type: "cinema",
+			x: 23,
+			y: 21,
+			w: 3,
+			d: 2,
+			h: 26,
+			wall: "#b9c7d1",
+			label: "Bioskop & Foodcourt",
+			sub: "Level 10 • Rp 250jt"
+		},
+		{
+			id: "kampus",
+			type: "campus",
+			x: 32,
+			y: 20,
+			w: 4,
+			d: 3,
+			h: 40,
+			wall: "#ece0c6",
+			label: "Universitas Nusantara",
+			sub: "Blok B"
+		},
+		{
+			id: "rv2",
+			type: "rival",
+			x: 36,
+			y: 20,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#e6d5ef",
+			roof: "#8e6bbf",
+			label: "Griya Anyar",
+			sub: "Saingan"
+		},
+		{
+			id: "tw5",
+			type: "tower",
+			x: 32,
+			y: 18,
+			w: 3,
+			d: 2,
+			h: 112,
+			wall: "#6a8aa4"
+		},
+		{
+			id: "tw6",
+			type: "tower",
+			x: 36,
+			y: 18,
+			w: 3,
+			d: 2,
+			h: 100,
+			wall: "#7f97ab"
+		},
+		{
+			id: "arsip",
+			type: "kolonial",
+			x: 38,
+			y: 0,
+			w: 2,
+			d: 3,
+			h: 34,
+			wall: "#efe4c8",
+			label: "Gedung Arsip Tua",
+			sub: "Bangunan kolonial"
+		},
+		{
+			id: "jembatan",
+			type: "bridge",
+			x: 20,
+			y: 26,
+			w: 2,
+			d: 5,
+			h: 6,
+			wall: "#c9b79a",
+			label: "Jembatan",
+			sub: "Level 14 • Rp 1,2M"
+		},
+		{
+			id: "jembatan_timur",
+			type: "bridge",
+			x: 42,
+			y: 26,
+			w: 2,
+			d: 5,
+			h: 6,
+			wall: "#c9b79a",
+			label: "Jembatan Rasuna"
+		},
+		{
+			id: "tw8",
+			type: "tower",
+			x: 51,
+			y: 0,
+			w: 3,
+			d: 3,
+			h: 158,
+			wall: "#56758f",
+			label: "Menara SCBD"
+		},
+		{
+			id: "tw9",
+			type: "tower",
+			x: 45,
+			y: 7,
+			w: 3,
+			d: 3,
+			h: 138,
+			wall: "#6687a1",
+			label: "Menara Rasuna"
+		},
+		{
+			id: "tw10",
+			type: "tower",
+			x: 49,
+			y: 7,
+			w: 3,
+			d: 3,
+			h: 164,
+			wall: "#4d6b82",
+			label: "Wisma Nusantara"
+		},
+		{
+			id: "flat2",
+			type: "flat",
+			x: 50,
+			y: 11,
+			w: 3,
+			d: 2,
+			h: 68,
+			wall: "#e8d2be",
+			label: "Apartemen Rasuna"
+		},
+		{
+			id: "halte3",
+			type: "halte",
+			x: 45,
+			y: 17,
+			w: 3,
+			d: 1,
+			h: 10,
+			wall: "#bfe0ee",
+			label: "Halte Rasuna Said"
+		},
+		{
+			id: "jpo3",
+			type: "jpo",
+			x: 49,
+			y: 13,
+			w: 1,
+			d: 5,
+			h: 18,
+			wall: "#d9dde2",
+			label: "JPO Rasuna"
+		},
+		{
+			id: "bb4",
+			type: "billboard",
+			x: 45,
+			y: 13,
+			w: 1,
+			d: 1,
+			h: 48,
+			wall: "#e76f51"
+		},
+		{
+			id: "mall2",
+			type: "mall",
+			x: 45,
+			y: 18,
+			w: 4,
+			d: 3,
+			h: 40,
+			wall: "#d3dce3",
+			label: "SCBD Gallery",
+			sub: "Mal"
+		},
+		{
+			id: "tw11",
+			type: "tower",
+			x: 50,
+			y: 18,
+			w: 3,
+			d: 3,
+			h: 122,
+			wall: "#6f8ea6",
+			label: "Menara Mega"
+		},
+		{
+			id: "ruko3",
+			type: "ruko",
+			x: 45,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 36,
+			wall: "#f3d1b0",
+			label: "Kafe Rasuna"
+		},
+		{
+			id: "ruko4",
+			type: "ruko",
+			x: 48,
+			y: 21,
+			w: 2,
+			d: 2,
+			h: 36,
+			wall: "#c7e3da"
+		},
+		{
+			id: "kolonial2",
+			type: "kolonial",
+			x: 51,
+			y: 21,
+			w: 3,
+			d: 2,
+			h: 32,
+			wall: "#f0e6cc",
+			label: "Balai Budaya",
+			sub: "Bangunan kolonial"
+		},
+		{
+			id: "ruko5",
+			type: "ruko",
+			x: 1,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#f4c7a1",
+			label: "Kuliner Tebet"
+		},
+		{
+			id: "ruko6",
+			type: "ruko",
+			x: 4,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 34,
+			wall: "#cfe8dd"
+		},
+		{
+			id: "shop_tebet",
+			type: "shop",
+			x: 7,
+			y: 32,
+			w: 3,
+			d: 2,
+			h: 14,
+			wall: "#f6e7c8",
+			roof: "#e8794f",
+			label: "Pasar Tebet"
+		},
+		{
+			id: "h9",
+			type: "house",
+			x: 11,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#e8c58c",
+			roof: "#c0392b",
+			tin: true
+		},
+		{
+			id: "h10",
+			type: "house",
+			x: 14,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#c9d9e8",
+			roof: "#2e8b6a"
+		},
+		{
+			id: "h11",
+			type: "house",
+			x: 17,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#f0d6c0",
+			roof: "#d35400"
+		},
+		{
+			id: "flat3",
+			type: "flat",
+			x: 34,
+			y: 32,
+			w: 3,
+			d: 2,
+			h: 52,
+			wall: "#d9e4ec",
+			label: "Apartemen Tebet"
+		},
+		{
+			id: "ruko7",
+			type: "ruko",
+			x: 38,
+			y: 32,
+			w: 2,
+			d: 2,
+			h: 36,
+			wall: "#e5d4f0",
+			label: "Ruko Tebet Timur"
+		},
+		{
+			id: "tw12",
+			type: "tower",
+			x: 45,
+			y: 32,
+			w: 3,
+			d: 2,
+			h: 96,
+			wall: "#6c8ca3",
+			label: "Menara Selatan"
+		},
+		{
+			id: "flat4",
+			type: "flat",
+			x: 49,
+			y: 32,
+			w: 3,
+			d: 2,
+			h: 60,
+			wall: "#f2d3c2",
+			label: "Rusun Rasuna"
+		},
+		{
+			id: "sd2",
+			type: "school",
+			x: 6,
+			y: 37,
+			w: 3,
+			d: 2,
+			h: 24,
+			wall: "#d7c8e6",
+			roof: "#3b6ea5",
+			label: "SMA Negeri 26"
+		},
+		{
+			id: "h12",
+			type: "house",
+			x: 17,
+			y: 37,
+			w: 2,
+			d: 2,
+			h: 16,
+			wall: "#d9e8c9",
+			roof: "#2e8b6a"
+		},
+		{
+			id: "masjid2",
+			type: "masjid",
+			x: 35,
+			y: 37,
+			w: 4,
+			d: 2,
+			h: 22,
+			wall: "#f3efe2",
+			label: "Masjid Agung Tebet"
+		},
+		{
+			id: "kolonial3",
+			type: "kolonial",
+			x: 48,
+			y: 37,
+			w: 3,
+			d: 2,
+			h: 30,
+			wall: "#efe4c8",
+			label: "Museum Menteng",
+			sub: "Bangunan kolonial"
+		},
+		{
+			id: "h13",
+			type: "house",
+			x: 52,
+			y: 37,
+			w: 2,
+			d: 2,
+			h: 18,
+			wall: "#f0d6c0",
+			roof: "#c0392b"
+		}
+	],
+	trees: [
+		[1, 12],
+		[3, 12],
+		[5, 12],
+		[12, 11],
+		[15, 12],
+		[11, 12],
+		[13, 7],
+		[13, 8],
+		[18, 8],
+		[18, 10],
+		[18, 11],
+		[23, 10],
+		[24, 11],
+		[28, 10],
+		[28, 11],
+		[7, 19],
+		[3, 23],
+		[7, 20],
+		[12, 20],
+		[13, 22],
+		[19, 19],
+		[19, 21],
+		[39, 22],
+		[25, 3],
+		[28, 3],
+		[35, 3],
+		[39, 3],
+		[31, 2],
+		[24, 12],
+		[39, 12],
+		[39, 20],
+		[3, 13],
+		[16, 13],
+		[23, 13],
+		[34, 13],
+		[5, 17],
+		[24, 17],
+		[37, 17],
+		[46, 11],
+		[48, 10],
+		[48, 12],
+		[49, 11],
+		[47, 3],
+		[50, 3],
+		[53, 10],
+		[53, 12],
+		[47, 13],
+		[52, 13],
+		[51, 17],
+		[24, 32],
+		[26, 33],
+		[29, 32],
+		[31, 33],
+		[24, 38],
+		[27, 37],
+		[29, 38],
+		[32, 37],
+		[33, 39],
+		[10, 32],
+		[16, 33],
+		[39, 38],
+		[40, 32],
+		[48, 33],
+		[52, 32],
+		[10, 38],
+		[16, 39],
+		[47, 39]
+	],
+	landmarks: [
+		{
+			id: "cross",
+			x: 21,
+			y: 15.5,
+			z: 6,
+			text: "PERSIMPANGAN SETIABUDI",
+			tone: "dark"
+		},
+		{
+			id: "sudirman",
+			x: 5,
+			y: 15.5,
+			z: 6,
+			text: "JL. JEND. SUDIRMAN",
+			tone: "dark"
+		},
+		{
+			id: "gang",
+			x: 9.5,
+			y: 11,
+			z: 6,
+			text: "GANG MAWAR",
+			tone: "green"
+		},
+		{
+			id: "kanal",
+			x: 8,
+			y: 28,
+			z: 4,
+			text: "KANAL BANJIR",
+			tone: "blue"
+		},
+		{
+			id: "cbd",
+			x: 35.5,
+			y: 12.6,
+			z: 6,
+			text: "KAWASAN BISNIS",
+			tone: "red"
+		},
+		{
+			id: "taman",
+			x: 25.5,
+			y: 9.4,
+			z: 8,
+			text: "TAMAN TUGU",
+			tone: "green"
+		},
+		{
+			id: "lapangan",
+			x: 2,
+			y: 20.5,
+			z: 4,
+			text: "LAPANGAN",
+			tone: "green"
+		},
+		{
+			id: "blokc",
+			x: 30.5,
+			y: 1.2,
+			z: 20,
+			text: "BLOK C",
+			tone: "red"
+		},
+		{
+			id: "baru",
+			x: 9,
+			y: 2,
+			z: 100,
+			text: "KAWASAN BARU • SEGERA HADIR",
+			tone: "lock"
+		},
+		{
+			id: "rasuna",
+			x: 43,
+			y: 15.5,
+			z: 6,
+			text: "JL. H.R. RASUNA SAID",
+			tone: "dark"
+		},
+		{
+			id: "scbd",
+			x: 49,
+			y: 11.2,
+			z: 8,
+			text: "DISTRIK SCBD TIMUR",
+			tone: "red"
+		},
+		{
+			id: "tebet",
+			x: 12,
+			y: 35.5,
+			z: 6,
+			text: "JL. TEBET RAYA",
+			tone: "dark"
+		},
+		{
+			id: "ecopark",
+			x: 28,
+			y: 37.8,
+			z: 6,
+			text: "TAMAN TEBET ECO PARK",
+			tone: "green"
+		}
+	],
+	guardPost: {
+		x: 14,
+		y: 12
+	},
+	staffSpots: {
+		satpam: [14.55, 11.5],
+		pengelola: [15.55, 11.5],
+		tukang: [12.5, 12.5],
+		/** Tukang kebersihan menyapu trotoar di depan kost, bolak-balik. */
+		sapu: [[13.3, 13.5], [15.6, 13.5]],
+		/** Tumpukan bahan bangunan saat ada proyek. */
+		bahan: [11.5, 11.5]
+	},
+	poles: [
+		[8.5, 7.5],
+		[8.5, 11.5],
+		[10.5, 7.5],
+		[10.5, 11.5],
+		[8.5, 18.5],
+		[8.5, 21.5],
+		[10.5, 18.5],
+		[10.5, 21.5]
+	],
+	wires: [
+		[[8.5, 7.5], [8.5, 11.5]],
+		[[10.5, 7.5], [10.5, 11.5]],
+		[[8.5, 7.5], [10.5, 7.5]],
+		[[8.5, 11.5], [10.5, 11.5]],
+		[[8.5, 18.5], [8.5, 21.5]],
+		[[10.5, 18.5], [10.5, 21.5]],
+		[[8.5, 18.5], [10.5, 18.5]],
+		[[8.5, 21.5], [10.5, 21.5]],
+		[[10.5, 11.5], [10.5, 18.5]],
+		[[8.5, 11.5], [8.5, 18.5]]
+	],
+	bunting: [
+		[[19.5, 9.5], [22.5, 9.5]],
+		[[19.5, 20.5], [22.5, 20.5]],
+		[[29.5, 9.5], [31.5, 9.5]],
+		[[41.5, 9.5], [44.5, 9.5]],
+		[[19.5, 32.5], [22.5, 32.5]]
+	],
+	signals: [
+		{
+			x: 19,
+			y: 13,
+			phase: 0
+		},
+		{
+			x: 22,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 22,
+			y: 13,
+			phase: 1
+		},
+		{
+			x: 19,
+			y: 17,
+			phase: 1
+		},
+		{
+			x: 29,
+			y: 13,
+			phase: 1
+		},
+		{
+			x: 31,
+			y: 17,
+			phase: 1
+		},
+		{
+			x: 31,
+			y: 13,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 8,
+			y: 13,
+			phase: 0
+		},
+		{
+			x: 10,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 41,
+			y: 13,
+			phase: 0
+		},
+		{
+			x: 44,
+			y: 17,
+			phase: 0
+		},
+		{
+			x: 44,
+			y: 13,
+			phase: 1
+		},
+		{
+			x: 41,
+			y: 17,
+			phase: 1
+		},
+		{
+			x: 19,
+			y: 34,
+			phase: 0
+		},
+		{
+			x: 22,
+			y: 36,
+			phase: 0
+		},
+		{
+			x: 41,
+			y: 34,
+			phase: 0
+		},
+		{
+			x: 44,
+			y: 36,
+			phase: 0
+		}
+	],
+	parked: [
+		{
+			x: 2.5,
+			y: 9.55,
+			color: "#d9534f"
+		},
+		{
+			x: 5.5,
+			y: 9.6,
+			color: "#2a9d8f",
+			flip: true
+		},
+		{
+			x: 2.4,
+			y: 12.55,
+			color: "#5b7c99"
+		},
+		{
+			x: 6.4,
+			y: 9.4,
+			color: "#f6d36b"
+		},
+		{
+			x: 13.5,
+			y: 11.6,
+			color: "#8e6bbf"
+		},
+		{
+			x: 16.5,
+			y: 11.6,
+			color: "#d9534f",
+			flip: true
+		},
+		{
+			x: 18.5,
+			y: 9.55,
+			color: "#2a9d8f"
+		},
+		{
+			x: 4.5,
+			y: 20.55,
+			color: "#e8794f"
+		},
+		{
+			x: 6.5,
+			y: 20.5,
+			color: "#3b9585",
+			flip: true
+		},
+		{
+			x: 17.5,
+			y: 20.55,
+			color: "#5b7c99"
+		},
+		{
+			x: 35.5,
+			y: 12.5,
+			color: "#f6d36b"
+		},
+		{
+			x: 26.5,
+			y: 12.5,
+			color: "#d9534f"
+		},
+		{
+			x: 45.5,
+			y: 12.5,
+			color: "#2a9d8f"
+		},
+		{
+			x: 47.5,
+			y: 22.5,
+			color: "#e8794f",
+			flip: true
+		},
+		{
+			x: 3.5,
+			y: 33.5,
+			color: "#5b7c99"
+		},
+		{
+			x: 13.5,
+			y: 33.5,
+			color: "#d9534f",
+			flip: true
+		},
+		{
+			x: 37.5,
+			y: 33.5,
+			color: "#f6d36b"
+		},
+		{
+			x: 52.5,
+			y: 33.5,
+			color: "#8e6bbf"
+		}
+	],
+	stalls: [
+		{
+			x: 11.5,
+			y: 6,
+			color: "#e8794f",
+			label: "Nasi uduk",
+			hours: [[5, 11]]
+		},
+		{
+			x: 28.5,
+			y: 12.5,
+			color: "#2a9d8f",
+			label: "Kopi",
+			hours: [[6, 23]]
+		},
+		{
+			x: 22.5,
+			y: 22.5,
+			color: "#d9534f",
+			label: "Sate malam",
+			hours: [[17, 24], [0, 1]]
+		},
+		{
+			x: 47.5,
+			y: 12.5,
+			color: "#e8794f",
+			label: "Es kopi SCBD",
+			hours: [[7, 21]]
+		},
+		{
+			x: 25.5,
+			y: 31.5,
+			color: "#2a9d8f",
+			label: "Es kelapa Tebet",
+			hours: [[8, 19]]
+		},
+		{
+			x: 10.5,
+			y: 34.5,
+			color: "#f4a261",
+			label: "Angkringan Tebet",
+			hours: [[17, 24], [0, 2]]
+		}
+	],
+	juraganSpot: [13.4, 11.4],
+	traffic: [
+		{
+			id: "t1",
+			kind: "mpv",
+			axis: "x",
+			lane: 16.6,
+			from: 0,
+			to: 54,
+			dur: 50,
+			delay: 0,
+			color: "#e8794f"
+		},
+		{
+			id: "t2",
+			kind: "angkot",
+			axis: "x",
+			lane: 16.3,
+			from: 0,
+			to: 54,
+			dur: 60,
+			delay: -28,
+			color: "#2a9d8f"
+		},
+		{
+			id: "t3",
+			kind: "sedan",
+			axis: "x",
+			lane: 14.4,
+			from: 0,
+			to: 54,
+			dur: 45,
+			delay: -10,
+			color: "#d9534f",
+			reverse: true
+		},
+		{
+			id: "t4",
+			kind: "bajaj",
+			axis: "x",
+			lane: 14.7,
+			from: 0,
+			to: 54,
+			dur: 68,
+			delay: -36,
+			color: "#f08a24",
+			reverse: true
+		},
+		{
+			id: "t5",
+			kind: "bus",
+			axis: "x",
+			lane: 15.3,
+			from: 0,
+			to: 54,
+			dur: 58,
+			delay: -14,
+			color: "#2d6fb3"
+		},
+		{
+			id: "t6",
+			kind: "bus",
+			axis: "x",
+			lane: 15.7,
+			from: 0,
+			to: 54,
+			dur: 64,
+			delay: -40,
+			color: "#2d6fb3",
+			reverse: true
+		},
+		{
+			id: "t7",
+			kind: "motor",
+			axis: "x",
+			lane: 16.8,
+			from: 0,
+			to: 54,
+			dur: 36,
+			delay: -18,
+			color: "#1f8f4f",
+			reverse: true
+		},
+		{
+			id: "t8",
+			kind: "sedan",
+			axis: "x",
+			lane: 5.3,
+			from: 0,
+			to: 54,
+			dur: 52,
+			delay: -5,
+			color: "#5b7c99"
+		},
+		{
+			id: "t9",
+			kind: "motor",
+			axis: "x",
+			lane: 5.7,
+			from: 0,
+			to: 54,
+			dur: 34,
+			delay: -14,
+			color: "#266d5c",
+			reverse: true
+		},
+		{
+			id: "t10",
+			kind: "bajaj",
+			axis: "x",
+			lane: 24.3,
+			from: 0,
+			to: 54,
+			dur: 74,
+			delay: -22,
+			color: "#f08a24"
+		},
+		{
+			id: "t11",
+			kind: "mpv",
+			axis: "x",
+			lane: 24.7,
+			from: 0,
+			to: 54,
+			dur: 54,
+			delay: -32,
+			color: "#f6d36b",
+			reverse: true
+		},
+		{
+			id: "t12",
+			kind: "sedan",
+			axis: "y",
+			lane: 20.35,
+			from: 0,
+			to: 40,
+			dur: 44,
+			delay: -4,
+			color: "#d9534f"
+		},
+		{
+			id: "t13",
+			kind: "angkot",
+			axis: "y",
+			lane: 20.4,
+			from: 0,
+			to: 40,
+			dur: 56,
+			delay: -26,
+			color: "#e76f51"
+		},
+		{
+			id: "t14",
+			kind: "mpv",
+			axis: "y",
+			lane: 21.6,
+			from: 0,
+			to: 40,
+			dur: 46,
+			delay: -14,
+			color: "#3b9585",
+			reverse: true
+		},
+		{
+			id: "t15",
+			kind: "motor",
+			axis: "y",
+			lane: 21.7,
+			from: 0,
+			to: 40,
+			dur: 32,
+			delay: -9,
+			color: "#1f8f4f",
+			reverse: true
+		},
+		{
+			id: "t16",
+			kind: "sedan",
+			axis: "y",
+			lane: 30.35,
+			from: 0,
+			to: 26,
+			dur: 32,
+			delay: -7,
+			color: "#5b7c99"
+		},
+		{
+			id: "t17",
+			kind: "motor",
+			axis: "y",
+			lane: 30.65,
+			from: 0,
+			to: 26,
+			dur: 22,
+			delay: -13,
+			color: "#f6d36b",
+			reverse: true
+		},
+		{
+			id: "t18",
+			kind: "motor",
+			axis: "y",
+			lane: 9.4,
+			from: 5,
+			to: 25,
+			dur: 30,
+			delay: -3,
+			color: "#1f8f4f"
+		},
+		{
+			id: "t19",
+			kind: "bajaj",
+			axis: "y",
+			lane: 9.65,
+			from: 5,
+			to: 25,
+			dur: 46,
+			delay: -21,
+			color: "#f08a24",
+			reverse: true
+		},
+		{
+			id: "t20",
+			kind: "sedan",
+			axis: "y",
+			lane: 42.35,
+			from: 0,
+			to: 40,
+			dur: 42,
+			delay: -3,
+			color: "#3b6ea5"
+		},
+		{
+			id: "t21",
+			kind: "mpv",
+			axis: "y",
+			lane: 42.4,
+			from: 0,
+			to: 40,
+			dur: 52,
+			delay: -25,
+			color: "#e8794f"
+		},
+		{
+			id: "t22",
+			kind: "sedan",
+			axis: "y",
+			lane: 43.6,
+			from: 0,
+			to: 40,
+			dur: 44,
+			delay: -11,
+			color: "#2a9d8f",
+			reverse: true
+		},
+		{
+			id: "t23",
+			kind: "motor",
+			axis: "y",
+			lane: 43.7,
+			from: 0,
+			to: 40,
+			dur: 30,
+			delay: -22,
+			color: "#1f8f4f",
+			reverse: true
+		},
+		{
+			id: "t24",
+			kind: "angkot",
+			axis: "x",
+			lane: 35.3,
+			from: 0,
+			to: 54,
+			dur: 58,
+			delay: -6,
+			color: "#2a9d8f"
+		},
+		{
+			id: "t25",
+			kind: "sedan",
+			axis: "x",
+			lane: 35.7,
+			from: 0,
+			to: 54,
+			dur: 46,
+			delay: -19,
+			color: "#d9534f",
+			reverse: true
+		},
+		{
+			id: "t26",
+			kind: "bajaj",
+			axis: "x",
+			lane: 35.35,
+			from: 0,
+			to: 54,
+			dur: 68,
+			delay: -34,
+			color: "#f08a24"
+		},
+		{
+			id: "t27",
+			kind: "motor",
+			axis: "x",
+			lane: 35.75,
+			from: 0,
+			to: 54,
+			dur: 34,
+			delay: -28,
+			color: "#f6d36b",
+			reverse: true
+		}
+	],
+	crossings: {
+		x: [
+			[9, 10],
+			[20, 22],
+			[30, 31],
+			[42, 44]
+		],
+		y: [
+			[5, 6],
+			[14, 17],
+			[24, 25],
+			[35, 36]
+		]
+	},
+	busStops: [
+		15.5,
+		25.5,
+		46.5
+	],
+	paint(fill) {
+		for (const [x, y, w, d] of [
+			[
+				23,
+				0,
+				6,
+				4
+			],
+			[
+				32,
+				0,
+				9,
+				4
+			],
+			[
+				23,
+				7,
+				6,
+				6
+			],
+			[
+				32,
+				7,
+				9,
+				6
+			],
+			[
+				23,
+				18,
+				6,
+				5
+			],
+			[
+				32,
+				18,
+				9,
+				5
+			],
+			[
+				45,
+				0,
+				9,
+				4
+			],
+			[
+				45,
+				7,
+				9,
+				6
+			],
+			[
+				45,
+				18,
+				9,
+				5
+			]
+		]) fill(x, y, w, d, "c");
+		fill(0, 0, 19, 4, "x");
+		for (const y of [
+			4,
+			6,
+			13,
+			17,
+			23,
+			25,
+			31,
+			34,
+			36
+		]) fill(0, y, 54, 1, "=");
+		fill(8, 7, 1, 16, "=");
+		fill(10, 7, 1, 16, "=");
+		fill(19, 0, 1, 26, "=");
+		fill(22, 0, 1, 26, "=");
+		fill(19, 31, 1, 9, "=");
+		fill(22, 31, 1, 9, "=");
+		fill(29, 0, 1, 26, "=");
+		fill(31, 0, 1, 26, "=");
+		fill(41, 0, 1, 26, "=");
+		fill(44, 0, 1, 26, "=");
+		fill(41, 31, 1, 9, "=");
+		fill(44, 31, 1, 9, "=");
+		for (const y of [
+			5,
+			14,
+			16,
+			24,
+			35
+		]) fill(0, y, 54, 1, "#");
+		fill(0, 15, 54, 1, "b");
+		fill(20, 0, 2, 26, "#");
+		fill(20, 31, 2, 9, "#");
+		fill(9, 5, 1, 20, "#");
+		fill(30, 0, 1, 26, "#");
+		fill(42, 0, 2, 26, "#");
+		fill(42, 31, 2, 9, "#");
+		for (const x of [
+			9,
+			20,
+			21,
+			30,
+			42,
+			43
+		]) fill(x, 15, 1, 1, "#");
+		fill(0, 26, 54, 1, "s");
+		fill(0, 27, 54, 3, "~");
+		fill(0, 30, 54, 1, "s");
+		fill(23, 9, 6, 3, "p");
+		fill(45, 10, 4, 3, "p");
+		fill(23, 32, 10, 2, "p");
+		fill(23, 37, 11, 3, "p");
+		fill(0, 19, 4, 4, "g");
+		fill(0, 37, 5, 3, "g");
+	},
+	specialWalkers: [
 		[
 			"ondel1",
 			25,
@@ -4496,106 +6782,126 @@ function buildWalkers() {
 				hours: [[6, 23]]
 			}
 		]
-	]) {
-		const r = runAt(x, y);
-		if (!r) continue;
-		used.add(r);
-		out.push(walkerOf(id, r, 99, over));
+	],
+	ambient({ runs, walkerOf, idle }) {
+		const out = [];
+		const sd = runs.filter((r) => r.axis === "x" && r.fixed === 17 && r.a <= 2).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
+		if (sd) {
+			out.push(walkerOf("siswa1", sd, 31, {
+				kind: "siswa",
+				shirt: "#ffffff",
+				hours: [[6, 7.4], [12.4, 13.4]],
+				crowd: void 0,
+				dur: 22
+			}));
+			out.push(walkerOf("siswa2", sd, 37, {
+				kind: "siswa",
+				shirt: "#ffffff",
+				hours: [[6, 7.4], [12.4, 13.4]],
+				crowd: void 0,
+				dur: 25,
+				delay: -8
+			}));
+			out.push(walkerOf("siswa3", sd, 43, {
+				kind: "siswa",
+				shirt: "#ffffff",
+				hours: [[6.2, 7.4], [12.4, 13.4]],
+				crowd: void 0,
+				dur: 28,
+				delay: -15
+			}));
+		}
+		out.push(idle("ojol1", "ojol", 27.6, 9.7, -1, {
+			hours: [[6, 23]],
+			crowd: .1
+		}));
+		out.push(idle("ojol2", "ojol", 27.4, 11.4, -1, {
+			hours: [[7, 22]],
+			crowd: .3
+		}));
+		out.push(idle("ojol3", "ojol", 27.3, 17.7, 1, {
+			hours: [[6, 23]],
+			crowd: .2,
+			shirt: "#2f7d4f"
+		}));
+		out.push(idle("ojol4", "ojol", 46.4, 10.6, -1, {
+			hours: [[7, 22]],
+			crowd: .2,
+			shirt: "#1f8f4f"
+		}));
+		out.push(idle("ojol5", "ojol", 22.6, 33.4, 1, {
+			hours: [[7, 22]],
+			crowd: .25,
+			shirt: "#2f7d4f"
+		}));
+		out.push(idle("asongan1", "asongan", 22.7, 12.7, -1, {
+			hours: [[7, 21]],
+			crowd: .45,
+			shirt: "#e76f51"
+		}));
+		out.push(idle("asongan2", "asongan", 19.5, 18.4, 1, {
+			hours: [[7, 21]],
+			crowd: .5,
+			shirt: "#5b9bd5"
+		}));
+		out.push(idle("asongan3", "asongan", 44.5, 12.6, -1, {
+			hours: [[8, 20]],
+			crowd: .35,
+			shirt: "#e8794f"
+		}));
+		return out;
 	}
-	runs.forEach((r, i) => {
-		if (used.has(r)) return;
-		const h = tileHash(r.fixed + (r.axis === "x" ? 100 : 0), r.a, 5);
-		const len = r.b - r.a + 1;
-		if (h % 100 < 40) out.push(walkerOf(`w${i}`, r, 11));
-		if (len >= 11 && (h >> 4) % 4 === 0) out.push(walkerOf(`w${i}b`, r, 23));
+};
+const WORLDS = {
+	jakarta: JAKARTA_SPEC,
+	yogyakarta: YOGYAKARTA_SPEC
+};
+let active = JAKARTA_SPEC;
+const worldIds = () => Object.keys(WORLDS);
+const worldSpecOf = (id) => WORLDS[id] ?? JAKARTA_SPEC;
+/** Larik/objek "hidup": isinya selalu milik dunia aktif, jadi kode lama yang mengimpor LOTS, BUILDINGS, dst. tetap bekerja. */
+function live(get) {
+	const target = Array.isArray(get()) ? [] : {};
+	return new Proxy(target, {
+		get: (_t, p) => Reflect.get(get(), p),
+		has: (_t, p) => Reflect.has(get(), p),
+		ownKeys: () => Reflect.ownKeys(get()),
+		getOwnPropertyDescriptor: (_t, p) => {
+			const d = Reflect.getOwnPropertyDescriptor(get(), p);
+			if (!d) return void 0;
+			return Array.isArray(target) && p === "length" ? {
+				...d,
+				configurable: false
+			} : {
+				...d,
+				configurable: true
+			};
+		}
 	});
-	return out;
 }
-/**
-* Tokoh tetap kota Jakarta: ojol menunggu penumpang di pangkalan, pedagang asongan di lampu merah, anak sekolah berseragam
-* yang berangkat dan pulang di jam sekolah, dan juragan kost (pemain) berdiri di halaman depan kost.
-*/
-function buildAmbient() {
-	const out = [];
-	const sd = sidewalkRuns().filter((r) => r.axis === "x" && r.fixed === 17 && r.a <= 2).sort((p, q) => q.b - q.a - (p.b - p.a))[0];
-	if (sd) {
-		out.push(walkerOf("siswa1", sd, 31, {
-			kind: "siswa",
-			shirt: "#ffffff",
-			hours: [[6, 7.4], [12.4, 13.4]],
-			crowd: void 0,
-			dur: 22
-		}));
-		out.push(walkerOf("siswa2", sd, 37, {
-			kind: "siswa",
-			shirt: "#ffffff",
-			hours: [[6, 7.4], [12.4, 13.4]],
-			crowd: void 0,
-			dur: 25,
-			delay: -8
-		}));
-		out.push(walkerOf("siswa3", sd, 43, {
-			kind: "siswa",
-			shirt: "#ffffff",
-			hours: [[6.2, 7.4], [12.4, 13.4]],
-			crowd: void 0,
-			dur: 28,
-			delay: -15
-		}));
-	}
-	const idle = (id, kind, x, y, face, over = {}) => ({
-		id,
-		kind,
-		from: [x, y],
-		to: [x, y],
-		dur: 100,
-		delay: 0,
-		shirt: "#2a9d8f",
-		idle: true,
-		face,
-		...over
-	});
-	out.push(idle("ojol1", "ojol", 27.6, 9.7, -1, {
-		hours: [[6, 23]],
-		crowd: .1
-	}));
-	out.push(idle("ojol2", "ojol", 27.4, 11.4, -1, {
-		hours: [[7, 22]],
-		crowd: .3
-	}));
-	out.push(idle("ojol3", "ojol", 27.3, 17.7, 1, {
-		hours: [[6, 23]],
-		crowd: .2,
-		shirt: "#2f7d4f"
-	}));
-	out.push(idle("ojol4", "ojol", 46.4, 10.6, -1, {
-		hours: [[7, 22]],
-		crowd: .2,
-		shirt: "#1f8f4f"
-	}));
-	out.push(idle("ojol5", "ojol", 22.6, 33.4, 1, {
-		hours: [[7, 22]],
-		crowd: .25,
-		shirt: "#2f7d4f"
-	}));
-	out.push(idle("asongan1", "asongan", 22.7, 12.7, -1, {
-		hours: [[7, 21]],
-		crowd: .45,
-		shirt: "#e76f51"
-	}));
-	out.push(idle("asongan2", "asongan", 19.5, 18.4, 1, {
-		hours: [[7, 21]],
-		crowd: .5,
-		shirt: "#5b9bd5"
-	}));
-	out.push(idle("asongan3", "asongan", 44.5, 12.6, -1, {
-		hours: [[8, 20]],
-		crowd: .35,
-		shirt: "#e8794f"
-	}));
-	return out;
-}
-[...buildWalkers(), ...buildAmbient()];
+const derived = () => deriveWorld(active);
+const KOST_SPOT = live(() => active.kostSpot);
+const LOTS = live(() => active.lots);
+live(() => active.parking);
+const BUILDINGS = live(() => active.buildings);
+live(() => active.trees);
+live(() => active.landmarks);
+live(() => active.guardPost);
+live(() => active.staffSpots);
+live(() => active.poles);
+live(() => active.wires);
+live(() => active.bunting);
+live(() => active.signals);
+live(() => active.parked);
+live(() => active.stalls);
+live(() => active.juraganSpot);
+live(() => active.traffic);
+live(() => derived().walkers);
+live(() => active.crossings);
+live(() => active.busStops);
+/** Semua kavling di semua kota (untuk mencari kavling milik pemain di kota mana pun). */
+const allLots = () => worldIds().flatMap((id) => worldSpecOf(id).lots);
+const lotCityId = (lotId) => worldIds().find((id) => worldSpecOf(id).lots.some((l) => l.id === lotId)) ?? "jakarta";
 // src/data/rivals.ts
 /** Kost saingan di kawasan. `rv1` digambar di peta. */
 const RIVAL_TEMPLATES = [
@@ -6562,6 +8868,100 @@ const economySystem = {
 		}
 	}
 };
+// src/systems/cityEconomy.ts
+const MABA = {
+	id: "maba",
+	kost: 1.3,
+	kinds: {
+		burjo: 1.25,
+		angkringan: 1.25,
+		laundry: 1.2,
+		fotokopi: 1.1,
+		kafe: 1.1,
+		rental_motor: .95,
+		homestay: .9
+	}
+};
+const KULIAH = {
+	id: "kuliah",
+	kost: 1,
+	kinds: {
+		fotokopi: 1.15,
+		burjo: 1.05,
+		angkringan: 1.05
+	}
+};
+const LIBUR_AKHIR = {
+	id: "libur_akhir",
+	kost: .85,
+	kinds: {
+		burjo: .8,
+		angkringan: .85,
+		fotokopi: .7,
+		laundry: .85,
+		kafe: 1.15,
+		rental_motor: 1.35,
+		homestay: 1.45
+	}
+};
+const GENAP = {
+	id: "genap",
+	kost: 1.15,
+	kinds: {
+		burjo: 1.1,
+		angkringan: 1.1,
+		laundry: 1.1,
+		fotokopi: 1
+	}
+};
+const UJIAN = {
+	id: "ujian",
+	kost: 1,
+	kinds: {
+		fotokopi: 1.45,
+		burjo: 1.1,
+		kafe: 1.1,
+		angkringan: 1.05
+	}
+};
+const LIBUR_PANJANG = {
+	id: "libur_panjang",
+	kost: .7,
+	kinds: {
+		burjo: .75,
+		angkringan: .85,
+		fotokopi: .9,
+		laundry: .8,
+		kafe: 1.1,
+		rental_motor: 1.4,
+		homestay: 1.4
+	}
+};
+/** Bulan 1-12 -> musim Yogyakarta: ganjil mulai Agustus, libur akhir tahun, genap mulai Februari, ujian Mei, libur panjang Juni-Juli. */
+const YOGYA_BY_MONTH = {
+	1: LIBUR_AKHIR,
+	2: GENAP,
+	3: KULIAH,
+	4: KULIAH,
+	5: UJIAN,
+	6: LIBUR_PANJANG,
+	7: LIBUR_PANJANG,
+	8: MABA,
+	9: MABA,
+	10: KULIAH,
+	11: KULIAH,
+	12: LIBUR_AKHIR
+};
+function seasonOf(cityId, month) {
+	return cityId === "yogyakarta" ? YOGYA_BY_MONTH[month] ?? null : null;
+}
+const kostSeasonMult = (cityId, month) => seasonOf(cityId, month)?.kost ?? 1;
+const kindSeasonMult = (cityId, month, kind) => seasonOf(cityId, month)?.kinds[kind] ?? 1;
+/** Peluang persaingan usaha bergantung kota: modal kecil di Yogyakarta membuat pesaing lebih cepat datang (angkringan paling gampang ditiru). */
+function rivalRateMult(cityId, kind) {
+	if (cityId !== "yogyakarta") return 1;
+	return kind === "angkringan" ? 1.6 : kind === "burjo" || kind === "fotokopi" ? 1.3 : kind === "homestay" ? .8 : 1.15;
+}
 const BRANCH_LEVEL_BONUS = .08;
 const UPGRADE_SHARE = [
 	.25,
@@ -6570,18 +8970,32 @@ const UPGRADE_SHARE = [
 ];
 const MANAGER_WAGE = 25e5;
 const BRANCH_UPKEEP = 25e4;
-const roundK$2 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$3 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
-const branchCost = (state, cityId) => roundK$2(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
+/** Harga dasar cabang: cabang yang sudah dimiliki memakai harga saat dibuka (cabang lama = harga lama), yang belum dibuka memakai harga sekarang. */
+const branchBase = (state, cityId) => {
+	const b = branchOf(state, cityId);
+	return b ? b.base ?? LEGACY_BRANCH_COST[cityId] : BRANCH_COST[cityId];
+};
+const branchCost = (state, cityId) => roundK$3(branchBase(state, cityId) * inflationFactor(state.clock.elapsedDays));
 /** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
 function branchBookValue(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = Math.max(0, Math.min(3, b?.level ?? 0));
 	let upShare = 0;
 	for (let i = 0; i < lv; i++) upShare += UPGRADE_SHARE[i] ?? 0;
-	return roundK$2(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
+	return roundK$3(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
 }
 const totalBranchValue = (state) => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
+/** Usaha kavling milik pemain di kota itu menarik penghuni cabang: tiap poin bonus kepuasan usaha menambah 1% pendapatan cabang, maks. +10%. */
+function cityBusinessBoost(state, cityId) {
+	let pts = 0;
+	for (const h of state.holdings) {
+		if (!h.building || lotCityId(h.lotId) !== cityId) continue;
+		pts += (BUILDING_BY_ID[h.building]?.satBonus ?? 0) + Math.max(0, (h.level ?? 1) - 1);
+	}
+	return Math.min(.1, pts * .01);
+}
 /** Pendapatan bulanan sebuah cabang pada kondisi sekarang. `noise` (-0,05…0,08) menggeser hunian; 0 untuk perkiraan. */
 function branchIncome(state, cityId, noise = 0) {
 	const city = CITY_BY_ID[cityId];
@@ -6591,10 +9005,11 @@ function branchIncome(state, cityId, noise = 0) {
 	const b = branchOf(state, cityId);
 	const manager = b?.manager || hasStaff(state, "pengelola") ? 1 : .6;
 	const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
-	const revenue = roundK$2(8 * rent * .95 * occ * manager * quality);
+	const season = kostSeasonMult(cityId, state.clock.date.m);
+	const revenue = roundK$3(8 * rent * .95 * occ * manager * quality * season * (1 + cityBusinessBoost(state, cityId)));
 	return {
 		revenue,
-		cost: roundK$2(revenue * .3 + BRANCH_UPKEEP * f)
+		cost: roundK$3(revenue * .3 + BRANCH_UPKEEP * f)
 	};
 }
 /** Alasan cabang belum bisa dibuka (kunci i18n), atau null. */
@@ -6616,6 +9031,7 @@ function openBranch(state, cityId) {
 		cityId,
 		openedDay: state.clock.elapsedDays,
 		paid: cost,
+		base: BRANCH_COST[cityId],
 		lastIncome: 0,
 		manager: false,
 		level: 0
@@ -6628,13 +9044,13 @@ function openBranch(state, cityId) {
 	return OK;
 }
 /** Gaji manajer cabang per bulan (mengikuti inflasi). */
-const managerWage = (state) => roundK$2(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
+const managerWage = (state) => roundK$3(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
 /** Biaya renovasi ke tingkat berikutnya; null bila sudah maksimal. */
 function branchUpgradeCost(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = b?.level ?? 0;
 	if (!b || lv >= 3) return null;
-	return roundK$2(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
+	return roundK$3(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
 }
 function upgradeBranch(state, cityId) {
 	const b = branchOf(state, cityId);
@@ -6695,7 +9111,7 @@ const branchesSystem = {
 				const pick = ctx.rng.int(0, 2);
 				const base = Math.max(3e5, revenue - cost);
 				if (pick === 0) {
-					const amount = roundK$2(base * ctx.rng.float(.3, .9));
+					const amount = roundK$3(base * ctx.rng.float(.3, .9));
 					book(state, {
 						kind: "expense",
 						category: "perawatan",
@@ -6713,7 +9129,7 @@ const branchesSystem = {
 						}
 					});
 				} else if (pick === 1) {
-					const amount = roundK$2(base * ctx.rng.float(.2, .6));
+					const amount = roundK$3(base * ctx.rng.float(.2, .6));
 					book(state, {
 						kind: "income",
 						category: "sewa_investasi",
@@ -6775,11 +9191,41 @@ const RIVAL_NAMES = {
 		"Kost Eksklusif Putri",
 		"Kost Murah Dekat Kampus",
 		"Residence Pak Rudi"
+	],
+	angkringan: [
+		"Angkringan Kopi Joss",
+		"Angkringan Lik Min",
+		"Angkringan Tugu Lesehan",
+		"Angkringan Mbah Ngatiyem"
+	],
+	burjo: [
+		"Burjo Kuningan",
+		"Warung Burjo Mas Ujang",
+		"Burjo Mahasiswa 24 Jam",
+		"Burjo Sederhana"
+	],
+	fotokopi: [
+		"Fotokopi Skripsi Kilat",
+		"Print & Jilid Mahasiswa",
+		"ATK Pogung Jaya",
+		"Fotokopi Berkah"
+	],
+	rental_motor: [
+		"Rental Motor Malioboro",
+		"Sewa Motor Jogja Murah",
+		"Rental Sepeda & Motor Kota",
+		"Sewa Motor Pak Slamet"
+	],
+	homestay: [
+		"Homestay Joglo Asri",
+		"Guesthouse Prawirotaman",
+		"Penginapan Kaliurang",
+		"Villa Mini Sleman"
 	]
 };
 const levelOf = (h) => Math.max(1, Math.min(3, h.level ?? 1));
 const stockOf = (h) => h.stock === void 0 ? 100 : clamp(h.stock, 0, 100);
-const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$2 = (n) => Math.round(n / 1e3) * 1e3;
 const promoActive = (state, h) => (h.promoUntilDay ?? 0) > state.clock.elapsedDays;
 /** Kekuatan usahamu: tingkat bangunan, stok terjaga, reputasi kost, dan promo yang sedang berjalan. */
 function playerStrength(state, h) {
@@ -6806,7 +9252,7 @@ function bizPromoCost(state, h) {
 	if (!h.building) return 0;
 	const def = BUILDING_BY_ID[h.building];
 	const base = h.building === "cabang" ? 3e6 : def.income;
-	return Math.max(15e4, roundK$1(base * inflationFactor(state.clock.elapsedDays) * .4 * (1 + .45 * (levelOf(h) - 1))));
+	return Math.max(15e4, roundK$2(base * inflationFactor(state.clock.elapsedDays) * .4 * (1 + .45 * (levelOf(h) - 1))));
 }
 function runBizPromo(state, lotId) {
 	const h = state.holdings.find((x) => x.lotId === lotId);
@@ -6866,7 +9312,7 @@ function tickCompetition(state, ctx) {
 				});
 			}
 		}
-		const pOpen = .09 + (h.lastIncome > (kind === "cabang" ? 15e5 : def.income * .5) * inflationFactor(day) * .6 ? .07 : 0) + (state.market.regime === "boom" ? .05 : 0) - (state.market.regime === "resesi" ? .04 : 0);
+		const pOpen = (.09 + (h.lastIncome > (kind === "cabang" ? 15e5 : def.income * .5) * inflationFactor(day) * .6 ? .07 : 0) + (state.market.regime === "boom" ? .05 : 0) - (state.market.regime === "resesi" ? .04 : 0)) * rivalRateMult(lotCityId(h.lotId), kind);
 		if (rivals.length < 3 && ctx.rng.chance(pOpen)) {
 			const names = RIVAL_NAMES[kind].filter((n) => !rivals.some((r) => r.name === n));
 			const name = names[ctx.rng.int(0, Math.max(0, names.length - 1))] ?? RIVAL_NAMES[kind][0];
@@ -6890,16 +9336,17 @@ function tickCompetition(state, ctx) {
 	}
 }
 // src/systems/invest.ts
-const roundK = (n) => Math.round(n / 1e3) * 1e3;
-const lotById = (id) => LOTS.find((l) => l.id === id);
+const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+/** Kavling dicari di semua kota (kavling Yogyakarta tetap dikenali saat peta yang aktif Jakarta, dan sebaliknya). */
+const lotById = (id) => allLots().find((l) => l.id === id);
 const holdingOf = (state, lotId) => state.holdings.find((h) => h.lotId === lotId);
 /** Nilai lahan sekarang: mengikuti inflasi dan harga pasar. */
 function lotValue(state, lot) {
-	return roundK(lot.price * inflationFactor(state.clock.elapsedDays) * (.85 + .3 * state.market.rentIndex));
+	return roundK$1(lot.price * inflationFactor(state.clock.elapsedDays) * (.85 + .3 * state.market.rentIndex));
 }
-const buildingCost = (state, kind) => roundK(BUILDING_BY_ID[kind].cost * inflationFactor(state.clock.elapsedDays));
+const buildingCost = (state, kind) => roundK$1(BUILDING_BY_ID[kind].cost * inflationFactor(state.clock.elapsedDays));
 const lotLevelOf = (h) => Math.max(1, Math.min(3, h.level ?? 1));
-const buildingBookValue = (state, kind, level = 1) => roundK(buildingCost(state, kind) * (1 + .45 * (Math.max(1, level) - 1)) * BUILDING_RESALE);
+const buildingBookValue = (state, kind, level = 1) => roundK$1(buildingCost(state, kind) * (1 + .45 * (Math.max(1, level) - 1)) * BUILDING_RESALE);
 /** Nilai satu aset (lahan + bangunan + tingkatnya bila ada). */
 function holdingValue(state, h) {
 	const lot = lotById(h.lotId);
@@ -6908,7 +9355,7 @@ function holdingValue(state, h) {
 function lotUpgradeCost(state, h) {
 	if (!h.building) return 0;
 	const factor = lotLevelOf(h) === 1 ? .55 : .9;
-	return roundK(buildingCost(state, h.building) * factor);
+	return roundK$1(buildingCost(state, h.building) * factor);
 }
 function upgradeLotBuilding(state, lotId) {
 	const h = holdingOf(state, lotId);
@@ -6927,7 +9374,7 @@ function lotSatisfactionBonus(state) {
 	let sum = 0;
 	const seen = /* @__PURE__ */ new Set();
 	for (const h of state.holdings) {
-		if (!h.building) continue;
+		if (!h.building || lotCityId(h.lotId) !== "jakarta") continue;
 		const bonus = BUILDING_BY_ID[h.building]?.satBonus ?? 0;
 		if (bonus <= 0) continue;
 		const lvBonus = (lotLevelOf(h) - 1) * 1;
@@ -6941,7 +9388,7 @@ const CAPEX_BOOK_RATIO = .75;
 /** Nilai dasar properti kost awal (tanah + 2 kamar awal warisan) yang ikut mengapresiasi bersama inflasi & harga sewa kota. */
 function kostBaseValue(state) {
 	const mult = cityOf(state).rentMult;
-	return roundK(125e5 * mult * inflationFactor(state.clock.elapsedDays) * (.9 + .2 * state.market.rentIndex));
+	return roundK$1(125e5 * mult * inflationFactor(state.clock.elapsedDays) * (.9 + .2 * state.market.rentIndex));
 }
 /** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
 function assetBreakdown(state) {
@@ -6976,6 +9423,8 @@ function buyLot(state, lotId) {
 	const lot = lotById(lotId);
 	if (!lot) return fail("err.bad_lot");
 	if (lot.requiresNorth && !state.world?.unlockedNorth) return fail("err.need_north");
+	const lotCity = lotCityId(lotId);
+	if (lotCity !== "jakarta" && !branchOf(state, lotCity)) return fail("err.need_branch");
 	if (holdingOf(state, lotId)) return fail("err.lot_owned");
 	const price = lotValue(state, lot);
 	if (state.finance.cash < price) return fail("err.no_cash");
@@ -7007,6 +9456,7 @@ function buildOnLot(state, lotId, kind) {
 	const h = holdingOf(state, lotId);
 	if (!h) return fail("err.not_owned");
 	if (h.building) return fail("err.already_built");
+	if (!catalogOf(lotCityId(lotId)).some((b) => b.id === kind)) return fail("err.bad_building");
 	if (kind === "cabang" && !gateOpen(state.progress.xp, "cabang")) return fail("err.need_level");
 	if (state.reputation < def.minRep) return fail("err.need_rep");
 	if (def.needsManager && !hasStaff(state, "pengelola")) return fail("err.need_manager");
@@ -7026,7 +9476,7 @@ const businessStock = (h) => h.stock === void 0 ? 100 : clamp(h.stock, 0, 100);
 function businessDailyBurn(h) {
 	if (!h.building) return 0;
 	const lv = lotLevelOf(h);
-	const retail = h.building === "minimarket" || h.building === "kafe" || h.building === "laundry";
+	const retail = h.building === "minimarket" || h.building === "kafe" || h.building === "laundry" || h.building === "burjo" || h.building === "angkringan" || h.building === "fotokopi";
 	return round1((retail ? 1.8 : 1) + (lv - 1) * .4);
 }
 /** Biaya restok penuh 1 usaha kavling ke 100%. */
@@ -7077,10 +9527,12 @@ function restockAllBusinesses(state) {
 /** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian; level 1–3 meningkatkan hasil). */
 function buildingIncome(state, kind, noise = 0, level = 1, holding) {
 	const base = buildingIncomeBase(state, kind, noise, level);
-	return holding ? {
-		revenue: roundK(base.revenue * bizCompetition(state, holding).mult),
+	if (!holding) return base;
+	const season = kindSeasonMult(lotCityId(holding.lotId), state.clock.date.m, kind);
+	return {
+		revenue: roundK$1(base.revenue * season * bizCompetition(state, holding).mult),
 		cost: base.cost
-	} : base;
+	};
 }
 function buildingIncomeBase(state, kind, noise, level) {
 	const def = BUILDING_BY_ID[kind];
@@ -7091,17 +9543,17 @@ function buildingIncomeBase(state, kind, noise, level) {
 	if (kind !== "cabang") {
 		const occ = clamp(.8 * demand + noise, .5, 1.05);
 		return {
-			revenue: roundK(def.income * f * state.market.rentIndex * occ * lvMult),
-			cost: roundK(def.upkeep * f * upkeepMult)
+			revenue: roundK$1(def.income * f * state.market.rentIndex * occ * lvMult),
+			cost: roundK$1(def.upkeep * f * upkeepMult)
 		};
 	}
 	const occ = clamp(.5 + (competitionMult(state) - .6) * .35 + (demand - 1) * .3 + noise, .35, .95);
 	const manager = hasStaff(state, "pengelola") ? 1 : .6;
 	const rooms = allRooms(state).length || 6;
-	const revenue = roundK(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * .95 * occ * manager * lvMult);
+	const revenue = roundK$1(rooms * (playerAvgRent(state) || ECONOMY.marketRent * f) * .95 * occ * manager * lvMult);
 	return {
 		revenue,
-		cost: roundK(revenue * .3 + def.upkeep * f * upkeepMult)
+		cost: roundK$1(revenue * .3 + def.upkeep * f * upkeepMult)
 	};
 }
 const investSystem = {
@@ -7138,7 +9590,7 @@ const investSystem = {
 			}
 			const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-.05, .08), lotLevelOf(h), h);
 			const st = businessStock(h);
-			const adjRev = roundK(revenue * (st <= 0 ? .75 : st >= 40 && autoOn ? 1.08 : 1));
+			const adjRev = roundK$1(revenue * (st <= 0 ? .75 : st >= 40 && autoOn ? 1.08 : 1));
 			book(state, {
 				kind: "income",
 				category: "sewa_investasi",
@@ -7161,7 +9613,7 @@ const investSystem = {
 			book(state, {
 				kind: "income",
 				category: "sewa_investasi",
-				amount: roundK(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex),
+				amount: roundK$1(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex),
 				period: prev,
 				note: `landmark_${id}`
 			});
@@ -7214,6 +9666,107 @@ const automationSystem = {
 		if (auto.autoCollect) {
 			const due = state.invoices.filter((i) => i.status === "open" && compareDate(i.due, state.clock.date) <= 0);
 			for (const inv of due) collectInvoice(state, ctx, inv.id);
+		}
+	}
+};
+// src/systems/cityEvents.ts
+const roundK = (n) => Math.round(n / 1e3) * 1e3;
+/** Kota tempat pemain punya cabang atau usaha kavling (selain kost utama). */
+function activeCities(state) {
+	const out = /* @__PURE__ */ new Set();
+	for (const b of state.branches) out.add(b.cityId);
+	for (const h of state.holdings) {
+		const c = lotCityId(h.lotId);
+		if (c !== "jakarta") out.add(c);
+	}
+	return [...out];
+}
+/**
+* Kabar dan peristiwa khas kota yang membuat ekonomi kota terasa hidup: pergantian musim (kalender kampus & wisata)
+* dan kejadian lokal (wisuda, Sekaten, abu Merapi). Hanya berlaku untuk kota tempat pemain punya sesuatu.
+*/
+const cityEventsSystem = {
+	id: "cityEvents",
+	onMonthStart(state, ctx) {
+		const m = state.clock.date.m;
+		const prevM = m === 1 ? 12 : m - 1;
+		const prev = prevPeriod(state.clock.date);
+		for (const city of activeCities(state)) {
+			const season = seasonOf(city, m);
+			if (!season) continue;
+			if (seasonOf(city, prevM)?.id !== season.id) pushMessage(state, ctx, {
+				from: "Kabar Kota",
+				kind: "info",
+				textKey: `msg.season.${season.id}`,
+				params: { city: `city.${city}` }
+			});
+			const b = branchOf(state, city);
+			const busyBase = b ? Math.max(5e5, branchIncome(state, city).revenue - branchIncome(state, city).cost) : 0;
+			if (city === "yogyakarta" && b && [
+				2,
+				5,
+				8,
+				11
+			].includes(m) && ctx.rng.chance(.7)) {
+				const amount = roundK(busyBase * ctx.rng.float(.25, .5));
+				book(state, {
+					kind: "income",
+					category: "sewa_investasi",
+					amount,
+					period: prev,
+					note: `cabang_${city}_wisuda`
+				});
+				pushMessage(state, ctx, {
+					from: "Kabar Kota",
+					kind: "info",
+					textKey: "msg.city_event.wisuda",
+					params: {
+						city: `city.${city}`,
+						amount
+					}
+				});
+			}
+			if (city === "yogyakarta" && m === 10 && (b || state.holdings.some((h) => h.building && lotCityId(h.lotId) === city)) && ctx.rng.chance(.8)) {
+				const amount = roundK(Math.max(6e5, busyBase * .4));
+				book(state, {
+					kind: "income",
+					category: "sewa_investasi",
+					amount,
+					period: prev,
+					note: `${city}_sekaten`
+				});
+				pushMessage(state, ctx, {
+					from: "Kabar Kota",
+					kind: "info",
+					textKey: "msg.city_event.sekaten",
+					params: {
+						city: `city.${city}`,
+						amount
+					}
+				});
+			}
+			if (city === "yogyakarta" && ctx.rng.chance(.04)) {
+				const n = (b ? 1 : 0) + state.holdings.filter((h) => h.building && lotCityId(h.lotId) === city).length;
+				if (n > 0) {
+					const amount = roundK(ctx.rng.int(18e4, 42e4) * n);
+					book(state, {
+						kind: "expense",
+						category: "perawatan",
+						amount,
+						period: prev,
+						note: `${city}_abu_merapi`
+					});
+					pushMessage(state, ctx, {
+						from: "Kabar Kota",
+						kind: "info",
+						textKey: "msg.city_event.abu_merapi",
+						params: {
+							city: `city.${city}`,
+							amount
+						}
+					});
+				}
+			}
 		}
 	}
 };
@@ -7443,6 +9996,26 @@ const dictionaries = { id: {
 	"hp.short": "HP",
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
+	"building.angkringan": "Angkringan Lesehan",
+	"building.burjo": "Warung Burjo 24 Jam",
+	"building.fotokopi": "Fotokopi & Cetak Skripsi",
+	"building.rental_motor": "Rental Motor & Sepeda",
+	"building.homestay": "Homestay Joglo",
+	"buildingdesc.angkringan": "Angkringan murah meriah tempat mahasiswa nongkrong malam. Modal kecil, ramai saat semester berjalan, tetapi gampang ditiru pesaing. Menambah kepuasan penghuni sekitar (+2).",
+	"buildingdesc.burjo": "Warung burjo buka 24 jam, andalan anak kost lapar tengah malam. Ramai saat mahasiswa baru datang. Menambah kepuasan penghuni sekitar (+3).",
+	"buildingdesc.fotokopi": "Fotokopi, print, dan jilid skripsi dekat kampus. Pendapatan melonjak di musim ujian dan skripsi, sepi saat libur. Menambah kepuasan penghuni (+1).",
+	"buildingdesc.rental_motor": "Sewa motor dan sepeda untuk wisatawan dan mahasiswa. Sangat ramai saat libur panjang dan akhir tahun.",
+	"buildingdesc.homestay": "Homestay bergaya joglo untuk turis dan keluarga mahasiswa. Laba besar, terutama di musim libur, tetapi butuh pengelola.",
+	"err.need_branch": "Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.",
+	"msg.season.maba": "Musim mahasiswa baru di {city|t}! Hunian kost, burjo, angkringan, dan laundry ramai.",
+	"msg.season.kuliah": "Perkuliahan berjalan normal di {city|t}. Fotokopi dan warung mahasiswa stabil.",
+	"msg.season.libur_akhir": "Libur semester dan akhir tahun di {city|t}: kost lebih sepi, tetapi wisatawan memadati rental motor dan homestay.",
+	"msg.season.genap": "Semester genap dimulai di {city|t}. Mahasiswa kembali dan hunian kost naik.",
+	"msg.season.ujian": "Musim ujian dan skripsi di {city|t}: fotokopi dan kafe kebanjiran pelanggan.",
+	"msg.season.libur_panjang": "Libur panjang di {city|t}: banyak mahasiswa pulang kampung dan kost sepi, namun wisata ramai.",
+	"msg.city_event.wisuda": "Wisuda kampus di {city|t}! Orang tua wisudawan menginap, cabangmu mendapat tambahan {amount|rp}.",
+	"msg.city_event.sekaten": "Sekaten dan pasar malam di {city|t} ramai pengunjung. Usahamu mendapat tambahan {amount|rp}.",
+	"msg.city_event.abu_merapi": "Hujan abu Merapi di {city|t}. Biaya bersih-bersih {amount|rp}.",
 	"biz.promo_hint": "Promo 30 hari: menambah kekuatan usahamu melawan pesaing.",
 	"msg.biz_rival_open": "{rival} baru buka dekat {biz|t} milikmu di {where}. Pendapatanmu bisa tergerus: jaga stok, naikkan tingkat usaha, atau jalankan promo.",
 	"msg.biz_rival_promo": "{rival} sedang gencar promo dan menarik pelanggan {biz|t} di {where}. Balas dengan promo atau perkuat usahamu.",
@@ -37618,6 +40191,7 @@ const SYSTEMS = [
 	economySystem,
 	investSystem,
 	branchesSystem,
+	cityEventsSystem,
 	loansSystem,
 	warungSystem,
 	automationSystem,
@@ -38430,7 +41004,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "cde3ef2de887") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "c084489dc755") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {

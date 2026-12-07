@@ -1363,6 +1363,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 .world[data-quality='low'] .wifi-wave, .world[data-quality='low'] .flag-wave, .world[data-quality='low'] .steam,
 .world[data-quality='low'] .cshadow, .world[data-quality='low'] .cloud, .world[data-quality='low'] .flock { animation: none !important; }
 .world[data-quality='low'] .clouds, .world[data-quality='low'] .birds, .world[data-quality='low'] .cshadows { display: none; }
+:root[data-quality='low'] .scene-wrap .bob,
+:root[data-quality='low'] .scene-wrap .sway,
+:root[data-quality='low'] .scene-wrap .twinkle,
+:root[data-quality='low'] .scene-wrap .eye-blink,
+:root[data-quality='low'] .scene-wrap .tool-swing,
+:root[data-quality='low'] .scene-wrap .rain-drop { animation: none !important; }
 
 /* Saat peta sedang digeser/di-zoom: jeda animasi hiasan SVG supaya GPU 100% fokus untuk geseran 60fps mulus */
 .world.moving .tree-sway, .world.moving .veh-ride, .world.moving .step, .world.moving .leg,

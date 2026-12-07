@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import { StartScreen } from './StartScreen';
 import { MaintenanceGate } from './MaintenanceGate';
+import { UpdateBanner } from './UpdateBanner';
+import { VisitDeepLink } from './VisitDeepLink';
 import { useStore } from './store';
 
 let cachedGameScreen: FunctionComponent | null = null;
@@ -49,5 +51,12 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [Boolean(s.state)]);
 
-  return <>{s.state ? <LazyGameScreen /> : <StartScreen />}<MaintenanceGate /></>;
+  return (
+    <>
+      {s.state ? <LazyGameScreen /> : <StartScreen />}
+      <MaintenanceGate />
+      <UpdateBanner />
+      <VisitDeepLink />
+    </>
+  );
 }

@@ -12,7 +12,8 @@ export type SoundId =
   | 'tingting'
   | 'kunci'
   | 'gembok'
-  | 'petir';
+  | 'petir'
+  | 'diamond';
 
 export type AmbienceMood = 'off' | 'day' | 'night' | 'rain';
 
@@ -96,6 +97,12 @@ const TONES: Record<SoundId, ToneStep[]> = {
   petir: [
     { freq: 85, dur: 0.28, type: 'sawtooth' },
     { freq: 60, dur: 0.4, type: 'triangle', delay: 0.1 },
+  ],
+  diamond: [
+    { freq: 1046, dur: 0.06, type: 'sine' },
+    { freq: 1318, dur: 0.06, type: 'sine', delay: 0.055 },
+    { freq: 1568, dur: 0.07, type: 'sine', delay: 0.11 },
+    { freq: 2093, dur: 0.14, type: 'sine', delay: 0.165 },
   ],
 };
 

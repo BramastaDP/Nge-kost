@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import '@fontsource-variable/nunito/index.css';
+import '../ui/fonts.css';
 import './hub.css';
 import { Hub } from './Hub';
 

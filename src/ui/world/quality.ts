@@ -18,12 +18,19 @@ export function loadQualitySetting(storage: { getItem(k: string): string | null 
   } catch { return 'auto'; }
 }
 
+function syncQualityDom(): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.quality = quality.low ? 'low' : 'normal';
+  }
+}
+
 /** Terapkan pilihan pemain: Hemat/Tinggi memaksa mode, Otomatis menyerahkannya ke pemantau frame. */
 export function applyQualitySetting(v: QualitySetting, storage?: { setItem(k: string, v: string): void } | null): void {
   quality.setting = v;
   if (v === 'low') quality.low = true;
   else if (v === 'high') quality.low = false;
   else quality.low = quality.frameLow || quality.battery;
+  syncQualityDom();
   try { storage?.setItem(QUALITY_KEY, v); } catch { /* penyimpanan tak tersedia: pilihan berlaku untuk sesi ini saja */ }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(QUALITY_EVENT));
 }
@@ -58,7 +65,7 @@ export function watchQuality(onChange: (low: boolean) => void): () => void {
       let next = quality.low;
       if (quality.setting === 'auto') { quality.frameLow = nextQuality(quality.frameLow, buf); next = quality.frameLow || quality.battery; } // hanya Otomatis yang memantau
       buf = [];
-      if (next !== quality.low) { quality.low = next; onChange(next); }
+      if (next !== quality.low) { quality.low = next; syncQualityDom(); onChange(next); }
     }
     raf = requestAnimationFrame(loop);
   };
@@ -77,7 +84,7 @@ export function watchBattery(onChange: (low: boolean) => void): () => void {
       const low = !bat.charging && bat.level <= 0.25;
       if (low === quality.battery) return;
       quality.battery = low;
-      if (quality.setting === 'auto') { quality.low = quality.frameLow || quality.battery; onChange(quality.low); }
+      if (quality.setting === 'auto') { quality.low = quality.frameLow || quality.battery; syncQualityDom(); onChange(quality.low); }
     };
     upd();
     bat.addEventListener('levelchange', upd);
