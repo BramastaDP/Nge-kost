@@ -5,6 +5,7 @@ import type { Lot } from '../../data/world';
 import type { GameState } from '../../engine/types';
 import { buildingCost, buildingIncome, holdingOf, holdingValue, lotLevelOf, lotUpgradeCost, lotValue } from '../../systems/invest';
 import { store } from '../store';
+import { BizCompetition } from './BizCompetition';
 
 /** Beli, jual, dan bangun di satu lahan. Dipakai di peta dan di lembar Investasi. */
 export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
@@ -35,7 +36,7 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
       </div>
       {h.building ? (() => {
         const lv = lotLevelOf(h);
-        const est = buildingIncome(g, h.building, 0, lv);
+        const est = buildingIncome(g, h.building, 0, lv, h);
         const upCost = lotUpgradeCost(g, h);
         return (
           <>
@@ -46,6 +47,7 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
             <small class="hint">{t(`buildingdesc.${h.building}`)}</small>
             <small>{t('invest.income', { n: h.lastIncome })}</small>
             <small class="hint">{t('invest.est', { n: est.revenue - est.cost })}</small>
+            <BizCompetition g={g} h={h} />
             {lv < LOT_MAX_LEVEL && (
               <button class="primary" disabled={g.finance.cash < upCost} onClick={() => store.dispatch({ type: 'upgrade_lot', lotId: lot.id })}>
                 {t('invest.upgrade_lot', { next: lv + 1, n: upCost })}

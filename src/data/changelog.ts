@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.7',
+    date: '2026-12-07',
+    title: 'Kota makin hidup: usahamu punya pesaing',
+    items: [
+      'Usaha kavling (kontrakan, laundry, minimarket, kafe) dan kost cabang kini bersaing dengan usaha lain. Pesaing bisa membuka usaha di dekatmu, gencar promo, atau tutup, dan kamu mendapat kabarnya di Pesan.',
+      'Persaingan memengaruhi pendapatan (×0,60 sampai ×1,00). Lawan dengan menjaga stok, menaikkan tingkat bangunan, menjaga reputasi kost, dan menjalankan Promo 30 hari. Lihat kartu "Persaingan" di lembar Usaha dan Kavling.',
+      'Perbaikan: perahu, label promo, burung, dan lampion di peta tidak lagi "terbang" ke pojok layar.',
+      'Perbaikan: skor tetap bisa dikirim ke peringkat setelah game diperbarui. Skor dari permainan yang dimulai sebelum pembaruan tampil tanpa tanda ✓; mulai permainan baru agar terverifikasi.',
+    ],
+  },
+  {
     version: '1.6',
     date: '2026-12-05',
     title: 'Target Legenda, cari teman, dan akunmu di tanganmu',

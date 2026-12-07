@@ -25,6 +25,7 @@ import { getLiveEvent } from '../online/liveEvent';
 import { sweepInbox, type Ctx } from './helpers';
 import { clearFinished } from '../systems/inbox';
 import { applyGrant, type GrantPayload } from '../systems/grant';
+import { runBizPromo } from '../systems/competition';
 import { holdGathering } from '../systems/social';
 import { callTukang, fireStaff, hireStaff, payThr, raiseWage, trainStaff } from '../systems/staff';
 import { refillSupply } from '../systems/supplies';
@@ -57,6 +58,7 @@ export type Command =
   | { type: 'sell_lot'; lotId: string }
   | { type: 'build_on_lot'; lotId: string; kind: BuildingKind }
   | { type: 'upgrade_lot'; lotId: string }
+  | { type: 'biz_promo'; lotId: string }
   | { type: 'open_branch'; cityId: CityId }
   | { type: 'upgrade_branch'; cityId: CityId }
   | { type: 'branch_manager'; cityId: CityId; hire: boolean }
@@ -167,6 +169,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'branch_manager': return setBranchManager(state, cmd.cityId, cmd.hire);
     case 'build_on_lot': return buildOnLot(state, cmd.lotId, cmd.kind);
     case 'upgrade_lot': return upgradeLotBuilding(state, cmd.lotId);
+    case 'biz_promo': return runBizPromo(state, cmd.lotId);
     case 'buy_upgrade': return buyUpgrade(state, cmd.roomId, cmd.upgrade);
     case 'build_common': return buildCommon(state, cmd.id);
     case 'hire_staff': return hireStaff(state, cmd.candidateId);

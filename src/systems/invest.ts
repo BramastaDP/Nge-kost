@@ -8,6 +8,7 @@ import { LOTS, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
 import { competitionMult, playerAvgRent } from './economy';
 import { totalBranchValue } from './branches';
+import { bizCompetition, tickCompetition } from './competition';
 import { CITY_PROJECTS, hasLandmark } from './expansion';
 import { hasStaff } from './staff';
 import type { System } from './types';
@@ -233,7 +234,13 @@ export function restockAllBusinesses(state: GameState): CommandResult {
 }
 
 /** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian; level 1–3 meningkatkan hasil). */
-export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0, level = 1): { revenue: number; cost: number } {
+export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0, level = 1, holding?: Holding): { revenue: number; cost: number } {
+  const base = buildingIncomeBase(state, kind, noise, level);
+  // Persaingan usaha sekitar mengurangi pendapatan (bila usaha tertentu diberikan).
+  return holding ? { revenue: roundK(base.revenue * bizCompetition(state, holding).mult), cost: base.cost } : base;
+}
+
+function buildingIncomeBase(state: GameState, kind: BuildingKind, noise: number, level: number): { revenue: number; cost: number } {
   const def = BUILDING_BY_ID[kind];
   const f = inflationFactor(state.clock.elapsedDays);
   const demand = state.market.demandIndex;
@@ -271,11 +278,12 @@ export const investSystem: System = {
   },
 
   onMonthStart(state, ctx) {
+    tickCompetition(state, ctx);
     const prev = prevPeriod(state.clock.date);
     const autoOn = !!state.automation?.autoBusinesses;
     for (const h of state.holdings) {
       if (!h.building) { h.lastIncome = 0; continue; }
-      const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-0.05, 0.08), lotLevelOf(h));
+      const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-0.05, 0.08), lotLevelOf(h), h);
       const st = businessStock(h);
       const mult = st <= 0 ? 0.75 : st >= 40 && autoOn ? 1.08 : 1;
       const adjRev = roundK(revenue * mult);

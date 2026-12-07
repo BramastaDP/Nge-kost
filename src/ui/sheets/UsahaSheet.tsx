@@ -1,3 +1,4 @@
+import { BizCompetition } from '../panels/BizCompetition';
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
@@ -163,7 +164,7 @@ function SemuaUsahaPanel() {
           const daysLeft = burn > 0 ? Math.floor(st / burn) : 99;
           const rc = businessRestockCost(g, h);
           const upCost = lv < LOT_MAX_LEVEL ? lotUpgradeCost(g, h) : 0;
-          const inc = buildingIncome(g, h.building!, 0, lv);
+          const inc = buildingIncome(g, h.building!, 0, lv, h);
           const net = inc.revenue - inc.cost;
           const cls = st < 20 ? 'low' : st < 45 ? 'mid' : '';
           return (
@@ -173,6 +174,7 @@ function SemuaUsahaPanel() {
                 <span class={`tag ${st < 20 ? 'bad' : st >= 80 ? 'gold' : 'alt'}`}>Stok {st}%</span>
               </div>
               <small class="hint">{lot?.name ?? h.lotId} · Estimasi bersih ~{formatRupiah(net)}/bln</small>
+              <BizCompetition g={g} h={h} />
               <div class="bar wide">
                 <span>{t('stok.days_left', { n: daysLeft })}</span>
                 <i><b class={cls} style={{ width: `${st}%` }} /></i>

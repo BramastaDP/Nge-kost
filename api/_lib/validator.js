@@ -1665,7 +1665,7 @@ const LEVEL_XP = [
 	6200
 ];
 const MAX_LEVEL = LEVEL_XP.length;
-const levelOf = (xp) => {
+const levelOf$1 = (xp) => {
 	let lv = 1;
 	for (let i = 0; i < LEVEL_XP.length; i++) if (xp >= LEVEL_XP[i]) lv = i + 1;
 	return lv;
@@ -1711,7 +1711,7 @@ const COMMAND_XP = {
 	pay_thr: 8
 };
 /** Apakah fitur sudah terbuka untuk XP tertentu. */
-const gateOpen = (xp, feature) => levelOf(xp) >= GATES[feature];
+const gateOpen = (xp, feature) => levelOf$1(xp) >= GATES[feature];
 const DECOR_BY_ID = Object.fromEntries([
 	{
 		id: "poster_aturan",
@@ -2435,7 +2435,7 @@ function upgradeBuilding(state) {
 	const next = (prop.tier ?? 0) + 1;
 	const def = BUILDING_TIERS[next];
 	if (!def) return fail("err.max_tier");
-	if (levelOf(state.progress.xp) < def.level) return fail("err.need_level");
+	if (levelOf$1(state.progress.xp) < def.level) return fail("err.need_level");
 	const cost = Math.round(def.cost * inflationFactor(state.clock.elapsedDays) / 1e5) * 1e5;
 	if (state.finance.cash < cost) return fail("err.no_cash");
 	book(state, {
@@ -2494,7 +2494,7 @@ function commonBlocker(state, id) {
 	const def = COMMON_BY_ID[id];
 	if (!def) return "err.bad_common";
 	if (hasCommon(state, id)) return "err.already_has";
-	if (def.minLevel && levelOf(state.progress.xp) < def.minLevel) return "err.need_level";
+	if (def.minLevel && levelOf$1(state.progress.xp) < def.minLevel) return "err.need_level";
 	if (def.needsFloors) {
 		if (new Set((state.properties[0]?.rooms ?? []).map((r) => r.floor)).size < def.needsFloors) return "err.need_floors";
 	}
@@ -5517,7 +5517,7 @@ function addFloor(state) {
 	if (!prop || prop.rooms.length === 0) return fail("err.no_room");
 	const newFloor = nextFloorNumber(state);
 	if (newFloor > 4) return fail("err.max_floors");
-	if (levelOf(state.progress.xp) < floorLevel(newFloor)) return fail("err.need_level");
+	if (levelOf$1(state.progress.xp) < floorLevel(newFloor)) return fail("err.need_level");
 	if (state.projects.length >= builderCapacity(state)) return fail("err.builders_busy");
 	const cost = addFloorCost(state, newFloor);
 	if (state.finance.cash < cost) return fail("err.no_cash");
@@ -5683,7 +5683,7 @@ function acquireLandmark(state, ctx, id) {
 	const def = CITY_PROJECTS[id];
 	if (!def) return fail("err.bad_building");
 	if (hasLandmark(state, id)) return fail("err.already_unlocked");
-	if (levelOf(state.progress.xp) < def.minLevel) return fail("err.need_level");
+	if (levelOf$1(state.progress.xp) < def.minLevel) return fail("err.need_level");
 	if (state.finance.cash < def.cost) return fail("err.no_cash");
 	book(state, {
 		kind: "expense",
@@ -6436,16 +6436,16 @@ const UPGRADE_SHARE = [
 ];
 const MANAGER_WAGE = 25e5;
 const BRANCH_UPKEEP = 25e4;
-const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+const roundK$2 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
-const branchCost = (state, cityId) => roundK$1(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
+const branchCost = (state, cityId) => roundK$2(BRANCH_COST[cityId] * inflationFactor(state.clock.elapsedDays));
 /** Nilai buku cabang (dipakai kekayaan bersih): modal awal + akumulasi renovasi tingkat (Lv 0-3). */
 function branchBookValue(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = Math.max(0, Math.min(3, b?.level ?? 0));
 	let upShare = 0;
 	for (let i = 0; i < lv; i++) upShare += UPGRADE_SHARE[i] ?? 0;
-	return roundK$1(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
+	return roundK$2(branchCost(state, cityId) * (1 + upShare) * BUILDING_RESALE);
 }
 const totalBranchValue = (state) => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
 /** Pendapatan bulanan sebuah cabang pada kondisi sekarang. `noise` (-0,05…0,08) menggeser hunian; 0 untuk perkiraan. */
@@ -6457,10 +6457,10 @@ function branchIncome(state, cityId, noise = 0) {
 	const b = branchOf(state, cityId);
 	const manager = b?.manager || hasStaff(state, "pengelola") ? 1 : .6;
 	const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
-	const revenue = roundK$1(8 * rent * .95 * occ * manager * quality);
+	const revenue = roundK$2(8 * rent * .95 * occ * manager * quality);
 	return {
 		revenue,
-		cost: roundK$1(revenue * .3 + BRANCH_UPKEEP * f)
+		cost: roundK$2(revenue * .3 + BRANCH_UPKEEP * f)
 	};
 }
 /** Alasan cabang belum bisa dibuka (kunci i18n), atau null. */
@@ -6469,7 +6469,7 @@ function branchBlocker(state, cityId) {
 	if (cityId === state.meta.cityId) return "err.branch_home";
 	if (branchOf(state, cityId)) return "err.branch_owned";
 	const need = branchUnlockLevel(state.meta.cityId, cityId);
-	if (need === null || levelOf(state.progress.xp) < need) return "err.need_level";
+	if (need === null || levelOf$1(state.progress.xp) < need) return "err.need_level";
 	return null;
 }
 function openBranch(state, cityId) {
@@ -6494,13 +6494,13 @@ function openBranch(state, cityId) {
 	return OK;
 }
 /** Gaji manajer cabang per bulan (mengikuti inflasi). */
-const managerWage = (state) => roundK$1(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
+const managerWage = (state) => roundK$2(MANAGER_WAGE * inflationFactor(state.clock.elapsedDays));
 /** Biaya renovasi ke tingkat berikutnya; null bila sudah maksimal. */
 function branchUpgradeCost(state, cityId) {
 	const b = branchOf(state, cityId);
 	const lv = b?.level ?? 0;
 	if (!b || lv >= 3) return null;
-	return roundK$1(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
+	return roundK$2(branchCost(state, cityId) * UPGRADE_SHARE[lv]);
 }
 function upgradeBranch(state, cityId) {
 	const b = branchOf(state, cityId);
@@ -6561,7 +6561,7 @@ const branchesSystem = {
 				const pick = ctx.rng.int(0, 2);
 				const base = Math.max(3e5, revenue - cost);
 				if (pick === 0) {
-					const amount = roundK$1(base * ctx.rng.float(.3, .9));
+					const amount = roundK$2(base * ctx.rng.float(.3, .9));
 					book(state, {
 						kind: "expense",
 						category: "perawatan",
@@ -6579,7 +6579,7 @@ const branchesSystem = {
 						}
 					});
 				} else if (pick === 1) {
-					const amount = roundK$1(base * ctx.rng.float(.2, .6));
+					const amount = roundK$2(base * ctx.rng.float(.2, .6));
 					book(state, {
 						kind: "income",
 						category: "sewa_investasi",
@@ -6609,6 +6609,152 @@ const branchesSystem = {
 		}
 	}
 };
+/** Usaha baru dibiarkan tenang dulu sebelum pesaing mulai berdatangan. */
+const GRACE_DAYS = 45;
+const RIVAL_NAMES = {
+	kontrakan: [
+		"Kontrakan Pak Haji",
+		"Kontrakan Griya Asri",
+		"Rumah Sewa Bu Wati",
+		"Kontrakan Mekar Jaya"
+	],
+	laundry: [
+		"Laundry Kilat Wangi",
+		"Laundry Bersih Kinclong",
+		"Laundry Koin 24 Jam",
+		"Laundry Mbak Dewi"
+	],
+	minimarket: [
+		"Minimart Sinar Jaya",
+		"Warung Modern 24 Jam",
+		"Toko Berkah Mart",
+		"Mini Mart Sumber Rejeki"
+	],
+	kafe: [
+		"Kafe Senja",
+		"Kopi Tetangga",
+		"Warkop Kekinian",
+		"Kedai Kopi Anak Kost"
+	],
+	cabang: [
+		"Kost Pesaing Mewah",
+		"Kost Eksklusif Putri",
+		"Kost Murah Dekat Kampus",
+		"Residence Pak Rudi"
+	]
+};
+const levelOf = (h) => Math.max(1, Math.min(3, h.level ?? 1));
+const stockOf = (h) => h.stock === void 0 ? 100 : clamp(h.stock, 0, 100);
+const roundK$1 = (n) => Math.round(n / 1e3) * 1e3;
+const promoActive = (state, h) => (h.promoUntilDay ?? 0) > state.clock.elapsedDays;
+/** Kekuatan usahamu: tingkat bangunan, stok terjaga, reputasi kost, dan promo yang sedang berjalan. */
+function playerStrength(state, h) {
+	const st = stockOf(h);
+	const stockBonus = st >= 60 ? 8 : st <= 0 ? -12 : st < 30 ? -5 : 0;
+	return Math.max(10, 36 + 12 * (levelOf(h) - 1) + stockBonus + state.reputation / 10 + (promoActive(state, h) ? 15 : 0));
+}
+const rivalPower = (state, r) => r.strength * ((r.promoUntilDay ?? 0) > state.clock.elapsedDays ? 1.25 : 1);
+function bizCompetition(state, h) {
+	const rivals = h.rivals ?? [];
+	const playerPower = playerStrength(state, h);
+	const rivalTotal = rivals.reduce((a, r) => a + rivalPower(state, r), 0);
+	const share = rivals.length === 0 ? 1 : playerPower / (playerPower + rivalTotal);
+	return {
+		rivals,
+		playerPower,
+		rivalTotal,
+		share,
+		mult: clamp(.6 + .4 * share, .6, 1)
+	};
+}
+/** Biaya promo sebulan: sekitar 40% pendapatan dasar bulanan usaha itu. */
+function bizPromoCost(state, h) {
+	if (!h.building) return 0;
+	const def = BUILDING_BY_ID[h.building];
+	const base = h.building === "cabang" ? 3e6 : def.income;
+	return Math.max(15e4, roundK$1(base * inflationFactor(state.clock.elapsedDays) * .4 * (1 + .45 * (levelOf(h) - 1))));
+}
+function runBizPromo(state, lotId) {
+	const h = state.holdings.find((x) => x.lotId === lotId);
+	if (!h || !h.building) return fail("err.bad_building");
+	if (promoActive(state, h)) return fail("err.promo_active");
+	const cost = bizPromoCost(state, h);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "biaya_investasi",
+		amount: cost,
+		note: `promo_${h.building}`
+	});
+	h.promoUntilDay = state.clock.elapsedDays + 30;
+	return OK;
+}
+const lotName = (lotId) => LOTS.find((l) => l.id === lotId)?.name ?? lotId;
+/**
+* Peristiwa persaingan bulanan (deterministik lewat ctx.rng): pesaing baru buka (lebih sering saat usahamu untung dan
+* ekonomi boom), pesaing gencar promo, dan pesaing tutup (lebih sering saat resesi atau bila usahamu unggul).
+*/
+function tickCompetition(state, ctx) {
+	const day = state.clock.elapsedDays;
+	for (const h of state.holdings) {
+		if (!h.building || h.builtDay === null || day - h.builtDay < GRACE_DAYS) continue;
+		const kind = h.building;
+		const def = BUILDING_BY_ID[kind];
+		const rivals = h.rivals ??= [];
+		const biz = `building.${kind}`;
+		const where = lotName(h.lotId);
+		for (const r of [...rivals]) {
+			const comp = bizCompetition(state, h);
+			const pClose = .05 + (state.market.regime === "resesi" ? .08 : 0) + (comp.share > .6 ? .06 : 0);
+			if (ctx.rng.chance(pClose)) {
+				rivals.splice(rivals.indexOf(r), 1);
+				pushMessage(state, ctx, {
+					from: "Kabar Usaha",
+					kind: "info",
+					textKey: "msg.biz_rival_close",
+					params: {
+						rival: r.name,
+						biz,
+						where
+					}
+				});
+			} else if ((r.promoUntilDay ?? 0) <= day && ctx.rng.chance(.1)) {
+				r.promoUntilDay = day + 30;
+				pushMessage(state, ctx, {
+					from: "Kabar Usaha",
+					kind: "info",
+					textKey: "msg.biz_rival_promo",
+					params: {
+						rival: r.name,
+						biz,
+						where
+					}
+				});
+			}
+		}
+		const pOpen = .09 + (h.lastIncome > (kind === "cabang" ? 15e5 : def.income * .5) * inflationFactor(day) * .6 ? .07 : 0) + (state.market.regime === "boom" ? .05 : 0) - (state.market.regime === "resesi" ? .04 : 0);
+		if (rivals.length < 3 && ctx.rng.chance(pOpen)) {
+			const names = RIVAL_NAMES[kind].filter((n) => !rivals.some((r) => r.name === n));
+			const name = names[ctx.rng.int(0, Math.max(0, names.length - 1))] ?? RIVAL_NAMES[kind][0];
+			rivals.push({
+				id: `bz_${day}_${rivals.length}`,
+				name,
+				strength: ctx.rng.int(24, 58),
+				sinceDay: day
+			});
+			pushMessage(state, ctx, {
+				from: "Kabar Usaha",
+				kind: "info",
+				textKey: "msg.biz_rival_open",
+				params: {
+					rival: name,
+					biz,
+					where
+				}
+			});
+		}
+	}
+}
 // src/systems/invest.ts
 const roundK = (n) => Math.round(n / 1e3) * 1e3;
 const lotById = (id) => LOTS.find((l) => l.id === id);
@@ -6795,7 +6941,14 @@ function restockAllBusinesses(state) {
 	return OK;
 }
 /** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian; level 1–3 meningkatkan hasil). */
-function buildingIncome(state, kind, noise = 0, level = 1) {
+function buildingIncome(state, kind, noise = 0, level = 1, holding) {
+	const base = buildingIncomeBase(state, kind, noise, level);
+	return holding ? {
+		revenue: roundK(base.revenue * bizCompetition(state, holding).mult),
+		cost: base.cost
+	} : base;
+}
+function buildingIncomeBase(state, kind, noise, level) {
 	const def = BUILDING_BY_ID[kind];
 	const f = inflationFactor(state.clock.elapsedDays);
 	const demand = state.market.demandIndex;
@@ -6841,6 +6994,7 @@ const investSystem = {
 		}
 	},
 	onMonthStart(state, ctx) {
+		tickCompetition(state, ctx);
 		const prev = prevPeriod(state.clock.date);
 		const autoOn = !!state.automation?.autoBusinesses;
 		for (const h of state.holdings) {
@@ -6848,7 +7002,7 @@ const investSystem = {
 				h.lastIncome = 0;
 				continue;
 			}
-			const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-.05, .08), lotLevelOf(h));
+			const { revenue, cost } = buildingIncome(state, h.building, ctx.rng.float(-.05, .08), lotLevelOf(h), h);
 			const st = businessStock(h);
 			const adjRev = roundK(revenue * (st <= 0 ? .75 : st >= 40 && autoOn ? 1.08 : 1));
 			book(state, {
@@ -7154,6 +7308,11 @@ const dictionaries = { id: {
 	"hp.short": "HP",
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
+	"biz.promo_hint": "Promo 30 hari: menambah kekuatan usahamu melawan pesaing.",
+	"msg.biz_rival_open": "{rival} baru buka dekat {biz|t} milikmu di {where}. Pendapatanmu bisa tergerus: jaga stok, naikkan tingkat usaha, atau jalankan promo.",
+	"msg.biz_rival_promo": "{rival} sedang gencar promo dan menarik pelanggan {biz|t} di {where}. Balas dengan promo atau perkuat usahamu.",
+	"msg.biz_rival_close": "{rival} di dekat {biz|t} milikmu di {where} tutup. Pelangganmu bertambah!",
+	"err.promo_active": "Promo masih berjalan.",
 	"err.grant_invalid": "Hadiah tidak valid.",
 	"toast.banned": "Akun ini diblokir oleh admin. Hubungi pengembang lewat Kotak Masukan bila merasa ini keliru.",
 	"toast.new_event": "📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.",
@@ -35978,9 +36137,9 @@ const bump = (state, key, n = 1) => {
 /** Tambah XP; naik level memunculkan pesan (dan pembukaan fitur bila ada). */
 function addXp(state, ctx, n) {
 	if (n <= 0) return;
-	const before = levelOf(state.progress.xp);
+	const before = levelOf$1(state.progress.xp);
 	state.progress.xp += n;
-	const after = levelOf(state.progress.xp);
+	const after = levelOf$1(state.progress.xp);
 	for (let lv = before + 1; lv <= after; lv++) {
 		addDiamonds(state, LEVEL_UP_DIAMONDS);
 		const unlocked = Object.keys(GATES).find((f) => GATES[f] === lv);
@@ -36744,7 +36903,7 @@ const ACHIEVEMENTS = [
 	{
 		id: "legenda_kost",
 		tier: "emas",
-		check: (state) => levelOf(state.progress.xp) >= 10 && netWorth(state) >= 15e7 && state.reputation >= 85
+		check: (state) => levelOf$1(state.progress.xp) >= 10 && netWorth(state) >= 15e7 && state.reputation >= 85
 	}
 ];
 /** Target Legenda: sasaran jangka panjang setelah Juragan Legenda, supaya pemain lama tetap punya tujuan. */
@@ -36890,7 +37049,7 @@ const CAREER_TIERS = [
 const nextTier = (state) => CAREER_TIERS[state.career.tier + 1] ?? null;
 function criteriaFor(state, tier) {
 	const have = {
-		level: levelOf(state.progress.xp),
+		level: levelOf$1(state.progress.xp),
 		netWorth: Math.round(netWorth(state)),
 		reputation: Math.round(state.reputation),
 		branches: state.branches.length,
@@ -37293,6 +37452,7 @@ function run(state, ctx, cmd) {
 		case "branch_manager": return setBranchManager(state, cmd.cityId, cmd.hire);
 		case "build_on_lot": return buildOnLot(state, cmd.lotId, cmd.kind);
 		case "upgrade_lot": return upgradeLotBuilding(state, cmd.lotId);
+		case "biz_promo": return runBizPromo(state, cmd.lotId);
 		case "buy_upgrade": return buyUpgrade(state, cmd.roomId, cmd.upgrade);
 		case "build_common": return buildCommon(state, cmd.id);
 		case "hire_staff": return hireStaff(state, cmd.candidateId);
@@ -37786,13 +37946,13 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "1fc086481c87") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "6b69807410f8") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
 	const prop = state.properties[0];
 	const roomsCount = allRooms(state).length;
-	const level = levelOf(state.progress.xp);
+	const level = levelOf$1(state.progress.xp);
 	const reputation = Math.round(state.reputation);
 	const scopeKey = state.meta.cityId;
 	const score = Math.round(netWorth(state));

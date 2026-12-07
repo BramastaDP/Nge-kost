@@ -246,6 +246,16 @@ export interface Loan {
 export type BuildingKind = 'kontrakan' | 'cabang' | 'laundry' | 'minimarket' | 'kafe';
 
 /** Lahan milik pemain di peta, dengan bangunan bila sudah dibangun. */
+/** Pesaing usaha kavling (lihat systems/competition.ts). */
+export interface BizRival {
+  id: string;
+  name: string;
+  /** Kekuatan dasar 20-60. */
+  strength: number;
+  sinceDay: number;
+  promoUntilDay?: number;
+}
+
 export interface Holding {
   id: string;
   lotId: string;
@@ -259,6 +269,10 @@ export interface Holding {
   stock?: number;
   /** Pendapatan bersih bulan lalu (Rupiah). */
   lastIncome: number;
+  /** Pesaing di sekitar usaha ini (maks. 3). */
+  rivals?: BizRival[];
+  /** Promo usaha berjalan sampai hari ke-N. */
+  promoUntilDay?: number;
 }
 
 /** Cuplikan keadaan kost pada satu hari. */

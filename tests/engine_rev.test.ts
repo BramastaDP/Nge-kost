@@ -49,9 +49,10 @@ describe('sidik jari mesin (ENGINE_REV)', () => {
     expect(validateSubmission(req).ok).toBe(false);
   });
 
-  it('bundel server memuat sidik jari yang sama dengan kode sumber saat ini (jalankan npm run build:api bila gagal)', async () => {
-    const { engineHash } = await import('../scripts/engine-hash.mjs');
-    const hash = engineHash(process.cwd());
-    expect(readFileSync('api/_lib/validator.js', 'utf8')).toContain(`"${hash}"`);
+  it('build server menyuntik sidik jari mesin yang sama dengan klien (keduanya dihitung dari scripts/engine-hash.mjs)', () => {
+    expect(readFileSync('scripts/build-api.mjs', 'utf8')).toMatch(/engineHash\(root\)[\s\S]*__ENGINE_HASH__/);
+    expect(readFileSync('vite.config.ts', 'utf8')).toMatch(/__ENGINE_HASH__[\s\S]*engineHash/);
+    // Vercel menjalankan `npm run build` (termasuk build:api), jadi bundel server selalu dibangun ulang dari kode terbaru.
+    expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.build).toContain('build-api.mjs');
   });
 });

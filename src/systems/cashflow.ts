@@ -153,7 +153,7 @@ export function monthlyCashflowForecast(state: GameState): MonthlyCashflowForeca
   for (const h of state.holdings) {
     if (!h.building) continue;
     lotCount++;
-    const inc = buildingIncome(state, h.building, 0, lotLevelOf(h));
+    const inc = buildingIncome(state, h.building, 0, lotLevelOf(h), h);
     const st = businessStock(h);
     const mult = st <= 0 ? 0.75 : st >= 40 && autoBiz ? 1.08 : 1;
     lotRev += roundK(inc.revenue * mult);
@@ -346,7 +346,7 @@ export function detailedAssets(state: GameState): DetailedAssets {
     const landValue = lot ? lotValue(state, lot) : 0;
     const lv = lotLevelOf(h);
     const buildingValue = h.building ? buildingBookValue(state, h.building, lv) : 0;
-    const est = h.building ? buildingIncome(state, h.building, 0, lv) : null;
+    const est = h.building ? buildingIncome(state, h.building, 0, lv, h) : null;
     return {
       lotId: h.lotId,
       name: lot?.name ?? h.lotId,
