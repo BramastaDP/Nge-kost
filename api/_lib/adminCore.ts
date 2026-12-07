@@ -49,7 +49,7 @@ export class Rest {
     return m && m[1] !== '*' ? Number(m[1]) : 0;
   }
 
-  async insert(table: string, row: Record<string, unknown>, opts: { upsert?: string } = {}): Promise<{ ok: boolean; rows: Record<string, unknown>[]; error?: string }> {
+  async insert(table: string, row: Record<string, unknown> | Record<string, unknown>[], opts: { upsert?: string } = {}): Promise<{ ok: boolean; rows: Record<string, unknown>[]; error?: string }> {
     const q = opts.upsert ? `?on_conflict=${opts.upsert}` : '';
     const r = await fetch(`${this.env.url}/rest/v1/${table}${q}`, {
       method: 'POST',
@@ -57,7 +57,8 @@ export class Rest {
       body: JSON.stringify(row),
     });
     if (!r.ok) return { ok: false, rows: [], error: await r.text().catch(() => String(r.status)) };
-    return { ok: true, rows: (await r.json()) as Record<string, unknown>[] };
+    const parsed = await r.json().catch(() => []);
+    return { ok: true, rows: Array.isArray(parsed) ? (parsed as Record<string, unknown>[]) : [] };
   }
 
   async update(table: string, filter: string, patch: Record<string, unknown>, opts: { returning?: boolean } = {}): Promise<{ ok: boolean; rows?: Record<string, unknown>[]; error?: string }> {

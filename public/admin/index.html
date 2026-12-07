@@ -371,8 +371,8 @@ const TABS = [
   ['pengumuman', 'Pengumuman', 'Kirim banner info atau peringatan ke semua pemain (pemeliharaan lewat Kekuasaan Admin)'],
   ['laporan', 'Masukan & Laporan', 'Baca masukan pemain, rating bintang & laporan bug'],
   ['analitik', 'Analitik', 'Perilaku pemain: corong tutorial sampai hari ke-100, fitur terpakai, dan galat dari perangkat pemain'],
-  ['audit', 'Log Admin', 'Riwayat audit seluruh aksi admin (inject, airdrop, blokir, event, kode)'],
-  ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan 13 tabel'],
+  ['audit', 'Log Admin', 'Riwayat audit seluruh aksi admin (hadiah, airdrop, blokir, event, kode, peringkat)'],
+  ['sistem', 'Sistem', 'Status koneksi Supabase & kelengkapan 18 tabel'],
 ];
 
 const ICONS = {
@@ -446,18 +446,21 @@ create table if not exists public.admin_gifts (
   user_id uuid not null references public.profiles(id) on delete cascade,
   cash bigint not null default 0,
   xp integer not null default 0,
+  diamonds integer not null default 0,
   bless boolean not null default false,
   clear_loans boolean not null default false,
   message text not null default '' check (char_length(message) <= 500),
   claimed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.admin_gifts add column if not exists diamonds integer not null default 0;
 create index if not exists idx_admin_gifts_pending on public.admin_gifts (user_id, created_at) where claimed_at is null;
 
 create table if not exists public.redeem_codes (
   code text primary key check (char_length(code) between 3 and 24),
   cash bigint not null default 0,
   xp integer not null default 0,
+  diamonds integer not null default 0,
   bless boolean not null default false,
   max_uses integer not null default 100,
   used_count integer not null default 0,
@@ -466,6 +469,7 @@ create table if not exists public.redeem_codes (
   expires_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.redeem_codes add column if not exists diamonds integer not null default 0;
 
 create table if not exists public.redeem_claims (
   code text not null references public.redeem_codes(code) on delete cascade,
@@ -493,12 +497,66 @@ alter table public.admin_gifts enable row level security;
 alter table public.redeem_codes enable row level security;
 alter table public.redeem_claims enable row level security;
 alter table public.live_config enable row level security;
-alter table public.admin_logs enable row level security;`;
+alter table public.admin_logs enable row level security;
+
+create table if not exists public.player_meta (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  daily_reward jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.rate_limits (
+  key text primary key,
+  hits integer not null default 1,
+  window_start timestamptz not null default now()
+);
+
+create table if not exists public.game_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete set null,
+  name text not null,
+  props jsonb not null default '{}'::jsonb,
+  day integer not null default 0,
+  version text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_game_events_created on public.game_events (created_at desc);
+
+create table if not exists public.push_subscriptions (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, endpoint)
+);
+
+create table if not exists public.saweria_donations (
+  id text primary key,
+  donator_name text not null default '',
+  donator_email text not null default '',
+  amount_raw bigint not null default 0,
+  cut bigint not null default 0,
+  message text not null default '',
+  diamonds integer not null default 0,
+  matched_user_id uuid references public.profiles(id) on delete set null,
+  matched_username text not null default '',
+  status text not null default 'unmatched',
+  gift_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_saweria_created on public.saweria_donations (created_at desc);
+
+alter table public.player_meta enable row level security;
+alter table public.rate_limits enable row level security;
+alter table public.game_events enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.saweria_donations enable row level security;`;
 
 let token = sessionStorage.getItem('nk-admin') || '';
 let tab = location.hash.slice(1) || 'ringkasan';
 let timer = null;
-let badges = { online: 0, reports: 0, maintenance: false };
+let badges = { online: 0, reports: 0, unmatched: 0, maintenance: false };
 
 function syncMaintBadge() {
   const b = $('#maintBadge');
@@ -675,9 +733,11 @@ function renderNav() {
     const badgeEl =
       id === 'laporan' && badges.reports > 0
         ? h('span', { class: 'nav-badge', text: String(badges.reports) })
-        : id === 'ringkasan' && badges.online > 0
-          ? h('span', { class: 'nav-badge live', text: badges.online + ' live' })
-          : null;
+        : id === 'saweria' && badges.unmatched > 0
+          ? h('span', { class: 'nav-badge', text: String(badges.unmatched) })
+          : id === 'ringkasan' && badges.online > 0
+            ? h('span', { class: 'nav-badge live', text: badges.online + ' live' })
+            : null;
     return h('button', {
       type: 'button',
       class: 'nav-item ' + (id === tab ? 'on' : ''),
@@ -792,6 +852,7 @@ async function ringkasan() {
 
   badges.online = s.online?.now || 0;
   badges.reports = s.moderation?.reportsOpen || 0;
+  badges.unmatched = s.saweria?.unmatched || 0;
   badges.maintenance = Boolean(s.moderation?.maintenanceActive);
   syncMaintBadge();
   renderNav();
@@ -805,12 +866,14 @@ async function ringkasan() {
       h('div', { class: 'kpi-sub', text: sub }));
 
   const goTab = (id) => () => { tab = id; location.hash = id; renderNav(); render(); };
+  const saw = s.saweria || { totalRp: 0, totalDiamonds: 0, unmatched: 0 };
 
   return h('div', {},
     h('div', { class: 'hero-strip' },
-      kpi('Online Sekarang', num(s.online.now), `Aktif 15 mnt: ${num(s.online.last15m)} pemain`, '', 'accent-brand'),
+      kpi('Online Sekarang', num(s.online.now), `Aktif 15 mnt: ${num(s.online.last15m)} · Push: ${num(s.pushSubscribers || 0)}`, '', 'accent-brand'),
       kpi('Aktif Harian (DAU)', num(s.active.dau), `WAU ${num(s.active.wau)} · MAU ${num(s.active.mau)}`, '', 'accent-blue'),
       kpi('Total Pemain', num(s.users.total), `+${num(s.users.new7)} (7 hr) · +${num(s.users.new30)} (30 hr)`, '', 'accent-purple', goTab('pemain')),
+      kpi('Saweria & Berlian', shortRp(saw.totalRp), saw.unmatched > 0 ? `⚠ ${num(saw.unmatched)} belum cocok · ${num(saw.totalDiamonds)} 💎` : `${num(saw.totalDiamonds)} 💎 tersalurkan`, '', saw.unmatched > 0 ? 'accent-amber' : 'accent-brand', goTab('saweria')),
       kpi('Cloud Save', num(s.saves.total), `Rata-rata ${s.saves.avgDays} hr · ${shortRp(s.saves.avgNetWorth)}`, '', 'accent-blue'),
       kpi('Masukan & Laporan', num(s.moderation.reportsOpen), s.moderation.reportsOpen > 0 ? 'Klik untuk baca sekarang →' : 'Semua sudah ditangani', '', s.moderation.reportsOpen > 0 ? 'accent-amber' : '', goTab('laporan')),
       kpi('Peringkat & Moderasi', num(s.leaderboard.entries), `Pengumuman aktif: ${num(s.moderation.announcementsActive)} · Diblokir: ${num(s.moderation.banned)}`, '', s.moderation.banned > 0 ? 'accent-red' : '', goTab('peringkat'))),
@@ -844,7 +907,7 @@ async function ringkasan() {
             h('table', {},
               h('thead', {}, h('tr', {}, ['#', 'Juragan', 'Nama Kost', 'Kota', 'Kekayaan', 'Hari', 'Status'].map((x) => h('th', { text: x })))),
               h('tbody', {}, (s.leaderboard.top || []).map((e, i) =>
-                h('tr', {},
+                h('tr', { class: e.user_id ? 'click' : '', onclick: () => { if (e.user_id) detail(e.user_id); } },
                   h('td', { style: 'font-weight:800;width:44px', text: rankMedal(i) }),
                   h('td', {}, h('div', { class: 'user-cell' }, h('span', { class: 'av ' + (i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''), text: initials(e.username) }), h('b', { text: e.username }))),
                   h('td', { text: e.kost_name }),
@@ -895,22 +958,29 @@ async function kuasa() {
   }, maintOn ? 'Matikan Mode Maintenance' : 'Aktifkan Mode Maintenance');
 
   const airCash = h('input', { type: 'number', min: 0, step: 500000, value: '5000000', placeholder: 'Nominal bonus kas (Rp)' });
+  const airDia = h('input', { type: 'number', min: 0, step: 1, value: '0', placeholder: 'Bonus Berlian (💎)' });
+  const airXp = h('input', { type: 'number', min: 0, step: 50, value: '0', placeholder: 'Bonus XP' });
+  const airBless = h('input', { type: 'checkbox', style: 'width:auto' });
   const airMsg = h('textarea', {
     rows: 2,
     maxlength: 500,
     placeholder: 'Pesan resmi dari Admin Nge-Kost yang masuk ke Inbox semua pemain…',
-    value: 'Terima kasih sudah bermain Nge-Kost! Ini bonus kas spesial dari Admin untuk mengembangkan kostmu.',
+    value: 'Terima kasih sudah bermain Nge-Kost! Ini bonus spesial dari Admin untuk mengembangkan kostmu.',
   });
   const airBtn = h('button', {
     type: 'button',
     class: 'btn',
     onclick: async () => {
       const amt = Math.max(0, Math.round(Number(airCash.value) || 0));
+      const dia = Math.max(0, Math.round(Number(airDia.value) || 0));
+      const xp = Math.max(0, Math.round(Number(airXp.value) || 0));
+      const bless = airBless.checked;
       const text = airMsg.value.trim();
-      if (amt <= 0 && !text) { toast('Isi bonus kas atau pesan terlebih dahulu.', 'err'); return; }
+      if (amt <= 0 && dia <= 0 && xp <= 0 && !bless && !text) { toast('Isi minimal satu bonus atau pesan terlebih dahulu.', 'err'); return; }
+      const parts = [amt > 0 ? rp(amt) : '', dia > 0 ? `+${num(dia)} 💎` : '', xp > 0 ? `+${num(xp)} XP` : '', bless ? 'Berkah 100%' : ''].filter(Boolean).join(', ') || 'pesan';
       const typed = await confirmDialog({
         title: 'Konfirmasi Airdrop Live Massal',
-        message: `Kamu akan mengirim ${amt > 0 ? rp(amt) : 'pesan'} ke SEMUA pemain terdaftar secara Real-Time (Live Gift tanpa bentrok save).`,
+        message: `Kamu akan mengirim ${parts} ke SEMUA pemain terdaftar secara Real-Time (Batch Live Gift tanpa bentrok save).`,
         confirmLabel: 'Kirim Live ke Semua',
         inputLabel: 'Ketik persis "KIRIM SEMUA" untuk melanjutkan:',
         inputPlaceholder: 'KIRIM SEMUA',
@@ -919,10 +989,9 @@ async function kuasa() {
       if (!typed) return;
       airBtn.disabled = true;
       airBtn.textContent = 'Mengirim ke semua pemain…';
-      let r = await api('gift_send', { body: { userId: 'ALL', cash: amt, message: text, confirm: typed } });
+      let r = await api('gift_send', { body: { userId: 'ALL', cash: amt, diamonds: dia, xp, bless, message: text, confirm: typed } });
       if (!r.ok) {
-        // Fallback otomatis ke edit Cloud Save langsung jika tabel admin_gifts belum dibuat
-        r = await api('airdrop_all', { body: { cashDelta: amt, message: text, confirm: typed } });
+        r = await api('airdrop_all', { body: { cashDelta: amt, diamonds: dia, xp, bless, message: text, confirm: typed } });
       }
       airBtn.disabled = false;
       airBtn.textContent = 'Kirim Hadiah Live ke Semua Pemain';
@@ -950,14 +1019,25 @@ async function kuasa() {
 
       h('div', { class: 'power-card gold' },
         h('div', { class: 'row between' },
-          h('div', {}, h('h3', { style: 'margin:0', text: 'Airdrop & Kompensasi Massal' }), h('small', { style: 'color:var(--muted)', text: 'Kirim bonus kas + pesan resmi ke semua pemain aktif' })),
-          h('span', { class: 'tag amber', text: `${num(st.saves?.total || 0)} Cloud Save` })),
+          h('div', {}, h('h3', { style: 'margin:0', text: 'Airdrop & Kompensasi Massal' }), h('small', { style: 'color:var(--muted)', text: 'Kirim bonus kas, berlian, XP, atau berkah ke semua pemain aktif (Batch Cepat)' })),
+          h('span', { class: 'tag amber', text: `${num(st.users?.total || 0)} Akun` })),
         h('div', { class: 'preset-row' },
-          [[2000000, '+Rp 2jt'], [5000000, '+Rp 5jt'], [10000000, '+Rp 10jt'], [25000000, '+Rp 25jt'], [0, 'Pesan Saja']].map(([v, lbl]) =>
-            h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { airCash.value = String(v); } }, lbl))),
-        h('div', { class: 'field' }, h('label', { text: 'Bonus Kas (Rp)' }), airCash),
+          [
+            [5000000, 0, 0, '+Rp 5jt'],
+            [0, 5, 0, '+5 💎'],
+            [0, 15, 0, '+15 💎'],
+            [2000000, 3, 100, 'Kompensasi'],
+            [0, 0, 0, 'Pesan Saja'],
+          ].map(([c, d, x, lbl]) =>
+            h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { airCash.value = String(c); airDia.value = String(d); airXp.value = String(x); } }, lbl))),
+        h('div', { class: 'form-grid' },
+          h('div', { class: 'field' }, h('label', { text: 'Bonus Kas (Rp)' }), airCash),
+          h('div', { class: 'field' }, h('label', { text: 'Bonus Berlian (💎)' }), airDia),
+          h('div', { class: 'field' }, h('label', { text: 'Bonus XP' }), airXp)),
         h('div', { class: 'field' }, h('label', { text: 'Pesan Inbox Resmi (Admin Nge-Kost)' }), airMsg),
-        h('div', { class: 'row', style: 'justify-content:flex-end' }, airBtn))),
+        h('div', { class: 'row between' },
+          h('label', { class: 'row', style: 'font-size:.8rem;font-weight:700;cursor:pointer' }, airBless, 'Sertakan Berkah 100%'),
+          airBtn))),
 
     h('div', { class: 'grid-2', style: 'margin-bottom:16px' },
       h('div', { class: 'power-card blue-top' },
@@ -1181,7 +1261,11 @@ async function liveops() {
 // ===== 2. PEMAIN =====
 async function pemain() {
   const wrap = h('div', {});
-  const input = h('input', { placeholder: 'Cari username pemain…', class: 'grow' });
+  const input = h('input', { placeholder: 'Cari username atau nama kost…', class: 'grow' });
+  const sortSel = h('select', { style: 'width:auto;min-width:165px' },
+    h('option', { value: 'newest' }, 'Urut: Terbaru'),
+    h('option', { value: 'wealth' }, 'Urut: Paling Kaya'),
+    h('option', { value: 'online' }, 'Urut: Terakhir Online'));
   const box = h('div', { class: 'card' });
   let page = 0;
   let filterMode = 'all';
@@ -1237,19 +1321,21 @@ async function pemain() {
 
   async function load() {
     box.replaceChildren(h('div', { class: 'skel' }, h('i'), h('i')));
-    const r = await api('players', { query: { q: input.value.trim(), page } });
+    const r = await api('players', { query: { q: input.value.trim(), page, sort: sortSel.value } });
     if (!r.ok) { box.replaceChildren(h('div', { class: 'err-box', text: r.error || 'Gagal memuat pemain' })); return; }
     lastRows = r.players || [];
     drawTable();
   }
 
+  sortSel.onchange = () => { page = 0; load(); };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { page = 0; load(); } });
   wrap.append(
     h('div', { class: 'card' },
       h('div', { class: 'row' },
         input,
+        sortSel,
         h('button', { type: 'button', class: 'btn', onclick: () => { page = 0; load(); } }, 'Cari'),
-        h('button', { type: 'button', class: 'btn ghost', onclick: () => { input.value = ''; page = 0; load(); } }, 'Reset'))),
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => { input.value = ''; sortSel.value = 'newest'; page = 0; load(); } }, 'Reset'))),
     box
   );
   await load();
@@ -1264,6 +1350,7 @@ async function detail(id, initialTab = 'profil') {
   const auto = d.autoSummary;
   const kostDetail = d.kostDetail;
   const pendingGifts = d.pendingGifts || [];
+  const saweriaHistory = d.saweriaHistory || [];
   let mTab = initialTab;
 
   const runAct = async (action, body, okMsg, nextTab = mTab) => {
@@ -1396,6 +1483,37 @@ async function detail(id, initialTab = 'profil') {
           }, 'Kirim Live Gift'))),
     ];
 
+    if (pendingGifts.length > 0) {
+      blocks.push(
+        h('div', { class: 'sub-box' },
+          h('b', { style: 'font-size:.86rem', text: `Hadiah Tertunda (${pendingGifts.length})` }),
+          h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Waktu', 'Isi Hadiah', 'Pesan', ''].map((x) => h('th', { text: x })))),
+              h('tbody', {}, pendingGifts.map((g) => {
+                const items = [
+                  g.diamonds > 0 ? `💎 ${num(g.diamonds)}` : '',
+                  g.cash > 0 ? shortRp(g.cash) : '',
+                  g.xp > 0 ? `+${num(g.xp)} XP` : '',
+                  g.bless ? 'Berkah' : '',
+                  g.clear_loans ? 'Lunas Utang' : '',
+                ].filter(Boolean).join(' · ') || 'Pesan';
+                return h('tr', {},
+                  h('td', { text: ago(g.created_at) }),
+                  h('td', { style: 'font-weight:700', text: items }),
+                  h('td', { style: 'max-width:180px;word-break:break-word', text: g.message || '—' }),
+                  h('td', { style: 'text-align:right' },
+                    h('button', {
+                      type: 'button', class: 'btn danger sm',
+                      onclick: async () => {
+                        const ok = await confirmDialog({ title: 'Batalkan Hadiah', message: `Batalkan hadiah tertunda (${items}) sebelum diklaim pemain?`, confirmLabel: 'Batalkan', danger: true });
+                        if (ok) runAct('gift_cancel', { id: g.id }, 'Hadiah tertunda dibatalkan.', 'kuasa');
+                      },
+                    }, '✕ Batal')));
+              })))))
+      );
+    }
+
     if (!auto) {
       blocks.push(h('div', { class: 'empty', style: 'padding:18px 10px' }, 'Belum ada Simpanan Cloud untuk pemain ini. Hadiah Live di atas akan masuk saat pemain mulai bermain.'));
       return h('div', { style: 'display:grid;gap:12px' }, blocks);
@@ -1404,10 +1522,14 @@ async function detail(id, initialTab = 'profil') {
     blocks.push(
       h('div', { class: 'kv-grid', style: 'margin-bottom:0' },
         kv('Kas Tunai', rp(auto.cash)),
+        kv('Saldo Berlian', `💎 ${Number.isInteger(auto.diamonds || 0) ? num(auto.diamonds || 0) : String(auto.diamonds || 0).replace('.', ',')}`),
         kv('Level & XP', `Lv ${auto.level} (${num(auto.xp)} XP)`),
         kv('Reputasi', `${auto.reputation} / 100`),
         kv('Kamar & Utang', `${auto.rooms}/20 kmr · Utang ${shortRp(auto.totalDebt || 0)}`)),
-      h('small', { style: 'color:var(--muted)', text: 'Data di atas hanya dibaca dari Cloud Save terakhir. Untuk memberi kas, XP, berkah, atau melunasi utang gunakan Hadiah Live.' })
+      (auto.exclusivePerks && auto.exclusivePerks.length > 0)
+        ? h('div', { class: 'row' }, auto.exclusivePerks.map((pk) => h('span', { class: 'tag amber', text: pk })))
+        : null,
+      h('small', { style: 'color:var(--muted)', text: 'Data di atas dibaca dari Cloud Save terakhir. Untuk memberi kas, berlian, XP, berkah, atau melunasi utang gunakan Hadiah Live.' })
     );
     return h('div', { style: 'display:grid;gap:12px' }, blocks);
   }
@@ -1451,6 +1573,18 @@ async function detail(id, initialTab = 'profil') {
         ? h('div', {},
             h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `Kavling & Usaha (${kostDetail.holdings.length})` }),
             h('div', { class: 'row' }, kostDetail.holdings.map((x) => h('span', { class: 'tag blue', text: `${x.lotId}: ${x.building}${x.level ? ' Lv ' + x.level : ''}` }))))
+        : null,
+
+      (kostDetail.branches && kostDetail.branches.length > 0)
+        ? h('div', {},
+            h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `Cabang Kota (${kostDetail.branches.length})` }),
+            h('div', { class: 'row' }, kostDetail.branches.map((b) => h('span', { class: 'tag purple', text: `${CITY_NAME[b.cityId] || b.cityId} Lv ${b.level}${b.manager ? ' · Manajer' : ''} (${shortRp(b.lastIncome)}/bln)` }))))
+        : null,
+
+      saweriaHistory.length > 0
+        ? h('div', {},
+            h('h3', { style: 'margin:6px 0;font-size:.88rem', text: `Riwayat Dukungan Saweria (${saweriaHistory.length})` }),
+            h('div', { class: 'row' }, saweriaHistory.map((sw) => h('span', { class: 'tag amber', text: `${shortRp(sw.amount_raw)} → 💎 ${sw.diamonds} (${ago(sw.created_at)})` }))))
         : null
     );
   }
@@ -1744,7 +1878,7 @@ async function pengumuman() {
                       h('button', {
                         type: 'button', class: 'btn ghost sm',
                         onclick: async () => {
-                          const res = await api('announce_save', { body: { id: a.id, kind: a.kind, message: a.message, active: !a.active } });
+                          const res = await api('announce_save', { body: { id: a.id, toggleOnly: true, active: !a.active } });
                           if (res.ok) { toast(a.active ? 'Pengumuman dimatikan.' : 'Pengumuman diaktifkan.'); render(); }
                         },
                       }, a.active ? 'Matikan' : 'Aktifkan'),
@@ -1823,6 +1957,13 @@ async function laporan() {
                 p.rating > 0 ? h('span', { class: 'fb-stars', text: '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating) + ` (${p.rating}/5)` }) : null),
               h('small', { text: `${ago(x.created_at)} · ${new Date(x.created_at).toLocaleString('id-ID')}` }))),
           h('div', { class: 'row' },
+            x.user_id
+              ? h('button', {
+                  type: 'button', class: 'btn ghost sm',
+                  title: 'Buka profil pengirim & kirim hadiah apresiasi',
+                  onclick: () => detail(x.user_id, 'kuasa'),
+                }, '🎁 Apresiasi')
+              : null,
             h('button', {
               type: 'button', class: 'btn ' + (status === 'open' ? '' : 'ghost') + ' sm',
               onclick: async () => {
@@ -1988,6 +2129,93 @@ async function saweria() {
   const totalRp = items.filter((x) => x.status !== 'test').reduce((a, x) => a + (Number(x.amount_raw) || 0), 0);
   const totalDia = items.filter((x) => x.status === 'delivered').reduce((a, x) => a + (Number(x.diamonds) || 0), 0);
   const unmatched = items.filter((x) => x.status === 'unmatched').length;
+  const testCount = items.filter((x) => x.status === 'test').length;
+  badges.unmatched = unmatched;
+  renderNav();
+
+  let statusFilter = 'all';
+  let q = '';
+  const searchIn = h('input', { placeholder: 'Cari donatur, pesan, atau username…', class: 'grow' });
+  const seg = h('div', { class: 'seg' });
+  const tblCard = h('div', { class: 'card' });
+
+  function drawSeg() {
+    setKids(seg, [
+      ['all', `Semua (${items.length})`],
+      ['unmatched', `Belum Cocok (${unmatched})`],
+      ['delivered', 'Terkirim'],
+      ['test', `Test (${testCount})`],
+    ].map(([k, lbl]) => h('button', { type: 'button', class: statusFilter === k ? 'on' : '', onclick: () => { statusFilter = k; drawSeg(); drawTable(); } }, lbl)));
+  }
+
+  function drawTable() {
+    const term = q.trim().toLowerCase();
+    const list = items.filter((x) => {
+      if (statusFilter !== 'all' && x.status !== statusFilter) return false;
+      if (term && !`${x.donator_name} ${x.message} ${x.matched_username} ${x.id}`.toLowerCase().includes(term)) return false;
+      return true;
+    });
+    setKids(tblCard,
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h3', { text: `Riwayat Transaksi Saweria (${list.length} tampil)` }), h('small', { text: '100 transaksi terbaru' })),
+        h('div', { class: 'row' },
+          testCount > 0 ? h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: async () => {
+              const ok = await confirmDialog({ title: 'Bersihkan Log Test', message: `Hapus ${testCount} entri "Test OK" dari riwayat Saweria?`, confirmLabel: 'Bersihkan' });
+              if (!ok) return;
+              const res = await api('saweria_clear_tests', { body: {} });
+              if (res.ok) { toast('Log test webhook dibersihkan.'); render(); }
+              else toast(res.error || 'Gagal membersihkan.', 'err');
+            },
+          }, `Hapus Test (${testCount})`) : null,
+          h('button', {
+            type: 'button', class: 'btn ghost sm',
+            onclick: () => downloadCsv(
+              'nge-kost-saweria.csv',
+              ['Waktu', 'ID', 'Donatur', 'Nominal', 'Berlian', 'Penerima', 'Status', 'Pesan'],
+              list.map((x) => [x.created_at, x.id, x.donator_name, x.amount_raw, x.diamonds, x.matched_username, x.status, x.message])
+            ),
+          }, 'CSV'))),
+      list.length === 0
+        ? h('div', { class: 'empty' }, items.length === 0 ? 'Belum ada webhook Saweria yang masuk. Klik "Munculkan Notifikasi" di Dashboard Saweria untuk mengetes koneksi!' : 'Tidak ada transaksi yang cocok dengan filter.')
+        : h('div', { class: 'tbl-wrap' },
+            h('table', {},
+              h('thead', {}, h('tr', {}, ['Waktu', 'Donatur', 'Nominal', 'Pesan', 'Berlian', 'Penerima', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
+              h('tbody', {}, list.map((x) => h('tr', {},
+                h('td', { text: ago(x.created_at) }),
+                h('td', { style: 'font-weight:700', text: x.donator_name || '—' }),
+                h('td', { class: 'num', text: rp(x.amount_raw) }),
+                h('td', { style: 'max-width:220px;word-break:break-word', text: x.message || '—' }),
+                h('td', { class: 'num', style: 'font-weight:800', text: x.diamonds > 0 ? `💎 ${x.diamonds}` : '—' }),
+                h('td', {}, x.matched_user_id ? h('a', { href: '#pemain', class: 'mono', onclick: (ev) => { ev.preventDefault(); detail(x.matched_user_id); } }, x.matched_username || '—') : h('span', { class: 'mono', text: x.matched_username || '—' })),
+                h('td', {}, h('span', { class: 'tag ' + (x.status === 'delivered' ? '' : x.status === 'test' ? 'blue' : 'amber'), text: x.status === 'delivered' ? '✓ Terkirim' : x.status === 'test' ? 'Test OK' : 'Belum Cocok' })),
+                h('td', {},
+                  x.status === 'unmatched'
+                    ? h('button', {
+                        type: 'button', class: 'btn sm',
+                        onclick: async () => {
+                          const uname = await confirmDialog({
+                            title: 'Salurkan Berlian Saweria',
+                            message: `Transaksi ${rp(x.amount_raw)} (💎 ${x.diamonds}) dari ${x.donator_name}.\nPesan: "${x.message}"`,
+                            inputLabel: 'Masukkan Username Pemain Nge-kost:',
+                            inputPlaceholder: 'Mis. bramasta',
+                            confirmLabel: 'Kirim Berlian',
+                          });
+                          if (!uname || typeof uname !== 'string') return;
+                          const res = await api('saweria_assign', { body: { id: x.id, username: uname.trim(), diamonds: x.diamonds } });
+                          if (res.ok) { toast(`💎 ${res.diamonds} Berlian dikirim ke ${res.username}!`); render(); }
+                          else toast(res.error || 'Gagal menyalurkan.', 'err');
+                        },
+                      }, 'Salurkan')
+                    : h('span', { style: 'color:var(--muted)', text: '—' }))
+              )))))
+    );
+  }
+
+  searchIn.oninput = () => { q = searchIn.value; drawTable(); };
+  drawSeg();
+  drawTable();
 
   return h('div', {},
     r.missing
@@ -2016,44 +2244,11 @@ async function saweria() {
           type: 'button', class: 'btn sm',
           onclick: async () => { try { await navigator.clipboard.writeText(webhookUrl); toast('Webhook URL tersalin!'); } catch {} },
         }, 'Salin Webhook URL')),
-      h('div', { class: 'mono', style: 'padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:.86rem;word-break:break-all', text: webhookUrl }),
+      h('div', { class: 'mono', style: 'padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:.86rem;word-break:break-all', text: webhookUrl }),
       h('small', { style: 'color:var(--muted)', text: `Halaman Saweria aktif di game: ${r.saweriaUrl || '—'} (ubah via env SAWERIA_URL di Vercel).` })),
 
-    h('div', { class: 'card' },
-      h('div', { class: 'card-head' }, h('h3', { text: `Riwayat Transaksi Saweria (${items.length})` }), h('small', { text: '100 transaksi terbaru' })),
-      items.length === 0
-        ? h('div', { class: 'empty' }, 'Belum ada webhook Saweria yang masuk. Klik "Munculkan Notifikasi" di Dashboard Saweria untuk mengetes koneksi!')
-        : h('div', { class: 'tbl-wrap' },
-            h('table', {},
-              h('thead', {}, h('tr', {}, ['Waktu', 'Donatur', 'Nominal', 'Pesan', 'Berlian', 'Penerima', 'Status', 'Aksi'].map((x) => h('th', { text: x })))),
-              h('tbody', {}, items.map((x) => h('tr', {},
-                h('td', { text: ago(x.created_at) }),
-                h('td', { style: 'font-weight:700', text: x.donator_name || '—' }),
-                h('td', { class: 'num', text: rp(x.amount_raw) }),
-                h('td', { style: 'max-width:220px;word-break:break-word', text: x.message || '—' }),
-                h('td', { class: 'num', style: 'font-weight:800', text: x.diamonds > 0 ? `💎 ${x.diamonds}` : '—' }),
-                h('td', { class: 'mono', text: x.matched_username || '—' }),
-                h('td', {}, h('span', { class: 'tag ' + (x.status === 'delivered' ? '' : x.status === 'test' ? 'blue' : 'amber'), text: x.status === 'delivered' ? '✓ Terkirim' : x.status === 'test' ? 'Test OK' : 'Belum Cocok' })),
-                h('td', {},
-                  x.status === 'unmatched'
-                    ? h('button', {
-                        type: 'button', class: 'btn sm',
-                        onclick: async () => {
-                          const uname = await confirmDialog({
-                            title: 'Salurkan Berlian Saweria',
-                            message: `Transaksi ${rp(x.amount_raw)} (💎 ${x.diamonds}) dari ${x.donator_name}.\nPesan: "${x.message}"`,
-                            inputLabel: 'Masukkan Username Pemain Nge-kost:',
-                            inputPlaceholder: 'Mis. bramasta',
-                            confirmLabel: 'Kirim Berlian',
-                          });
-                          if (!uname || typeof uname !== 'string') return;
-                          const res = await api('saweria_assign', { body: { id: x.id, username: uname.trim(), diamonds: x.diamonds } });
-                          if (res.ok) { toast(`💎 ${res.diamonds} Berlian dikirim ke ${res.username}!`); render(); }
-                          else toast(res.error || 'Gagal menyalurkan.', 'err');
-                        },
-                      }, 'Salurkan')
-                    : h('span', { style: 'color:var(--muted)', text: '—' }))
-              ))))))
+    h('div', { class: 'card' }, h('div', { class: 'row between' }, seg, searchIn)),
+    tblCard
   );
 }
 

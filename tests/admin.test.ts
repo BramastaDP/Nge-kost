@@ -296,9 +296,14 @@ describe('API admin dan kehadiran', () => {
       }
       if (url.includes('/rest/v1/cloud_saves') && method !== 'GET') saveWrites++;
       if (url.includes('/rest/v1/admin_gifts') && method === 'POST') {
-        const row = { id: 'g' + gifts.length, claimed_at: null, ...JSON.parse(init?.body ?? '{}') };
-        gifts.push(row);
-        return new Response(JSON.stringify([row]), { status: 201 });
+        const parsed = JSON.parse(init?.body ?? '{}');
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        const rows = list.map((item: any) => {
+          const row = { id: 'g' + gifts.length, claimed_at: null, ...item };
+          gifts.push(row);
+          return row;
+        });
+        return new Response(JSON.stringify(rows), { status: 201 });
       }
       if (url.includes('/rest/v1/admin_gifts') && method === 'GET') {
         return new Response(JSON.stringify(gifts.filter((g) => g.user_id === uid && !g.claimed_at)), { status: 200 });
@@ -462,6 +467,90 @@ describe('API admin dan kehadiran', () => {
     expect(calls.some((c) => c.startsWith('DELETE') && c.includes('/auth/v1/admin/users/u1'))).toBe(true);
     const noTok = await call(deleteAccount, { method: 'POST', headers: {}, body: { confirm: 'bram' } });
     expect(noTok.status).toBe(401);
+  });
+
+  it('upgrade admin v2: detail berlian & cabang, batch airdrop, batal hadiah, hapus test saweria, dan toggle pengumuman aman', async () => {
+    process.env.SUPABASE_URL = 'https://x.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'srv';
+    resetRateLimits(); resetMaintenanceCache();
+    const uid = '123e4567-e89b-12d3-a456-426614174000';
+    const gid = '223e4567-e89b-12d3-a456-426614174000';
+    const aid = '323e4567-e89b-12d3-a456-426614174000';
+    const recorded: { method: string; url: string; body?: any }[] = [];
+
+    vi.stubGlobal('fetch', vi.fn(async (u: string, init?: { method?: string; body?: string }) => {
+      const url = String(u);
+      const method = init?.method ?? 'GET';
+      const parsedBody = init?.body ? JSON.parse(init.body) : undefined;
+      recorded.push({ method, url, body: parsedBody });
+      if (url.includes('/rest/v1/profiles') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: uid, username: 'JuraganTest' }, { id: '423e4567-e89b-12d3-a456-426614174000', username: 'Juragan2' }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/cloud_saves') && url.includes('state_json')) {
+        return new Response(JSON.stringify([{
+          id: 's1', slot: 'auto', kost_name: 'Kost Sultan', net_worth: 500_000_000,
+          state_json: {
+            state: {
+              finance: { cash: 50_000_000 },
+              diamonds: 25.3,
+              progress: { xp: 1000 },
+              reputation: 92,
+              decor: { supporterBadge: true, goldenFrame: true, presetsUnlocked: true },
+              world: { autoScreen: true, smartAssist: true, extraBuilderSlots: 2 },
+              properties: [{ name: 'Kost Sultan', rooms: [{ id: 'r1', name: 'Kamar 1', floor: 1, bathroom: 'dalam', rent: 3_000_000, cleanliness: 95, condition: 90, facilities: ['ac'], tenantId: null }], common: ['wifi'] }],
+              branches: [{ cityId: 'yogyakarta', level: 2, manager: true, paid: 200_000_000, lastIncome: 12_000_000 }],
+              loans: [],
+              holdings: [],
+              staff: [],
+              tenants: {},
+            },
+          },
+        }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/saweria_donations') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: 'tx1', donator_name: 'Budi', amount_raw: 25000, diamonds: 70, status: 'delivered', created_at: '2026-12-07T00:00:00Z' }]), { status: 200 });
+      }
+      if (url.includes('/rest/v1/admin_gifts') && method === 'GET') {
+        return new Response(JSON.stringify([{ id: gid, cash: 0, xp: 0, diamonds: 15, bless: false, clear_loans: false, message: 'Bonus', created_at: '2026-12-07T00:00:00Z' }]), { status: 200 });
+      }
+      return new Response('[]', { status: 200 });
+    }));
+
+    const h = { authorization: `Bearer ${TOKEN}`, 'x-forwarded-for': '5.5.5.5' };
+
+    // 1. Detail pemain memuat saldo berlian, exclusivePerks, branches, pendingGifts(diamonds), dan saweriaHistory
+    const det = await call(handler, { method: 'GET', headers: h, query: { action: 'player', id: uid } });
+    expect(det.status).toBe(200);
+    expect(det.body.autoSummary.diamonds).toBe(25.3);
+    expect(det.body.autoSummary.exclusivePerks).toContain('👑 Lencana Sultan');
+    expect(det.body.autoSummary.exclusivePerks).toContain('🕶️ Auto-Screen');
+    expect(det.body.kostDetail.branches).toHaveLength(1);
+    expect(det.body.pendingGifts[0].diamonds).toBe(15);
+    expect(det.body.saweriaHistory).toHaveLength(1);
+
+    // 2. Batch airdrop mengirim array dalam 1 POST + mendukung diamonds
+    const air = await call(handler, { method: 'POST', headers: h, query: { action: 'gift_send' }, body: { userId: 'ALL', cash: 1_000_000, diamonds: 5, xp: 100, bless: true, message: 'Kompensasi', confirm: 'KIRIM SEMUA' } });
+    expect(air.status).toBe(200);
+    expect(air.body.sent).toBe(2);
+    const batchCall = recorded.find((c) => c.method === 'POST' && c.url.includes('/rest/v1/admin_gifts') && Array.isArray(c.body));
+    expect(batchCall).toBeDefined();
+    expect(batchCall!.body).toHaveLength(2);
+    expect(batchCall!.body[0]).toMatchObject({ cash: 1_000_000, diamonds: 5, xp: 100, bless: true });
+
+    // 3. Batal hadiah tertunda
+    const cancel = await call(handler, { method: 'POST', headers: h, query: { action: 'gift_cancel' }, body: { id: gid } });
+    expect(cancel.status).toBe(200);
+    expect(recorded.some((c) => c.method === 'DELETE' && c.url.includes(`/rest/v1/admin_gifts?id=eq.${gid}&claimed_at=is.null`))).toBe(true);
+
+    // 4. Hapus log test Saweria
+    const clr = await call(handler, { method: 'POST', headers: h, query: { action: 'saweria_clear_tests' }, body: {} });
+    expect(clr.status).toBe(200);
+    expect(recorded.some((c) => c.method === 'DELETE' && c.url.includes('/rest/v1/saweria_donations?status=eq.test'))).toBe(true);
+
+    // 5. Toggle pengumuman hanya mengubah kolom active tanpa menimpa expires_at / kind
+    const tog = await call(handler, { method: 'POST', headers: h, query: { action: 'announce_save' }, body: { id: aid, toggleOnly: true, active: false } });
+    expect(tog.status).toBe(200);
+    const patchAnn = recorded.find((c) => c.method === 'PATCH' && c.url.includes(`/rest/v1/announcements?id=eq.${aid}`));
+    expect(patchAnn?.body).toEqual({ active: false });
   });
 });
 
