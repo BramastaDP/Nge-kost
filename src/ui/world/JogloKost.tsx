@@ -61,7 +61,7 @@ export function JogloKost({ fp, level, hour = 12 }: { fp: { x: number; y: number
   const floor = boxFaces(px - 0.1, py - 0.05, pw + 0.2, pd + 0.1, 2.5);
   const colsAt: [number, number][] = [[px + 0.1, py + 0.1], [px + pw - 0.1, py + 0.1], [px + 0.1, py + pd - 0.1], [px + pw - 0.1, py + pd - 0.1]];
   const colH = 17;
-  const sign = project(x + w / 2, y + 1.6, wallH + 24);
+  const sign = project(x + w / 2, y + 1.6, wallH + 38);
   const gx = x + 0.1, gy = y + 1.55;
   return (
     <g>
