@@ -23,6 +23,7 @@ import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
 import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { YogyaBackdrop } from './YogyaBackdrop';
+import { isSekatenActive, isSunmorActive, SekatenOverlay, SunmorOverlay, YogyaNatureOverlay } from './YogyaLiving';
 import { MapLabels, branchWorldLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
@@ -303,9 +304,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const promoIds = g.rivals.filter((r) => r.promoUntilDay > g.clock.elapsedDays).map((r) => r.id);
   const hasPlayerPromo = g.campaigns.some((c) => c.untilDay > g.clock.elapsedDays);
   const activePromoName = hasPlayerPromo ? (g.properties[0]?.name || 'KOST') : null;
-  const ownedLandmarks = new Set<'bioskop' | 'jembatan'>();
+  const ownedLandmarks = new Set<'bioskop' | 'jembatan' | 'embung'>();
   if (g.world?.landmarks?.bioskop) ownedLandmarks.add('bioskop');
   if (g.world?.landmarks?.jembatan) ownedLandmarks.add('jembatan');
+  if (g.world?.landmarks?.embung) ownedLandmarks.add('embung');
   const warnetLinked = (() => {
     try { return !!window.localStorage?.getItem('warnet:save:v1') || window.localStorage?.getItem('nge-kost:warnet-cloud') === '1'; } catch { return false; }
   })();
@@ -355,7 +357,9 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const kostZoom = cam.zoom >= 1.05 ? 1.1 : cam.zoom >= 0.8 ? 0.85 : 0.5;
   const cfdActive = feat.cfd && isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
   const nightMarketActive = feat.nightMarket && isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
-  const moment = branchMode ? null : cityMomentOf(g);
+  const sunmorActive = isYogya && isSunmorActive(g.clock.date, hour) && weather.rain < 0.35;
+  const sekatenActive = isYogya && isSekatenActive(g.clock.date, hour) && !weather.blackout;
+  const moment = (!branchMode || isYogya) ? cityMomentOf(g, activeCity) : null;
   const branch = branchMode ? branchOf(g, cityId) : undefined;
   const branchTitle = branchMode ? CITY_BY_ID[cityId].name : '';
   env.current = { flood: weather.flood, rain: weather.rain };
@@ -439,6 +443,9 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {vehicles}
           {cfdActive && <CfdOverlay />}
           {nightMarketActive && <NightMarketOverlay />}
+          {isYogya && <YogyaNatureOverlay hour={hour} embungOwned={ownedLandmarks.has('embung')} />}
+          {sunmorActive && <SunmorOverlay />}
+          {sekatenActive && <SekatenOverlay />}
           {feat.mrt && mrtViaduct}
           {feat.mrt && mrtTrain}
           {layers.behind}
@@ -518,8 +525,23 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
                   {buildGrid().flatMap((row, y) => row.map((c, x) => (
                     <rect key={`${x}_${y}`} x={x} y={y} width={1.02} height={1.02} fill={MINI_COLORS[c] ?? '#93cb72'} />
                   )))}
+                  {isYogya && (
+                    <>
+                      {/* Jembatan Selokan Mataram & proyek Embung Wisata */}
+                      <rect x={22} y={24} width={2} height={4} fill="#d6c4a4" />
+                      <rect x={45} y={27} width={2} height={4} fill="#d6c4a4" />
+                      <rect x={12} y={3} width={2.4} height={2.4} fill={ownedLandmarks.has('embung') ? '#38bdf8' : '#a78bfa'} stroke="#fff" stroke-width={0.35} />
+                      {/* Ikon Monjali, Bundaran UGM, Sentra Angkringan */}
+                      <circle cx={46.5} cy={3.5} r={1.4} fill="#f8fafc" stroke="#94a3b8" stroke-width={0.4} />
+                      <circle cx={18} cy={15} r={1.25} fill="#38bdf8" stroke="#fff" stroke-width={0.35} />
+                      <circle cx={40.5} cy={23} r={1.3} fill="#f59e0b" stroke="#fff" stroke-width={0.35} />
+                      {sunmorActive && <rect x={3} y={19} width={16} height={2} fill="#f59e0b" opacity={0.85} />}
+                      {sekatenActive && <circle cx={27.5} cy={36.5} r={1.8} fill="#ef4444" stroke="#fde047" stroke-width={0.5} />}
+                    </>
+                  )}
                   {LOTS.map((l) => <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />)}
                   {BUILDINGS.filter((b) => b.type === 'rival').map((b) => <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />)}
+                  {moment && <circle cx={moment.x} cy={moment.y} r={1.8} fill="#fde047" stroke="#b45309" stroke-width={0.6} />}
                   <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
                   <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
                   <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
@@ -607,6 +629,16 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {nightMarketActive && (
             <button type="button" class="event-jump" title="Lihat Pasar Malam Gang Mawar" onClick={() => { const p = project(2, 21, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.25 }); }}>
               🎡 <span>Pasar Malam</span>
+            </button>
+          )}
+          {sunmorActive && (
+            <button type="button" class="event-jump" title="Lihat Sunmor UGM (Minggu Pagi)" onClick={() => { const p = project(11, 19.5, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.1 }); }}>
+              ☀️ <span>Sunmor</span>
+            </button>
+          )}
+          {sekatenActive && (
+            <button type="button" class="event-jump" title="Lihat Malam Sekaten & Lampion Angkringan" onClick={() => { const p = project(27.5, 36.5, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.15 }); }}>
+              🏮 <span>Sekaten</span>
             </button>
           )}
           {moment && onMoment && (

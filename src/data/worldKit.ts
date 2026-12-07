@@ -99,7 +99,7 @@ export interface SidewalkRun {
   b: number;
 }
 
-export type VehicleKind = 'sedan' | 'mpv' | 'angkot' | 'motor' | 'bajaj' | 'bus' | 'becak' | 'andong';
+export type VehicleKind = 'sedan' | 'mpv' | 'angkot' | 'motor' | 'bajaj' | 'bus' | 'becak' | 'andong' | 'sepeda';
 
 export interface Route {
   id: string;

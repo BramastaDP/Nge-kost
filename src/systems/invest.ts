@@ -10,7 +10,7 @@ import { competitionMult, playerAvgRent } from './economy';
 import { branchOf, totalBranchValue } from './branches';
 import { kindSeasonMult } from './cityEconomy';
 import { bizCompetition, tickCompetition } from './competition';
-import { CITY_PROJECTS, hasLandmark } from './expansion';
+import { CITY_PROJECTS, hasLandmark, LANDMARK_IDS } from './expansion';
 import { hasStaff } from './staff';
 import type { System } from './types';
 
@@ -108,9 +108,7 @@ export interface AssetBreakdown {
 /** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
 export function assetBreakdown(state: GameState): AssetBreakdown {
   const capex = state.finance.capex ?? 0;
-  const landmarkSpend =
-    (hasLandmark(state, 'bioskop') ? CITY_PROJECTS.bioskop.cost : 0) +
-    (hasLandmark(state, 'jembatan') ? CITY_PROJECTS.jembatan.cost : 0);
+  const landmarkSpend = LANDMARK_IDS.reduce((sum, id) => sum + (hasLandmark(state, id) ? CITY_PROJECTS[id].cost : 0), 0);
   const landmarkCapex = Math.min(capex, landmarkSpend);
   const landmarks = Math.round(landmarkCapex * CAPEX_BOOK_RATIO);
   const kostCapex = Math.round(Math.max(0, capex - landmarkCapex) * CAPEX_BOOK_RATIO);
@@ -299,7 +297,7 @@ export const investSystem: System = {
       h.lastIncome = adjRev - cost;
     }
     const f = inflationFactor(state.clock.elapsedDays);
-    for (const id of ['bioskop', 'jembatan'] as const) {
+    for (const id of LANDMARK_IDS) {
       if (!hasLandmark(state, id)) continue;
       const rev = roundK(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex);
       book(state, { kind: 'income', category: 'sewa_investasi', amount: rev, period: prev, note: `landmark_${id}` });

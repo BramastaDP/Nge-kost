@@ -14,7 +14,7 @@ export function signalAt(tSec: number): { a: Lamp; b: Lamp } {
 }
 
 /** Panjang tubuh kendaraan (petak) menurut jenisnya. */
-export const LENGTH: Record<VehicleKind, number> = { sedan: 0.82, mpv: 0.86, angkot: 0.92, motor: 0.42, bajaj: 0.6, bus: 1.5, becak: 0.55, andong: 1.0 };
+export const LENGTH: Record<VehicleKind, number> = { sedan: 0.82, mpv: 0.86, angkot: 0.92, motor: 0.42, bajaj: 0.6, bus: 1.5, becak: 0.55, andong: 1.0, sepeda: 0.38 };
 
 export { BUS_STOPS, CROSSINGS };
 

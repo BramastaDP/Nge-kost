@@ -38,8 +38,9 @@ const LOTS: Lot[] = [
 ];
 
 const BUILDINGS: WorldBuilding[] = [
-  // Utara: sawah kaki Merapi & Monumen Jogja Kembali di tengah taman
+  // Utara: sawah kaki Merapi, Embung Wisata Sinduadi & Monumen Jogja Kembali di tengah taman
   { id: 'h_sawah1', type: 'house', x: 2, y: 5, w: 2, d: 2, h: 14, wall: '#e8d5b0', roof: '#b4532f' },
+  { id: 'embung', type: 'joglo', x: 12, y: 3, w: 2, d: 2, h: 15, wall: '#efe4c8', roof: '#b4532f', label: 'Embung Wisata Sinduadi', sub: 'Level 12 • Rp 450jt' },
   { id: 'h_e1c', type: 'house', x: 36, y: 4, w: 2, d: 2, h: 15, wall: '#d9e8c9', roof: '#9a4f30', tin: true },
   { id: 'monjali', type: 'monumen', x: 45, y: 2, w: 3, d: 3, h: 86, wall: '#e8e4d8', label: 'Monumen Jogja Kembali', sub: 'Monjali' },
   // Kampus UGM & Boulevard Hijau (barat)
@@ -93,16 +94,18 @@ const BUILDINGS: WorldBuilding[] = [
 ];
 
 const TRAFFIC: Route[] = [
-  // Jl. Persatuan / Boulevard UGM (y=19-20): motor dominan, Trans Jogja, angkot, becak
+  // Jl. Persatuan / Boulevard UGM (y=19-20): motor dominan, Trans Jogja hijau-kuning, sepeda ontel, becak, andong
   { id: 'y1', kind: 'motor', axis: 'x', lane: 19.35, from: 0, to: 54, dur: 34, delay: 0, color: '#d9534f' },
   { id: 'y2', kind: 'motor', axis: 'x', lane: 19.7, from: 0, to: 54, dur: 30, delay: -12, color: '#2a9d8f' },
-  { id: 'y3', kind: 'bus', axis: 'x', lane: 19.55, from: 0, to: 54, dur: 62, delay: -22, color: '#e8a21c' },
+  { id: 'y3', kind: 'bus', axis: 'x', lane: 19.55, from: 0, to: 54, dur: 62, delay: -22, color: '#2f8a4e' },
   { id: 'y4', kind: 'mpv', axis: 'x', lane: 19.65, from: 0, to: 54, dur: 52, delay: -35, color: '#5b7c99' },
   { id: 'y5', kind: 'motor', axis: 'x', lane: 20.3, from: 0, to: 54, dur: 32, delay: -6, color: '#f6d36b', reverse: true },
   { id: 'y6', kind: 'sedan', axis: 'x', lane: 20.6, from: 0, to: 54, dur: 48, delay: -26, color: '#8e6bbf', reverse: true },
   { id: 'y7', kind: 'becak', axis: 'x', lane: 20.45, from: 0, to: 54, dur: 96, delay: -40, color: '#e8794f', reverse: true },
-  { id: 'y8', kind: 'bus', axis: 'x', lane: 20.4, from: 0, to: 54, dur: 66, delay: -50, color: '#e8a21c', reverse: true },
+  { id: 'y8', kind: 'bus', axis: 'x', lane: 20.4, from: 0, to: 54, dur: 66, delay: -50, color: '#2f8a4e', reverse: true },
   { id: 'y9', kind: 'angkot', axis: 'x', lane: 19.5, from: 0, to: 54, dur: 70, delay: -8, color: '#2a9d8f' },
+  { id: 'y32', kind: 'sepeda', axis: 'x', lane: 19.82, from: 0, to: 34, dur: 56, delay: -17, color: '#1d4ed8' },
+  { id: 'y33', kind: 'andong', axis: 'x', lane: 20.52, from: 0, to: 54, dur: 118, delay: -64, color: '#a9783f' },
   // Jl. Pogung Utara (y=9, dari Jl. Kaliurang ke timur) & Jl. Monjali Selatan (y=33)
   { id: 'y10', kind: 'motor', axis: 'x', lane: 9.3, from: 22, to: 54, dur: 24, delay: -3, color: '#1f8f4f' },
   { id: 'y11', kind: 'mpv', axis: 'x', lane: 9.7, from: 22, to: 54, dur: 40, delay: -15, color: '#e8794f', reverse: true },
@@ -113,7 +116,7 @@ const TRAFFIC: Route[] = [
   // Jl. Kaliurang (x=22-23): poros utama menuju lereng Merapi — motor, bus Trans Jogja, andong wisata
   { id: 'y16', kind: 'motor', axis: 'y', lane: 22.35, from: 0, to: 40, dur: 30, delay: -4, color: '#d9534f' },
   { id: 'y17', kind: 'mpv', axis: 'y', lane: 22.65, from: 0, to: 40, dur: 46, delay: -18, color: '#3b9585' },
-  { id: 'y18', kind: 'bus', axis: 'y', lane: 22.5, from: 0, to: 40, dur: 60, delay: -34, color: '#e8a21c' },
+  { id: 'y18', kind: 'bus', axis: 'y', lane: 22.5, from: 0, to: 40, dur: 60, delay: -34, color: '#2f8a4e' },
   { id: 'y19', kind: 'motor', axis: 'y', lane: 23.35, from: 0, to: 40, dur: 28, delay: -9, color: '#f6d36b', reverse: true },
   { id: 'y20', kind: 'sedan', axis: 'y', lane: 23.65, from: 0, to: 40, dur: 44, delay: -24, color: '#8e6bbf', reverse: true },
   { id: 'y21', kind: 'andong', axis: 'y', lane: 23.5, from: 0, to: 40, dur: 110, delay: -50, color: '#a9783f', reverse: true },
@@ -123,12 +126,13 @@ const TRAFFIC: Route[] = [
   { id: 'y24', kind: 'motor', axis: 'y', lane: 45.65, from: 9, to: 40, dur: 24, delay: -15, color: '#1f8f4f' },
   { id: 'y25', kind: 'mpv', axis: 'y', lane: 46.35, from: 9, to: 40, dur: 44, delay: -21, color: '#e8794f', reverse: true },
   { id: 'y26', kind: 'motor', axis: 'y', lane: 46.65, from: 9, to: 40, dur: 26, delay: -11, color: '#d9534f', reverse: true },
-  // Gang Pogung (x=34, y=9..26) & Jl. Bulaksumur (x=9, y=11..23): padat motor & becak kampus
+  // Gang Pogung (x=34, y=9..26) & Jl. Bulaksumur (x=9, y=11..23): padat motor, sepeda ontel & becak kampus
   { id: 'y27', kind: 'motor', axis: 'y', lane: 34.3, from: 9, to: 26, dur: 24, delay: -3, color: '#2a9d8f' },
   { id: 'y28', kind: 'motor', axis: 'y', lane: 34.7, from: 9, to: 26, dur: 26, delay: -14, color: '#f6d36b', reverse: true },
   { id: 'y29', kind: 'becak', axis: 'y', lane: 34.5, from: 9, to: 26, dur: 84, delay: -38, color: '#8e6bbf' },
   { id: 'y30', kind: 'motor', axis: 'y', lane: 9.3, from: 11, to: 23, dur: 22, delay: -6, color: '#d9534f' },
   { id: 'y31', kind: 'becak', axis: 'y', lane: 9.6, from: 11, to: 23, dur: 66, delay: -19, color: '#e8794f', reverse: true },
+  { id: 'y34', kind: 'sepeda', axis: 'y', lane: 9.45, from: 11, to: 23, dur: 38, delay: -11, color: '#0f766e' },
 ];
 
 const core: Omit<WorldSpec, 'trees'> = {

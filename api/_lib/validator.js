@@ -3449,6 +3449,19 @@ const core = {
 			roof: "#b4532f"
 		},
 		{
+			id: "embung",
+			type: "joglo",
+			x: 12,
+			y: 3,
+			w: 2,
+			d: 2,
+			h: 15,
+			wall: "#efe4c8",
+			roof: "#b4532f",
+			label: "Embung Wisata Sinduadi",
+			sub: "Level 12 • Rp 450jt"
+		},
+		{
 			id: "h_e1c",
 			type: "house",
 			x: 36,
@@ -4368,7 +4381,7 @@ const core = {
 			to: 54,
 			dur: 62,
 			delay: -22,
-			color: "#e8a21c"
+			color: "#2f8a4e"
 		},
 		{
 			id: "y4",
@@ -4426,7 +4439,7 @@ const core = {
 			to: 54,
 			dur: 66,
 			delay: -50,
-			color: "#e8a21c",
+			color: "#2f8a4e",
 			reverse: true
 		},
 		{
@@ -4439,6 +4452,28 @@ const core = {
 			dur: 70,
 			delay: -8,
 			color: "#2a9d8f"
+		},
+		{
+			id: "y32",
+			kind: "sepeda",
+			axis: "x",
+			lane: 19.82,
+			from: 0,
+			to: 34,
+			dur: 56,
+			delay: -17,
+			color: "#1d4ed8"
+		},
+		{
+			id: "y33",
+			kind: "andong",
+			axis: "x",
+			lane: 20.52,
+			from: 0,
+			to: 54,
+			dur: 118,
+			delay: -64,
+			color: "#a9783f"
 		},
 		{
 			id: "y10",
@@ -4540,7 +4575,7 @@ const core = {
 			to: 40,
 			dur: 60,
 			delay: -34,
-			color: "#e8a21c"
+			color: "#2f8a4e"
 		},
 		{
 			id: "y19",
@@ -4691,6 +4726,17 @@ const core = {
 			delay: -19,
 			color: "#e8794f",
 			reverse: true
+		},
+		{
+			id: "y34",
+			kind: "sepeda",
+			axis: "y",
+			lane: 9.45,
+			from: 11,
+			to: 23,
+			dur: 38,
+			delay: -11,
+			color: "#0f766e"
 		}
 	],
 	crossings: {
@@ -8088,6 +8134,11 @@ function unlockDistrict(state, ctx) {
 	});
 	return OK;
 }
+const LANDMARK_IDS = [
+	"bioskop",
+	"jembatan",
+	"embung"
+];
 const CITY_PROJECTS = {
 	bioskop: {
 		id: "bioskop",
@@ -8118,6 +8169,21 @@ const CITY_PROJECTS = {
 			"Lonjakan permintaan sewa dari koridor Tebet (+25%) & sewa wajar +10%",
 			"Bonus langsung +12 reputasi & ikon kota milik juragan"
 		]
+	},
+	embung: {
+		id: "embung",
+		name: "Embung Wisata Sinduadi",
+		minLevel: 12,
+		cost: 45e7,
+		monthlyIncome: 24e6,
+		prospectMult: 1.12,
+		rentMult: 1.06,
+		repBonus: 8,
+		perks: [
+			"Menghadirkan dermaga kayu, perahu bebek wisata, gazebo & lampu taman di Embung Sinduadi (Yogyakarta)",
+			"Pendapatan pasif bulanan ~Rp 24 juta dari wisata air & kafe tepi sawah kaki Merapi",
+			"Permintaan sewa naik +12%, sewa wajar +6%, serta bonus langsung +8 reputasi"
+		]
 	}
 };
 function hasLandmark(state, id) {
@@ -8126,7 +8192,7 @@ function hasLandmark(state, id) {
 function landmarkMultipliers(state) {
 	let prospectMult = 1;
 	let rentMult = 1;
-	for (const id of ["bioskop", "jembatan"]) {
+	for (const id of LANDMARK_IDS) {
 		if (!hasLandmark(state, id)) continue;
 		prospectMult *= CITY_PROJECTS[id].prospectMult;
 		rentMult *= CITY_PROJECTS[id].rentMult;
@@ -9414,7 +9480,7 @@ function kostBaseValue(state) {
 /** Rincian lengkap seluruh aset & kekayaan bersih juragan. */
 function assetBreakdown(state) {
 	const capex = state.finance.capex ?? 0;
-	const landmarkSpend = (hasLandmark(state, "bioskop") ? CITY_PROJECTS.bioskop.cost : 0) + (hasLandmark(state, "jembatan") ? CITY_PROJECTS.jembatan.cost : 0);
+	const landmarkSpend = LANDMARK_IDS.reduce((sum, id) => sum + (hasLandmark(state, id) ? CITY_PROJECTS[id].cost : 0), 0);
 	const landmarkCapex = Math.min(capex, landmarkSpend);
 	const landmarks = Math.round(landmarkCapex * CAPEX_BOOK_RATIO);
 	const kostCapex = Math.round(Math.max(0, capex - landmarkCapex) * CAPEX_BOOK_RATIO);
@@ -9629,7 +9695,7 @@ const investSystem = {
 			h.lastIncome = adjRev - cost;
 		}
 		const f = inflationFactor(state.clock.elapsedDays);
-		for (const id of ["bioskop", "jembatan"]) {
+		for (const id of LANDMARK_IDS) {
 			if (!hasLandmark(state, id)) continue;
 			book(state, {
 				kind: "income",
@@ -11542,6 +11608,7 @@ const dictionaries = { id: {
 	"world.landmark_owned": "Dimiliki Juragan",
 	"world.landmark_btn_bioskop": "Akuisisi Bioskop",
 	"world.landmark_btn_jembatan": "Danai Revitalisasi Jembatan",
+	"world.landmark_btn_embung": "Revitalisasi Embung Wisata",
 	"msg.landmark_acquired": "Proyek {name} resmi dikelola olehmu! Pendapatan pasif {income|rp}/bln dan daya tarik kawasan meningkat pesat.",
 	"journal.landmark_acquired": "Mengakuisisi proyek landmark {name}.",
 	"sat.lot_business": "Usaha kavling sekitar",
@@ -40337,20 +40404,84 @@ const NORTH_MOMENT = {
 	rep: 2,
 	xp: 14
 };
+const YOGYA_MOMENTS = [
+	{
+		id: "kopi_joss_likman",
+		icon: "🏮",
+		title: "Ngopi Joss di Angkringan Lik Man",
+		place: "Angkringan Lik Man",
+		desc: "Ngobrol santai sambil menyeruput kopi joss bersama mahasiswa UGM di lesehan. Banyak yang langsung tanya kamar kosong di kostmu!",
+		x: 40.5,
+		y: 23.2,
+		cash: 28e4,
+		rep: 1,
+		xp: 10
+	},
+	{
+		id: "maba_ugm",
+		icon: "🎓",
+		title: "Mahasiswa Baru UGM Cari Kost",
+		place: "Bundaran UGM",
+		desc: "Beberapa mahasiswa baru dan orang tua sedang berkeliling mencari kost nyaman sekitar Bulaksumur. Bagikan brosur kostmu!",
+		x: 17.5,
+		y: 16.4,
+		cash: 0,
+		rep: 2,
+		xp: 12
+	},
+	{
+		id: "karawitan_joglo",
+		icon: "🎶",
+		title: "Latihan Karawitan Pendopo Joglo",
+		place: "Pendopo Joglo Pogung",
+		desc: "Warga Pogung berkumpul latihan gamelan sore di Pendopo Joglo. Ikut menyumbang teh hangat bikin nama kostmu harum di kampung.",
+		x: 37.5,
+		y: 15.8,
+		cash: 0,
+		rep: 2,
+		xp: 10
+	},
+	{
+		id: "panen_sawah",
+		icon: "🌾",
+		title: "Panen Padi Sawah Kaki Merapi",
+		place: "Persawahan Sinduadi",
+		desc: "Suasana panen raya di kaki Merapi ramai warga & pesepeda pagi. Borong hasil panen segar untuk dapur kost dan raih bonus komunitas.",
+		x: 28.5,
+		y: 4.5,
+		cash: 35e4,
+		rep: 1,
+		xp: 10
+	},
+	{
+		id: "wisata_monjali",
+		icon: "🏛️",
+		title: "Rombongan Wisatawan Monjali",
+		place: "Monumen Jogja Kembali",
+		desc: "Rombongan wisata pelajar dan keluarga mampir ke Monjali — peluang emas promosi penginapan & kost eksklusif cabang Yogyakarta!",
+		x: 46.5,
+		y: 5.5,
+		cash: 42e4,
+		rep: 1,
+		xp: 12
+	}
+];
 /** Momen acak deterministik untuk hari ini (maks. 1× per hari permainan, mulai hari ke-2). Null bila sudah diambil atau belum waktunya. */
-function cityMomentOf(state) {
+function cityMomentOf(state, cityId) {
 	const day = state.clock.elapsedDays;
 	if (day < 1) return null;
 	if (state.world?.lastMomentDay === day) return null;
+	const activeCity = cityId ?? state.meta.cityId;
 	let h = day * 97;
 	for (const ch of String(state.meta.seed)) h = h * 31 + ch.charCodeAt(0) | 0;
 	const seed = Math.abs(h);
+	if (activeCity === "yogyakarta") return YOGYA_MOMENTS[seed % YOGYA_MOMENTS.length] ?? YOGYA_MOMENTS[0];
 	const pool = state.world?.unlockedNorth ? [...MOMENTS, NORTH_MOMENT] : MOMENTS;
 	return pool[seed % pool.length] ?? MOMENTS[0];
 }
 /** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
-function claimCityMoment(state, ctx) {
-	const moment = cityMomentOf(state);
+function claimCityMoment(state, ctx, cityId) {
+	const moment = cityMomentOf(state, cityId);
 	if (!moment) return fail("err.moment_claimed");
 	state.world.lastMomentDay = state.clock.elapsedDays;
 	if (moment.cash > 0) book(state, {
@@ -40583,7 +40714,7 @@ function run(state, ctx, cmd) {
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "call_tukang": return callTukang(state, ctx);
 		case "pay_thr": return payThr(state);
-		case "claim_city_moment": return claimCityMoment(state, ctx);
+		case "claim_city_moment": return claimCityMoment(state, ctx, cmd.cityId);
 		case "save_decor_preset": return saveDecorPreset(state, cmd.slot, cmd.name);
 		case "apply_decor_preset": return applyDecorPreset(state, cmd.slot);
 		case "redeem_diamond": return redeemDiamond(state, ctx, cmd.itemId, cmd);
@@ -41027,7 +41158,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "829904291c97") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "27bde44003bd") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {

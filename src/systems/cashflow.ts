@@ -4,7 +4,7 @@ import { allRooms, livingTenants } from '../engine/helpers';
 import type { GameState, LandmarkProjectId } from '../engine/types';
 import { flagMult } from '../engine/events/flags';
 import { branchBookValue, branchIncome, managerWage } from './branches';
-import { CITY_PROJECTS, hasLandmark } from './expansion';
+import { CITY_PROJECTS, hasLandmark, LANDMARK_IDS } from './expansion';
 import { commonEffects } from './facilities';
 import { dailyKwh, dailyWater } from './household';
 import {
@@ -194,7 +194,7 @@ export function monthlyCashflowForecast(state: GameState): MonthlyCashflowForeca
 
   let landmarkRev = 0;
   const ownedLandmarks: string[] = [];
-  for (const id of ['bioskop', 'jembatan'] as const) {
+  for (const id of LANDMARK_IDS) {
     if (!hasLandmark(state, id)) continue;
     ownedLandmarks.push(CITY_PROJECTS[id].name);
     landmarkRev += roundK(CITY_PROJECTS[id].monthlyIncome * f * state.market.demandIndex);
@@ -335,9 +335,7 @@ export function detailedAssets(state: GameState): DetailedAssets {
   const occupied = rooms.filter((r) => !!r.tenantId).length;
   const baseValue = kostBaseValue(state);
   const capex = state.finance.capex ?? 0;
-  const landmarkSpend =
-    (hasLandmark(state, 'bioskop') ? CITY_PROJECTS.bioskop.cost : 0) +
-    (hasLandmark(state, 'jembatan') ? CITY_PROJECTS.jembatan.cost : 0);
+  const landmarkSpend = LANDMARK_IDS.reduce((sum, id) => sum + (hasLandmark(state, id) ? CITY_PROJECTS[id].cost : 0), 0);
   const landmarkCapex = Math.min(capex, landmarkSpend);
   const kostCapexSpent = Math.max(0, capex - landmarkCapex);
 
@@ -376,7 +374,7 @@ export function detailedAssets(state: GameState): DetailedAssets {
 
   const f = inflationFactor(state.clock.elapsedDays);
   const landmarks: DetailedLandmarkAsset[] = [];
-  for (const id of ['bioskop', 'jembatan'] as const) {
+  for (const id of LANDMARK_IDS) {
     if (!hasLandmark(state, id)) continue;
     const def = CITY_PROJECTS[id];
     const share = landmarkSpend > 0 ? def.cost / landmarkSpend : 0;

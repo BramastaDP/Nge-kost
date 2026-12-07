@@ -102,7 +102,7 @@ export type Command =
   | { type: 'train_staff'; staffId: string }
   | { type: 'call_tukang' }
   | { type: 'pay_thr' }
-  | { type: 'claim_city_moment' }
+  | { type: 'claim_city_moment'; cityId?: CityId }
   | { type: 'save_decor_preset'; slot: number; name?: string }
   | { type: 'apply_decor_preset'; slot: number }
   | ({ type: 'redeem_diamond'; itemId: DiamondShopItemId } & RedeemDiamondOptions);
@@ -225,7 +225,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'call_tukang': return callTukang(state, ctx);
     case 'pay_thr': return payThr(state);
-    case 'claim_city_moment': return claimCityMoment(state, ctx);
+    case 'claim_city_moment': return claimCityMoment(state, ctx, cmd.cityId);
     case 'save_decor_preset': return saveDecorPreset(state, cmd.slot, cmd.name);
     case 'apply_decor_preset': return applyDecorPreset(state, cmd.slot);
     case 'redeem_diamond': return redeemDiamond(state, ctx, cmd.itemId, cmd);

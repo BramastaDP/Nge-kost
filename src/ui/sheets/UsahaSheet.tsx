@@ -7,7 +7,7 @@ import { BUILDING_BY_ID, LOT_MAX_LEVEL } from '../../data/invest';
 import type { AutomationKey } from '../../engine/types';
 import { allAutomationOn, isAutomationOn, restockEverythingCost } from '../../systems/automation';
 import { branchIncome } from '../../systems/branches';
-import { CITY_PROJECTS, hasLandmark } from '../../systems/expansion';
+import { CITY_PROJECTS, hasLandmark, LANDMARK_IDS } from '../../systems/expansion';
 import {
   buildingIncome,
   businessDailyBurn,
@@ -29,7 +29,7 @@ function SemuaUsahaPanel() {
   const allOn = allAutomationOn(g);
   const restockAllTotal = restockEverythingCost(g);
   const builtLots = g.holdings.filter((h) => !!h.building);
-  const ownedLandmarks = (['bioskop', 'jembatan'] as const).filter((id) => hasLandmark(g, id));
+  const ownedLandmarks = LANDMARK_IDS.filter((id) => hasLandmark(g, id));
 
   const autoRows: { key: AutomationKey; icon: string; title: string; desc: string; on: boolean }[] = [
     {
@@ -214,7 +214,7 @@ function SemuaUsahaPanel() {
           return (
             <li key={id} class="card active">
               <div class="row between">
-                <b>{id === 'bioskop' ? '🎬' : '🌉'} {def.name}</b>
+                <b>{id === 'bioskop' ? '🎬' : id === 'embung' ? '🏞️' : '🌉'} {def.name}</b>
                 <span class="tag gold">Landmark Kota</span>
               </div>
               <small class="hint">Pendapatan pasif ~{formatRupiah(def.monthlyIncome)}/bln</small>

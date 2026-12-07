@@ -68,7 +68,7 @@ export function worldLabels(g: GameState, unlockedNorth: boolean): MapLabel[] {
     const priority = PRIORITY[b.type] ?? 30;
     // Saingan yang sedang diskon mengiklankannya di labelnya sendiri; proyek landmark yang dimiliki diberi status emas/hijau.
     const promo = b.type === 'rival' && g.rivals.some((r) => r.id === b.id && r.promoUntilDay > g.clock.elapsedDays);
-    const ownedLandmark = (b.id === 'bioskop' || b.id === 'jembatan') && !!g.world?.landmarks?.[b.id];
+    const ownedLandmark = (b.id === 'bioskop' || b.id === 'jembatan' || b.id === 'embung') && !!g.world?.landmarks?.[b.id];
     const sub = promo ? t('world.rival_promo') : ownedLandmark ? '✓ Milik Juragan' : b.sub;
     const finalTone: LabelTone = ownedLandmark ? 'green' : tone;
     out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: reskin ? (theme.buildings[b.id] ?? b.label) : b.label, sub, tone: finalTone, priority: promo ? priority + 10 : priority });
@@ -90,7 +90,10 @@ export function branchWorldLabels(g: GameState, cityId: GameState['meta']['cityI
     const blue = b.type === 'campus' || b.type === 'school' || b.type === 'halte' || b.type === 'mall';
     const tone: LabelTone = b.type === 'rival' ? 'red' : blue ? 'blue' : b.type === 'masjid' ? 'green' : 'dark';
     const promo = b.type === 'rival' && g.rivals.some((r) => r.id === b.id && r.promoUntilDay > g.clock.elapsedDays);
-    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub: promo ? t('world.rival_promo') : b.sub, tone, priority: PRIORITY[b.type] ?? 30 });
+    const ownedLandmark = b.id === 'embung' && !!g.world?.landmarks?.embung;
+    const sub = promo ? t('world.rival_promo') : ownedLandmark ? '✓ Milik Juragan' : b.sub;
+    const finalTone: LabelTone = ownedLandmark ? 'green' : tone;
+    out.push({ id: `b_${b.id}`, x: b.x + b.w / 2, y: b.y + b.d / 2, z: b.h + (b.roof ? 24 : 10), text: b.label, sub, tone: finalTone, priority: PRIORITY[b.type] ?? 30 });
   }
   return out;
 }

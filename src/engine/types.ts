@@ -436,7 +436,7 @@ export interface SuppliesState {
   warned: Record<SupplyKind, boolean>;
 }
 
-export type LandmarkProjectId = 'bioskop' | 'jembatan';
+export type LandmarkProjectId = 'bioskop' | 'jembatan' | 'embung';
 
 export interface WorldState {
   unlockedNorth: boolean;

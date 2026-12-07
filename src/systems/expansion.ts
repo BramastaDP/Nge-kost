@@ -216,6 +216,8 @@ export interface CityProjectDef {
   perks: string[];
 }
 
+export const LANDMARK_IDS: readonly LandmarkProjectId[] = ['bioskop', 'jembatan', 'embung'];
+
 export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = {
   bioskop: {
     id: 'bioskop',
@@ -247,6 +249,21 @@ export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = {
       'Bonus langsung +12 reputasi & ikon kota milik juragan',
     ],
   },
+  embung: {
+    id: 'embung',
+    name: 'Embung Wisata Sinduadi',
+    minLevel: 12,
+    cost: 450_000_000,
+    monthlyIncome: 24_000_000,
+    prospectMult: 1.12,
+    rentMult: 1.06,
+    repBonus: 8,
+    perks: [
+      'Menghadirkan dermaga kayu, perahu bebek wisata, gazebo & lampu taman di Embung Sinduadi (Yogyakarta)',
+      'Pendapatan pasif bulanan ~Rp 24 juta dari wisata air & kafe tepi sawah kaki Merapi',
+      'Permintaan sewa naik +12%, sewa wajar +6%, serta bonus langsung +8 reputasi',
+    ],
+  },
 };
 
 export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProjectId): boolean {
@@ -256,7 +273,7 @@ export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProject
 export function landmarkMultipliers(state: Pick<GameState, 'world'>): { prospectMult: number; rentMult: number } {
   let prospectMult = 1;
   let rentMult = 1;
-  for (const id of ['bioskop', 'jembatan'] as const) {
+  for (const id of LANDMARK_IDS) {
     if (!hasLandmark(state, id)) continue;
     prospectMult *= CITY_PROJECTS[id].prospectMult;
     rentMult *= CITY_PROJECTS[id].rentMult;

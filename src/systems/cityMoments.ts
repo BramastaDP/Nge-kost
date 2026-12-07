@@ -1,5 +1,5 @@
 import { book, clamp, fail, OK, type CommandResult, type Ctx } from '../engine/helpers';
-import type { GameState } from '../engine/types';
+import type { CityId, GameState } from '../engine/types';
 import { addJournal } from './journal';
 import { addXp } from './progress';
 import { addDiamonds, CITY_MOMENT_DIAMONDS } from './diamonds';
@@ -105,21 +105,88 @@ const NORTH_MOMENT: CityMoment = {
   xp: 14,
 };
 
+const YOGYA_MOMENTS: readonly CityMoment[] = [
+  {
+    id: 'kopi_joss_likman',
+    icon: '🏮',
+    title: 'Ngopi Joss di Angkringan Lik Man',
+    place: 'Angkringan Lik Man',
+    desc: 'Ngobrol santai sambil menyeruput kopi joss bersama mahasiswa UGM di lesehan. Banyak yang langsung tanya kamar kosong di kostmu!',
+    x: 40.5,
+    y: 23.2,
+    cash: 280_000,
+    rep: 1,
+    xp: 10,
+  },
+  {
+    id: 'maba_ugm',
+    icon: '🎓',
+    title: 'Mahasiswa Baru UGM Cari Kost',
+    place: 'Bundaran UGM',
+    desc: 'Beberapa mahasiswa baru dan orang tua sedang berkeliling mencari kost nyaman sekitar Bulaksumur. Bagikan brosur kostmu!',
+    x: 17.5,
+    y: 16.4,
+    cash: 0,
+    rep: 2,
+    xp: 12,
+  },
+  {
+    id: 'karawitan_joglo',
+    icon: '🎶',
+    title: 'Latihan Karawitan Pendopo Joglo',
+    place: 'Pendopo Joglo Pogung',
+    desc: 'Warga Pogung berkumpul latihan gamelan sore di Pendopo Joglo. Ikut menyumbang teh hangat bikin nama kostmu harum di kampung.',
+    x: 37.5,
+    y: 15.8,
+    cash: 0,
+    rep: 2,
+    xp: 10,
+  },
+  {
+    id: 'panen_sawah',
+    icon: '🌾',
+    title: 'Panen Padi Sawah Kaki Merapi',
+    place: 'Persawahan Sinduadi',
+    desc: 'Suasana panen raya di kaki Merapi ramai warga & pesepeda pagi. Borong hasil panen segar untuk dapur kost dan raih bonus komunitas.',
+    x: 28.5,
+    y: 4.5,
+    cash: 350_000,
+    rep: 1,
+    xp: 10,
+  },
+  {
+    id: 'wisata_monjali',
+    icon: '🏛️',
+    title: 'Rombongan Wisatawan Monjali',
+    place: 'Monumen Jogja Kembali',
+    desc: 'Rombongan wisata pelajar dan keluarga mampir ke Monjali — peluang emas promosi penginapan & kost eksklusif cabang Yogyakarta!',
+    x: 46.5,
+    y: 5.5,
+    cash: 420_000,
+    rep: 1,
+    xp: 12,
+  },
+];
+
 /** Momen acak deterministik untuk hari ini (maks. 1× per hari permainan, mulai hari ke-2). Null bila sudah diambil atau belum waktunya. */
-export function cityMomentOf(state: GameState): CityMoment | null {
+export function cityMomentOf(state: GameState, cityId?: CityId): CityMoment | null {
   const day = state.clock.elapsedDays;
   if (day < 1) return null;
   if (state.world?.lastMomentDay === day) return null;
+  const activeCity = cityId ?? state.meta.cityId;
   let h = day * 97;
   for (const ch of String(state.meta.seed)) h = (h * 31 + ch.charCodeAt(0)) | 0;
   const seed = Math.abs(h);
+  if (activeCity === 'yogyakarta') {
+    return YOGYA_MOMENTS[seed % YOGYA_MOMENTS.length] ?? YOGYA_MOMENTS[0]!;
+  }
   const pool: readonly CityMoment[] = state.world?.unlockedNorth ? [...MOMENTS, NORTH_MOMENT] : MOMENTS;
   return pool[seed % pool.length] ?? MOMENTS[0]!;
 }
 
 /** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
-export function claimCityMoment(state: GameState, ctx: Ctx): CommandResult {
-  const moment = cityMomentOf(state);
+export function claimCityMoment(state: GameState, ctx: Ctx, cityId?: CityId): CommandResult {
+  const moment = cityMomentOf(state, cityId);
   if (!moment) return fail('err.moment_claimed');
   state.world.lastMomentDay = state.clock.elapsedDays;
   if (moment.cash > 0) {

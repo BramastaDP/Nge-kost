@@ -7,7 +7,7 @@ import { levelOf } from '../../data/progress';
 import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
 import { capexValue, holdingOf } from '../../systems/invest';
-import { CITY_PROJECTS, hasLandmark } from '../../systems/expansion';
+import { CITY_PROJECTS, hasLandmark, LANDMARK_IDS } from '../../systems/expansion';
 import { monthlyBills, monthlyIncome } from '../Hud';
 import { useStore } from '../store';
 import { Tabs } from '../Tabs';
@@ -37,15 +37,16 @@ function Assets() {
         <h3>🏛️ {t('invest.landmarks_title')}</h3>
         <small class="hint">{t('invest.landmarks_intro')}</small>
         <ul class="plain" style="margin-top:8px;">
-          {(['bioskop', 'jembatan'] as const).map((id) => {
+          {LANDMARK_IDS.map((id) => {
             const def = CITY_PROJECTS[id];
             const owned = hasLandmark(g, id);
             const lv = levelOf(g.progress.xp);
             const ok = !owned && lv >= def.minLevel && g.finance.cash >= def.cost;
+            const icon = id === 'bioskop' ? '🎬' : id === 'embung' ? '🏞️' : '🌉';
             return (
               <li key={id} class={`card ${owned ? 'active' : ''}`}>
                 <div class="row between">
-                  <b>{id === 'bioskop' ? '🎬' : '🌉'} {def.name}</b>
+                  <b>{icon} {def.name}</b>
                   <span class={`tag ${owned ? 'gold' : 'alt'}`}>{owned ? t('world.landmark_owned') : `Lv ${def.minLevel}`}</span>
                 </div>
                 <small class="hint">Pasif ~{formatRupiah(def.monthlyIncome)}/bln · {def.perks[1]}</small>

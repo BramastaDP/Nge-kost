@@ -37,7 +37,7 @@ export const ownership: {
   promoRivals: Set<string>;
   warnetLinked: boolean;
   activePromoName: string | null;
-  ownedLandmarks: Set<'bioskop' | 'jembatan'>;
+  ownedLandmarks: Set<'bioskop' | 'jembatan' | 'embung'>;
 } = {
   byLot: {},
   levelByLot: {},
@@ -1413,7 +1413,7 @@ export function standingItems(kost: { x: number; y: number; w: number; d: number
       items.push({ key: sx + sy + 1, el: <SawahSaung key={`sg_${sx}_${sy}`} x={sx} y={sy} /> });
     }
     if (!zoom || zoom > 0.6) {
-      for (const [sx, sy, sh] of [[13, 4, '#e05a47'], [35, 1, '#3b74ad'], [8, 36, '#e89b3c']] as const) {
+      for (const [sx, sy, sh] of [[14, 6, '#e05a47'], [35, 1, '#3b74ad'], [8, 36, '#e89b3c']] as const) {
         items.push({ key: sx + sy + 0.9, el: <Scarecrow key={`sc_${sx}_${sy}`} x={sx} y={sy} shirt={sh} /> });
       }
     }

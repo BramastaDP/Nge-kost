@@ -3,6 +3,10 @@ import { deriveWorld, WORLD_H, WORLD_W, type Rect } from '../src/data/worldKit';
 import { YOGYAKARTA_SPEC as Y } from '../src/data/worldYogya';
 import { activeWorldId, allLots, buildGrid, LOTS, lotCityId, setActiveWorld } from '../src/data/world';
 import { createNewGame } from '../src/engine/newGame';
+import { applyCommand } from '../src/engine/commands';
+import { cityMomentOf } from '../src/systems/cityMoments';
+import { hasLandmark } from '../src/systems/expansion';
+import { isSekatenActive, isSunmorActive } from '../src/ui/world/YogyaLiving';
 import { branchWorldLabels } from '../src/ui/world/labels';
 
 const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
@@ -119,6 +123,35 @@ describe('peta Yogyakarta', () => {
     // Bangunan khas: pendopo joglo & sentra angkringan serta gerobak angkringan pinggir jalan
     expect(Y.buildings.some((b) => b.type === 'joglo')).toBe(true);
     expect(Y.buildings.some((b) => b.type === 'angkringan')).toBe(true);
+    expect(Y.buildings.some((b) => b.id === 'embung')).toBe(true);
     expect(Y.stalls.filter((s) => s.kind === 'angkringan').length).toBeGreaterThanOrEqual(4);
+    expect(Y.traffic.some((r) => r.kind === 'sepeda')).toBe(true);
+    expect(Y.traffic.some((r) => r.kind === 'bus' && r.color === '#2f8a4e')).toBe(true);
+  });
+
+  it('event mingguan Sunmor UGM & Sekaten aktif pada jadwalnya, momen kota Yogya & proyek Embung Wisata berfungsi', () => {
+    // 2026-01-04 = Minggu (weekday 0), 2026-01-02 = Jumat (weekday 5), 2026-01-05 = Senin (weekday 1)
+    expect(isSunmorActive({ y: 2026, m: 1, d: 4 }, 8)).toBe(true);
+    expect(isSunmorActive({ y: 2026, m: 1, d: 5 }, 8)).toBe(false);
+    expect(isSekatenActive({ y: 2026, m: 1, d: 2 }, 20)).toBe(true);
+    expect(isSekatenActive({ y: 2026, m: 1, d: 5 }, 20)).toBe(false);
+
+    const g = createNewGame({ seed: 'yogya-full', cityId: 'jakarta', playerName: 'Budi', playerGender: 'bapak', kostName: 'Kost Uji', kostType: 'campur' });
+    g.clock.elapsedDays = 3;
+    const m = cityMomentOf(g, 'yogyakarta');
+    expect(m).not.toBeNull();
+    expect(['kopi_joss_likman', 'maba_ugm', 'karawitan_joglo', 'panen_sawah', 'wisata_monjali']).toContain(m!.id);
+    const claimRes = applyCommand(g, { type: 'claim_city_moment', cityId: 'yogyakarta' });
+    expect(claimRes.ok).toBe(true);
+    expect(cityMomentOf(g, 'yogyakarta')).toBeNull();
+
+    // Akuisisi proyek landmark Embung Wisata Sinduadi (Lv 12, Rp 450jt)
+    g.progress.xp = 6000;
+    g.finance.cash = 600_000_000;
+    const rep0 = g.reputation;
+    const lmRes = applyCommand(g, { type: 'acquire_landmark', id: 'embung' });
+    expect(lmRes.ok).toBe(true);
+    expect(hasLandmark(g, 'embung')).toBe(true);
+    expect(g.reputation).toBeGreaterThan(rep0);
   });
 });

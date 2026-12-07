@@ -1747,6 +1747,7 @@ export const id: Record<string, string> = {
   'world.landmark_owned': 'Dimiliki Juragan',
   'world.landmark_btn_bioskop': 'Akuisisi Bioskop',
   'world.landmark_btn_jembatan': 'Danai Revitalisasi Jembatan',
+  'world.landmark_btn_embung': 'Revitalisasi Embung Wisata',
   'msg.landmark_acquired': 'Proyek {name} resmi dikelola olehmu! Pendapatan pasif {income|rp}/bln dan daya tarik kawasan meningkat pesat.',
   'journal.landmark_acquired': 'Mengakuisisi proyek landmark {name}.',
   'sat.lot_business': 'Usaha kavling sekitar',

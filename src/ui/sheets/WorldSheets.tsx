@@ -89,7 +89,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
       </section>
     );
   }
-  if (b.id === 'bioskop' || b.id === 'jembatan') {
+  if (b.id === 'bioskop' || b.id === 'jembatan' || b.id === 'embung') {
     const def = CITY_PROJECTS[b.id];
     const owned = hasLandmark(g, b.id);
     const lv = levelOf(g.progress.xp);
@@ -115,7 +115,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
               <button
                 class="primary"
                 disabled={!okLv || !okCash}
-                onClick={() => store.dispatch({ type: 'acquire_landmark', id: b.id as 'bioskop' | 'jembatan' })}
+                onClick={() => store.dispatch({ type: 'acquire_landmark', id: b.id as 'bioskop' | 'jembatan' | 'embung' })}
               >
                 {t(`world.landmark_btn_${b.id}`)} · {formatRupiah(def.cost)}
               </button>
@@ -238,12 +238,13 @@ export function ParkingSheet() {
 export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
   const s = useStore();
   const g = s.state!;
-  const m = cityMomentOf(g);
+  const viewCity = s.mapCity;
+  const m = cityMomentOf(g, viewCity);
   if (!m) {
     return (
       <div class="card">
         <h3>✨ Momen Kota Hari Ini Selesai</h3>
-        <p>Kamu sudah mengambil momen acak Jakarta hari ini. Tunggu esok hari untuk kejutan baru di sudut kota lainnya!</p>
+        <p>Kamu sudah mengambil momen acak {viewCity === 'yogyakarta' ? 'Yogyakarta' : 'Jakarta'} hari ini. Tunggu esok hari untuk kejutan baru di sudut kota lainnya!</p>
       </div>
     );
   }
@@ -264,7 +265,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
       <button
         class="primary"
         onClick={() => {
-          const r = store.dispatch({ type: 'claim_city_moment' });
+          const r = store.dispatch({ type: 'claim_city_moment', cityId: viewCity });
           if (r.ok) onClose?.();
         }}
       >
