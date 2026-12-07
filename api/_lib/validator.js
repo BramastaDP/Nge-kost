@@ -3304,7 +3304,7 @@ function deriveWorld(spec) {
 	return d;
 }
 // src/data/worldYogya.ts
-const core = {
+const core$1 = {
 	id: "yogyakarta",
 	districtName: "Pogung – Sinduadi, Sleman (Jl. Kaliurang)",
 	features: {
@@ -4888,7 +4888,7 @@ const core = {
 	}
 };
 /** Pohon peneduh otomatis: rumput/taman tepi trotoar + pohon kelapa jarang di pematang sawah. */
-function autoTrees(spec) {
+function autoTrees$1(spec) {
 	const g = gridOf(spec);
 	const solid = solidOf(spec);
 	const taken = /* @__PURE__ */ new Set();
@@ -4917,6 +4917,943 @@ function autoTrees(spec) {
 	return out;
 }
 const YOGYAKARTA_SPEC = {
+	...core$1,
+	trees: autoTrees$1(core$1)
+};
+// src/data/worldBandung.ts
+/**
+* Peta Bandung: kawasan Dago – Ganesha – Dipati Ukur di kaki Bandung utara.
+* Beda dari Jakarta dan Yogyakarta:
+* - Kampus ITB (Ganesha) di barat dengan Masjid Salman, Gedung Sate bergaya kolonial dan Lapangan Gasibu di utara.
+* - Sungai Cikapundung mengalir tegak di timur dengan jembatan; lereng Dago berbukit hijau di timur laut.
+* - Mal Paris Van Java dan Cihampelas Walk, deretan distro dan factory outlet di selatan.
+* - Lalu lintas campuran angkot, mobil, dan motor; udara sejuk dengan taman kota.
+*/
+const KOST_SPOT$1 = {
+	x: 31,
+	y: 12,
+	d: 2
+};
+const PARKING$1 = {
+	x: 36,
+	y: 14,
+	w: 2,
+	d: 2
+};
+const GUARD_POST$1 = {
+	x: 37,
+	y: 12
+};
+const LOTS$1 = [
+	{
+		id: "lot_bd_belakang",
+		x: 31,
+		y: 14,
+		w: 2,
+		d: 2,
+		name: "Tanah belakang kost",
+		price: 55e6
+	},
+	{
+		id: "lot_bd_ganesha1",
+		x: 16,
+		y: 12,
+		w: 2,
+		d: 2,
+		name: "Kavling Ganesha 1",
+		price: 7e7
+	},
+	{
+		id: "lot_bd_ganesha2",
+		x: 19,
+		y: 12,
+		w: 2,
+		d: 2,
+		name: "Kavling Ganesha 2",
+		price: 74e6
+	},
+	{
+		id: "lot_bd_dago1",
+		x: 33,
+		y: 22,
+		w: 2,
+		d: 2,
+		name: "Kavling Dago Bawah 1",
+		price: 95e6
+	},
+	{
+		id: "lot_bd_dago2",
+		x: 36,
+		y: 22,
+		w: 2,
+		d: 2,
+		name: "Kavling Dago Bawah 2",
+		price: 98e6
+	},
+	{
+		id: "lot_bd_dipati1",
+		x: 24,
+		y: 22,
+		w: 2,
+		d: 2,
+		name: "Kavling Dipati Ukur",
+		price: 9e7
+	},
+	{
+		id: "lot_bd_lereng1",
+		x: 33,
+		y: 2,
+		w: 2,
+		d: 2,
+		name: "Kavling Lereng Dago 1",
+		price: 48e6
+	},
+	{
+		id: "lot_bd_lereng2",
+		x: 37,
+		y: 2,
+		w: 2,
+		d: 2,
+		name: "Kavling Lereng Dago 2",
+		price: 52e6
+	},
+	{
+		id: "lot_bd_lereng3",
+		x: 41,
+		y: 2,
+		w: 2,
+		d: 2,
+		name: "Kavling Lereng Dago 3",
+		price: 56e6
+	},
+	{
+		id: "lot_bd_riau1",
+		x: 44,
+		y: 11,
+		w: 2,
+		d: 2,
+		name: "Kavling Riau",
+		price: 8e7
+	},
+	{
+		id: "lot_bd_cihampelas1",
+		x: 31,
+		y: 35,
+		w: 2,
+		d: 2,
+		name: "Kavling Cihampelas 1",
+		price: 105e6
+	},
+	{
+		id: "lot_bd_cihampelas2",
+		x: 35,
+		y: 35,
+		w: 2,
+		d: 2,
+		name: "Kavling Cihampelas 2",
+		price: 11e7
+	}
+];
+const BUILDINGS$1 = [
+	{
+		id: "gedung_sate",
+		type: "kolonial",
+		x: 16,
+		y: 1,
+		w: 8,
+		d: 3,
+		h: 34,
+		wall: "#efe3c8",
+		label: "Gedung Sate",
+		sub: "Bangunan kolonial"
+	},
+	{
+		id: "h_n1",
+		type: "house",
+		x: 3,
+		y: 2,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#b4532f"
+	},
+	{
+		id: "h_n2",
+		type: "house",
+		x: 7,
+		y: 3,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#d9e8c9",
+		roof: "#c0392b"
+	},
+	{
+		id: "h_n3",
+		type: "house",
+		x: 11,
+		y: 2,
+		w: 2,
+		d: 2,
+		h: 18,
+		wall: "#e8d5b0",
+		roof: "#9a4f30"
+	},
+	{
+		id: "aula_barat",
+		type: "campus",
+		x: 1,
+		y: 11,
+		w: 5,
+		d: 3,
+		h: 38,
+		wall: "#ece0c6",
+		label: "Aula Barat ITB",
+		sub: "Kampus Ganesha"
+	},
+	{
+		id: "aula_timur",
+		type: "campus",
+		x: 7,
+		y: 11,
+		w: 4,
+		d: 3,
+		h: 36,
+		wall: "#e8dcc0",
+		label: "Aula Timur ITB"
+	},
+	{
+		id: "labtek",
+		type: "campus",
+		x: 1,
+		y: 15,
+		w: 4,
+		d: 2,
+		h: 42,
+		wall: "#dfe6e8",
+		label: "Labtek V"
+	},
+	{
+		id: "perpus_itb",
+		type: "kolonial",
+		x: 6,
+		y: 15,
+		w: 3,
+		d: 2,
+		h: 30,
+		wall: "#efe4c8",
+		label: "Perpustakaan Pusat"
+	},
+	{
+		id: "salman",
+		type: "masjid",
+		x: 9,
+		y: 15,
+		w: 3,
+		d: 2,
+		h: 22,
+		wall: "#f3efe2",
+		label: "Masjid Salman ITB"
+	},
+	{
+		id: "rv_dago1",
+		type: "rival",
+		x: 16,
+		y: 15,
+		w: 2,
+		d: 2,
+		h: 26,
+		wall: "#f1e3c8",
+		roof: "#8e6bbf",
+		label: "Griya Anyar",
+		sub: "Saingan"
+	},
+	{
+		id: "h_g1",
+		type: "house",
+		x: 22,
+		y: 12,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#c9d9e8",
+		roof: "#e67e22"
+	},
+	{
+		id: "h_g2",
+		type: "house",
+		x: 22,
+		y: 15,
+		w: 2,
+		d: 2,
+		h: 18,
+		wall: "#e8c58c",
+		roof: "#c0392b"
+	},
+	{
+		id: "rv_dago2",
+		type: "rival",
+		x: 32,
+		y: 17,
+		w: 2,
+		d: 1,
+		h: 24,
+		wall: "#e6d5ef",
+		roof: "#3b6ea5",
+		label: "Kost Dago Asri",
+		sub: "Saingan"
+	},
+	{
+		id: "cafe_dago",
+		type: "shop",
+		x: 38,
+		y: 11,
+		w: 2,
+		d: 2,
+		h: 14,
+		wall: "#f6efe0",
+		roof: "#c0392b",
+		label: "Kopi Dago",
+		sub: "Kafe"
+	},
+	{
+		id: "rv_riau",
+		type: "rival",
+		x: 44,
+		y: 14,
+		w: 2,
+		d: 2,
+		h: 26,
+		wall: "#ece0c6",
+		roof: "#3b6ea5",
+		label: "Kost Riau Putra",
+		sub: "Saingan"
+	},
+	{
+		id: "halte_dago",
+		type: "halte",
+		x: 18,
+		y: 17,
+		w: 3,
+		d: 1,
+		h: 10,
+		wall: "#bfe0ee",
+		label: "Halte Dago"
+	},
+	{
+		id: "pvj",
+		type: "mall",
+		x: 16,
+		y: 23,
+		w: 8,
+		d: 5,
+		h: 36,
+		wall: "#e0d6c4",
+		label: "Paris Van Java",
+		sub: "Mal"
+	},
+	{
+		id: "menara",
+		type: "tower",
+		x: 30,
+		y: 22,
+		w: 2,
+		d: 3,
+		h: 86,
+		wall: "#9fc0da",
+		label: "Menara Dipati Ukur"
+	},
+	{
+		id: "cihampelas_walk",
+		type: "mall",
+		x: 44,
+		y: 22,
+		w: 3,
+		d: 4,
+		h: 32,
+		wall: "#f0d9c4",
+		label: "Cihampelas Walk",
+		sub: "Mal"
+	},
+	{
+		id: "ruko_s1",
+		type: "ruko",
+		x: 1,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#f4c7a1",
+		label: "Distro Ganesha"
+	},
+	{
+		id: "ruko_s2",
+		type: "ruko",
+		x: 3,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 34,
+		wall: "#bfe0d6",
+		label: "Batagor Riri"
+	},
+	{
+		id: "sma_bd",
+		type: "school",
+		x: 6,
+		y: 22,
+		w: 4,
+		d: 2,
+		h: 24,
+		wall: "#d7c8e6",
+		roof: "#3b6ea5",
+		label: "SMA Negeri 3"
+	},
+	{
+		id: "h_s1",
+		type: "house",
+		x: 10,
+		y: 22,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#d35400"
+	},
+	{
+		id: "jbt_cikapundung",
+		type: "bridge",
+		x: 47,
+		y: 19,
+		w: 4,
+		d: 2,
+		h: 6,
+		wall: "#c9b79a",
+		label: "Jembatan Cikapundung"
+	},
+	{
+		id: "fo1",
+		type: "ruko",
+		x: 1,
+		y: 35,
+		w: 3,
+		d: 2,
+		h: 32,
+		wall: "#e5d4f0",
+		label: "Factory Outlet Rumah Mode"
+	},
+	{
+		id: "fo2",
+		type: "ruko",
+		x: 5,
+		y: 35,
+		w: 3,
+		d: 2,
+		h: 32,
+		wall: "#f6e7c8",
+		label: "Jeans Street"
+	},
+	{
+		id: "balai_kota",
+		type: "kolonial",
+		x: 16,
+		y: 35,
+		w: 6,
+		d: 3,
+		h: 28,
+		wall: "#f2e8d0",
+		label: "Balai Kota Bandung"
+	},
+	{
+		id: "hotel_bd",
+		type: "flat",
+		x: 44,
+		y: 35,
+		w: 3,
+		d: 3,
+		h: 58,
+		wall: "#e8d2be",
+		label: "Hotel Cihampelas"
+	},
+	{
+		id: "rv_cihampelas",
+		type: "rival",
+		x: 33,
+		y: 35,
+		w: 2,
+		d: 2,
+		h: 26,
+		wall: "#f1e3c8",
+		roof: "#8e6bbf",
+		label: "Kost Eksklusif Cihampelas",
+		sub: "Saingan"
+	},
+	{
+		id: "h_s2",
+		type: "house",
+		x: 12,
+		y: 35,
+		w: 2,
+		d: 2,
+		h: 14,
+		wall: "#e8c58c",
+		roof: "#c0392b"
+	},
+	{
+		id: "h_e1",
+		type: "house",
+		x: 51,
+		y: 11,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#d9e8c9",
+		roof: "#2e8b6a"
+	},
+	{
+		id: "h_e2",
+		type: "house",
+		x: 51,
+		y: 24,
+		w: 2,
+		d: 2,
+		h: 16,
+		wall: "#f0d6c0",
+		roof: "#c0392b"
+	}
+];
+const mk$1 = (id, kind, axis, lane, from, to, dur, delay, color, reverse = false) => ({
+	id,
+	kind,
+	axis,
+	lane,
+	from,
+	to,
+	dur,
+	delay,
+	color,
+	...reverse ? { reverse: true } : {}
+});
+const core = {
+	id: "bandung",
+	districtName: "Dago – Ganesha – Dipati Ukur, Bandung Utara",
+	features: {
+		busway: false,
+		mrt: false,
+		cfd: false,
+		nightMarket: false,
+		flood: false,
+		north: false
+	},
+	kostSpot: KOST_SPOT$1,
+	lots: LOTS$1,
+	parking: PARKING$1,
+	buildings: BUILDINGS$1,
+	landmarks: [
+		{
+			id: "dago",
+			x: 6,
+			y: 19.5,
+			z: 6,
+			text: "JL. IR. H. DJUANDA (DAGO)",
+			tone: "dark"
+		},
+		{
+			id: "dipati",
+			x: 27.5,
+			y: 11,
+			z: 6,
+			text: "JL. DIPATI UKUR",
+			tone: "dark"
+		},
+		{
+			id: "ganesha",
+			x: 13.5,
+			y: 12,
+			z: 6,
+			text: "JL. GANESHA",
+			tone: "dark"
+		},
+		{
+			id: "itb",
+			x: 6,
+			y: 10,
+			z: 14,
+			text: "KAMPUS ITB",
+			tone: "red"
+		},
+		{
+			id: "gasibu",
+			x: 34,
+			y: 3.2,
+			z: 4,
+			text: "LAPANGAN GASIBU",
+			tone: "green"
+		},
+		{
+			id: "cikapundung",
+			x: 48.5,
+			y: 14,
+			z: 4,
+			text: "SUNGAI CIKAPUNDUNG",
+			tone: "blue"
+		},
+		{
+			id: "taman",
+			x: 4,
+			y: 28,
+			z: 4,
+			text: "TAMAN LANSIA",
+			tone: "green"
+		},
+		{
+			id: "cihampelas",
+			x: 18,
+			y: 31,
+			z: 6,
+			text: "JL. CIHAMPELAS",
+			tone: "dark"
+		}
+	],
+	guardPost: GUARD_POST$1,
+	staffSpots: {
+		satpam: [37.4, 12.6],
+		pengelola: [34.4, 15.4],
+		tukang: [30.6, 13.5],
+		sapu: [[30.5, 16.5], [36.5, 16.5]],
+		bahan: [30.6, 14.5]
+	},
+	poles: [
+		[29.5, 11.5],
+		[29.5, 15.5],
+		[25.5, 11.5],
+		[25.5, 15.5]
+	],
+	wires: [
+		[[29.5, 11.5], [29.5, 15.5]],
+		[[25.5, 11.5], [25.5, 15.5]],
+		[[25.5, 11.5], [29.5, 11.5]],
+		[[25.5, 15.5], [29.5, 15.5]]
+	],
+	bunting: [[[26.5, 11.5], [29.5, 11.5]], [[12.5, 22.5], [15.5, 22.5]]],
+	signals: [
+		{
+			x: 26,
+			y: 18,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 21,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 18,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 21,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 29,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 32,
+			phase: 0
+		},
+		{
+			x: 29,
+			y: 29,
+			phase: 1
+		},
+		{
+			x: 26,
+			y: 32,
+			phase: 1
+		},
+		{
+			x: 12,
+			y: 18,
+			phase: 0
+		},
+		{
+			x: 15,
+			y: 21,
+			phase: 0
+		}
+	],
+	parked: [
+		{
+			x: 38.5,
+			y: 13.5,
+			color: "#d9534f"
+		},
+		{
+			x: 29.5,
+			y: 16.5,
+			color: "#5b7c99"
+		},
+		{
+			x: 35.5,
+			y: 17.4,
+			color: "#f6d36b",
+			flip: true
+		},
+		{
+			x: 20.5,
+			y: 21.55,
+			color: "#2a9d8f",
+			flip: true
+		},
+		{
+			x: 33.5,
+			y: 21.55,
+			color: "#d9534f"
+		},
+		{
+			x: 45.5,
+			y: 21.55,
+			color: "#8e6bbf"
+		},
+		{
+			x: 14.5,
+			y: 32.5,
+			color: "#e8794f"
+		},
+		{
+			x: 36.5,
+			y: 32.5,
+			color: "#5b7c99",
+			flip: true
+		}
+	],
+	stalls: [
+		{
+			x: 9.5,
+			y: 18.5,
+			color: "#e8794f",
+			label: "Batagor & Siomay Kingsley",
+			hours: [[9, 21]]
+		},
+		{
+			x: 31.5,
+			y: 18.5,
+			color: "#2a9d8f",
+			label: "Seblak Dago",
+			hours: [[16, 24]]
+		},
+		{
+			x: 20.5,
+			y: 18.5,
+			color: "#d96b27",
+			label: "Surabi Bandung",
+			hours: [[6, 12]]
+		},
+		{
+			x: 15.5,
+			y: 32.5,
+			color: "#c45b2c",
+			label: "Es Cendol Elizabeth",
+			hours: [[10, 21]]
+		},
+		{
+			x: 40.5,
+			y: 18.5,
+			color: "#2c6aa0",
+			label: "Roti Bakar Ganesha",
+			hours: [[17, 24]]
+		}
+	],
+	juraganSpot: [33.4, 15.4],
+	jumps: [
+		{
+			icon: "🎓",
+			label: "ITB",
+			x: 6,
+			y: 14
+		},
+		{
+			icon: "🏛️",
+			label: "Gedung Sate",
+			x: 20,
+			y: 3
+		},
+		{
+			icon: "🛍️",
+			label: "PVJ",
+			x: 20,
+			y: 25
+		},
+		{
+			icon: "🌊",
+			label: "Sungai",
+			x: 48,
+			y: 22
+		}
+	],
+	traffic: [
+		mk$1("b1", "angkot", "x", 19.4, 0, 47, 64, 0, "#e76f51"),
+		mk$1("b2", "sedan", "x", 19.7, 0, 47, 44, -14, "#5b7c99"),
+		mk$1("b3", "motor", "x", 19.55, 0, 47, 30, -6, "#d9534f"),
+		mk$1("b4", "bus", "x", 19.6, 0, 47, 70, -30, "#2a9d8f"),
+		mk$1("b5", "mpv", "x", 20.35, 0, 47, 50, -8, "#8e6bbf", true),
+		mk$1("b6", "angkot", "x", 20.65, 0, 47, 68, -34, "#f4a261", true),
+		mk$1("b7", "motor", "x", 20.5, 0, 47, 28, -18, "#f6d36b", true),
+		mk$1("b8", "sedan", "x", 8.35, 13, 54, 40, -4, "#3b6ea5"),
+		mk$1("b9", "motor", "x", 8.7, 13, 54, 26, -12, "#1f8f4f"),
+		mk$1("b10", "mpv", "x", 9.4, 13, 54, 46, -20, "#e8794f", true),
+		mk$1("b11", "angkot", "x", 9.65, 13, 54, 66, -40, "#e76f51", true),
+		mk$1("b12", "angkot", "x", 30.4, 0, 54, 62, -5, "#e76f51"),
+		mk$1("b13", "sedan", "x", 30.7, 0, 54, 48, -24, "#8e6bbf"),
+		mk$1("b14", "motor", "x", 31.4, 0, 54, 30, -9, "#2a9d8f", true),
+		mk$1("b15", "mpv", "x", 31.65, 0, 54, 52, -28, "#5b7c99", true),
+		mk$1("b16", "sedan", "y", 27.35, 0, 40, 40, -3, "#d9534f"),
+		mk$1("b17", "bus", "y", 27.65, 0, 40, 64, -26, "#2a9d8f"),
+		mk$1("b18", "motor", "y", 28.35, 0, 40, 28, -10, "#f6d36b", true),
+		mk$1("b19", "angkot", "y", 28.65, 0, 40, 68, -36, "#e76f51", true),
+		mk$1("b20", "motor", "y", 13.35, 8, 33, 22, -4, "#2a9d8f"),
+		mk$1("b21", "mpv", "y", 14.4, 8, 33, 36, -15, "#e8794f", true),
+		mk$1("b22", "sedan", "y", 41.35, 8, 40, 38, -8, "#5b7c99"),
+		mk$1("b23", "angkot", "y", 42.4, 8, 40, 66, -30, "#e76f51", true)
+	],
+	crossings: {
+		x: [
+			[13, 15],
+			[27, 29],
+			[41, 43]
+		],
+		y: [
+			[8, 10],
+			[19, 21],
+			[30, 32]
+		]
+	},
+	busStops: [
+		17.5,
+		30.5,
+		43.5
+	],
+	paint(fill) {
+		fill(29, 0, 18, 7, "p");
+		fill(29, 1, 12, 5, "g");
+		fill(0, 0, 14, 7, "p");
+		fill(15, 4, 12, 3, "p");
+		fill(0, 23, 5, 5, "p");
+		fill(18, 38, 10, 2, "p");
+		fill(0, 10, 13, 8, "c");
+		fill(47, 0, 4, 40, "s");
+		fill(48, 0, 2, 40, "~");
+		fill(12, 7, 1, 26, "=");
+		fill(15, 7, 1, 26, "=");
+		fill(26, 0, 1, 40, "=");
+		fill(29, 0, 1, 40, "=");
+		fill(40, 7, 1, 33, "=");
+		fill(43, 7, 1, 33, "=");
+		fill(0, 7, 47, 1, "=");
+		fill(0, 10, 47, 1, "=");
+		fill(0, 18, 47, 1, "=");
+		fill(0, 21, 47, 1, "=");
+		fill(0, 29, 54, 1, "=");
+		fill(0, 32, 54, 1, "=");
+		fill(0, 8, 47, 2, "#");
+		fill(0, 19, 47, 2, "#");
+		fill(0, 30, 54, 2, "#");
+		fill(13, 8, 2, 24, "#");
+		fill(27, 0, 2, 40, "#");
+		fill(41, 8, 2, 32, "#");
+	},
+	specialWalkers: [[
+		"surabi",
+		21,
+		18,
+		{
+			kind: "pedagang",
+			shirt: "#8a5a3c",
+			crowd: .1,
+			hours: [[6, 12]]
+		}
+	], [
+		"batagor",
+		9,
+		18,
+		{
+			kind: "pedagang",
+			shirt: "#2a9d8f",
+			crowd: .1,
+			hours: [[10, 21]]
+		}
+	]],
+	ambient({ runs, walkerOf, idle }) {
+		const out = [];
+		const west = runs.filter((r) => r.axis === "x" && (r.fixed === 18 || r.fixed === 21) && r.a <= 12).sort((p, q) => q.b - q.a - (p.b - p.a));
+		const hours = [
+			[7, 9.5],
+			[12, 13.5],
+			[15.5, 17.5]
+		];
+		west.slice(0, 2).forEach((r, i) => {
+			for (let k = 0; k < 3; k++) out.push(walkerOf(`itb${i}_${k}`, r, 41 + k * 6 + i, {
+				kind: "mahasiswa",
+				shirt: "#1f5fa8",
+				hours,
+				crowd: void 0,
+				dur: 20 + k * 4,
+				delay: -k * 7
+			}));
+		});
+		out.push(idle("ojol1", "ojol", 18.5, 17.6, -1, {
+			hours: [[6, 22]],
+			crowd: .1
+		}));
+		out.push(idle("ojol2", "ojol", 30.5, 21.4, 1, {
+			hours: [[7, 22]],
+			crowd: .3,
+			shirt: "#2f7d4f"
+		}));
+		out.push(idle("asongan1", "asongan", 14.5, 17.7, -1, {
+			hours: [[7, 21]],
+			crowd: .45,
+			shirt: "#e76f51"
+		}));
+		return out;
+	}
+};
+/** Pohon peneduh: rumput/taman tepi trotoar dan taman kota (Bandung sejuk dan rindang). */
+function autoTrees(spec) {
+	const g = gridOf(spec);
+	const solid = solidOf(spec);
+	const taken = /* @__PURE__ */ new Set();
+	const mark = (x, y) => {
+		taken.add(`${Math.floor(x)},${Math.floor(y)}`);
+	};
+	spec.poles.forEach(([x, y]) => mark(x, y));
+	spec.stalls.forEach((s) => mark(s.x, s.y));
+	spec.signals.forEach((s) => mark(s.x, s.y));
+	spec.parked.forEach((p) => mark(p.x, p.y));
+	const near = (x, y, ch = "=") => [
+		[1, 0],
+		[-1, 0],
+		[0, 1],
+		[0, -1]
+	].some(([dx, dy]) => g[y + dy]?.[x + dx] === ch);
+	const out = [];
+	for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+		const c = g[y][x];
+		if (c !== "." && c !== "p" || taken.has(`${x},${y}`)) continue;
+		if (solid.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)) continue;
+		const h = tileHash(x, y, 5);
+		if (c === "." && near(x, y) && h % 4 === 0 || c === "p" && h % 3 === 0) out.push([x, y]);
+	}
+	return out;
+}
+const BANDUNG_SPEC = {
 	...core,
 	trees: autoTrees(core)
 };
@@ -6921,7 +7858,8 @@ const JAKARTA_SPEC = {
 };
 const WORLDS = {
 	jakarta: JAKARTA_SPEC,
-	yogyakarta: YOGYAKARTA_SPEC
+	yogyakarta: YOGYAKARTA_SPEC,
+	bandung: BANDUNG_SPEC
 };
 let active = JAKARTA_SPEC;
 const worldIds = () => Object.keys(WORLDS);
@@ -8137,9 +9075,11 @@ function unlockDistrict(state, ctx) {
 const LANDMARK_IDS = [
 	"bioskop",
 	"jembatan",
-	"embung"
+	"embung",
+	"taman",
+	"futsal"
 ];
-const CITY_PROJECTS = {
+const BASE_PROJECTS = {
 	bioskop: {
 		id: "bioskop",
 		name: "Bioskop & Foodcourt",
@@ -8186,6 +9126,46 @@ const CITY_PROJECTS = {
 		]
 	}
 };
+const EXTRA_PROJECTS = {
+	taman: {
+		id: "taman",
+		name: "Taman Warga SCBD Timur",
+		minLevel: 6,
+		cost: 6e7,
+		monthlyIncome: 25e5,
+		prospectMult: 1.03,
+		rentMult: 1.01,
+		repBonus: 3,
+		perks: [
+			"Taman kecil dengan bangku, gazebo, dan lampu di kawasan SCBD timur Jakarta",
+			"Pendapatan pasif ~Rp 2,5 juta/bulan dari sewa lapak jajanan akhir pekan",
+			"Reputasi lingkungan +6 dan minat calon penghuni naik 3%"
+		]
+	},
+	futsal: {
+		id: "futsal",
+		name: "Lapangan Futsal Warga Tebet",
+		minLevel: 8,
+		cost: 14e7,
+		monthlyIncome: 6e6,
+		prospectMult: 1.06,
+		rentMult: 1.02,
+		repBonus: 5,
+		perks: [
+			"Lapangan futsal sintetis berpagar jaring di kawasan Tebet",
+			"Pendapatan pasif ~Rp 6 juta/bulan dari sewa lapangan dan kantin",
+			"Reputasi lingkungan +8 dan minat calon penghuni naik 6%"
+		]
+	}
+};
+const CITY_PROJECTS = {
+	...BASE_PROJECTS,
+	...EXTRA_PROJECTS
+};
+const PROJECT_RT = {
+	taman: 6,
+	futsal: 8
+};
 function hasLandmark(state, id) {
 	return !!state.world?.landmarks?.[id];
 }
@@ -8221,6 +9201,8 @@ function acquireLandmark(state, ctx, id) {
 		[id]: true
 	};
 	state.reputation = clamp(state.reputation + def.repBonus, 0, 100);
+	const rt = PROJECT_RT[id];
+	if (rt) state.world.rtRep = clamp((state.world.rtRep ?? 0) + rt, 0, 100);
 	addJournal(state, {
 		kind: "bangunan",
 		textKey: "journal.landmark_acquired",
@@ -9039,13 +10021,79 @@ const YOGYA_BY_MONTH = {
 	11: KULIAH,
 	12: LIBUR_AKHIR
 };
+/**
+* Bandung: kota kampus (ITB, Unpad) sekaligus tujuan wisata akhir pekan dan belanja. Pengaruh musim lebih ringan
+* daripada Yogyakarta, tetapi kafe dan minimarket sangat terdorong libur panjang dan akhir tahun.
+*/
+const B_MABA = {
+	id: "maba",
+	kost: 1.15,
+	kinds: {
+		laundry: 1.15,
+		minimarket: 1.08,
+		kafe: 1.05
+	}
+};
+const B_KULIAH = {
+	id: "kuliah",
+	kost: 1,
+	kinds: { laundry: 1.05 }
+};
+const B_UJIAN = {
+	id: "ujian",
+	kost: 1,
+	kinds: {
+		kafe: 1.15,
+		minimarket: 1.05
+	}
+};
+const B_LIBUR_AKHIR = {
+	id: "libur_akhir",
+	kost: .92,
+	kinds: {
+		kafe: 1.35,
+		minimarket: 1.15,
+		laundry: .9
+	}
+};
+const B_GENAP = {
+	id: "genap",
+	kost: 1.08,
+	kinds: { laundry: 1.08 }
+};
+const B_LIBUR_PANJANG = {
+	id: "libur_panjang",
+	kost: .85,
+	kinds: {
+		kafe: 1.3,
+		minimarket: 1.12,
+		laundry: .88
+	}
+};
+const BANDUNG_BY_MONTH = {
+	1: B_LIBUR_AKHIR,
+	2: B_GENAP,
+	3: B_KULIAH,
+	4: B_KULIAH,
+	5: B_UJIAN,
+	6: B_LIBUR_PANJANG,
+	7: B_LIBUR_PANJANG,
+	8: B_MABA,
+	9: B_MABA,
+	10: B_KULIAH,
+	11: B_KULIAH,
+	12: B_LIBUR_AKHIR
+};
 function seasonOf(cityId, month) {
-	return cityId === "yogyakarta" ? YOGYA_BY_MONTH[month] ?? null : null;
+	if (cityId === "yogyakarta") return YOGYA_BY_MONTH[month] ?? null;
+	if (cityId === "bandung") return BANDUNG_BY_MONTH[month] ?? null;
+	return null;
 }
 const kostSeasonMult = (cityId, month) => seasonOf(cityId, month)?.kost ?? 1;
 const kindSeasonMult = (cityId, month, kind) => seasonOf(cityId, month)?.kinds[kind] ?? 1;
 /** Peluang persaingan usaha bergantung kota: modal kecil di Yogyakarta membuat pesaing lebih cepat datang (angkringan paling gampang ditiru). */
 function rivalRateMult(cityId, kind) {
+	if (cityId === "bandung") return kind === "kafe" ? 1.3 : kind === "laundry" ? 1.1 : 1.05;
 	if (cityId !== "yogyakarta") return 1;
 	return kind === "angkringan" ? 1.6 : kind === "burjo" || kind === "fotokopi" ? 1.3 : kind === "homestay" ? .8 : 1.15;
 }
@@ -9158,11 +10206,11 @@ const BRANCH_ACTIVITIES = [
 const roundK$4 = (n) => Math.round(n / 1e3) * 1e3;
 const stayOf = (ctx, occ) => {
 	const [lo, hi] = OCCUPATION_BY_ID[occ].stayMonths;
-	return Math.max(3, Math.round(ctx.rng.int(lo, hi) * .6));
+	return Math.max(3, Math.round(ctx.rng.int(lo, hi) * .5));
 };
 const round25 = (n) => Math.round(n / 25e3) * 25e3;
 const UPKEEP = 25e4;
-const UTILITIES_PER_ROOM = 12e4;
+const UTILITIES_PER_ROOM = 9e4;
 /** Harga pasar kamar standar (AC) di kota itu sekarang. */
 function branchMarketRent(state, cityId) {
 	const city = CITY_BY_ID[cityId];
@@ -9250,6 +10298,28 @@ function moveIn(state, b, room, p) {
 	ops.moveIns = (ops.moveIns ?? 0) + 1;
 	return t;
 }
+/** Kabar kepergian penghuni: cerita kecil yang membuat pondok terasa dihuni orang sungguhan. */
+function farewell(state, ctx, b, t, why) {
+	if (why === "diminta") return;
+	if (why === "lulus" || why === "kerja") {
+		const list = b.ops.alumni ??= [];
+		list.push({
+			name: t.name,
+			why,
+			leftDay: state.clock.elapsedDays
+		});
+		if (list.length > 8) list.shift();
+	}
+	pushMessage(state, ctx, {
+		from: "Kabar Pondok",
+		kind: "info",
+		textKey: `msg.pondok.leave_${why}`,
+		params: {
+			name: t.name,
+			city: `city.${b.cityId}`
+		}
+	});
+}
 function moveOut(ops, t) {
 	const room = ops.rooms.find((r) => r.id === t.roomId);
 	if (room) room.tenantId = null;
@@ -9264,10 +10334,11 @@ function branchDemand(state, b) {
 	const boost = 1 + cityBusinessBoost(state, b.cityId);
 	const quality = 1 + BRANCH_LEVEL_BONUS * (b.level ?? 0);
 	const rep = .6 + ops.reputation / 100 * .8;
-	return clamp(.32 * season * boost * quality * rep * city.demandMult * state.market.demandIndex, 0, 1.6);
+	const price = clamp(2.6 - 1.6 * (ops.rooms.reduce((a, r) => a + r.rent / Math.max(1, branchRoomSuggested(state, b.cityId, r.kind)), 0) / Math.max(1, ops.rooms.length)), .05, 1.3);
+	return clamp(.24 * season * boost * quality * rep * price * city.demandMult * state.market.demandIndex, 0, 1.6);
 }
 /** Calon yang cocok menempati kamar itu: harga kamar tidak melebihi anggaran × 1,1 dan jenis kamar sesuai keinginan. */
-const prospectFits = (p, room) => !room.tenantId && room.rent <= p.budget * 1.1 && (!p.wants || p.wants === room.kind);
+const prospectFits = (p, room) => !room.tenantId && room.rent <= p.budget && (!p.wants || p.wants === room.kind);
 function tenantMoodTarget(state, b, t, room) {
 	const ops = b.ops;
 	const fairness = clamp((t.budget - room.rent) / Math.max(1, t.budget) * 40, -25, 20);
@@ -9291,7 +10362,7 @@ function dailyBranch(state, b, ctx) {
 		const n = (ctx.rng.chance(Math.min(1, demand)) ? 1 : 0) + (demand > 1 && ctx.rng.chance(demand - 1) ? 1 : 0);
 		for (let i = 0; i < n && ops.prospects.length < 6; i++) {
 			const p = makeProfile(ctx, b.cityId);
-			const share = p.occupation === "mahasiswa" ? .3 : .36;
+			const share = p.occupation === "mahasiswa" ? .22 : .28;
 			const budget = Math.max(35e4, round25(p.income * share * ctx.rng.float(.9, 1.15)));
 			const wants = ctx.rng.chance(.4) ? ctx.rng.pick([
 				"bilik",
@@ -9310,7 +10381,7 @@ function dailyBranch(state, b, ctx) {
 			});
 		}
 	}
-	if (b.manager && ops.prospects.length > 0 && ctx.rng.chance(.7)) {
+	if (b.manager && ops.prospects.length > 0 && ctx.rng.chance(.5)) {
 		const p = ops.prospects[0];
 		const room = ops.rooms.filter((r) => prospectFits(p, r)).sort((x, y) => y.rent - x.rent)[0];
 		if (room) {
@@ -9323,6 +10394,10 @@ function dailyBranch(state, b, ctx) {
 function settleBranchMonth(state, b, ctx) {
 	const ops = ensureOps(state, b, ctx);
 	const f = inflationFactor(state.clock.elapsedDays);
+	if (b.manager) for (const r of ops.rooms) {
+		const s = branchRoomSuggested(state, b.cityId, r.kind);
+		if (r.rent > s * 1.2 || r.rent < s * .9) r.rent = round25(s * 1.05);
+	}
 	let revenue = 0;
 	for (const t of [...ops.tenants]) {
 		const room = ops.rooms.find((r) => r.id === t.roomId);
@@ -9335,21 +10410,57 @@ function settleBranchMonth(state, b, ctx) {
 			t.arrears = 0;
 		} else t.arrears += 1;
 		const tenureMonths = (state.clock.elapsedDays - t.sinceDay) / 30;
+		const kind = t.occupation === "mahasiswa" ? "kuliah" : "kerja";
+		const stage = t.arc ?? 0;
+		if (stage === 0 && tenureMonths >= 3 && t.stayMonths >= 5) {
+			t.arc = 1;
+			t.mood = clamp(t.mood + (kind === "kuliah" ? -3 : 4), 0, 100);
+			pushMessage(state, ctx, {
+				from: "Kabar Pondok",
+				kind: "info",
+				textKey: `msg.pondok.arc_${kind}_1`,
+				params: {
+					name: t.name,
+					city: `city.${b.cityId}`
+				}
+			});
+		} else if (stage === 1 && tenureMonths >= t.stayMonths - 1 && tenureMonths < t.stayMonths) {
+			t.arc = 2;
+			pushMessage(state, ctx, {
+				from: "Kabar Pondok",
+				kind: "info",
+				textKey: `msg.pondok.arc_${kind}_2`,
+				params: {
+					name: t.name,
+					city: `city.${b.cityId}`
+				}
+			});
+		}
 		if (t.arrears >= 2) {
+			farewell(state, ctx, b, t, "nunggak");
 			moveOut(ops, t);
 			ops.reputation = clamp(ops.reputation - 1, 0, 100);
 			continue;
 		}
 		if (t.mood < 28) {
+			farewell(state, ctx, b, t, "tidak_betah");
 			moveOut(ops, t);
 			ops.reputation = clamp(ops.reputation - 3, 0, 100);
 			continue;
 		}
 		if (room.rent > t.budget * 1.25) {
+			farewell(state, ctx, b, t, "pindah_murah");
+			moveOut(ops, t);
+			continue;
+		}
+		const over = room.rent / Math.max(1, branchRoomSuggested(state, b.cityId, room.kind));
+		if (ctx.rng.chance(clamp((over - 1.05) * .7, 0, .6) + .03)) {
+			farewell(state, ctx, b, t, over > 1.1 ? "pindah_murah" : t.occupation === "mahasiswa" ? "lulus" : "kerja");
 			moveOut(ops, t);
 			continue;
 		}
 		if (tenureMonths >= t.stayMonths) {
+			farewell(state, ctx, b, t, t.occupation === "mahasiswa" ? "lulus" : "kerja");
 			moveOut(ops, t);
 			continue;
 		}
@@ -9366,6 +10477,51 @@ function settleBranchMonth(state, b, ctx) {
 		moveIns: ops.moveIns ?? 0,
 		moveOuts: ops.moveOuts ?? 0
 	};
+	if (occupied >= 7 && avgMood >= 60) {
+		ops.streak = (ops.streak ?? 0) + 1;
+		if (ops.streak % 3 === 0) {
+			const bonus = roundK$4(1e6 * f * Math.min(4, ops.streak / 3));
+			book(state, {
+				kind: "income",
+				category: "lainnya",
+				amount: bonus,
+				period: prevPeriod(state.clock.date),
+				note: `pondok_${b.cityId}_teladan`
+			});
+			pushMessage(state, ctx, {
+				from: "Kabar Pondok",
+				kind: "info",
+				textKey: "msg.pondok.teladan",
+				params: {
+					city: `city.${b.cityId}`,
+					months: ops.streak,
+					amount: bonus
+				}
+			});
+		}
+	} else ops.streak = 0;
+	if (ops.alumni?.length && ctx.rng.chance(.2)) {
+		const a = ops.alumni.shift();
+		const gift = roundK$4(ctx.rng.int(15e4, 4e5) * f);
+		book(state, {
+			kind: "income",
+			category: "lainnya",
+			amount: gift,
+			period: prevPeriod(state.clock.date),
+			note: `pondok_${b.cityId}_alumni`
+		});
+		ops.reputation = clamp(ops.reputation + 1, 0, 100);
+		pushMessage(state, ctx, {
+			from: "Kabar Pondok",
+			kind: "info",
+			textKey: `msg.pondok.alumni_${a.why}`,
+			params: {
+				name: a.name,
+				city: `city.${b.cityId}`,
+				amount: gift
+			}
+		});
+	}
 	ops.moveIns = 0;
 	ops.moveOuts = 0;
 	return {
@@ -9398,7 +10554,7 @@ function acceptBranchProspect(state, cityId, prospectId, roomId) {
 	const room = ops.rooms.find((x) => x.id === roomId);
 	if (!room) return fail("err.no_room");
 	if (room.tenantId) return fail("err.room_occupied");
-	if (room.rent > p.budget * 1.1) return fail("err.over_budget");
+	if (room.rent > p.budget) return fail("err.over_budget");
 	moveIn(state, b, room, p);
 	ops.prospects = ops.prospects.filter((x) => x.id !== p.id);
 	return OK;
@@ -9482,7 +10638,7 @@ const UPGRADE_SHARE = [
 	.4,
 	.6
 ];
-const MANAGER_WAGE = 25e5;
+const MANAGER_WAGE = 16e5;
 const BRANCH_UPKEEP = 25e4;
 const roundK$3 = (n) => Math.round(n / 1e3) * 1e3;
 const branchOf = (state, cityId) => state.branches.find((b) => b.cityId === cityId);
@@ -10274,6 +11430,7 @@ const cityEventsSystem = {
 						period: prev,
 						note: `${city}_abu_merapi`
 					});
+					state.world.abuUntilDay = state.clock.elapsedDays + 6;
 					pushMessage(state, ctx, {
 						from: "Kabar Kota",
 						kind: "info",
@@ -10287,6 +11444,626 @@ const cityEventsSystem = {
 			}
 		}
 	}
+};
+// src/i18n/id.pesan.ts
+/** Kamus pesan: kabar, jurnal, galat, dan toast. */
+const idPesan = {
+	"journal.dana_kampung": "Menyumbang Dana Kampung: {label}.",
+	"err.need_branch": "Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.",
+	"err.branch_not_ready": "Pondok belum siap. Lanjutkan waktu satu hari.",
+	"err.no_prospect": "Lamaran itu sudah tidak berlaku.",
+	"err.room_occupied": "Bilik itu sudah terisi.",
+	"err.bad_rent": "Sewa harus antara Rp 200 ribu dan Rp 8 juta.",
+	"err.bad_activity": "Kegiatan tidak dikenal.",
+	"err.cooldown": "Kegiatan itu baru saja dilakukan.",
+	"msg.pondok.leave_lulus": "{name} lulus kuliah dan pamit dari pondok di {city|t}. Terima kasih sudah jadi bagian keluarga pondok!",
+	"msg.pondok.leave_kerja": "{name} pindah ke kota lain karena pekerjaan baru. Pondok di {city|t} mendapat bilik kosong.",
+	"msg.pondok.leave_tidak_betah": "{name} tidak betah dan pindah dari pondok di {city|t}. Perbaiki kebersihan dan adakan kegiatan agar penghuni betah.",
+	"msg.pondok.leave_nunggak": "{name} menunggak sewa dua bulan dan meninggalkan pondok di {city|t}.",
+	"msg.pondok.leave_pindah_murah": "{name} pindah ke kost lain yang lebih murah. Sewa pondok di {city|t} mungkin terlalu tinggi.",
+	"msg.pondok.teladan": "Pondok di {city|t} jadi teladan: terisi penuh dan penghuninya betah selama {months} bulan berturut-turut. Bonus {amount|rp} dari warga sekitar!",
+	"msg.pondok.alumni_lulus": "{name}, alumni pondok di {city|t}, mampir setelah wisuda membawa oleh-oleh dan sumbangan {amount|rp}. Katanya kangen suasana pondok!",
+	"msg.pondok.alumni_kerja": "{name}, mantan penghuni pondok di {city|t}, mampir dari tempat kerja barunya dan menyumbang {amount|rp} untuk pondok.",
+	"msg.daily_all_done": "Ketiga misi harian selesai! Bonus {amount|rp} masuk kas.",
+	"err.bad_choice": "Pilihan tidak tersedia.",
+	"msg.pondok.arc_kuliah_1": "{name} sedang sibuk menyusun skripsi di pondok {city|t}. Bilik yang tenang dan bersih akan sangat membantu.",
+	"msg.pondok.arc_kuliah_2": "{name} akan sidang dan wisuda sebentar lagi. Pondok di {city|t} siap melepasnya jadi alumni.",
+	"msg.pondok.arc_kerja_1": "{name} mendapat kabar baik di tempat kerjanya dan makin betah di pondok {city|t}.",
+	"msg.pondok.arc_kerja_2": "{name} ditawari pekerjaan di kota lain. Mungkin sebentar lagi pindah dari pondok {city|t}.",
+	"msg.season.maba": "Musim mahasiswa baru di {city|t}! Hunian kost, burjo, angkringan, dan laundry ramai.",
+	"msg.season.kuliah": "Perkuliahan berjalan normal di {city|t}. Fotokopi dan warung mahasiswa stabil.",
+	"msg.season.libur_akhir": "Libur semester dan akhir tahun di {city|t}: kost lebih sepi, tetapi wisatawan memadati rental motor dan homestay.",
+	"msg.season.genap": "Semester genap dimulai di {city|t}. Mahasiswa kembali dan hunian kost naik.",
+	"msg.season.ujian": "Musim ujian dan skripsi di {city|t}: fotokopi dan kafe kebanjiran pelanggan.",
+	"msg.season.libur_panjang": "Libur panjang di {city|t}: banyak mahasiswa pulang kampung dan kost sepi, namun wisata ramai.",
+	"msg.city_event.wisuda": "Wisuda kampus di {city|t}! Orang tua wisudawan menginap, cabangmu mendapat tambahan {amount|rp}.",
+	"msg.city_event.sekaten": "Sekaten dan pasar malam di {city|t} ramai pengunjung. Usahamu mendapat tambahan {amount|rp}.",
+	"msg.city_event.abu_merapi": "Hujan abu Merapi di {city|t}. Biaya bersih-bersih {amount|rp}.",
+	"msg.biz_rival_open": "{rival} baru buka dekat {biz|t} milikmu di {where}. Pendapatanmu bisa tergerus: jaga stok, naikkan tingkat usaha, atau jalankan promo.",
+	"msg.biz_rival_promo": "{rival} sedang gencar promo dan menarik pelanggan {biz|t} di {where}. Balas dengan promo atau perkuat usahamu.",
+	"msg.biz_rival_close": "{rival} di dekat {biz|t} milikmu di {where} tutup. Pelangganmu bertambah!",
+	"err.promo_active": "Promo masih berjalan.",
+	"err.grant_invalid": "Hadiah tidak valid.",
+	"toast.banned": "Akun ini diblokir oleh admin. Hubungi pengembang lewat Kotak Masukan bila merasa ini keliru.",
+	"toast.new_event": "📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.",
+	"err.no_game": "Belum ada permainan berjalan.",
+	"err.prospect_gone": "Calon penghuni itu sudah pergi.",
+	"err.room_taken": "Kamarnya sudah terisi.",
+	"err.room_type": "Jenis kamar ini tidak cocok untuk calon tersebut.",
+	"err.room_reserved": "Kamar itu sudah dipesan calon lain.",
+	"err.over_budget": "Harga kamar itu melebihi anggaran calon.",
+	"err.no_tenant": "Penghuni tidak ditemukan.",
+	"err.invoice_gone": "Tagihan sudah selesai.",
+	"err.invoice_partial": "Tagihan sudah dicicil, tidak bisa dikasih keringanan.",
+	"err.no_room": "Kamar tidak ditemukan.",
+	"err.no_message": "Pesan tidak ditemukan.",
+	"err.event_gone": "Kejadian ini sudah lewat.",
+	"err.event_choice": "Pilihan tidak valid.",
+	"err.cash_short": "Kas kost tidak cukup untuk pilihan ini.",
+	"msg.welcome": "Selamat ya, {bu}! Kost {kost} akhirnya buka juga. Jangan lupa lapor ke Pak RT, terus siap-siap iuran keamanan tiap bulan. Semangat, {bu}!",
+	"msg.prospect.ok.1": "Permisi {bu}, saya {name}, {occupation|t}. {room} masih kosong? Harga {rent|rp} sebulan cocok buat saya. Boleh saya ngekos di sini?",
+	"msg.prospect.ok.2": "Halo {bu}, {sorry} ganggu. Saya {name}, lagi cari kost. {room} masih ada? {rent|rp} saya ambil deh.",
+	"msg.prospect.nego.1": "{sorry} {bu}, saya {name}, {occupation|t}. {room} di {rent|rp} agak berat buat saya. Bisa {offer|rp} aja nggak?",
+	"msg.prospect.nego.2": "Permisi {bu}. Saya {name}. Boleh nawar nggak buat {room}? Budget saya cuma {offer|rp}, tolong dong {bu} wkwk.",
+	"msg.late.1": "{sorry} {bu}, saya telat bayar kost {amount|rp}. Nanti secepatnya ya, {bu}.",
+	"msg.late.2": "{bu}, ini {name}. Duit belum masuk nih, sewa {amount|rp} nyusul ya... maaf banget.",
+	"msg.late.3": "{bu}, tolong dikasih waktu dikit ya buat sewa {amount|rp}. Gajinya belum cair.",
+	"msg.deferred.1": "Waduh {bu}, belum ada duit nih. {days} hari lagi ya, janji.",
+	"msg.deferred.2": "{sorry} {bu}, saldo lagi tipis. Kasih saya {days} hari ya, nanti saya transfer.",
+	"msg.thanks_defer.1": "Makasih banyak {bu}, udah dikasih waktu {days} hari. Baik banget deh!",
+	"msg.thanks_defer.2": "Makasih ya {bu}, saya usahain lunas secepatnya, janji!",
+	"msg.thanks_relief.1": "Serius, {bu}?! Makasih banyak keringanannya, saya nggak bakal lupa kebaikan {bu}.",
+	"msg.thanks_relief.2": "Wah, makasih {bu}. Kalau ada yang perlu dibantu di kost, bilang aja ya.",
+	"msg.moved_in": "Makasih {bu}, saya {name} mulai nempatin {room} ya. Mohon bimbingannya!",
+	"msg.moved_out": "{name} sudah pindah dari kost. Deposit dikembalikan: {refund|rp}.",
+	"msg.evicted": "{bu}, kok saya diusir sih... ya sudah, 3 hari lagi saya angkat kaki.",
+	"msg.kabur": "{name} sudah nggak ada di kamarnya. Barang-barangnya dibawa, tunggakannya belum lunas. Kabur diam-diam, {bu}.",
+	"msg.notice.lulus": "{bu}, saya sudah lulus! Tanggal {date|date} saya pamit ya. Makasih udah jadi orang tua kedua selama di sini.",
+	"msg.notice.pindah_kerja": "{sorry} {bu}, saya pindah kerja ke luar kota. Tanggal {date|date} saya pindahan ya.",
+	"msg.notice.menikah": "{bu}, doain ya, saya mau menikah! Tanggal {date|date} saya pamit dari kost.",
+	"msg.notice.pulang_kampung": "{bu}, saya mau pulang kampung. Tanggal {date|date} saya pindahan ya. Makasih banyak.",
+	"msg.notice.tidak_betah": "{sorry} {bu}, saya kurang betah di sini. Tanggal {date|date} saya pindah.",
+	"msg.report": "Laporan {period|period}: laba bersih {net|rp}, hunian rata-rata {occupancy}%.",
+	"msg.cash_negative": "Awas, kas kost minus ({cash|rp})! Segera cari pemasukan atau tunda pengeluaran.",
+	"msg.sick": "{sorry} {bu}, saya lagi kurang enak badan, kayaknya demam. Mau istirahat dulu di kamar ya.",
+	"msg.discover.kucing_diam_diam": "{bu}, kayaknya {name} di {room} pelihara kucing diam-diam deh. Tiap malam kedengeran ngeong.",
+	"msg.discover.merokok": "{bu}, ada bau rokok dari {room}. Kayaknya {name} ngerokok di dalam kamar. Baunya sampai ke kamar saya.",
+	"msg.complaint_noise": "{bu}, tolong dong tegur {noisy}. Tiap malam berisik banget, saya jadi susah tidur.",
+	"msg.unhappy.clean": "{bu}, kamar saya kotor banget, tolong dong kebersihannya diperhatiin.",
+	"msg.unhappy.condition": "{sorry} {bu}, kondisi kamar saya makin rusak. Kapan bisa diperbaiki ya?",
+	"msg.unhappy.price": "{bu}, jujur sewa di sini agak mahal dibanding fasilitasnya. Bisa dipertimbangkan nggak?",
+	"msg.unhappy.noise": "{bu}, malam-malam berisik terus. Saya nggak betah kalau begini.",
+	"msg.unhappy.bond": "{bu}, saya ngerasa kurang diperhatiin sebagai penghuni di sini. Kadang cuma ditagih doang.",
+	"msg.unhappy.generic": "{sorry} {bu}, belakangan saya lagi kurang betah di kost. Banyak hal yang bikin kepikiran.",
+	"msg.promise_broken": "{bu}, katanya {room} mau diperbaiki, tapi sampai sekarang belum ada kabar. Saya jadi nggak enak nagih terus, {bu}...",
+	"err.bad_rule": "Aturan itu tidak dikenal.",
+	"err.no_violation": "Penghuni ini tidak sedang melanggar aturan.",
+	"err.bad_channel": "Saluran iklan tidak dikenal.",
+	"err.campaign_active": "Iklan itu masih berjalan.",
+	"err.no_cash": "Kas tidak cukup.",
+	"err.no_campaign": "Iklan itu sudah berakhir.",
+	"err.already_screened": "Calon ini sudah kamu tanyai.",
+	"err.bad_pct": "Besaran kenaikan tidak valid.",
+	"err.rent_notice_pending": "Pemberitahuan kenaikan sewa untuk penghuni ini masih berjalan.",
+	"err.rent_too_soon": "Sewa penghuni ini baru dinaikkan atau baru masuk; tunggu minimal 6 bulan.",
+	"msg.violation.tamu": "{bu}, {name} bawa tamu menginap lagi semalam. Katanya aturan tamu di sini jelas, tapi kok dilanggar terus?",
+	"msg.violation.jam_malam": "{bu}, {name} masih berisik lewat jam tenang. Tolong ditegur ya, kasihan yang mau tidur.",
+	"msg.violation.rokok": "{bu}, {name} ngerokok di tempat yang dilarang. Asapnya sampai ke kamar sebelah.",
+	"msg.violation.hewan": "{bu}, kayaknya {name} masih nyimpen hewan peliharaan padahal dilarang di kost ini.",
+	"msg.violation.masak": "{bu}, {name} masak di kamar lagi, baunya ke mana-mana. Padahal kan nggak boleh.",
+	"msg.unhappy.order": "{bu}, banyak penghuni yang seenaknya melanggar aturan tapi nggak ditegur. Saya jadi nggak betah.",
+	"msg.prospect.offended": "{name}: {sorry} {bu}, pertanyaannya kok kayak interogasi ya. Nggak jadi, saya cari kost lain aja.",
+	"err.bad_gathering": "Acara itu tidak dikenal.",
+	"err.gathering_few": "Penghuninya belum cukup untuk acara ini.",
+	"err.gathering_cooldown": "Acara ini baru saja diadakan. Tunggu beberapa hari lagi.",
+	"err.room_mismatch": "Kamar itu tidak cocok untuk penghuni ini (jenis kamar putra/putri).",
+	"msg.rivalry": "{bu}, {name} dan {other} kayaknya lagi perang dingin. Nggak pernah saling sapa, dan penghuni lain jadi sungkan. Mungkin perlu ditengahi.",
+	"msg.friend_left": "{bu}, {name} jadi sepi banget sejak {friend} pindah. Dulu mereka selalu bareng. Mungkin butuh teman ngobrol.",
+	"msg.friend_follow": "{bu}, sejak {friend} pindah, saya jadi nggak semangat di sini. Saya mau ikut pindah juga, maaf ya.",
+	"msg.unhappy.social": "{bu}, hubungan sama penghuni lain lagi nggak enak. Saya jadi males keluar kamar.",
+	"msg.gathering.seru": "Acaranya seru! {n} dari {total} penghuni ikut, ngobrol dan ketawa bareng. Kost jadi lebih akrab.",
+	"msg.gathering.cekcok": "{n} dari {total} penghuni ikut, tapi ada {clashes} pasangan yang malah cekcok karena disatukan. Yang lain lumayan akrab.",
+	"msg.gathering.sepi": "Cuma {n} dari {total} penghuni yang datang. Acaranya sepi dan nggak banyak efeknya.",
+	"err.no_candidate": "Calon karyawan itu sudah tidak ada.",
+	"err.role_filled": "Posisi itu sudah terisi.",
+	"err.no_staff": "Karyawan tidak ditemukan.",
+	"err.bad_upgrade": "Peningkatan itu tidak dikenal.",
+	"err.already_has": "Sudah terpasang.",
+	"err.upgrade_na": "Peningkatan ini tidak cocok untuk kamar tersebut.",
+	"err.room_renovating": "Kamar sedang direnovasi.",
+	"err.bad_common": "Fasilitas itu tidak dikenal.",
+	"msg.renovation_done": "Renovasi {room} selesai: {what|t}. Tukang membereskan sisa material dan pulang.",
+	"msg.staff_quit": "{name} ({role|t}): {bu}, mohon maaf, saya mau berhenti. Gajinya kurang sepadan dengan kerjaan saya.",
+	"err.need_floors": "Gedung belum cukup tinggi untuk fasilitas ini.",
+	"err.max_level": "Sudah level maksimal.",
+	"err.nothing_to_do": "Tidak ada yang perlu dikerjakan.",
+	"toast.reprice_one": "{room}: harga naik jadi {to|rp}",
+	"toast.reprice_n": "Harga {n} kamar naik mengikuti upgrade",
+	"msg.economy.boom": "Ekonomi kawasan lagi bagus: banyak pendatang baru, harga sewa merangkak naik, dan orang lebih royal. Peluang untuk ngisi kamar dan menaikkan harga.",
+	"msg.economy.resesi": "Ekonomi lagi seret: PHK di mana-mana, orang menahan belanja, dan penghuni lebih sering telat bayar. Calon penghuni berkurang dan harga sewa tertekan.",
+	"msg.economy.normal": "Ekonomi kawasan kembali normal. Harga sewa dan minat mencari kost mulai stabil.",
+	"msg.rival_promo": "{rival} lagi pasang promo diskon sewa. Calon penghuni bisa lari ke sana kalau harga kost kamu kurang bersaing.",
+	"msg.poached": "{name}: {bu}, maaf, saya pindah ke {rival}. Fasilitasnya lebih sepadan dengan yang saya rasakan di sini.",
+	"msg.loan_paid": "Pinjaman ({kind|t}) lunas. Skor kredit naik.",
+	"msg.loan_missed": "Cicilan pinjaman ({kind|t}) {due|rp} tidak terbayar karena kas kurang. Kena denda dan skor kredit turun.",
+	"msg.pinjol_teror": "Penagih pinjol datang ke depan kost, teriak-teriak dan nempel stiker di pagar. Penghuni resah dan tetangga mulai ngomongin.",
+	"msg.loan_default": "Pinjaman ({kind|t}) macet 3 bulan berturut-turut. Utang membengkak, skor kredit hancur, dan kabar buruknya menyebar ke penghuni.",
+	"err.bad_loan": "Jenis pinjaman tidak dikenal.",
+	"err.bad_term": "Tenor itu tidak tersedia.",
+	"err.bad_amount": "Jumlah tidak valid (kelipatan Rp500.000).",
+	"err.loan_denied": "Belum memenuhi syarat pinjaman ini.",
+	"err.over_limit": "Melebihi batas pinjaman.",
+	"err.no_loan": "Pinjaman tidak ditemukan.",
+	"err.bad_lot": "Lahan itu tidak dikenal.",
+	"err.need_north": "Buka Kawasan Utara terlebih dahulu untuk membeli kavling ini.",
+	"err.moment_claimed": "Momen kota hari ini sudah diambil.",
+	"err.no_diamonds": "Berlian tidak mencukupi.",
+	"err.no_projects": "Belum ada proyek tukang yang sedang berjalan.",
+	"err.no_vacant_room": "Belum ada kamar kosong yang tersedia.",
+	"err.bad_item": "Item Toko Berlian tidak dikenal.",
+	"err.diamond_only": "Item eksklusif ini hanya dapat dibuka di Toko Berlian (💎).",
+	"err.preset_locked": "Buka Slot Preset Tema di Toko Berlian (💎) terlebih dahulu.",
+	"err.no_preset": "Slot preset ini masih kosong.",
+	"err.anti_sial_max": "Perlindungan Anti-Sial sudah maksimal (hingga 90 hari ke depan).",
+	"err.lot_owned": "Lahan itu sudah kamu miliki.",
+	"err.not_owned": "Lahan itu bukan milikmu.",
+	"err.bad_building": "Jenis bangunan tidak dikenal.",
+	"err.already_built": "Lahan itu sudah ada bangunannya.",
+	"err.need_rep": "Reputasi kost belum cukup.",
+	"err.need_manager": "Butuh pengelola (karyawan) untuk mengurus cabang.",
+	"err.need_level": "Level kost belum cukup untuk membuka fitur ini.",
+	"err.bad_decor": "Hiasan itu tidak dikenal.",
+	"err.maxed": "Sudah level tertinggi.",
+	"err.no_warung": "Warung belum dibangun.",
+	"err.bad_mission": "Misi tidak dikenal.",
+	"err.already_claimed": "Hadiah misi ini sudah diambil.",
+	"err.mission_open": "Misi ini belum tercapai.",
+	"msg.level_up": "Naik ke Level {level}! Kost-mu makin dikenal.",
+	"msg.level_up_unlock": "Naik ke Level {level}! Terbuka: {feature|t}.",
+	"msg.mission_done": "Misi tercapai: {mission|t}. Buka Misi untuk mengambil hadiahnya.",
+	"err.max_tier": "Bangunan sudah di tingkat tertinggi.",
+	"journal.reprice": "Harga {room} naik otomatis dari {from|rp} jadi {to|rp} setelah upgrade.",
+	"journal.reprice_all": "Harga {n} kamar naik sekitar {pct}% mengikuti peningkatan kualitas kost.",
+	"journal.upgrade_building": "Bangunan kost naik tingkat menjadi {tier|t}.",
+	"journal.summary_title": "Ringkasan perjalanan",
+	"journal.total_tenants": "Total penghuni",
+	"journal.good_leaves": "Lulus / menikah",
+	"journal.bad_leaves": "Pergi tak baik",
+	"journal.longest": "Terlama tinggal",
+	"journal.months": "bulan",
+	"journal.best_month": "Laba bulan terbaik",
+	"journal.tab_kronik": "Kronik",
+	"journal.tab_alumni": "Alumni",
+	"journal.empty": "Belum ada catatan penting.",
+	"journal.no_alumni": "Belum ada mantan penghuni.",
+	"journal.opened": "{kost} mulai beroperasi.",
+	"journal.tenant_left_good": "{name} berpamitan dengan baik ({reason|t}).",
+	"journal.tenant_left_bad": "{name} meninggalkan kost ({reason|t}).",
+	"journal.buy_lot": "Membeli lahan investasi: {lot}.",
+	"journal.city_moment": "Momen kota: {title}.",
+	"journal.redeem_diamond": "Menukar {cost} Berlian untuk {item}.",
+	"journal.build_on_lot": "Membangun {kind|t} di {lot}.",
+	"journal.build_warung": "Membuka warung kost untuk kebutuhan penghuni.",
+	"journal.upgrade_warung": "Meningkatkan warung kost ke Level {level}.",
+	"journal.story_start": "Kisah dimulai: {story|t}.",
+	"journal.story_end": "Kisah selesai ({story|t}): {ending|t}",
+	"journal.achievement": "Meraih medali: {name|t}.",
+	"msg.achievement_unlocked": "Medali baru terbuka: {name|t} (+{xp} XP).",
+	"msg.story_done": "Kisah tuntas: {story|t}. Lihat ringkasannya di Misi → Cerita.",
+	"toast.cleaned": "Kamar bersih mengilap!",
+	"toast.repaired": "Perbaikan kamar selesai!",
+	"toast.built": "Fasilitas berhasil dipasang!",
+	"toast.room_added": "Tukang mulai membangun kamar baru.",
+	"toast.floor_added": "Tukang mulai membangun lantai baru.",
+	"toast.north_unlocked": "Kawasan baru resmi dibuka!",
+	"toast.supply_refilled": "Stok operasional diisi ulang!",
+	"toast.staff_trained": "Kecakapan karyawan meningkat!",
+	"toast.thr_paid": "THR karyawan berhasil dibagikan!",
+	"err.bad_floor": "Lantai itu tidak ditemukan.",
+	"err.floor_full": "Lantai ini sudah penuh (maksimal 5 kamar).",
+	"err.max_floors": "Jumlah lantai sudah mencapai batas maksimal (3 lantai).",
+	"err.already_unlocked": "Kawasan baru ini sudah terbuka.",
+	"err.supply_full": "Stok sudah penuh.",
+	"err.train_cooldown": "Karyawan baru saja ikut pelatihan; tunggu 30 hari lagi.",
+	"err.thr_not_season": "THR hanya dibagikan saat musim Ramadan atau Lebaran.",
+	"err.thr_done": "Semua karyawan sudah menerima THR tahun ini.",
+	"msg.build_room_done": "Tukang selesai: {room} siap dipakai.",
+	"msg.build_floor_done": "Tukang selesai membuka Lantai {floor}. Dua kamar awal siap disewakan, dan sisa slot kamar bisa dibeli kapan saja.",
+	"err.builders_busy": "Tukang masih mengerjakan proyek lain. Tunggu selesai atau pekerjakan tukang.",
+	"msg.north_unlocked": "Kawasan utara kini resmi terhubung dengan Gang Mawar! Minat calon penghuni dan nilai sewa kawasan ikut terdongkrak.",
+	"journal.unlock_north": "Membuka akses Kawasan Utara untuk memperluas pasar kost.",
+	"journal.add_room": "Membeli & membangun {room} baru di Lantai {floor}.",
+	"journal.add_floor": "Membeli & membuka Lantai {floor} beserta 2 kamar awal.",
+	"journal.pay_thr": "Membagikan THR Lebaran ke {count} karyawan ({total|rp}).",
+	"msg.unhappy.supplies": "{sorry}, air galon atau token listrik kost sering habis nih, {bu}. Tolong dicek ya.",
+	"msg.supply_low": "{item|t} hampir habis! Segera isi ulang di menu Stok agar penghuni tetap betah.",
+	"msg.thr_missed": "{bu}, {name} agak kecewa karena belum menerima THR Lebaran kemarin.",
+	"toast.session_expired": "Sesi login habis. Simpanan Cloud berhenti; masuk lagi agar progres aman.",
+	"err.no_change": "Tidak ada yang berubah.",
+	"err.branch_none": "Cabang di kota ini belum dibuka.",
+	"msg.branch_event.repair": "Cabang {city|t}: ada perbaikan mendadak, biaya {amount|rp}.",
+	"msg.branch_event.busy": "Cabang {city|t}: bulan yang ramai, tambahan pendapatan {amount|rp}.",
+	"msg.branch_event.complaint": "Cabang {city|t} dikeluhkan karena tak ada yang mengurus. Tunjuk manajer agar reputasi tak turun.",
+	"journal.open_branch": "Membuka kost cabang di {city|t}.",
+	"toast.branch_opened": "Kost cabang dibuka!",
+	"err.bad_city": "Kota tidak dikenal.",
+	"err.branch_home": "Itu kota asal kost kamu.",
+	"err.branch_owned": "Cabang di kota ini sudah dibuka.",
+	"err.banned": "Akun ini diblokir dari peringkat.",
+	"msg.admin": "{text}",
+	"toast.offline": "Selama kamu pergi, {days} hari berlalu. Kas berubah {delta|rp}.",
+	"toast.weekly_ready": "Ringkasan mingguan siap di Keuangan → Ringkasan.",
+	"journal.career": "Naik jenjang karier menjadi {tier|t}.",
+	"msg.career_up": "Selamat! Kamu kini {tier|t}. Hadiah {cash|rp} dan {xp} XP masuk.",
+	"msg.career_legend": "Luar biasa! Kamu menjadi {tier|t}, puncak karier juragan. Hadiah {cash|rp} dan {xp} XP. Permainan boleh terus dilanjutkan untuk memecahkan rekormu sendiri.",
+	"err.cloud_conflict": "Simpanan Cloud diubah dari perangkat lain.",
+	"err.auth_invalid": "Email tidak valid atau kata sandi kurang dari 6 karakter.",
+	"err.auth_username": "Nama juragan harus 2–24 karakter.",
+	"err.auth_exists": "Email atau nama juragan sudah terdaftar.",
+	"err.auth_username_taken": "Nama juragan ini sudah dipakai pemain lain. Silakan pilih nama lain.",
+	"err.auth_profanity": "Nama tidak boleh mengandung kata-kata yang tidak pantas atau kasar.",
+	"err.auth_wrong": "Email atau kata sandi salah.",
+	"err.auth_required": "Masuk dengan akun terlebih dahulu untuk aksi ini.",
+	"err.rate_limit": "Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa detik.",
+	"err.cloud_missing": "Slot save Cloud tidak ditemukan.",
+	"err.cloud_corrupt": "Data save Cloud rusak atau tidak valid.",
+	"err.network": "Gagal terhubung ke server. Periksa koneksi internetmu.",
+	"err.online_unconfigured": "Server online belum dikonfigurasi (cek env Supabase).",
+	"err.cheat_invalid_payload": "Data pengiriman skor tidak valid.",
+	"err.cheat_sanity": "Skor ditolak oleh validasi kewajaran server.",
+	"err.cheat_requirement": "Belum memenuhi syarat kategori peringkat ini.",
+	"err.replay_mismatch": "Hasil simulasi replay tidak cocok dengan skor yang dikirim.",
+	"err.already_clean": "Kamar ini sudah bersih.",
+	"err.already_good": "Kondisi kamar ini masih bagus.",
+	"err.already_promised": "Penghuni ini sudah berjanji akan bayar. Tunggu sampai janjinya jatuh tempo.",
+	"err.defer_limit": "Tagihan ini sudah ditunda dua kali. Tidak bisa ditunda lagi.",
+	"err.already_relieved": "Tagihan ini sudah pernah diberi keringanan.",
+	"err.negotiate_cooldown": "Baru saja bernegosiasi soal tagihan ini. Beri waktu beberapa hari.",
+	"err.already_leaving": "Penghuni ini sudah akan pindah.",
+	"err.profanity": "Nama tidak boleh mengandung kata yang tidak pantas. Gunakan nama yang santun.",
+	"err.name_length": "Panjang nama tidak sesuai (nama panggilan 2–20 huruf, nama kost 3–30 huruf).",
+	"msg.landmark_acquired": "Proyek {name} resmi dikelola olehmu! Pendapatan pasif {income|rp}/bln dan daya tarik kawasan meningkat pesat.",
+	"journal.landmark_acquired": "Mengakuisisi proyek landmark {name}."
+};
+// src/i18n/id.progres.ts
+/** Kamus progres: medali, misi, musim, level, dan karier. */
+const idProgres = {
+	"daily.tagih": "Tagih sewa {goal}×",
+	"daily.penghuni": "Terima {goal} penghuni baru",
+	"daily.rawat": "Rawat atau bersihkan {goal} kamar",
+	"daily.momen": "Ambil momen kota di peta",
+	"daily.iklan": "Pasang iklan baru",
+	"daily.kumpul": "Adakan acara kumpul anak kost",
+	"daily.stok": "Isi ulang stok perlengkapan",
+	"daily.pondok_kegiatan": "Adakan kegiatan di pondok cabang",
+	"daily.pondok_terima": "Terima lamaran penghuni pondok",
+	"daily.pondok_bersih": "Bersihkan {goal} bilik pondok",
+	"season.name.maba": "Musim mahasiswa baru",
+	"season.name.kuliah": "Perkuliahan normal",
+	"season.name.libur_akhir": "Libur semester",
+	"season.name.genap": "Semester genap",
+	"season.name.ujian": "Musim ujian",
+	"season.name.libur_panjang": "Libur panjang",
+	"gate.hias": "Hias kost",
+	"gate.warung": "Warung",
+	"gate.investasi": "Investasi lahan",
+	"gate.cabang": "Kost cabang",
+	"gate.none": "Terus kembangkan kost-mu!",
+	"level.title": "Level {n}",
+	"level.xp": "{into} / {need} XP",
+	"level.max": "Level tertinggi",
+	"level.locked": "Terbuka di Level {n}",
+	"level.intro": "XP didapat dari mengelola kost dengan baik: terisi penuh, untung, menerima penghuni, membangun, dan menyelesaikan misi. Level membuka fitur baru.",
+	"mission.title": "Misi",
+	"mission.intro": "Selesaikan tujuan ini untuk hadiah uang dan XP.",
+	"mission.reward": "Hadiah {cash|rp} + {xp} XP",
+	"mission.claim": "Ambil hadiah",
+	"mission.claimed": "Sudah diambil",
+	"mission.open": "Sedang berjalan",
+	"mission.ready": "Siap diambil",
+	"mission.progress": "{v} / {g}",
+	"mission.isi_kamar": "Penuhi semua kamar",
+	"mission.pasang_iklan": "Pasang iklan pertama",
+	"mission.tanya_calon": "Tanyai 3 calon penghuni",
+	"mission.acara_pertama": "Adakan acara bersama",
+	"mission.fasilitas_pertama": "Pasang fasilitas pertama",
+	"mission.hias_pertama": "Hias kost",
+	"mission.rekrut_karyawan": "Rekrut karyawan pertama",
+	"mission.tiga_untung": "Untung 3 bulan berturut-turut",
+	"mission.rep_60": "Reputasi 60",
+	"mission.puas_80": "Penghuni betah",
+	"mission.kas_30jt": "Kas Rp30 juta",
+	"mission.setahun": "Bertahan setahun",
+	"mission.lahan_pertama": "Beli lahan pertama",
+	"mission.peringkat_1": "Kost nomor satu",
+	"mission.rep_80": "Reputasi 80",
+	"mission.kekayaan_100jt": "Kekayaan Rp100 juta",
+	"mission.bangun_warung": "Buka warung",
+	"ach.juragan_jogja": "Juragan Jogja",
+	"achdesc.juragan_jogja": "Buka kost cabang di Yogyakarta.",
+	"ach.raja_angkringan": "Raja Angkringan",
+	"achdesc.raja_angkringan": "Bangun angkringan di kavling Yogyakarta.",
+	"ach.juragan_kampus": "Juragan Kampus",
+	"achdesc.juragan_kampus": "Punya kost cabang dan minimal 4 usaha di sekitar kampus Yogyakarta.",
+	"ach.warga_aktif": "Warga Aktif",
+	"achdesc.warga_aktif": "Capai reputasi lingkungan 20 lewat momen kota dan festival kampung.",
+	"ach.tokoh_kampung": "Tokoh Kampung",
+	"achdesc.tokoh_kampung": "Capai reputasi lingkungan 60: warga RT menganggapmu panutan.",
+	"ach.pemburu_momen": "Pemburu Momen",
+	"achdesc.pemburu_momen": "Ambil 15 momen kota di peta.",
+	"ach.pondok_penuh": "Pondok Penuh",
+	"achdesc.pondok_penuh": "Semua bilik di salah satu pondok cabang terisi penghuni.",
+	"ach.pondok_betah": "Pondok Betah",
+	"achdesc.pondok_betah": "Rata-rata kepuasan penghuni pondok minimal 75 dengan sedikitnya 6 penghuni.",
+	"ach.summary": "Medali terbuka: {done} / {total}",
+	"ach.intro": "Prestasi seumur hidup mengelola kost. Tiap medali memberi bonus XP; medali Legenda adalah target jangka panjang setelah Juragan Legenda.",
+	"ach.xp": "+{xp} XP",
+	"ach.locked": "Terkunci",
+	"ach.penuh_pertama": "Rumah Penuh",
+	"achdesc.penuh_pertama": "Semua kamar terisi penghuni pada saat bersamaan.",
+	"ach.tuan_rumah_hangat": "Tuan Rumah Hangat",
+	"achdesc.tuan_rumah_hangat": "Adakan 5 kali acara bersama anak kost.",
+	"ach.bebas_utang": "Bebas Utang",
+	"achdesc.bebas_utang": "Lunasi pinjaman dengan skor kredit minimal 60.",
+	"ach.juragan_ramah": "Juragan Idaman",
+	"achdesc.juragan_ramah": "Punya minimal 4 penghuni dengan rata-rata kepuasan 85.",
+	"ach.bebas_tunggakan": "Tertib Bayar",
+	"achdesc.bebas_tunggakan": "Catat 15 pembayaran tepat waktu tanpa ada tagihan telat.",
+	"ach.lulus_bareng": "Lepas dengan Senyum",
+	"achdesc.lulus_bareng": "Tiga penghuni pindah karena lulus atau menikah.",
+	"ach.serba_lengkap": "Kost Serba Ada",
+	"achdesc.serba_lengkap": "Bangun minimal 4 fasilitas bersama di kost.",
+	"ach.tim_solid": "Tim Lengkap",
+	"achdesc.tim_solid": "Pekerjakan keempat peran karyawan sekaligus.",
+	"ach.warung_laris": "Warung Laris",
+	"achdesc.warung_laris": "Tingkatkan warung kost sampai Level 3.",
+	"ach.tahan_badai": "Tahan Badai",
+	"achdesc.tahan_badai": "Catat laba bulanan positif di tengah masa resesi.",
+	"ach.raja_gang": "Juragan Besar",
+	"achdesc.raja_gang": "Miliki minimal 3 lahan dengan salah satunya kost cabang.",
+	"ach.tanpa_kabur": "Tahun Tanpa Drama",
+	"achdesc.tanpa_kabur": "Bertahan setahun dengan reputasi ≥ 70 tanpa ada yang kabur atau diusir.",
+	"ach.penulis_cerita": "Penjaga Kisah",
+	"achdesc.penulis_cerita": "Selesaikan 2 alur cerita jangka panjang.",
+	"ach.legenda_kost": "Legenda Anak Kost",
+	"achdesc.legenda_kost": "Capai Level 10, kekayaan bersih Rp150 juta, dan reputasi 85.",
+	"ach.miliarder": "Miliarder Kost",
+	"achdesc.miliarder": "Kekayaan bersih mencapai Rp1 miliar.",
+	"ach.taipan": "Taipan Properti",
+	"achdesc.taipan": "Kekayaan bersih mencapai Rp5 miliar.",
+	"ach.lima_tahun": "Lima Tahun Setia",
+	"achdesc.lima_tahun": "Kelola kost selama 5 tahun dengan reputasi minimal 80.",
+	"ach.cabang_tiga": "Raja Cabang",
+	"achdesc.cabang_tiga": "Miliki 3 kost cabang sekaligus.",
+	"ach.gedung_penuh": "Gedung Penuh Sesak",
+	"achdesc.gedung_penuh": "Isi seluruh 20 kamar dengan penghuni sekaligus.",
+	"ach.kost_sempurna": "Kost Sempurna",
+	"achdesc.kost_sempurna": "Minimal 10 kamar, 8 penghuni, kepuasan rata-rata 90, dan reputasi 90.",
+	"ach.mandiri_kaya": "Kaya Tanpa Utang",
+	"achdesc.mandiri_kaya": "Kekayaan Rp500 juta, bebas utang, skor kredit minimal 80.",
+	"gate.ekspansi": "Bangun kamar",
+	"gate.kawasan": "Buka Kawasan Baru",
+	"mission.monthly_title": "Misi bulanan",
+	"mission.seasonal_title": "Misi musim: {season}",
+	"seasonal.moveIns": "Terima {goal} penghuni baru selama musim ini.",
+	"seasonal.gatherings": "Adakan {goal} acara bersama penghuni selama musim ini.",
+	"seasonal.suppliesRefilled": "Isi ulang stok kebutuhan {goal} kali selama musim ini.",
+	"seasonal.roomManaged": "Bersihkan atau perbaiki kamar {goal} kali selama musim ini.",
+	"mission.weekly_title": "Misi mingguan",
+	"mission.go": "Kerjakan",
+	"level.next_unlock": "Level {n} membuka: {feature}.",
+	"level.sources_title": "Sumber XP utama",
+	"xp.accept_prospect": "Terima penghuni baru",
+	"xp.buy_upgrade": "Pasang perabot/fasilitas kamar",
+	"xp.build_common": "Bangun fasilitas bersama",
+	"xp.add_room": "Bangun kamar baru",
+	"xp.add_floor": "Bangun lantai baru",
+	"xp.open_branch": "Buka kost cabang",
+	"xp.misc": "Juga dari misi, kejadian, dan tutup buku bulanan yang untung.",
+	"monthly.profit": "Catat laba bulan ini minimal {goal|rp}.",
+	"monthly.avg_sat": "Jaga rata-rata kepuasan penghuni minimal {goal}.",
+	"monthly.clean_rooms": "Pertahankan rata-rata kebersihan kamar minimal {goal}.",
+	"monthly.care_actions": "Lakukan {goal} aksi perawatan (bersihkan kamar, upgrade, acara, atau isi stok).",
+	"monthly.occupancy": "Capai tingkat hunian kamar minimal {goal}%.",
+	"season.title": "Musim dan kabar kawasan",
+	"season.prospect": "Minat calon ×{mult}",
+	"season.none": "Tidak ada musim khusus saat ini.",
+	"season.hujan": "Musim hujan",
+	"season.kemarau": "Musim kemarau",
+	"season.ramadan": "Ramadan",
+	"season.lebaran": "Lebaran",
+	"season.idul_adha": "Idul Adha",
+	"season.tahun_ajaran": "Tahun ajaran baru",
+	"season.ujian": "Musim ujian",
+	"season.natal": "Natal",
+	"season.imlek": "Imlek",
+	"season.nyepi": "Nyepi",
+	"season.agustusan": "Agustusan",
+	"season.akhir_tahun": "Akhir tahun",
+	"career.pemula": "Juragan Pemula",
+	"career.mapan": "Juragan Mapan",
+	"career.kota": "Juragan Kota",
+	"career.taipan": "Taipan Kos",
+	"career.legenda": "Legenda Kos Jakarta",
+	"career.maharaja": "Maharaja Kost Nusantara",
+	"career.title": "Jenjang karier",
+	"career.intro": "Tujuan jangka panjang: dari kost kecil sampai legenda kota. Tiap jenjang memberi hadiah.",
+	"career.current": "Sekarang",
+	"career.next": "Berikutnya",
+	"career.done": "Puncak karier tercapai!",
+	"career.req.level": "Level juragan",
+	"career.req.netWorth": "Kekayaan bersih",
+	"career.req.reputation": "Reputasi",
+	"career.req.branches": "Kost cabang",
+	"career.req.days": "Hari bertahan",
+	"career.reached": "Hari ke-{day}",
+	"career.reward": "Hadiah: {cash|rp} + {xp} XP"
+};
+// src/i18n/id.peta.ts
+/** Kamus dunia: peta, kota, cabang, bangunan, dan investasi. */
+const idPeta = {
+	"building.angkringan": "Angkringan Lesehan",
+	"building.burjo": "Warung Burjo 24 Jam",
+	"building.fotokopi": "Fotokopi & Cetak Skripsi",
+	"building.rental_motor": "Rental Motor & Sepeda",
+	"building.homestay": "Homestay Joglo",
+	"buildingdesc.angkringan": "Angkringan murah meriah tempat mahasiswa nongkrong malam. Modal kecil, ramai saat semester berjalan, tetapi gampang ditiru pesaing. Menambah kepuasan penghuni sekitar (+2).",
+	"buildingdesc.burjo": "Warung burjo buka 24 jam, andalan anak kost lapar tengah malam. Ramai saat mahasiswa baru datang. Menambah kepuasan penghuni sekitar (+3).",
+	"buildingdesc.fotokopi": "Fotokopi, print, dan jilid skripsi dekat kampus. Pendapatan melonjak di musim ujian dan skripsi, sepi saat libur. Menambah kepuasan penghuni (+1).",
+	"buildingdesc.rental_motor": "Sewa motor dan sepeda untuk wisatawan dan mahasiswa. Sangat ramai saat libur panjang dan akhir tahun.",
+	"buildingdesc.homestay": "Homestay bergaya joglo untuk turis dan keluarga mahasiswa. Laba besar, terutama di musim libur, tetapi butuh pengelola.",
+	"world.aria": "Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar",
+	"world.care": "KAMAR BUTUH PERAWATAN ({n})",
+	"world.care_hint": "Ketuk untuk membersihkan atau memperbaiki",
+	"world.care_staff": "Karyawan akan mengerjakan pelan-pelan; ketuk untuk mempercepat",
+	"world.guard_empty": "POS SATPAM (KOSONG)",
+	"world.guard_hint": "Ketuk untuk merekrut satpam",
+	"world.builders_busy": "TUKANG BEKERJA",
+	"world.floor_locked": "TERKUNCI · LANTAI {floor}",
+	"world.floor_build": "BANGUN LANTAI {floor}",
+	"world.floor_build_sub": "{cost|rp} · {days} hari",
+	"world.kost_main": "BLOK A • {name}",
+	"world.parking": "LAHAN PARKIR • KOSONG",
+	"world.parking_hint": "Ketuk untuk membangun",
+	"world.zoom_in": "Perbesar",
+	"world.zoom_out": "Perkecil",
+	"world.center": "Kembali ke kost",
+	"world.enter": "Masuk kost",
+	"world.lot_title": "Lahan dijual",
+	"world.lot_price": "Harga",
+	"world.lot_buy": "Beli lahan",
+	"world.lot_area": "Luas ± {m2} m²",
+	"world.parking_title": "Lahan parkir",
+	"world.parking_text": "Lahan ini milik kost. Parkir yang lebih luas bikin anak kost yang bawa motor atau mobil lebih betah, terutama ojol dan karyawan.",
+	"world.name.house": "Rumah warga",
+	"world.name.locked": "Kawasan baru",
+	"world.name.bridge": "Jembatan",
+	"world.name.campus": "Kampus",
+	"world.name.school": "Sekolah",
+	"world.name.cinema": "Hiburan",
+	"world.name.shop": "Warung",
+	"world.name.rival": "Kost saingan",
+	"world.name.ruko": "Ruko",
+	"world.name.kolonial": "Gedung bersejarah",
+	"world.type.ruko": "Rumah toko tiga lantai di tepi jalan raya. Lantai bawah berjualan, lantai atas hunian atau kantor kecil.",
+	"world.type.kolonial": "Bangunan kolonial peninggalan lama dengan jendela berlengkung dan jam di puncaknya. Jadi ikon kawasan.",
+	"world.type.joglo": "Pendopo joglo beratap limasan tumpang dengan tiang kayu jati terbuka. Tempat kumpul warga, latihan karawitan, dan rapat kampung.",
+	"world.type.angkringan": "Sentra angkringan khas Jogja lengkap dengan gerobak pikul, ceret kopi joss di atas anglo arang, dan tikar lesehan tempat mahasiswa nongkrong sampai dini hari.",
+	"world.effect_title": "Pengaruh ke kostmu",
+	"world.effect_line": "Calon {occ|t} +{pct}%",
+	"world.name.tower": "Gedung perkantoran",
+	"world.name.flat": "Rusun",
+	"world.name.mall": "Pusat perbelanjaan",
+	"world.name.mrt": "Stasiun MRT",
+	"world.name.halte": "Halte Transjakarta",
+	"world.name.masjid": "Masjid",
+	"world.name.monumen": "Tugu",
+	"world.name.jpo": "JPO",
+	"world.name.billboard": "Papan reklame",
+	"world.type.tower": "Gedung perkantoran kaca di kawasan bisnis. Banyak karyawan mencari kost dekat kantor dan stasiun, tapi tarif sewa sekitar tinggi.",
+	"world.type.flat": "Rusun padat penghuni. Harga sewanya murah, jadi calon penghuni berhemat bisa memilih kost yang lebih murah dari kamu.",
+	"world.type.mall": "Mal dan pusat belanja. Daya tarik kawasan: anak kost betah nongkrong, kuliner dan hiburan dekat.",
+	"world.type.mrt": "Stasiun MRT. Akses cepat ke kantor di seluruh kota: kost di dekat stasiun lebih diminati pekerja kantoran.",
+	"world.type.halte": "Halte Transjakarta di tengah jalan raya. Naik bus khusus ke mana-mana tanpa macet.",
+	"world.type.masjid": "Masjid lingkungan. Azan subuh dan pengajian memengaruhi suasana gang, penghuni religius merasa betah.",
+	"world.type.monumen": "Tugu kebanggaan kawasan di tengah taman kota. Sering jadi titik temu dan tempat foto.",
+	"world.type.jpo": "Jembatan penyeberangan orang di atas jalan raya yang padat. Menyeberang aman menuju halte dan stasiun.",
+	"world.type.billboard": "Papan reklame besar di tepi jalan raya.",
+	"world.type.house": "Rumah warga di sekitar kost. Tetangga ikut memengaruhi: tegur sapa, keluhan, dan gosip.",
+	"world.type.campus": "Kampus besar. Kost di dekat kampus ramai pendaftar tiap tahun ajaran baru (Juli–Agustus).",
+	"world.type.school": "Sekolah dasar negeri. Pagi hari gang jadi ramai antar-jemput.",
+	"world.type.cinema": "Pusat hiburan dan jajanan. Kawasan ini menarik karyawan muda dan anak kuliah.",
+	"world.type.shop": "Warung langganan anak kost: nasi, gorengan, dan isi ulang galon.",
+	"world.type.rival": "Kost saingan di dekatmu. Mereka akan bergerak sendiri: menurunkan harga, renovasi, dan merebut penghuni (M7).",
+	"world.type.locked": "Kawasan ini masih tertutup kabut. Bisa dibuka saat Level 7 & reputasi ≥ 65 untuk memperluas pasar kost.",
+	"world.type.bridge": "Jembatan penghubung ke kawasan seberang danau. Dibuka di tahap akhir permainan.",
+	"invest.capex": "Modal upgrade kost",
+	"invest.capex_hint": "{value|rp} dihitung sebagai aset (75% dari modal yang ditanam).",
+	"invest.payback": "Balik modal seluruh upgrade ±{n} bulan dari laba bersih saat ini.",
+	"invest.payback_none": "Laba bersih bulanan belum positif, jadi balik modal belum bisa diperkirakan.",
+	"world.parking_built": "PARKIR KOST",
+	"world.parking_built_hint": "Parkir milik kost",
+	"world.parking_build": "Bangun parkir ({cost|rp})",
+	"world.parking_has": "Parkir sudah dibangun dan dirawat.",
+	"invest.title": "Investasi",
+	"invest.tab_assets": "Aset",
+	"invest.tab_market": "Pasar",
+	"invest.tab_rank": "Saingan Sekitar",
+	"invest.networth": "Kekayaan bersih",
+	"invest.cash": "Kas",
+	"invest.assets": "Nilai aset",
+	"invest.debt": "Utang",
+	"invest.intro": "Beli lahan di peta, lalu bangun kontrakan (pemasukan pasif) atau cabang kost (butuh reputasi 60 dan pengelola). Harga lahan dan pemasukan mengikuti kondisi pasar.",
+	"invest.price": "Harga sekarang",
+	"invest.owned": "Milikmu",
+	"invest.buy": "Beli ({n|rp})",
+	"invest.sell": "Jual (nilai {n|rp}, potong 3%)",
+	"invest.build": "Bangun {kind|t} ({n|rp})",
+	"invest.empty": "Lahan kosong",
+	"invest.income": "Laba bersih bulan lalu: {n|rp}",
+	"invest.est": "Perkiraan laba bersih: {n|rp}/bln",
+	"invest.paid": "Dibeli seharga {n|rp}",
+	"invest.gain": "Selisih nilai: {n|rp}",
+	"building.kontrakan": "Kontrakan",
+	"building.cabang": "Kost cabang",
+	"buildingdesc.kontrakan": "Beberapa unit kontrakan yang disewakan. Pemasukan pasif, ikut naik-turun dengan pasar.",
+	"buildingdesc.cabang": "Cabang kost yang dikelola pengelolamu. Pemasukannya mengikuti daya tarik kost dan pasar; tanpa pengelola, hasilnya jatuh.",
+	"world.owned": "MILIK KAMU",
+	"world.owned_empty": "LAHAN KOSONG",
+	"world.lot_value": "Nilai sekarang",
+	"world.north_open_pill": "KAWASAN BARU • RAMAI",
+	"world.north_open_title": "Kawasan Utara (Terbuka)",
+	"world.north_open_badge": "Aktif",
+	"world.north_locked_badge": "Terkunci",
+	"world.north_open_desc": "Akses ke kawasan utara sudah terbuka. Pendatang dan pekerja baru ramai melirik kost di Gang Mawar.",
+	"world.north_locked_desc": "Buka akses jalan ke kawasan perkantoran & pusat niaga utara untuk memperluas pasar kostmu.",
+	"world.north_perk_1": "Minat calon penghuni naik +18%",
+	"world.north_perk_2": "Harga sewa pasar wajar naik +6%",
+	"world.north_perk_3": "Omzet warung kost naik +15%",
+	"world.north_req_lv": "Level {need} (sekarang Lv {cur})",
+	"world.north_req_rep": "Reputasi ≥ {need} (sekarang {cur})",
+	"world.north_req_cash": "Biaya proyek {cost|rp}",
+	"world.north_unlock_btn": "Buka Kawasan Baru ({cost})",
+	"city.bandung": "Bandung",
+	"city.yogyakarta": "Yogyakarta",
+	"city.jakarta": "Jakarta",
+	"city.surabaya": "Surabaya",
+	"branch.map_soon": "Peta kota segera hadir",
+	"branch.map_soon_hint": "Cabang sudah bisa dibuka dan menghasilkan pendapatan. Peta kota ini (jalan, gedung, dan kehidupannya) menyusul di pembaruan berikutnya.",
+	"branch.manager_hire": "Tunjuk manajer ({wage|rp}/bln)",
+	"branch.manager_fire": "Berhentikan manajer",
+	"branch.manager_on": "Manajer aktif",
+	"branch.manager_off": "Tanpa manajer (60%)",
+	"branch.upgrade": "Renovasi ke Lv {n} ({cost|rp})",
+	"branch.level": "Renovasi Lv {n}/{max}",
+	"branch.maxed": "Renovasi maksimal",
+	"branch.title": "Kost cabang antar kota",
+	"branch.intro": "Buka kost cabang di kota lain. Setiap kota punya pasar sendiri; pendapatan bersih masuk tiap awal bulan. Punya pengelola membuat cabang berjalan penuh, tanpa itu hanya 60%.",
+	"branch.home": "Kota asal",
+	"branch.open": "Buka cabang",
+	"branch.opened": "Cabang aktif",
+	"branch.need_level": "Butuh Level {n}",
+	"branch.cost": "Modal",
+	"branch.forecast": "Perkiraan bersih/bln",
+	"branch.last": "Bulan lalu",
+	"invest.tab_cities": "Kota",
+	"world.rival_promo": "PROMO • DISKON SEWA!",
+	"building.laundry": "Laundry Kiloan",
+	"building.minimarket": "Minimarket 24 Jam",
+	"building.kafe": "Kafe & Coworking",
+	"buildingdesc.laundry": "Usaha cuci setrika harian di kavling sendiri. Menghasilkan laba stabil dan menambah kepuasan penghuni (+3).",
+	"buildingdesc.minimarket": "Toko serba ada 24 jam dekat kost. Pemasukan pasif tinggi serta menaikkan kenyamanan penghuni (+4).",
+	"buildingdesc.kafe": "Tempat nongkrong dan kerja untuk mahasiswa & freelancer. Laba besar dan mendongkrak kepuasan (+5).",
+	"invest.lot_level": "Level {n}/{max}",
+	"invest.upgrade_lot": "Tingkatkan Lv {next} ({n|rp})",
+	"invest.landmarks_title": "Proyek Landmark Kota",
+	"invest.landmarks_intro": "Danai atau akuisisi ikon kawasan untuk pendapatan pasif bulanan besar, lonjakan permintaan sewa, dan reputasi kota.",
+	"world.landmark_owned": "Dimiliki Juragan",
+	"world.landmark_btn_bioskop": "Akuisisi Bioskop",
+	"world.landmark_btn_jembatan": "Danai Revitalisasi Jembatan",
+	"world.landmark_btn_embung": "Revitalisasi Embung Wisata",
+	"world.landmark_btn_taman": "Bangun Taman Warga",
+	"world.landmark_btn_futsal": "Bangun Lapangan Futsal"
 };
 // src/i18n/index.ts
 const dictionaries = { id: {
@@ -10514,46 +12291,7 @@ const dictionaries = { id: {
 	"hp.short": "HP",
 	"hp.rank": "Peringkat",
 	"hp.daily": "Absen",
-	"building.angkringan": "Angkringan Lesehan",
-	"building.burjo": "Warung Burjo 24 Jam",
-	"building.fotokopi": "Fotokopi & Cetak Skripsi",
-	"building.rental_motor": "Rental Motor & Sepeda",
-	"building.homestay": "Homestay Joglo",
-	"buildingdesc.angkringan": "Angkringan murah meriah tempat mahasiswa nongkrong malam. Modal kecil, ramai saat semester berjalan, tetapi gampang ditiru pesaing. Menambah kepuasan penghuni sekitar (+2).",
-	"buildingdesc.burjo": "Warung burjo buka 24 jam, andalan anak kost lapar tengah malam. Ramai saat mahasiswa baru datang. Menambah kepuasan penghuni sekitar (+3).",
-	"buildingdesc.fotokopi": "Fotokopi, print, dan jilid skripsi dekat kampus. Pendapatan melonjak di musim ujian dan skripsi, sepi saat libur. Menambah kepuasan penghuni (+1).",
-	"buildingdesc.rental_motor": "Sewa motor dan sepeda untuk wisatawan dan mahasiswa. Sangat ramai saat libur panjang dan akhir tahun.",
-	"buildingdesc.homestay": "Homestay bergaya joglo untuk turis dan keluarga mahasiswa. Laba besar, terutama di musim libur, tetapi butuh pengelola.",
-	"err.need_branch": "Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.",
-	"err.branch_not_ready": "Pondok belum siap. Lanjutkan waktu satu hari.",
-	"err.no_prospect": "Lamaran itu sudah tidak berlaku.",
-	"err.room_occupied": "Bilik itu sudah terisi.",
-	"err.bad_rent": "Sewa harus antara Rp 200 ribu dan Rp 8 juta.",
-	"err.bad_activity": "Kegiatan tidak dikenal.",
-	"err.cooldown": "Kegiatan itu baru saja dilakukan.",
-	"season.name.maba": "Musim mahasiswa baru",
-	"season.name.kuliah": "Perkuliahan normal",
-	"season.name.libur_akhir": "Libur semester",
-	"season.name.genap": "Semester genap",
-	"season.name.ujian": "Musim ujian",
-	"season.name.libur_panjang": "Libur panjang",
-	"msg.season.maba": "Musim mahasiswa baru di {city|t}! Hunian kost, burjo, angkringan, dan laundry ramai.",
-	"msg.season.kuliah": "Perkuliahan berjalan normal di {city|t}. Fotokopi dan warung mahasiswa stabil.",
-	"msg.season.libur_akhir": "Libur semester dan akhir tahun di {city|t}: kost lebih sepi, tetapi wisatawan memadati rental motor dan homestay.",
-	"msg.season.genap": "Semester genap dimulai di {city|t}. Mahasiswa kembali dan hunian kost naik.",
-	"msg.season.ujian": "Musim ujian dan skripsi di {city|t}: fotokopi dan kafe kebanjiran pelanggan.",
-	"msg.season.libur_panjang": "Libur panjang di {city|t}: banyak mahasiswa pulang kampung dan kost sepi, namun wisata ramai.",
-	"msg.city_event.wisuda": "Wisuda kampus di {city|t}! Orang tua wisudawan menginap, cabangmu mendapat tambahan {amount|rp}.",
-	"msg.city_event.sekaten": "Sekaten dan pasar malam di {city|t} ramai pengunjung. Usahamu mendapat tambahan {amount|rp}.",
-	"msg.city_event.abu_merapi": "Hujan abu Merapi di {city|t}. Biaya bersih-bersih {amount|rp}.",
 	"biz.promo_hint": "Promo 30 hari: menambah kekuatan usahamu melawan pesaing.",
-	"msg.biz_rival_open": "{rival} baru buka dekat {biz|t} milikmu di {where}. Pendapatanmu bisa tergerus: jaga stok, naikkan tingkat usaha, atau jalankan promo.",
-	"msg.biz_rival_promo": "{rival} sedang gencar promo dan menarik pelanggan {biz|t} di {where}. Balas dengan promo atau perkuat usahamu.",
-	"msg.biz_rival_close": "{rival} di dekat {biz|t} milikmu di {where} tutup. Pelangganmu bertambah!",
-	"err.promo_active": "Promo masih berjalan.",
-	"err.grant_invalid": "Hadiah tidak valid.",
-	"toast.banned": "Akun ini diblokir oleh admin. Hubungi pengembang lewat Kotak Masukan bila merasa ini keliru.",
-	"toast.new_event": "📩 Ada kabar baru di Pesan. Dibiarkan menunggu agar tidak mengganggu yang sedang kamu buka.",
 	"hp.redeem": "Kode",
 	"hp.diamonds": "Berlian",
 	"hp.news": "Yang Baru",
@@ -10636,71 +12374,6 @@ const dictionaries = { id: {
 	"juragan.tenants": "Penghuni",
 	"juragan.alumni": "Mantan anak kost",
 	"juragan.cash": "Kas",
-	"world.aria": "Peta kawasan, geser untuk menjelajah dan cubit untuk memperbesar",
-	"world.care": "KAMAR BUTUH PERAWATAN ({n})",
-	"world.care_hint": "Ketuk untuk membersihkan atau memperbaiki",
-	"world.care_staff": "Karyawan akan mengerjakan pelan-pelan; ketuk untuk mempercepat",
-	"world.guard_empty": "POS SATPAM (KOSONG)",
-	"world.guard_hint": "Ketuk untuk merekrut satpam",
-	"world.builders_busy": "TUKANG BEKERJA",
-	"world.floor_locked": "TERKUNCI · LANTAI {floor}",
-	"world.floor_build": "BANGUN LANTAI {floor}",
-	"world.floor_build_sub": "{cost|rp} · {days} hari",
-	"world.kost_main": "BLOK A • {name}",
-	"world.parking": "LAHAN PARKIR • KOSONG",
-	"world.parking_hint": "Ketuk untuk membangun",
-	"world.zoom_in": "Perbesar",
-	"world.zoom_out": "Perkecil",
-	"world.center": "Kembali ke kost",
-	"world.enter": "Masuk kost",
-	"world.lot_title": "Lahan dijual",
-	"world.lot_price": "Harga",
-	"world.lot_buy": "Beli lahan",
-	"world.lot_area": "Luas ± {m2} m²",
-	"world.parking_title": "Lahan parkir",
-	"world.parking_text": "Lahan ini milik kost. Parkir yang lebih luas bikin anak kost yang bawa motor atau mobil lebih betah, terutama ojol dan karyawan.",
-	"world.name.house": "Rumah warga",
-	"world.name.locked": "Kawasan baru",
-	"world.name.bridge": "Jembatan",
-	"world.name.campus": "Kampus",
-	"world.name.school": "Sekolah",
-	"world.name.cinema": "Hiburan",
-	"world.name.shop": "Warung",
-	"world.name.rival": "Kost saingan",
-	"world.name.ruko": "Ruko",
-	"world.name.kolonial": "Gedung bersejarah",
-	"world.type.ruko": "Rumah toko tiga lantai di tepi jalan raya. Lantai bawah berjualan, lantai atas hunian atau kantor kecil.",
-	"world.type.kolonial": "Bangunan kolonial peninggalan lama dengan jendela berlengkung dan jam di puncaknya. Jadi ikon kawasan.",
-	"world.type.joglo": "Pendopo joglo beratap limasan tumpang dengan tiang kayu jati terbuka. Tempat kumpul warga, latihan karawitan, dan rapat kampung.",
-	"world.type.angkringan": "Sentra angkringan khas Jogja lengkap dengan gerobak pikul, ceret kopi joss di atas anglo arang, dan tikar lesehan tempat mahasiswa nongkrong sampai dini hari.",
-	"world.effect_title": "Pengaruh ke kostmu",
-	"world.effect_line": "Calon {occ|t} +{pct}%",
-	"world.name.tower": "Gedung perkantoran",
-	"world.name.flat": "Rusun",
-	"world.name.mall": "Pusat perbelanjaan",
-	"world.name.mrt": "Stasiun MRT",
-	"world.name.halte": "Halte Transjakarta",
-	"world.name.masjid": "Masjid",
-	"world.name.monumen": "Tugu",
-	"world.name.jpo": "JPO",
-	"world.name.billboard": "Papan reklame",
-	"world.type.tower": "Gedung perkantoran kaca di kawasan bisnis. Banyak karyawan mencari kost dekat kantor dan stasiun, tapi tarif sewa sekitar tinggi.",
-	"world.type.flat": "Rusun padat penghuni. Harga sewanya murah, jadi calon penghuni berhemat bisa memilih kost yang lebih murah dari kamu.",
-	"world.type.mall": "Mal dan pusat belanja. Daya tarik kawasan: anak kost betah nongkrong, kuliner dan hiburan dekat.",
-	"world.type.mrt": "Stasiun MRT. Akses cepat ke kantor di seluruh kota: kost di dekat stasiun lebih diminati pekerja kantoran.",
-	"world.type.halte": "Halte Transjakarta di tengah jalan raya. Naik bus khusus ke mana-mana tanpa macet.",
-	"world.type.masjid": "Masjid lingkungan. Azan subuh dan pengajian memengaruhi suasana gang, penghuni religius merasa betah.",
-	"world.type.monumen": "Tugu kebanggaan kawasan di tengah taman kota. Sering jadi titik temu dan tempat foto.",
-	"world.type.jpo": "Jembatan penyeberangan orang di atas jalan raya yang padat. Menyeberang aman menuju halte dan stasiun.",
-	"world.type.billboard": "Papan reklame besar di tepi jalan raya.",
-	"world.type.house": "Rumah warga di sekitar kost. Tetangga ikut memengaruhi: tegur sapa, keluhan, dan gosip.",
-	"world.type.campus": "Kampus besar. Kost di dekat kampus ramai pendaftar tiap tahun ajaran baru (Juli–Agustus).",
-	"world.type.school": "Sekolah dasar negeri. Pagi hari gang jadi ramai antar-jemput.",
-	"world.type.cinema": "Pusat hiburan dan jajanan. Kawasan ini menarik karyawan muda dan anak kuliah.",
-	"world.type.shop": "Warung langganan anak kost: nasi, gorengan, dan isi ulang galon.",
-	"world.type.rival": "Kost saingan di dekatmu. Mereka akan bergerak sendiri: menurunkan harga, renovasi, dan merebut penghuni (M7).",
-	"world.type.locked": "Kawasan ini masih tertutup kabut. Bisa dibuka saat Level 7 & reputasi ≥ 65 untuk memperluas pasar kost.",
-	"world.type.bridge": "Jembatan penghubung ke kawasan seberang danau. Dibuka di tahap akhir permainan.",
 	"tips.title": "Saran",
 	"tips.pill": "Saran",
 	"tip.substandard": "{n} kamar kosong belum dilirik calon penghuni karena terlalu kotor atau rusak. Bersihkan dan perbaiki dulu.",
@@ -10714,56 +12387,6 @@ const dictionaries = { id: {
 	"tip.default.3": "Ketuk papan nama kost untuk masuk dan melihat kegiatan di tiap kamar. Penghuni punya jadwal: kuliah, kerja, atau begadang.",
 	"nav.peta": "Peta",
 	"hud.stars": "Peringkat {n} dari 5 bintang",
-	"err.no_game": "Belum ada permainan berjalan.",
-	"err.prospect_gone": "Calon penghuni itu sudah pergi.",
-	"err.room_taken": "Kamarnya sudah terisi.",
-	"err.room_type": "Jenis kamar ini tidak cocok untuk calon tersebut.",
-	"err.room_reserved": "Kamar itu sudah dipesan calon lain.",
-	"err.over_budget": "Harga kamar itu melebihi anggaran calon.",
-	"err.no_tenant": "Penghuni tidak ditemukan.",
-	"err.invoice_gone": "Tagihan sudah selesai.",
-	"err.invoice_partial": "Tagihan sudah dicicil, tidak bisa dikasih keringanan.",
-	"err.no_room": "Kamar tidak ditemukan.",
-	"err.no_message": "Pesan tidak ditemukan.",
-	"err.event_gone": "Kejadian ini sudah lewat.",
-	"err.event_choice": "Pilihan tidak valid.",
-	"err.cash_short": "Kas kost tidak cukup untuk pilihan ini.",
-	"msg.welcome": "Selamat ya, {bu}! Kost {kost} akhirnya buka juga. Jangan lupa lapor ke Pak RT, terus siap-siap iuran keamanan tiap bulan. Semangat, {bu}!",
-	"msg.prospect.ok.1": "Permisi {bu}, saya {name}, {occupation|t}. {room} masih kosong? Harga {rent|rp} sebulan cocok buat saya. Boleh saya ngekos di sini?",
-	"msg.prospect.ok.2": "Halo {bu}, {sorry} ganggu. Saya {name}, lagi cari kost. {room} masih ada? {rent|rp} saya ambil deh.",
-	"msg.prospect.nego.1": "{sorry} {bu}, saya {name}, {occupation|t}. {room} di {rent|rp} agak berat buat saya. Bisa {offer|rp} aja nggak?",
-	"msg.prospect.nego.2": "Permisi {bu}. Saya {name}. Boleh nawar nggak buat {room}? Budget saya cuma {offer|rp}, tolong dong {bu} wkwk.",
-	"msg.late.1": "{sorry} {bu}, saya telat bayar kost {amount|rp}. Nanti secepatnya ya, {bu}.",
-	"msg.late.2": "{bu}, ini {name}. Duit belum masuk nih, sewa {amount|rp} nyusul ya... maaf banget.",
-	"msg.late.3": "{bu}, tolong dikasih waktu dikit ya buat sewa {amount|rp}. Gajinya belum cair.",
-	"msg.deferred.1": "Waduh {bu}, belum ada duit nih. {days} hari lagi ya, janji.",
-	"msg.deferred.2": "{sorry} {bu}, saldo lagi tipis. Kasih saya {days} hari ya, nanti saya transfer.",
-	"msg.thanks_defer.1": "Makasih banyak {bu}, udah dikasih waktu {days} hari. Baik banget deh!",
-	"msg.thanks_defer.2": "Makasih ya {bu}, saya usahain lunas secepatnya, janji!",
-	"msg.thanks_relief.1": "Serius, {bu}?! Makasih banyak keringanannya, saya nggak bakal lupa kebaikan {bu}.",
-	"msg.thanks_relief.2": "Wah, makasih {bu}. Kalau ada yang perlu dibantu di kost, bilang aja ya.",
-	"msg.moved_in": "Makasih {bu}, saya {name} mulai nempatin {room} ya. Mohon bimbingannya!",
-	"msg.moved_out": "{name} sudah pindah dari kost. Deposit dikembalikan: {refund|rp}.",
-	"msg.evicted": "{bu}, kok saya diusir sih... ya sudah, 3 hari lagi saya angkat kaki.",
-	"msg.kabur": "{name} sudah nggak ada di kamarnya. Barang-barangnya dibawa, tunggakannya belum lunas. Kabur diam-diam, {bu}.",
-	"msg.notice.lulus": "{bu}, saya sudah lulus! Tanggal {date|date} saya pamit ya. Makasih udah jadi orang tua kedua selama di sini.",
-	"msg.notice.pindah_kerja": "{sorry} {bu}, saya pindah kerja ke luar kota. Tanggal {date|date} saya pindahan ya.",
-	"msg.notice.menikah": "{bu}, doain ya, saya mau menikah! Tanggal {date|date} saya pamit dari kost.",
-	"msg.notice.pulang_kampung": "{bu}, saya mau pulang kampung. Tanggal {date|date} saya pindahan ya. Makasih banyak.",
-	"msg.notice.tidak_betah": "{sorry} {bu}, saya kurang betah di sini. Tanggal {date|date} saya pindah.",
-	"msg.report": "Laporan {period|period}: laba bersih {net|rp}, hunian rata-rata {occupancy}%.",
-	"msg.cash_negative": "Awas, kas kost minus ({cash|rp})! Segera cari pemasukan atau tunda pengeluaran.",
-	"msg.sick": "{sorry} {bu}, saya lagi kurang enak badan, kayaknya demam. Mau istirahat dulu di kamar ya.",
-	"msg.discover.kucing_diam_diam": "{bu}, kayaknya {name} di {room} pelihara kucing diam-diam deh. Tiap malam kedengeran ngeong.",
-	"msg.discover.merokok": "{bu}, ada bau rokok dari {room}. Kayaknya {name} ngerokok di dalam kamar. Baunya sampai ke kamar saya.",
-	"msg.complaint_noise": "{bu}, tolong dong tegur {noisy}. Tiap malam berisik banget, saya jadi susah tidur.",
-	"msg.unhappy.clean": "{bu}, kamar saya kotor banget, tolong dong kebersihannya diperhatiin.",
-	"msg.unhappy.condition": "{sorry} {bu}, kondisi kamar saya makin rusak. Kapan bisa diperbaiki ya?",
-	"msg.unhappy.price": "{bu}, jujur sewa di sini agak mahal dibanding fasilitasnya. Bisa dipertimbangkan nggak?",
-	"msg.unhappy.noise": "{bu}, malam-malam berisik terus. Saya nggak betah kalau begini.",
-	"msg.unhappy.bond": "{bu}, saya ngerasa kurang diperhatiin sebagai penghuni di sini. Kadang cuma ditagih doang.",
-	"msg.unhappy.generic": "{sorry} {bu}, belakangan saya lagi kurang betah di kost. Banyak hal yang bikin kepikiran.",
-	"msg.promise_broken": "{bu}, katanya {room} mau diperbaiki, tapi sampai sekarang belum ada kabar. Saya jadi nggak enak nagih terus, {bu}...",
 	"event.reply": "Balas",
 	"event.from_you": "Kamu",
 	"event.cost": "Rp {cost|rp}",
@@ -10775,16 +12398,6 @@ const dictionaries = { id: {
 	"event.ignored": "Dibiarkan",
 	"tip.event": "Ada {n} kejadian yang menunggu jawabanmu di Pesan. Kalau dibiarkan, biasanya akibatnya lebih buruk.",
 	"room.repair_btn": "Perbaiki ({cost|rp})",
-	"err.bad_rule": "Aturan itu tidak dikenal.",
-	"err.no_violation": "Penghuni ini tidak sedang melanggar aturan.",
-	"err.bad_channel": "Saluran iklan tidak dikenal.",
-	"err.campaign_active": "Iklan itu masih berjalan.",
-	"err.no_cash": "Kas tidak cukup.",
-	"err.no_campaign": "Iklan itu sudah berakhir.",
-	"err.already_screened": "Calon ini sudah kamu tanyai.",
-	"err.bad_pct": "Besaran kenaikan tidak valid.",
-	"err.rent_notice_pending": "Pemberitahuan kenaikan sewa untuk penghuni ini masih berjalan.",
-	"err.rent_too_soon": "Sewa penghuni ini baru dinaikkan atau baru masuk; tunggu minimal 6 bulan.",
 	"tab.calon": "Calon",
 	"tab.iklan": "Pemasaran",
 	"tab.reputasi": "Reputasi",
@@ -10820,12 +12433,6 @@ const dictionaries = { id: {
 	"rules.level.0": "longgar",
 	"rules.level.1": "sedang",
 	"rules.level.2": "ketat",
-	"msg.violation.tamu": "{bu}, {name} bawa tamu menginap lagi semalam. Katanya aturan tamu di sini jelas, tapi kok dilanggar terus?",
-	"msg.violation.jam_malam": "{bu}, {name} masih berisik lewat jam tenang. Tolong ditegur ya, kasihan yang mau tidur.",
-	"msg.violation.rokok": "{bu}, {name} ngerokok di tempat yang dilarang. Asapnya sampai ke kamar sebelah.",
-	"msg.violation.hewan": "{bu}, kayaknya {name} masih nyimpen hewan peliharaan padahal dilarang di kost ini.",
-	"msg.violation.masak": "{bu}, {name} masak di kamar lagi, baunya ke mana-mana. Padahal kan nggak boleh.",
-	"msg.unhappy.order": "{bu}, banyak penghuni yang seenaknya melanggar aturan tapi nggak ditegur. Saya jadi nggak betah.",
 	"sat.rules": "Aturan kost",
 	"sat.order": "Ketertiban",
 	"market.intro": "Iklan mendatangkan lebih banyak calon penghuni selama masa berlakunya. Biaya dibayar di muka dan tidak bisa dikembalikan.",
@@ -10876,7 +12483,6 @@ const dictionaries = { id: {
 	"prospect.source": "Tahu kost dari",
 	"prospect.source.organik": "Lewat orang lain",
 	"prospect.breaks_rule": "Bertentangan dengan aturanmu",
-	"msg.prospect.offended": "{name}: {sorry} {bu}, pertanyaannya kok kayak interogasi ya. Nggak jadi, saya cari kost lain aja.",
 	"rep.title": "Reputasi kost",
 	"rep.target": "Arah reputasi",
 	"rep.hint": "Reputasi pelan-pelan bergerak ke arah ini tiap bulan. Kejadian hanya memberi dorongan sementara.",
@@ -10912,17 +12518,6 @@ const dictionaries = { id: {
 	"review.4.2": "Kostnya bersih, aturannya jelas, sewa wajar. Recommended!",
 	"review.5.1": "Rasanya seperti tinggal di rumah sendiri. Ibu/Bapak Kostnya baik banget, pasti saya rekomendasikan!",
 	"review.5.2": "Kost terbaik yang pernah saya tempati. Tertib, bersih, dan penghuninya akrab.",
-	"err.bad_gathering": "Acara itu tidak dikenal.",
-	"err.gathering_few": "Penghuninya belum cukup untuk acara ini.",
-	"err.gathering_cooldown": "Acara ini baru saja diadakan. Tunggu beberapa hari lagi.",
-	"err.room_mismatch": "Kamar itu tidak cocok untuk penghuni ini (jenis kamar putra/putri).",
-	"msg.rivalry": "{bu}, {name} dan {other} kayaknya lagi perang dingin. Nggak pernah saling sapa, dan penghuni lain jadi sungkan. Mungkin perlu ditengahi.",
-	"msg.friend_left": "{bu}, {name} jadi sepi banget sejak {friend} pindah. Dulu mereka selalu bareng. Mungkin butuh teman ngobrol.",
-	"msg.friend_follow": "{bu}, sejak {friend} pindah, saya jadi nggak semangat di sini. Saya mau ikut pindah juga, maaf ya.",
-	"msg.unhappy.social": "{bu}, hubungan sama penghuni lain lagi nggak enak. Saya jadi males keluar kamar.",
-	"msg.gathering.seru": "Acaranya seru! {n} dari {total} penghuni ikut, ngobrol dan ketawa bareng. Kost jadi lebih akrab.",
-	"msg.gathering.cekcok": "{n} dari {total} penghuni ikut, tapi ada {clashes} pasangan yang malah cekcok karena disatukan. Yang lain lumayan akrab.",
-	"msg.gathering.sepi": "Cuma {n} dari {total} penghuni yang datang. Acaranya sepi dan nggak banyak efeknya.",
 	"sat.social": "Pergaulan di kost",
 	"rep.social": "Keakraban antar penghuni",
 	"tab.daftar": "Penghuni",
@@ -10963,16 +12558,6 @@ const dictionaries = { id: {
 	"tenants.move_go": "Pindahkan ke {room}",
 	"tip.feud": "{name} dan {other} bermusuhan. Tengahi, adakan acara bersama, atau pindahkan salah satunya ke kamar yang jauh.",
 	"tip.gathering": "Sudah lama belum ada acara bersama. Coba adakan makan bersama atau nobar di tab Penghuni → Acara supaya anak kost lebih akrab.",
-	"err.no_candidate": "Calon karyawan itu sudah tidak ada.",
-	"err.role_filled": "Posisi itu sudah terisi.",
-	"err.no_staff": "Karyawan tidak ditemukan.",
-	"err.bad_upgrade": "Peningkatan itu tidak dikenal.",
-	"err.already_has": "Sudah terpasang.",
-	"err.upgrade_na": "Peningkatan ini tidak cocok untuk kamar tersebut.",
-	"err.room_renovating": "Kamar sedang direnovasi.",
-	"err.bad_common": "Fasilitas itu tidak dikenal.",
-	"msg.renovation_done": "Renovasi {room} selesai: {what|t}. Tukang membereskan sisa material dan pulang.",
-	"msg.staff_quit": "{name} ({role|t}): {bu}, mohon maaf, saya mau berhenti. Gajinya kurang sepadan dengan kerjaan saya.",
 	"sat.common": "Fasilitas bersama",
 	"sat.staff": "Karyawan kost",
 	"rep.facilities": "Fasilitas dan tampilan kost",
@@ -11082,9 +12667,6 @@ const dictionaries = { id: {
 	"commonloc.mushola": "mushola di halaman kiri",
 	"commonloc.lift": "lift di tengah gedung utama",
 	"commonloc.rooftop": "atap gedung",
-	"err.need_floors": "Gedung belum cukup tinggi untuk fasilitas ini.",
-	"err.max_level": "Sudah level maksimal.",
-	"err.nothing_to_do": "Tidak ada yang perlu dikerjakan.",
 	"common.ruang_tamu": "Ruang tamu",
 	"common.gym": "Pojok gym",
 	"common.mushola": "Mushola",
@@ -11128,12 +12710,6 @@ const dictionaries = { id: {
 	"toko.gain_none": "Tidak menaikkan harga, tetapi menambah kenyamanan.",
 	"toko.gain_manual": "Harga otomatis mati: naikkan harga sendiri agar balik modal.",
 	"toko.common_gain": "Harga wajar semua kamar naik ≈ {pct}%. Harga pasang ikut naik otomatis.",
-	"toast.reprice_one": "{room}: harga naik jadi {to|rp}",
-	"toast.reprice_n": "Harga {n} kamar naik mengikuti upgrade",
-	"invest.capex": "Modal upgrade kost",
-	"invest.capex_hint": "{value|rp} dihitung sebagai aset (75% dari modal yang ditanam).",
-	"invest.payback": "Balik modal seluruh upgrade ±{n} bulan dari laba bersih saat ini.",
-	"invest.payback_none": "Laba bersih bulanan belum positif, jadi balik modal belum bisa diperkirakan.",
 	"toko.occupied_warn": "Kamar berpenghuni: pengerjaan lebih dari 1 hari mengganggu penghuni.",
 	"staffeffect.clean": "+{n} poin kebersihan tiap kamar tiap hari",
 	"staffeffect.repair_cost": "Biaya perbaikan kamar turun {pct}%",
@@ -11164,46 +12740,10 @@ const dictionaries = { id: {
 	"util.top": "Paling boros: {name} ({room}).",
 	"util.none": "Belum ada data pemakaian; muncul setelah bulan pertama.",
 	"util.hint": "AC dan pemanas air paling boros listrik; LED dan keran hemat memangkas pemakaian.",
-	"world.parking_built": "PARKIR KOST",
-	"world.parking_built_hint": "Parkir milik kost",
-	"world.parking_build": "Bangun parkir ({cost|rp})",
-	"world.parking_has": "Parkir sudah dibangun dan dirawat.",
 	"room.renovating": "Sedang renovasi",
 	"room.facilities": "Fasilitas",
 	"tip.no_staff": "Kas sudah longgar. Pertimbangkan merekrut karyawan (Juragan → Karyawan) supaya kost lebih terurus.",
 	"reason.pindah_saingan": "pindah ke kost saingan",
-	"msg.economy.boom": "Ekonomi kawasan lagi bagus: banyak pendatang baru, harga sewa merangkak naik, dan orang lebih royal. Peluang untuk ngisi kamar dan menaikkan harga.",
-	"msg.economy.resesi": "Ekonomi lagi seret: PHK di mana-mana, orang menahan belanja, dan penghuni lebih sering telat bayar. Calon penghuni berkurang dan harga sewa tertekan.",
-	"msg.economy.normal": "Ekonomi kawasan kembali normal. Harga sewa dan minat mencari kost mulai stabil.",
-	"msg.rival_promo": "{rival} lagi pasang promo diskon sewa. Calon penghuni bisa lari ke sana kalau harga kost kamu kurang bersaing.",
-	"msg.poached": "{name}: {bu}, maaf, saya pindah ke {rival}. Fasilitasnya lebih sepadan dengan yang saya rasakan di sini.",
-	"msg.loan_paid": "Pinjaman ({kind|t}) lunas. Skor kredit naik.",
-	"msg.loan_missed": "Cicilan pinjaman ({kind|t}) {due|rp} tidak terbayar karena kas kurang. Kena denda dan skor kredit turun.",
-	"msg.pinjol_teror": "Penagih pinjol datang ke depan kost, teriak-teriak dan nempel stiker di pagar. Penghuni resah dan tetangga mulai ngomongin.",
-	"msg.loan_default": "Pinjaman ({kind|t}) macet 3 bulan berturut-turut. Utang membengkak, skor kredit hancur, dan kabar buruknya menyebar ke penghuni.",
-	"err.bad_loan": "Jenis pinjaman tidak dikenal.",
-	"err.bad_term": "Tenor itu tidak tersedia.",
-	"err.bad_amount": "Jumlah tidak valid (kelipatan Rp500.000).",
-	"err.loan_denied": "Belum memenuhi syarat pinjaman ini.",
-	"err.over_limit": "Melebihi batas pinjaman.",
-	"err.no_loan": "Pinjaman tidak ditemukan.",
-	"err.bad_lot": "Lahan itu tidak dikenal.",
-	"err.need_north": "Buka Kawasan Utara terlebih dahulu untuk membeli kavling ini.",
-	"err.moment_claimed": "Momen kota hari ini sudah diambil.",
-	"err.no_diamonds": "Berlian tidak mencukupi.",
-	"err.no_projects": "Belum ada proyek tukang yang sedang berjalan.",
-	"err.no_vacant_room": "Belum ada kamar kosong yang tersedia.",
-	"err.bad_item": "Item Toko Berlian tidak dikenal.",
-	"err.diamond_only": "Item eksklusif ini hanya dapat dibuka di Toko Berlian (💎).",
-	"err.preset_locked": "Buka Slot Preset Tema di Toko Berlian (💎) terlebih dahulu.",
-	"err.no_preset": "Slot preset ini masih kosong.",
-	"err.anti_sial_max": "Perlindungan Anti-Sial sudah maksimal (hingga 90 hari ke depan).",
-	"err.lot_owned": "Lahan itu sudah kamu miliki.",
-	"err.not_owned": "Lahan itu bukan milikmu.",
-	"err.bad_building": "Jenis bangunan tidak dikenal.",
-	"err.already_built": "Lahan itu sudah ada bangunannya.",
-	"err.need_rep": "Reputasi kost belum cukup.",
-	"err.need_manager": "Butuh pengelola (karyawan) untuk mengurus cabang.",
 	"loan.bank": "KUR bank",
 	"loan.koperasi": "Koperasi simpan pinjam",
 	"loan.pinjol": "Pinjol (cepat cair)",
@@ -11232,29 +12772,6 @@ const dictionaries = { id: {
 	"loan.repay_part": "Bayar {n|rp}",
 	"loan.offers": "Ajukan pinjaman",
 	"loan.est": "Cicilan ≈ {n|rp}/bln",
-	"invest.title": "Investasi",
-	"invest.tab_assets": "Aset",
-	"invest.tab_market": "Pasar",
-	"invest.tab_rank": "Saingan Sekitar",
-	"invest.networth": "Kekayaan bersih",
-	"invest.cash": "Kas",
-	"invest.assets": "Nilai aset",
-	"invest.debt": "Utang",
-	"invest.intro": "Beli lahan di peta, lalu bangun kontrakan (pemasukan pasif) atau cabang kost (butuh reputasi 60 dan pengelola). Harga lahan dan pemasukan mengikuti kondisi pasar.",
-	"invest.price": "Harga sekarang",
-	"invest.owned": "Milikmu",
-	"invest.buy": "Beli ({n|rp})",
-	"invest.sell": "Jual (nilai {n|rp}, potong 3%)",
-	"invest.build": "Bangun {kind|t} ({n|rp})",
-	"invest.empty": "Lahan kosong",
-	"invest.income": "Laba bersih bulan lalu: {n|rp}",
-	"invest.est": "Perkiraan laba bersih: {n|rp}/bln",
-	"invest.paid": "Dibeli seharga {n|rp}",
-	"invest.gain": "Selisih nilai: {n|rp}",
-	"building.kontrakan": "Kontrakan",
-	"building.cabang": "Kost cabang",
-	"buildingdesc.kontrakan": "Beberapa unit kontrakan yang disewakan. Pemasukan pasif, ikut naik-turun dengan pasar.",
-	"buildingdesc.cabang": "Cabang kost yang dikelola pengelolamu. Pemasukannya mengikuti daya tarik kost dan pasar; tanpa pengelola, hasilnya jatuh.",
 	"market.title": "Kondisi pasar",
 	"market.regime": "Rezim ekonomi",
 	"market.rent_index": "Harga sewa pasar: ×{n}",
@@ -11278,71 +12795,24 @@ const dictionaries = { id: {
 	"rank.occ": "Hunian",
 	"rank.hint": "Daya tarik = reputasi, kualitas kamar dan fasilitas, serta kewajaran harga. Kost yang lebih menarik dari rata-rata mendapat lebih banyak calon penghuni, dan bisa membajak penghuni yang tidak puas.",
 	"juragan.networth": "Kekayaan bersih",
-	"world.owned": "MILIK KAMU",
-	"world.owned_empty": "LAHAN KOSONG",
-	"world.lot_value": "Nilai sekarang",
-	"err.need_level": "Level kost belum cukup untuk membuka fitur ini.",
-	"err.bad_decor": "Hiasan itu tidak dikenal.",
-	"err.maxed": "Sudah level tertinggi.",
-	"err.no_warung": "Warung belum dibangun.",
-	"err.bad_mission": "Misi tidak dikenal.",
-	"err.already_claimed": "Hadiah misi ini sudah diambil.",
-	"err.mission_open": "Misi ini belum tercapai.",
-	"gate.hias": "Hias kost",
-	"gate.warung": "Warung",
-	"gate.investasi": "Investasi lahan",
-	"gate.cabang": "Kost cabang",
-	"gate.none": "Terus kembangkan kost-mu!",
-	"msg.level_up": "Naik ke Level {level}! Kost-mu makin dikenal.",
-	"msg.level_up_unlock": "Naik ke Level {level}! Terbuka: {feature|t}.",
-	"msg.mission_done": "Misi tercapai: {mission|t}. Buka Misi untuk mengambil hadiahnya.",
 	"sat.warung": "Warung kost",
 	"sat.decor": "Hiasan kost",
-	"level.title": "Level {n}",
-	"level.xp": "{into} / {need} XP",
-	"level.max": "Level tertinggi",
-	"level.locked": "Terbuka di Level {n}",
-	"level.intro": "XP didapat dari mengelola kost dengan baik: terisi penuh, untung, menerima penghuni, membangun, dan menyelesaikan misi. Level membuka fitur baru.",
-	"mission.title": "Misi",
-	"mission.intro": "Selesaikan tujuan ini untuk hadiah uang dan XP.",
-	"mission.reward": "Hadiah {cash|rp} + {xp} XP",
-	"mission.claim": "Ambil hadiah",
-	"mission.claimed": "Sudah diambil",
-	"mission.open": "Sedang berjalan",
-	"mission.ready": "Siap diambil",
-	"mission.progress": "{v} / {g}",
-	"mission.isi_kamar": "Penuhi semua kamar",
 	"missiondesc.isi_kamar": "Semua kamar terisi penghuni.",
-	"mission.pasang_iklan": "Pasang iklan pertama",
 	"missiondesc.pasang_iklan": "Pasang satu iklan di tab Pemasaran.",
-	"mission.tanya_calon": "Tanyai 3 calon penghuni",
 	"missiondesc.tanya_calon": "Gunakan Tanya-tanya pada tiga calon penghuni.",
-	"mission.acara_pertama": "Adakan acara bersama",
 	"missiondesc.acara_pertama": "Adakan satu acara di tab Penghuni → Acara.",
-	"mission.fasilitas_pertama": "Pasang fasilitas pertama",
 	"missiondesc.fasilitas_pertama": "Beli satu peningkatan kamar atau fasilitas bersama di Toko.",
-	"mission.hias_pertama": "Hias kost",
 	"missiondesc.hias_pertama": "Beli satu hiasan, atau ganti cat dan papan nama.",
-	"mission.rekrut_karyawan": "Rekrut karyawan pertama",
 	"missiondesc.rekrut_karyawan": "Rekrut satu karyawan di Juragan → Karyawan.",
-	"mission.tiga_untung": "Untung 3 bulan berturut-turut",
 	"missiondesc.tiga_untung": "Laba bersih positif tiga bulan beruntun.",
-	"mission.rep_60": "Reputasi 60",
 	"missiondesc.rep_60": "Naikkan reputasi kost sampai 60.",
-	"mission.puas_80": "Penghuni betah",
 	"missiondesc.puas_80": "Rata-rata kepuasan penghuni mencapai 80.",
 	"missiondesc.bangun_warung": "Bangun warung kost (butuh Level 3).",
-	"mission.kas_30jt": "Kas Rp30 juta",
 	"missiondesc.kas_30jt": "Kumpulkan kas sampai Rp30.000.000.",
-	"mission.setahun": "Bertahan setahun",
 	"missiondesc.setahun": "Kelola kost selama 365 hari.",
-	"mission.lahan_pertama": "Beli lahan pertama",
 	"missiondesc.lahan_pertama": "Beli satu lahan di peta (butuh Level 5).",
-	"mission.peringkat_1": "Kost nomor satu",
 	"missiondesc.peringkat_1": "Capai peringkat 1 di kawasan.",
-	"mission.rep_80": "Reputasi 80",
 	"missiondesc.rep_80": "Naikkan reputasi kost sampai 80.",
-	"mission.kekayaan_100jt": "Kekayaan Rp100 juta",
 	"missiondesc.kekayaan_100jt": "Kekayaan bersih mencapai Rp100.000.000.",
 	"warung.title": "Warung kost",
 	"warung.intro": "Warung kecil di depan kost: penghuni belanja di sini, kamu untung, dan mereka makin betah. Penghuni yang lagi bokek biasanya ngutang dulu.",
@@ -11418,10 +12888,6 @@ const dictionaries = { id: {
 	"tier.upgrade": "Naikkan ke {tier} ({cost|rp})",
 	"tier.maxed": "Tingkat tertinggi tercapai",
 	"tier.need": "Butuh Level {n}",
-	"err.max_tier": "Bangunan sudah di tingkat tertinggi.",
-	"journal.reprice": "Harga {room} naik otomatis dari {from|rp} jadi {to|rp} setelah upgrade.",
-	"journal.reprice_all": "Harga {n} kamar naik sekitar {pct}% mengikuti peningkatan kualitas kost.",
-	"journal.upgrade_building": "Bangunan kost naik tingkat menjadi {tier|t}.",
 	"theme.title": "Tema kamar",
 	"theme.hint": "Wallpaper dan sprei. Penghuni yang sifatnya cocok lebih puas ({cost|rp} per kamar).",
 	"theme.polos": "Polos",
@@ -11448,7 +12914,6 @@ const dictionaries = { id: {
 	"decor.rename_cost": "Biaya pembuatan plang: {cost}",
 	"decor.preview": "Pratinjau Plang Atap",
 	"hud.level": "Level {n}: {into}/{need} XP",
-	"mission.bangun_warung": "Buka warung",
 	"tab.medali": "Medali",
 	"tab.cerita": "Cerita",
 	"tab.catatan": "Catatan",
@@ -11456,64 +12921,6 @@ const dictionaries = { id: {
 	"tier.perak": "Perak",
 	"tier.emas": "Emas",
 	"tier.legenda": "Legenda",
-	"ach.juragan_jogja": "Juragan Jogja",
-	"achdesc.juragan_jogja": "Buka kost cabang di Yogyakarta.",
-	"ach.raja_angkringan": "Raja Angkringan",
-	"achdesc.raja_angkringan": "Bangun angkringan di kavling Yogyakarta.",
-	"ach.juragan_kampus": "Juragan Kampus",
-	"achdesc.juragan_kampus": "Punya kost cabang dan minimal 4 usaha di sekitar kampus Yogyakarta.",
-	"ach.warga_aktif": "Warga Aktif",
-	"achdesc.warga_aktif": "Capai reputasi lingkungan 20 lewat momen kota dan festival kampung.",
-	"ach.tokoh_kampung": "Tokoh Kampung",
-	"achdesc.tokoh_kampung": "Capai reputasi lingkungan 60: warga RT menganggapmu panutan.",
-	"ach.pemburu_momen": "Pemburu Momen",
-	"achdesc.pemburu_momen": "Ambil 15 momen kota di peta.",
-	"ach.summary": "Medali terbuka: {done} / {total}",
-	"ach.intro": "Prestasi seumur hidup mengelola kost. Tiap medali memberi bonus XP; medali Legenda adalah target jangka panjang setelah Juragan Legenda.",
-	"ach.xp": "+{xp} XP",
-	"ach.locked": "Terkunci",
-	"ach.penuh_pertama": "Rumah Penuh",
-	"achdesc.penuh_pertama": "Semua kamar terisi penghuni pada saat bersamaan.",
-	"ach.tuan_rumah_hangat": "Tuan Rumah Hangat",
-	"achdesc.tuan_rumah_hangat": "Adakan 5 kali acara bersama anak kost.",
-	"ach.bebas_utang": "Bebas Utang",
-	"achdesc.bebas_utang": "Lunasi pinjaman dengan skor kredit minimal 60.",
-	"ach.juragan_ramah": "Juragan Idaman",
-	"achdesc.juragan_ramah": "Punya minimal 4 penghuni dengan rata-rata kepuasan 85.",
-	"ach.bebas_tunggakan": "Tertib Bayar",
-	"achdesc.bebas_tunggakan": "Catat 15 pembayaran tepat waktu tanpa ada tagihan telat.",
-	"ach.lulus_bareng": "Lepas dengan Senyum",
-	"achdesc.lulus_bareng": "Tiga penghuni pindah karena lulus atau menikah.",
-	"ach.serba_lengkap": "Kost Serba Ada",
-	"achdesc.serba_lengkap": "Bangun minimal 4 fasilitas bersama di kost.",
-	"ach.tim_solid": "Tim Lengkap",
-	"achdesc.tim_solid": "Pekerjakan keempat peran karyawan sekaligus.",
-	"ach.warung_laris": "Warung Laris",
-	"achdesc.warung_laris": "Tingkatkan warung kost sampai Level 3.",
-	"ach.tahan_badai": "Tahan Badai",
-	"achdesc.tahan_badai": "Catat laba bulanan positif di tengah masa resesi.",
-	"ach.raja_gang": "Juragan Besar",
-	"achdesc.raja_gang": "Miliki minimal 3 lahan dengan salah satunya kost cabang.",
-	"ach.tanpa_kabur": "Tahun Tanpa Drama",
-	"achdesc.tanpa_kabur": "Bertahan setahun dengan reputasi ≥ 70 tanpa ada yang kabur atau diusir.",
-	"ach.penulis_cerita": "Penjaga Kisah",
-	"achdesc.penulis_cerita": "Selesaikan 2 alur cerita jangka panjang.",
-	"ach.legenda_kost": "Legenda Anak Kost",
-	"achdesc.legenda_kost": "Capai Level 10, kekayaan bersih Rp150 juta, dan reputasi 85.",
-	"ach.miliarder": "Miliarder Kost",
-	"achdesc.miliarder": "Kekayaan bersih mencapai Rp1 miliar.",
-	"ach.taipan": "Taipan Properti",
-	"achdesc.taipan": "Kekayaan bersih mencapai Rp5 miliar.",
-	"ach.lima_tahun": "Lima Tahun Setia",
-	"achdesc.lima_tahun": "Kelola kost selama 5 tahun dengan reputasi minimal 80.",
-	"ach.cabang_tiga": "Raja Cabang",
-	"achdesc.cabang_tiga": "Miliki 3 kost cabang sekaligus.",
-	"ach.gedung_penuh": "Gedung Penuh Sesak",
-	"achdesc.gedung_penuh": "Isi seluruh 20 kamar dengan penghuni sekaligus.",
-	"ach.kost_sempurna": "Kost Sempurna",
-	"achdesc.kost_sempurna": "Minimal 10 kamar, 8 penghuni, kepuasan rata-rata 90, dan reputasi 90.",
-	"ach.mandiri_kaya": "Kaya Tanpa Utang",
-	"achdesc.mandiri_kaya": "Kekayaan Rp500 juta, bebas utang, skor kredit minimal 80.",
 	"story.summary": "Kisah tuntas: {done} / {total}",
 	"story.intro": "Kisah berseri yang berkembang lewat keputusanmu selama mengelola kost.",
 	"story.ending_label": "Akhir kisah",
@@ -11547,34 +12954,11 @@ const dictionaries = { id: {
 	"storyend.paguyuban_juragan.aktif": "Menjaga silaturahmi sehat sebagai anggota aktif paguyuban.",
 	"storyend.paguyuban_juragan.ringan": "Tetap menjaga hubungan secukupnya dengan juragan lain.",
 	"storyend.paguyuban_juragan.lewat": "Keterlibatan di paguyuban merenggang di tengah rapat.",
-	"journal.summary_title": "Ringkasan perjalanan",
-	"journal.total_tenants": "Total penghuni",
-	"journal.good_leaves": "Lulus / menikah",
-	"journal.bad_leaves": "Pergi tak baik",
-	"journal.longest": "Terlama tinggal",
-	"journal.months": "bulan",
-	"journal.best_month": "Laba bulan terbaik",
-	"journal.tab_kronik": "Kronik",
-	"journal.tab_alumni": "Alumni",
-	"journal.empty": "Belum ada catatan penting.",
-	"journal.no_alumni": "Belum ada mantan penghuni.",
 	"jkind.penghuni": "Penghuni",
 	"jkind.keuangan": "Keuangan",
 	"jkind.bangunan": "Bangunan",
 	"jkind.cerita": "Kisah",
 	"jkind.prestasi": "Prestasi",
-	"journal.opened": "{kost} mulai beroperasi.",
-	"journal.tenant_left_good": "{name} berpamitan dengan baik ({reason|t}).",
-	"journal.tenant_left_bad": "{name} meninggalkan kost ({reason|t}).",
-	"journal.buy_lot": "Membeli lahan investasi: {lot}.",
-	"journal.city_moment": "Momen kota: {title}.",
-	"journal.redeem_diamond": "Menukar {cost} Berlian untuk {item}.",
-	"journal.build_on_lot": "Membangun {kind|t} di {lot}.",
-	"journal.build_warung": "Membuka warung kost untuk kebutuhan penghuni.",
-	"journal.upgrade_warung": "Meningkatkan warung kost ke Level {level}.",
-	"journal.story_start": "Kisah dimulai: {story|t}.",
-	"journal.story_end": "Kisah selesai ({story|t}): {ending|t}",
-	"journal.achievement": "Meraih medali: {name|t}.",
 	"juragan.style_title": "Gaya mengelola kost",
 	"juragan.style_warmth": "Kehangatan",
 	"juragan.style_discipline": "Ketegasan",
@@ -11589,8 +12973,6 @@ const dictionaries = { id: {
 	"styledesc.pebisnis_ulung": "Jeli membaca peluang warung, lahan, dan pertumbuhan aset.",
 	"style.juragan_rakyat": "Juragan Merakyat",
 	"styledesc.juragan_rakyat": "Harga bersahabat dengan hunian ramai sepanjang bulan.",
-	"msg.achievement_unlocked": "Medali baru terbuka: {name|t} (+{xp} XP).",
-	"msg.story_done": "Kisah tuntas: {story|t}. Lihat ringkasannya di Misi → Cerita.",
 	"hud.mute": "Matikan suara",
 	"hud.unmute": "Nyalakan suara",
 	"guide.title": "Panduan awal juragan",
@@ -11601,27 +12983,8 @@ const dictionaries = { id: {
 	"guide.step.3": "Pasang satu iklan di tab Calon → Pemasaran.",
 	"guide.step.4": "Atur peraturan kost di Juragan → Aturan.",
 	"guide.step.5": "Ambil hadiah misi pertama di tombol Misi.",
-	"toast.cleaned": "Kamar bersih mengilap!",
-	"toast.repaired": "Perbaikan kamar selesai!",
-	"toast.built": "Fasilitas berhasil dipasang!",
-	"toast.room_added": "Tukang mulai membangun kamar baru.",
-	"toast.floor_added": "Tukang mulai membangun lantai baru.",
-	"toast.north_unlocked": "Kawasan baru resmi dibuka!",
-	"toast.supply_refilled": "Stok operasional diisi ulang!",
-	"toast.staff_trained": "Kecakapan karyawan meningkat!",
-	"toast.thr_paid": "THR karyawan berhasil dibagikan!",
 	"fin.chart_title": "Tren laba bersih bulanan",
 	"market.chart_title": "Tren indeks sewa pasar",
-	"gate.ekspansi": "Bangun kamar",
-	"gate.kawasan": "Buka Kawasan Baru",
-	"err.bad_floor": "Lantai itu tidak ditemukan.",
-	"err.floor_full": "Lantai ini sudah penuh (maksimal 5 kamar).",
-	"err.max_floors": "Jumlah lantai sudah mencapai batas maksimal (3 lantai).",
-	"err.already_unlocked": "Kawasan baru ini sudah terbuka.",
-	"err.supply_full": "Stok sudah penuh.",
-	"err.train_cooldown": "Karyawan baru saja ikut pelatihan; tunggu 30 hari lagi.",
-	"err.thr_not_season": "THR hanya dibagikan saat musim Ramadan atau Lebaran.",
-	"err.thr_done": "Semua karyawan sudah menerima THR tahun ini.",
 	"toko.tab_expand": "Bangun",
 	"expand.locked": "Ekspansi kamar terbuka di Level {level}",
 	"expand.locked_hint": "Kelola kost lebih dulu untuk membuka pembangunan kamar baru.",
@@ -11642,27 +13005,6 @@ const dictionaries = { id: {
 	"expand.project_room": "Kamar baru di lantai {floor}",
 	"expand.project_floor": "Lantai {floor}",
 	"expand.project_left": "selesai {left} hari lagi",
-	"world.north_open_pill": "KAWASAN BARU • RAMAI",
-	"world.north_open_title": "Kawasan Utara (Terbuka)",
-	"world.north_open_badge": "Aktif",
-	"world.north_locked_badge": "Terkunci",
-	"world.north_open_desc": "Akses ke kawasan utara sudah terbuka. Pendatang dan pekerja baru ramai melirik kost di Gang Mawar.",
-	"world.north_locked_desc": "Buka akses jalan ke kawasan perkantoran & pusat niaga utara untuk memperluas pasar kostmu.",
-	"world.north_perk_1": "Minat calon penghuni naik +18%",
-	"world.north_perk_2": "Harga sewa pasar wajar naik +6%",
-	"world.north_perk_3": "Omzet warung kost naik +15%",
-	"world.north_req_lv": "Level {need} (sekarang Lv {cur})",
-	"world.north_req_rep": "Reputasi ≥ {need} (sekarang {cur})",
-	"world.north_req_cash": "Biaya proyek {cost|rp}",
-	"world.north_unlock_btn": "Buka Kawasan Baru ({cost})",
-	"msg.build_room_done": "Tukang selesai: {room} siap dipakai.",
-	"msg.build_floor_done": "Tukang selesai membuka Lantai {floor}. Dua kamar awal siap disewakan, dan sisa slot kamar bisa dibeli kapan saja.",
-	"err.builders_busy": "Tukang masih mengerjakan proyek lain. Tunggu selesai atau pekerjakan tukang.",
-	"msg.north_unlocked": "Kawasan utara kini resmi terhubung dengan Gang Mawar! Minat calon penghuni dan nilai sewa kawasan ikut terdongkrak.",
-	"journal.unlock_north": "Membuka akses Kawasan Utara untuk memperluas pasar kost.",
-	"journal.add_room": "Membeli & membangun {room} baru di Lantai {floor}.",
-	"journal.add_floor": "Membeli & membuka Lantai {floor} beserta 2 kamar awal.",
-	"journal.pay_thr": "Membagikan THR Lebaran ke {count} karyawan ({total|rp}).",
 	"supply.token": "Token Listrik PLN",
 	"supply.galon": "Stok Galon Air",
 	"supply.gas": "Gas Elpiji",
@@ -11677,31 +13019,7 @@ const dictionaries = { id: {
 	"stok.full": "Stok penuh",
 	"stok.refill_all": "Isi semua stok ({cost|rp})",
 	"sat.supplies": "Stok & token kost",
-	"msg.unhappy.supplies": "{sorry}, air galon atau token listrik kost sering habis nih, {bu}. Tolong dicek ya.",
-	"msg.supply_low": "{item|t} hampir habis! Segera isi ulang di menu Stok agar penghuni tetap betah.",
 	"tip.low_supply": "{n} kebutuhan pokok (token/galon/gas) hampir habis. Segera isi di menu Stok.",
-	"mission.monthly_title": "Misi bulanan",
-	"mission.seasonal_title": "Misi musim: {season}",
-	"seasonal.moveIns": "Terima {goal} penghuni baru selama musim ini.",
-	"seasonal.gatherings": "Adakan {goal} acara bersama penghuni selama musim ini.",
-	"seasonal.suppliesRefilled": "Isi ulang stok kebutuhan {goal} kali selama musim ini.",
-	"seasonal.roomManaged": "Bersihkan atau perbaiki kamar {goal} kali selama musim ini.",
-	"mission.weekly_title": "Misi mingguan",
-	"mission.go": "Kerjakan",
-	"level.next_unlock": "Level {n} membuka: {feature}.",
-	"level.sources_title": "Sumber XP utama",
-	"xp.accept_prospect": "Terima penghuni baru",
-	"xp.buy_upgrade": "Pasang perabot/fasilitas kamar",
-	"xp.build_common": "Bangun fasilitas bersama",
-	"xp.add_room": "Bangun kamar baru",
-	"xp.add_floor": "Bangun lantai baru",
-	"xp.open_branch": "Buka kost cabang",
-	"xp.misc": "Juga dari misi, kejadian, dan tutup buku bulanan yang untung.",
-	"monthly.profit": "Catat laba bulan ini minimal {goal|rp}.",
-	"monthly.avg_sat": "Jaga rata-rata kepuasan penghuni minimal {goal}.",
-	"monthly.clean_rooms": "Pertahankan rata-rata kebersihan kamar minimal {goal}.",
-	"monthly.care_actions": "Lakukan {goal} aksi perawatan (bersihkan kamar, upgrade, acara, atau isi stok).",
-	"monthly.occupancy": "Capai tingkat hunian kamar minimal {goal}%.",
 	"staff.thr_title": "THR Lebaran Karyawan",
 	"staff.thr_due": "Musim Lebaran",
 	"staff.thr_paid": "Sudah dibagikan",
@@ -11710,12 +13028,7 @@ const dictionaries = { id: {
 	"staff.train": "Latih +0,15 ({cost|rp})",
 	"staff.train_max": "Kecakapan maksimal",
 	"staff.train_cd": "Latih lagi ({days}h)",
-	"msg.thr_missed": "{bu}, {name} agak kecewa karena belum menerima THR Lebaran kemarin.",
 	"start.city": "Pilih kota kost",
-	"city.bandung": "Bandung",
-	"city.yogyakarta": "Yogyakarta",
-	"city.jakarta": "Jakarta",
-	"city.surabaya": "Surabaya",
 	"citydesc.bandung": "Seimbang dan bersahabat untuk pemula; campuran mahasiswa & pekerja kantor.",
 	"citydesc.yogyakarta": "Kota pelajar: sewa lebih miring tapi calon mahasiswa sangat ramai dan persaingan lebih longgar.",
 	"citydesc.jakarta": "Pasar metropolitan: tarif sewa +35% dan penghuni kantoran lebih banyak, tapi saingan lebih ketat.",
@@ -11761,41 +13074,11 @@ const dictionaries = { id: {
 	"auth.profile_saved": "Profil berhasil diperbarui!",
 	"auth.confirm_email": "Akun dibuat! Cek email kamu untuk konfirmasi, lalu masuk.",
 	"start.overwrite_cloud": "Simpanan Cloud lama akan tertimpa kost baru ini. Lanjutkan?",
-	"toast.session_expired": "Sesi login habis. Simpanan Cloud berhenti; masuk lagi agar progres aman.",
 	"hud.relogin": "Masuk lagi",
-	"err.no_change": "Tidak ada yang berubah.",
 	"start.city_fixed": "Mulai di {city}",
 	"start.city_more": "Kota lain bisa dibuka sebagai cabang di dalam permainan.",
 	"start.fact_cash": "Modal",
 	"start.fact_tenants": "Penghuni awal",
-	"branch.map_soon": "Peta kota segera hadir",
-	"branch.map_soon_hint": "Cabang sudah bisa dibuka dan menghasilkan pendapatan. Peta kota ini (jalan, gedung, dan kehidupannya) menyusul di pembaruan berikutnya.",
-	"branch.manager_hire": "Tunjuk manajer ({wage|rp}/bln)",
-	"branch.manager_fire": "Berhentikan manajer",
-	"branch.manager_on": "Manajer aktif",
-	"branch.manager_off": "Tanpa manajer (60%)",
-	"branch.upgrade": "Renovasi ke Lv {n} ({cost|rp})",
-	"branch.level": "Renovasi Lv {n}/{max}",
-	"branch.maxed": "Renovasi maksimal",
-	"err.branch_none": "Cabang di kota ini belum dibuka.",
-	"msg.branch_event.repair": "Cabang {city|t}: ada perbaikan mendadak, biaya {amount|rp}.",
-	"msg.branch_event.busy": "Cabang {city|t}: bulan yang ramai, tambahan pendapatan {amount|rp}.",
-	"msg.branch_event.complaint": "Cabang {city|t} dikeluhkan karena tak ada yang mengurus. Tunjuk manajer agar reputasi tak turun.",
-	"branch.title": "Kost cabang antar kota",
-	"branch.intro": "Buka kost cabang di kota lain. Setiap kota punya pasar sendiri; pendapatan bersih masuk tiap awal bulan. Punya pengelola membuat cabang berjalan penuh, tanpa itu hanya 60%.",
-	"branch.home": "Kota asal",
-	"branch.open": "Buka cabang",
-	"branch.opened": "Cabang aktif",
-	"branch.need_level": "Butuh Level {n}",
-	"branch.cost": "Modal",
-	"branch.forecast": "Perkiraan bersih/bln",
-	"branch.last": "Bulan lalu",
-	"invest.tab_cities": "Kota",
-	"journal.open_branch": "Membuka kost cabang di {city|t}.",
-	"toast.branch_opened": "Kost cabang dibuka!",
-	"err.bad_city": "Kota tidak dikenal.",
-	"err.branch_home": "Itu kota asal kost kamu.",
-	"err.branch_owned": "Cabang di kota ini sudah dibuka.",
 	"cat.acara": "Acara bersama",
 	"cat.air": "Air",
 	"cat.bahan_warung": "Bahan warung",
@@ -11864,35 +13147,19 @@ const dictionaries = { id: {
 	"rent.mood": "pengaruh ke mood {n}",
 	"rent.preset_market": "Pasaran 100%",
 	"rent.preset_disc": "Diskon −{pct}% ({mood} mood)",
-	"season.title": "Musim dan kabar kawasan",
-	"season.prospect": "Minat calon ×{mult}",
-	"season.none": "Tidak ada musim khusus saat ini.",
-	"season.hujan": "Musim hujan",
 	"seasondesc.hujan": "Hujan sering turun: kamar lebih lembap, atap bisa bocor, dan jalan berisiko banjir.",
-	"season.kemarau": "Musim kemarau",
 	"seasondesc.kemarau": "Cuaca panas dan kering: kipas dan AC lebih sering dipakai, tagihan listrik cenderung naik.",
-	"season.ramadan": "Ramadan",
 	"seasondesc.ramadan": "Penghuni menjalankan puasa; minat calon sedikit turun, dan THR karyawan bisa dibagikan.",
-	"season.lebaran": "Lebaran",
 	"seasondesc.lebaran": "Banyak penghuni mudik dan calon sepi; THR karyawan jatuh tempo.",
-	"season.idul_adha": "Idul Adha",
 	"seasondesc.idul_adha": "Hari raya kurban: suasana kost lebih guyub, ada kejadian khas hari raya.",
-	"season.tahun_ajaran": "Tahun ajaran baru",
 	"seasondesc.tahun_ajaran": "Mahasiswa dan pekerja baru berburu kamar: calon penghuni datang berlipat.",
-	"season.ujian": "Musim ujian",
 	"seasondesc.ujian": "Penghuni belajar sampai larut: kebutuhan tenang dan listrik meningkat.",
-	"season.natal": "Natal",
 	"seasondesc.natal": "Suasana akhir tahun; ada kejadian dan acara khas Natal.",
-	"season.imlek": "Imlek",
 	"seasondesc.imlek": "Tahun baru Imlek: ada kejadian dan pernak-pernik khas.",
-	"season.nyepi": "Nyepi",
 	"seasondesc.nyepi": "Hari raya Nyepi: kawasan lebih sunyi.",
-	"season.agustusan": "Agustusan",
 	"seasondesc.agustusan": "Perayaan Kemerdekaan: lomba dan pernak-pernik merah putih di kawasan.",
-	"season.akhir_tahun": "Akhir tahun",
 	"seasondesc.akhir_tahun": "Banyak yang pulang kampung; calon penghuni menurun.",
 	"ann.close": "Tutup pengumuman",
-	"err.banned": "Akun ini diblokir dari peringkat.",
 	"report.msg_ph": "Ceritakan apa yang terjadi (opsional)…",
 	"report.send": "Kirim ke pengelola",
 	"report.sent": "Laporan terkirim. Terima kasih!",
@@ -11904,7 +13171,6 @@ const dictionaries = { id: {
 	"report.privacy": "Kebijakan privasi",
 	"report.terms": "Ketentuan",
 	"hp.feedback": "Masukan",
-	"msg.admin": "{text}",
 	"ending.title": "Kamu Juragan Legenda!",
 	"ending.body": "Dari kost kecil, {kost} tumbuh jadi legenda kawasan. Ini perjalananmu sejauh ini.",
 	"ending.time": "Waktu bermain",
@@ -11922,28 +13188,6 @@ const dictionaries = { id: {
 	"code.copied": "Kode tersalin ke papan klip.",
 	"code.made": "Kode dibuat; salin dari kotak di atas.",
 	"code.confirm": "Muat kost {kost} (hari ke-{days}) dari kode? Permainan yang sedang berjalan akan diganti.",
-	"toast.offline": "Selama kamu pergi, {days} hari berlalu. Kas berubah {delta|rp}.",
-	"toast.weekly_ready": "Ringkasan mingguan siap di Keuangan → Ringkasan.",
-	"career.pemula": "Juragan Pemula",
-	"career.mapan": "Juragan Mapan",
-	"career.kota": "Juragan Kota",
-	"career.taipan": "Taipan Kos",
-	"career.legenda": "Legenda Kos Jakarta",
-	"career.title": "Jenjang karier",
-	"career.intro": "Tujuan jangka panjang: dari kost kecil sampai legenda kota. Tiap jenjang memberi hadiah.",
-	"career.current": "Sekarang",
-	"career.next": "Berikutnya",
-	"career.done": "Puncak karier tercapai!",
-	"career.req.level": "Level juragan",
-	"career.req.netWorth": "Kekayaan bersih",
-	"career.req.reputation": "Reputasi",
-	"career.req.branches": "Kost cabang",
-	"career.req.days": "Hari bertahan",
-	"career.reached": "Hari ke-{day}",
-	"career.reward": "Hadiah: {cash|rp} + {xp} XP",
-	"journal.career": "Naik jenjang karier menjadi {tier|t}.",
-	"msg.career_up": "Selamat! Kamu kini {tier|t}. Hadiah {cash|rp} dan {xp} XP masuk.",
-	"msg.career_legend": "Luar biasa! Kamu menjadi {tier|t}, puncak karier juragan. Hadiah {cash|rp} dan {xp} XP. Permainan boleh terus dilanjutkan untuk memecahkan rekormu sendiri.",
 	"tut.aria": "Panduan bermain",
 	"tut.step": "Langkah {n} dari {total}",
 	"tut.next": "Lanjut",
@@ -11965,7 +13209,6 @@ const dictionaries = { id: {
 	"tut.peta.title": "Peta kota",
 	"tut.peta.body": "Geser dan cubit peta untuk menjelajah Setiabudi. Ketuk penghuni yang berjalan untuk melihat profilnya, atau ketuk bangunan untuk melihat pengaruhnya ke kostmu.",
 	"hp.guide": "Panduan",
-	"err.cloud_conflict": "Simpanan Cloud diubah dari perangkat lain.",
 	"conflict.title": "Simpanan Cloud berbeda",
 	"conflict.body": "Simpanan Cloud di slot ini baru diubah dari perangkat lain ({kost}, hari ke-{days}, kekayaan {nw|rp}). Kalau kamu menimpa, kemajuan di perangkat lain hilang; kalau memuat, kemajuan di perangkat ini hilang.",
 	"conflict.use_cloud": "Pakai simpanan Cloud",
@@ -12007,32 +13250,9 @@ const dictionaries = { id: {
 	"lb.empty": "Belum ada entri peringkat di kategori ini.",
 	"lb.days": "{n} hari",
 	"lb.pts": "{n} poin",
-	"err.auth_invalid": "Email tidak valid atau kata sandi kurang dari 6 karakter.",
-	"err.auth_username": "Nama juragan harus 2–24 karakter.",
-	"err.auth_exists": "Email atau nama juragan sudah terdaftar.",
-	"err.auth_username_taken": "Nama juragan ini sudah dipakai pemain lain. Silakan pilih nama lain.",
-	"err.auth_profanity": "Nama tidak boleh mengandung kata-kata yang tidak pantas atau kasar.",
-	"err.auth_wrong": "Email atau kata sandi salah.",
-	"err.auth_required": "Masuk dengan akun terlebih dahulu untuk aksi ini.",
-	"err.rate_limit": "Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa detik.",
-	"err.cloud_missing": "Slot save Cloud tidak ditemukan.",
-	"err.cloud_corrupt": "Data save Cloud rusak atau tidak valid.",
-	"err.network": "Gagal terhubung ke server. Periksa koneksi internetmu.",
-	"err.online_unconfigured": "Server online belum dikonfigurasi (cek env Supabase).",
-	"err.cheat_invalid_payload": "Data pengiriman skor tidak valid.",
-	"err.cheat_sanity": "Skor ditolak oleh validasi kewajaran server.",
-	"err.cheat_requirement": "Belum memenuhi syarat kategori peringkat ini.",
-	"err.replay_mismatch": "Hasil simulasi replay tidak cocok dengan skor yang dikirim.",
 	"hud.utilities": "Pengaturan cepat",
 	"inbox.unread": "{n} pesan belum dibaca",
 	"inbox.all_read": "Semua pesan sudah dibaca",
-	"world.rival_promo": "PROMO • DISKON SEWA!",
-	"err.already_clean": "Kamar ini sudah bersih.",
-	"err.already_good": "Kondisi kamar ini masih bagus.",
-	"err.already_promised": "Penghuni ini sudah berjanji akan bayar. Tunggu sampai janjinya jatuh tempo.",
-	"err.defer_limit": "Tagihan ini sudah ditunda dua kali. Tidak bisa ditunda lagi.",
-	"err.already_relieved": "Tagihan ini sudah pernah diberi keringanan.",
-	"err.negotiate_cooldown": "Baru saja bernegosiasi soal tagihan ini. Beri waktu beberapa hari.",
 	"room.clean_done": "Sudah bersih",
 	"room.repair_done": "Kondisi bagus",
 	"inbox.tab.aksi": "Perlu tindakan",
@@ -12047,27 +13267,11 @@ const dictionaries = { id: {
 	"inbox.clear": "Bersihkan selesai ({n})",
 	"inbox.clear_hint": "Hapus pesan yang sudah dibaca dan urusannya selesai",
 	"inbox.done": "Sudah selesai",
-	"err.already_leaving": "Penghuni ini sudah akan pindah.",
-	"err.profanity": "Nama tidak boleh mengandung kata yang tidak pantas. Gunakan nama yang santun.",
-	"err.name_length": "Panjang nama tidak sesuai (nama panggilan 2–20 huruf, nama kost 3–30 huruf).",
-	"building.laundry": "Laundry Kiloan",
-	"building.minimarket": "Minimarket 24 Jam",
-	"building.kafe": "Kafe & Coworking",
-	"buildingdesc.laundry": "Usaha cuci setrika harian di kavling sendiri. Menghasilkan laba stabil dan menambah kepuasan penghuni (+3).",
-	"buildingdesc.minimarket": "Toko serba ada 24 jam dekat kost. Pemasukan pasif tinggi serta menaikkan kenyamanan penghuni (+4).",
-	"buildingdesc.kafe": "Tempat nongkrong dan kerja untuk mahasiswa & freelancer. Laba besar dan mendongkrak kepuasan (+5).",
-	"invest.lot_level": "Level {n}/{max}",
-	"invest.upgrade_lot": "Tingkatkan Lv {next} ({n|rp})",
-	"invest.landmarks_title": "Proyek Landmark Kota",
-	"invest.landmarks_intro": "Danai atau akuisisi ikon kawasan untuk pendapatan pasif bulanan besar, lonjakan permintaan sewa, dan reputasi kota.",
-	"world.landmark_owned": "Dimiliki Juragan",
-	"world.landmark_btn_bioskop": "Akuisisi Bioskop",
-	"world.landmark_btn_jembatan": "Danai Revitalisasi Jembatan",
-	"world.landmark_btn_embung": "Revitalisasi Embung Wisata",
-	"msg.landmark_acquired": "Proyek {name} resmi dikelola olehmu! Pendapatan pasif {income|rp}/bln dan daya tarik kawasan meningkat pesat.",
-	"journal.landmark_acquired": "Mengakuisisi proyek landmark {name}.",
 	"sat.lot_business": "Usaha kavling sekitar",
-	"hp.music_lofi": "🎵 Musik Lo-fi Santai"
+	"hp.music_lofi": "🎵 Musik Lo-fi Santai",
+	...idPesan,
+	...idProgres,
+	...idPeta
 } };
 /** Tambah kamus (mis. teks kejadian dari berkas data). Kunci yang sama ditimpa. */
 function addMessages(locale, messages) {
@@ -39901,6 +41105,161 @@ function missionStatuses(state) {
 		};
 	});
 }
+/** Kumpulan misi harian: tindakan ringan yang sudah biasa dilakukan pemain. */
+const DAILY_POOL = [
+	{
+		id: "tagih",
+		stat: "collects",
+		goal: 1,
+		cash: 12e4,
+		xp: 6
+	},
+	{
+		id: "penghuni",
+		stat: "moveIns",
+		goal: 1,
+		cash: 16e4,
+		xp: 8
+	},
+	{
+		id: "rawat",
+		stat: "roomManaged",
+		goal: 2,
+		cash: 12e4,
+		xp: 6
+	},
+	{
+		id: "momen",
+		stat: "moments",
+		goal: 1,
+		cash: 15e4,
+		xp: 8
+	},
+	{
+		id: "iklan",
+		stat: "campaigns",
+		goal: 1,
+		cash: 15e4,
+		xp: 8
+	},
+	{
+		id: "kumpul",
+		stat: "gatherings",
+		goal: 1,
+		cash: 2e5,
+		xp: 10
+	},
+	{
+		id: "stok",
+		stat: "suppliesRefilled",
+		goal: 1,
+		cash: 11e4,
+		xp: 6
+	},
+	{
+		id: "pondok_kegiatan",
+		stat: "pondokActs",
+		goal: 1,
+		cash: 18e4,
+		xp: 9,
+		need: "cabang"
+	},
+	{
+		id: "pondok_terima",
+		stat: "pondokAccepts",
+		goal: 1,
+		cash: 18e4,
+		xp: 9,
+		need: "cabang"
+	},
+	{
+		id: "pondok_bersih",
+		stat: "pondokClean",
+		goal: 2,
+		cash: 14e4,
+		xp: 7,
+		need: "cabang"
+	}
+];
+const DAILY_BONUS = {
+	cash: 25e4,
+	xp: 15
+};
+/** Susun tiga misi harian secara deterministik dari seed + hari (tanpa ctx.rng). */
+function createDailyMissions(state) {
+	const day = state.clock.elapsedDays;
+	const hasBranch = state.branches.some((b) => !!b.ops);
+	const pool = DAILY_POOL.filter((d) => d.need === "cabang" ? hasBranch : true);
+	const picked = [];
+	let h = hashMission(`${state.meta.seed}|daily|${day}`);
+	while (picked.length < 3 && picked.length < pool.length) {
+		const d = pool[h % pool.length];
+		if (!picked.includes(d)) picked.push(d);
+		h = hashMission(`${h}|${picked.length}`);
+	}
+	return {
+		day,
+		items: picked.map((d) => ({
+			id: d.id,
+			stat: d.stat,
+			goal: d.goal,
+			baseline: state.stats[d.stat] ?? 0,
+			cash: d.cash,
+			xp: d.xp,
+			claimed: false
+		})),
+		bonusClaimed: false
+	};
+}
+function dailyStatuses(state) {
+	const d = state.missions.daily;
+	if (!d) return [];
+	return d.items.map((item) => {
+		const value = Math.min(item.goal, Math.max(0, (state.stats[item.stat] ?? 0) - item.baseline));
+		return {
+			item,
+			value,
+			done: value >= item.goal
+		};
+	});
+}
+function claimDailyMission(state, ctx, id) {
+	const d = state.missions.daily;
+	const st = dailyStatuses(state).find((x) => x.item.id === id);
+	if (!d || !st) return fail("err.bad_mission");
+	if (st.item.claimed) return fail("err.already_claimed");
+	if (!st.done) return fail("err.mission_open");
+	const period = periodOf(state.clock.date);
+	st.item.claimed = true;
+	state.finance.cash += st.item.cash;
+	state.finance.ledger.push({
+		date: { ...state.clock.date },
+		period,
+		kind: "income",
+		category: "misi",
+		amount: st.item.cash
+	});
+	addXp(state, ctx, st.item.xp);
+	if (!d.bonusClaimed && d.items.every((x) => x.claimed)) {
+		d.bonusClaimed = true;
+		state.finance.cash += DAILY_BONUS.cash;
+		state.finance.ledger.push({
+			date: { ...state.clock.date },
+			period,
+			kind: "income",
+			category: "misi",
+			amount: DAILY_BONUS.cash
+		});
+		addXp(state, ctx, DAILY_BONUS.xp);
+		pushMessage(state, ctx, {
+			from: "Misi",
+			kind: "info",
+			textKey: "msg.daily_all_done",
+			params: { amount: DAILY_BONUS.cash }
+		});
+	}
+	return OK;
+}
 const MONTHLY_KINDS = [
 	"profit",
 	"avg_sat",
@@ -40120,6 +41479,7 @@ const progressSystem = {
 		const cur = state.missions.seasonal;
 		if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
 		else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
+		if (!state.missions.daily || state.missions.daily.day !== state.clock.elapsedDays) state.missions.daily = createDailyMissions(state);
 		if (!state.missions.weekly || state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`) state.missions.weekly = createWeeklyMission(state);
 		for (const m of missionStatuses(state)) {
 			const key = `notified_${m.def.id}`;
@@ -40544,6 +41904,14 @@ ACHIEVEMENTS.push({
 	tier: "perak",
 	check: (state) => (state.stats.moments ?? 0) >= 15
 }, {
+	id: "pondok_penuh",
+	tier: "perak",
+	check: (state) => state.branches.some((b) => !!b.ops && b.ops.rooms.length > 0 && b.ops.tenants.length === b.ops.rooms.length)
+}, {
+	id: "pondok_betah",
+	tier: "emas",
+	check: (state) => state.branches.some((b) => !!b.ops && b.ops.tenants.length >= 6 && b.ops.tenants.reduce((a, t) => a + t.mood, 0) / b.ops.tenants.length >= 75)
+}, {
 	id: "cabang_tiga",
 	tier: "legenda",
 	check: (state) => state.holdings.filter((h) => h.building === "cabang").length >= 3
@@ -40665,6 +42033,18 @@ const CAREER_TIERS = [
 		reward: {
 			cash: 1e8,
 			xp: 1e3
+		}
+	},
+	{
+		id: "maharaja",
+		level: 15,
+		netWorth: 4e9,
+		reputation: 92,
+		branches: 3,
+		days: 1825,
+		reward: {
+			cash: 4e8,
+			xp: 2e3
 		}
 	}
 ];
@@ -40920,6 +42300,73 @@ const JAKARTA_FESTIVALS = [
 		festival: "natal"
 	}
 ];
+/** Momen yang punya dua jalan: untung uang, atau nama baik lingkungan. */
+const CHOICES = {
+	arisan_rt: [{
+		label: "Hadir dan ikut arisan",
+		note: "Kenalan baru, rujukan penyewa, tapi harus iuran.",
+		cash: 3e5,
+		rep: 1,
+		xp: 10,
+		rt: 1
+	}, {
+		label: "Titip salam dan sumbangan",
+		note: "Tidak sempat hadir; warga tetap menghargai sumbanganmu.",
+		cash: 0,
+		rep: 0,
+		xp: 6,
+		rt: 2
+	}],
+	banjir_kiriman: [{
+		label: "Ikut jaga siaga semalaman",
+		note: "Capek, tapi warga mengingat kebaikanmu.",
+		cash: 0,
+		rep: 2,
+		xp: 14,
+		rt: 4
+	}, {
+		label: "Kirim karung pasir saja",
+		note: "Praktis dan murah; warga cukup berterima kasih.",
+		cash: 0,
+		rep: 1,
+		xp: 8,
+		rt: 2
+	}],
+	pasar_kaget: [{
+		label: "Bagi brosur kost",
+		note: "Calon penyewa tertarik; sedikit uang rujukan.",
+		cash: 25e4,
+		rep: 1,
+		xp: 10,
+		rt: 1
+	}, {
+		label: "Borong jajanan untuk anak kost",
+		note: "Uang keluar, tapi penghuni senang dan warga ramah.",
+		cash: 0,
+		rep: 3,
+		xp: 12,
+		rt: 2
+	}],
+	kerja_bakti_rt: [{
+		label: "Turun langsung kerja bakti",
+		note: "Keringat bercucuran, pengurus RT terkesan.",
+		cash: 0,
+		rep: 2,
+		xp: 12,
+		rt: 3
+	}, {
+		label: "Sumbang konsumsi saja",
+		note: "Praktis; warga tetap senang.",
+		cash: 0,
+		rep: 1,
+		xp: 8,
+		rt: 2
+	}]
+};
+for (const m of EXTRA_MOMENTS) {
+	const c = CHOICES[m.id];
+	if (c) m.choices = c;
+}
 const NORTH_MOMENT = {
 	id: "startup_utara",
 	icon: "💼",
@@ -41007,15 +42454,24 @@ function cityMomentOf(state, cityId) {
 	const date = state.clock.date;
 	const seasons = seasonsOn(date);
 	const fest = JAKARTA_FESTIVALS.find((f) => seasons.has(f.festival) && state.world?.festivalClaims?.[f.festival] !== date.y);
-	if (fest && activeCity === "jakarta") return fest;
+	if (fest) return fest;
 	const base = [...MOMENTS, ...EXTRA_MOMENTS];
 	const pool = state.world?.unlockedNorth ? [...base, NORTH_MOMENT] : base;
 	return pool[seed % pool.length] ?? MOMENTS[0];
 }
 /** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
-function claimCityMoment(state, ctx, cityId) {
-	const moment = cityMomentOf(state, cityId);
-	if (!moment) return fail("err.moment_claimed");
+function claimCityMoment(state, ctx, cityId, choice) {
+	const base = cityMomentOf(state, cityId);
+	if (!base) return fail("err.moment_claimed");
+	if (choice !== void 0 && (!base.choices || !base.choices[choice])) return fail("err.bad_choice");
+	const pick = base.choices?.[choice ?? 0];
+	const moment = pick ? {
+		...base,
+		cash: pick.cash,
+		rep: pick.rep,
+		xp: pick.xp,
+		...pick.rt !== void 0 ? { rt: pick.rt } : {}
+	} : base;
 	state.world.lastMomentDay = state.clock.elapsedDays;
 	if (moment.festival) state.world.festivalClaims = {
 		...state.world.festivalClaims ?? {},
@@ -41036,6 +42492,55 @@ function claimCityMoment(state, ctx, cityId) {
 		kind: "cerita",
 		textKey: "journal.city_moment",
 		params: { title: moment.title }
+	});
+	return OK;
+}
+/** Dana Kampung: tempat menyalurkan kekayaan besar untuk kebaikan lingkungan (menaikkan reputasi lingkungan dan nama baik). */
+const DANA_TIERS = [
+	{
+		id: 0,
+		cost: 5e7,
+		rt: 3,
+		rep: 1,
+		label: "Perbaikan jalan gang & lampu"
+	},
+	{
+		id: 1,
+		cost: 5e8,
+		rt: 8,
+		rep: 2,
+		label: "Beasiswa & pos kesehatan warga"
+	},
+	{
+		id: 2,
+		cost: 5e9,
+		rt: 15,
+		rep: 4,
+		label: "Gedung serbaguna warga"
+	}
+];
+const danaCost = (state, tier) => Math.round((DANA_TIERS[tier]?.cost ?? 0) * Math.max(1, inflationFactorOf(state)));
+const inflationFactorOf = (state) => inflationFactor(state.clock.elapsedDays);
+function donateDana(state, tier) {
+	const t = DANA_TIERS[tier];
+	if (!t) return fail("err.bad_choice");
+	const last = state.world.lastDonateDay;
+	if (last !== void 0 && state.clock.elapsedDays - last < 30) return fail("err.cooldown");
+	const cost = danaCost(state, tier);
+	if (state.finance.cash < cost) return fail("err.no_cash");
+	book(state, {
+		kind: "expense",
+		category: "lainnya",
+		amount: cost,
+		note: `dana_kampung_${tier}`
+	});
+	state.world.lastDonateDay = state.clock.elapsedDays;
+	state.world.rtRep = clamp((state.world.rtRep ?? 0) + t.rt, 0, 100);
+	state.reputation = clamp(state.reputation + t.rep, 0, 100);
+	addJournal(state, {
+		kind: "cerita",
+		textKey: "journal.dana_kampung",
+		params: { label: t.label }
 	});
 	return OK;
 }
@@ -41126,6 +42631,11 @@ const STAT_OF = {
 	care_all: "roomManaged",
 	bulk_upgrade: "upgrades",
 	upgrade_common: "upgrades",
+	collect: "collects",
+	collect_all: "collects",
+	branch_accept: "pondokAccepts",
+	branch_activity: "pondokActs",
+	branch_clean: "pondokClean",
 	refill_supply: "suppliesRefilled",
 	add_room: "expansions",
 	add_floor: "expansions"
@@ -41255,11 +42765,13 @@ function run(state, ctx, cmd) {
 		case "set_automation": return setAutomation(state, cmd.key, cmd.on);
 		case "claim_monthly_mission": return claimMonthlyMission(state, ctx);
 		case "claim_weekly_mission": return claimWeeklyMission(state, ctx);
+		case "claim_daily_mission": return claimDailyMission(state, ctx, cmd.id);
 		case "claim_seasonal_mission": return claimSeasonalMission(state, ctx);
 		case "train_staff": return trainStaff(state, cmd.staffId);
 		case "call_tukang": return callTukang(state, ctx);
 		case "pay_thr": return payThr(state);
-		case "claim_city_moment": return claimCityMoment(state, ctx, cmd.cityId);
+		case "donate_dana": return donateDana(state, cmd.tier);
+		case "claim_city_moment": return claimCityMoment(state, ctx, cmd.cityId, cmd.choice);
 		case "save_decor_preset": return saveDecorPreset(state, cmd.slot, cmd.name);
 		case "apply_decor_preset": return applyDecorPreset(state, cmd.slot);
 		case "redeem_diamond": return redeemDiamond(state, ctx, cmd.itemId, cmd);
@@ -41603,8 +43115,10 @@ function sanitizeGrants(actions, truth) {
 	return out;
 }
 // src/online/validator.ts
-const MAX_REPLAY_DAYS = 1460;
-const MAX_REPLAY_ACTIONS = 3e3;
+const MAX_REPLAY_DAYS = 3650;
+const MAX_REPLAY_ACTIONS = 4500;
+/** Batas waktu pemutaran ulang di server (fungsi Vercel maksimal 30 dtk). Bila terlampaui, skor diterima tanpa tanda ✓, bukan ditolak. */
+const REPLAY_BUDGET_MS = 2e4;
 /**
 * Validasi kewajaran di server untuk menolak manipulasi nilai ekstrem dari client.
 */
@@ -41657,14 +43171,14 @@ function validateSanity(req) {
 /**
 * Putar ulang simulasi deterministik dari seed + log aksi pemain untuk memverifikasi skor asli.
 */
-function verifyReplay(req, truth) {
+function verifyReplay(req, truth, budgetMs = REPLAY_BUDGET_MS) {
 	const replay = req.replay;
 	if (!replay) return {
 		ok: false,
 		verified: false,
 		reason: "err.cheat_invalid_payload"
 	};
-	if (replay.targetDays < 0 || replay.targetDays > 1460 || replay.actions.length > 3e3) return {
+	if (replay.targetDays < 0 || replay.targetDays > 3650 || replay.actions.length > 4500) return {
 		ok: false,
 		verified: false,
 		reason: "err.cheat_sanity"
@@ -41683,7 +43197,13 @@ function verifyReplay(req, truth) {
 		else byDay.set(a.day, [a]);
 	}
 	for (const a of byDay.get(0) ?? []) applyCommand(state, a.cmd);
+	const t0 = Date.now();
 	for (let d = 1; d <= replay.targetDays; d++) {
+		if (d % 50 === 0 && Date.now() - t0 > budgetMs) return {
+			ok: true,
+			verified: false,
+			reason: "replay_timeout"
+		};
 		advanceDay(state);
 		for (const a of byDay.get(d) ?? []) applyCommand(state, a.cmd);
 	}
@@ -41703,7 +43223,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "66b78ed6123d") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "60d892f39604") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
@@ -41713,7 +43233,7 @@ function buildSubmissionFromState(state, category, replay) {
 	const reputation = Math.round(state.reputation);
 	const scopeKey = state.meta.cityId;
 	const score = Math.round(netWorth(state));
-	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 1460 && replay.actions.length <= 3e3;
+	const canAttachReplay = !!replay && replay.options.seed === state.meta.seed && replay.targetDays === state.clock.elapsedDays && replay.targetDays <= 3650 && replay.actions.length <= 4500;
 	return {
 		category,
 		scopeKey,
@@ -41728,4 +43248,4 @@ function buildSubmissionFromState(state, category, replay) {
 		...canAttachReplay ? { replay } : {}
 	};
 }
-export { MAX_REPLAY_ACTIONS, MAX_REPLAY_DAYS, buildSubmissionFromState, hasGrants, validateSanity, validateSubmission, verifyReplay };
+export { MAX_REPLAY_ACTIONS, MAX_REPLAY_DAYS, REPLAY_BUDGET_MS, buildSubmissionFromState, hasGrants, validateSanity, validateSubmission, verifyReplay };
