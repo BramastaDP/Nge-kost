@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.18',
+    date: '2026-12-07',
+    title: 'Untuk juragan kelas atas',
+    items: [
+      'Dana Kampung: salurkan kekayaan besar ke lingkungan (Rp 50 juta, Rp 500 juta, atau Rp 5 miliar) untuk menaikkan reputasi lingkungan dan nama baik. Ada di lembar Momen Kota, dengan jeda 30 hari.',
+      'Peringkat: game yang lebih panjang (sampai 10 tahun game) kini bisa mendapat tanda ✓ terverifikasi.',
+      'Notifikasi pengingat kini aktif untuk perangkat yang mengizinkannya.',
+    ],
+  },
+  {
     version: '1.17',
     date: '2026-12-07',
     title: 'Manajer pondok lebih berguna',

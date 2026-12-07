@@ -45,3 +45,9 @@ Ringkasan hasil audit menyeluruh dan status tindak lanjutnya.
 - `nge-kost:tracked`
 - `nge-kost:tutorial:v`
 - `nge-kost:warnet-cloud`
+
+## Audit produksi (7 Desember 2026)
+- RLS terbukti di produksi: pengguna anon tidak bisa membaca 9 tabel privat, tidak bisa menulis peringkat (`42501`), dan tidak bisa memanggil `rate_hit`.
+- Tindak lanjut: batas verifikasi dinaikkan (1.460 → 3.650 hari, aksi 3.000 → 4.500) dengan batas waktu pemutaran 20 dtk; bila terlampaui skor diterima tanpa ✓ (tidak ditolak). Kunci VAPID dan `CRON_SECRET` dipasang (subjek = URL situs, bukan email pribadi).
+- **Keterbatasan struktural yang tersisa:** rekaman pemutaran ulang hanya bisa diverifikasi bila `ENGINE_REV` sama dengan saat dimainkan. Setiap rilis yang menyentuh mesin membuat game panjang yang sedang berjalan menjadi tanpa ✓ sampai pemain memulai game baru. Solusi nyata: verifikasi bertahap dengan titik simpan yang diverifikasi server (perlu perancangan tersendiri).
+- Pemain lama yang tertinggal di versi lama (tanpa pemberitahuan pembaruan) hanya terjangkau lewat pengumuman admin.

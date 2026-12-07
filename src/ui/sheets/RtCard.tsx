@@ -1,4 +1,6 @@
-import { RT_RANKS, rtRank, rtRep } from '../../systems/cityMoments';
+import { DANA_COOLDOWN_DAYS, DANA_TIERS, danaCost, RT_RANKS, rtRank, rtRep } from '../../systems/cityMoments';
+import { formatRupiah } from '../../i18n/format';
+import { store } from '../store';
 import type { GameState } from '../../engine/types';
 import { OnceHint } from '../OnceHint';
 
@@ -23,6 +25,20 @@ export function RtCard({ g }: { g: GameState }) {
         {next !== null ? ` Berikutnya: ${RT_RANKS.find((x) => x.min === next)?.title} di ${next}.` : ' Peringkat tertinggi.'}
         {' '}Ikuti momen kota dan festival kampung untuk menaikkannya.
       </small>
+      <div class="stack" style="gap:6px;margin-top:8px;">
+        <b style="font-size:.85rem;">Dana Kampung</b>
+        <small class="hint">Salurkan kekayaanmu untuk lingkungan. Jeda {DANA_COOLDOWN_DAYS} hari antar sumbangan.</small>
+        {DANA_TIERS.map((t) => {
+          const cost = danaCost(g, t.id);
+          const wait = g.world.lastDonateDay === undefined ? 0 : Math.max(0, DANA_COOLDOWN_DAYS - (g.clock.elapsedDays - g.world.lastDonateDay));
+          return (
+            <button key={t.id} type="button" disabled={wait > 0 || g.finance.cash < cost} onClick={() => store.dispatch({ type: 'donate_dana', tier: t.id })} style="text-align:left;display:grid;gap:2px;">
+              <span>{t.label} · {formatRupiah(cost)}</span>
+              <small class="hint">{wait > 0 ? `${wait} hari lagi` : `🏘️ +${t.rt} · ⭐ +${t.rep}`}</small>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

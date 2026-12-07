@@ -9,7 +9,7 @@ import { cleanRoom, repairRoom, setRent } from '../systems/rooms';
 import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
-import { claimCityMoment } from '../systems/cityMoments';
+import { claimCityMoment, donateDana } from '../systems/cityMoments';
 import { redeemDiamond, type DiamondShopItemId, type RedeemDiamondOptions } from '../systems/diamonds';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
@@ -111,6 +111,7 @@ export type Command =
   | { type: 'call_tukang' }
   | { type: 'pay_thr' }
   | { type: 'claim_city_moment'; cityId?: CityId; choice?: number }
+  | { type: 'donate_dana'; tier: number }
   | { type: 'save_decor_preset'; slot: number; name?: string }
   | { type: 'apply_decor_preset'; slot: number }
   | ({ type: 'redeem_diamond'; itemId: DiamondShopItemId } & RedeemDiamondOptions);
@@ -241,6 +242,7 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'call_tukang': return callTukang(state, ctx);
     case 'pay_thr': return payThr(state);
+    case 'donate_dana': return donateDana(state, cmd.tier);
     case 'claim_city_moment': return claimCityMoment(state, ctx, cmd.cityId, cmd.choice);
     case 'save_decor_preset': return saveDecorPreset(state, cmd.slot, cmd.name);
     case 'apply_decor_preset': return applyDecorPreset(state, cmd.slot);

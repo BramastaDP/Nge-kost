@@ -1,5 +1,6 @@
 /** Kamus pesan: kabar, jurnal, galat, dan toast. */
 export const idPesan: Record<string, string> = {
+  'journal.dana_kampung': 'Menyumbang Dana Kampung: {label}.',
   'err.need_branch': 'Buka kost cabang di kota ini dulu sebelum membeli kavling di sana.',
   'err.branch_not_ready': 'Pondok belum siap. Lanjutkan waktu satu hari.',
   'err.no_prospect': 'Lamaran itu sudah tidak berlaku.',

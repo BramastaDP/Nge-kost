@@ -579,3 +579,14 @@ describe('Tahap 2 & 3: Profil Juragan, Player Meta, & Server Daily Reward', () =
   });
 
 });
+
+describe('verifyReplay: batas waktu dan batas hari', () => {
+  it('melampaui batas waktu: skor diterima tanpa tanda terverifikasi (tidak ditolak)', () => {
+    const opts: NewGameOptions = { seed: 'budget', playerName: 'Bu Sri', playerGender: 'ibu', kostName: 'Kost Asli', kostType: 'campur', difficulty: 'normal', mode: 'bebas', cityId: 'jakarta' };
+    const g = createNewGame(opts);
+    for (let d = 0; d < 120; d++) advanceDay(g);
+    const req = buildSubmissionFromState(g, 'net_worth', { rev: ENGINE_REV, options: opts, targetDays: g.clock.elapsedDays, actions: [] });
+    expect(verifyReplay(req, undefined, 0)).toMatchObject({ ok: true, verified: false, reason: 'replay_timeout' });
+    expect(verifyReplay(req)).toMatchObject({ ok: true, verified: true });
+  });
+});

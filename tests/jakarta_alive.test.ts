@@ -89,3 +89,22 @@ describe('proyek kota Jakarta: taman warga dan futsal', () => {
     expect(landmarkMultipliers(g).prospectMult).toBeGreaterThan(before * 1.03);
   });
 });
+
+describe('Dana Kampung (pengeluaran akhir permainan)', () => {
+  it('menyumbang menaikkan RT dan reputasi, memotong kas, dan punya jeda', async () => {
+    const { DANA_COOLDOWN_DAYS } = await import('../src/systems/cityMoments');
+    const g = mk();
+    g.finance.cash = 10_000_000_000;
+    const cash = g.finance.cash;
+    expect(applyCommand(g, { type: 'donate_dana', tier: 1 }).ok).toBe(true);
+    expect(g.finance.cash).toBeLessThan(cash - 400_000_000);
+    expect(g.world.rtRep).toBe(8);
+    expect(applyCommand(g, { type: 'donate_dana', tier: 0 })).toMatchObject({ ok: false, error: 'err.cooldown' });
+    g.clock.elapsedDays += DANA_COOLDOWN_DAYS;
+    expect(applyCommand(g, { type: 'donate_dana', tier: 0 }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'donate_dana', tier: 9 })).toMatchObject({ ok: false, error: 'err.bad_choice' });
+    g.clock.elapsedDays += DANA_COOLDOWN_DAYS;
+    g.finance.cash = 1;
+    expect(applyCommand(g, { type: 'donate_dana', tier: 2 })).toMatchObject({ ok: false, error: 'err.no_cash' });
+  });
+});

@@ -511,6 +511,8 @@ export interface WorldState {
   landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
   /** Hari terakhir pemain mengambil momen acak kota di peta (maks. 1× per hari permainan). */
   lastMomentDay?: number;
+  /** Hari terakhir pemain menyumbang Dana Kampung (jeda antar sumbangan). */
+  lastDonateDay?: number;
   /** Hari permainan sampai hujan abu Merapi reda (tampilan peta Yogyakarta). */
   abuUntilDay?: number;
   /** Reputasi lingkungan (kepercayaan warga RT) 0-100. */

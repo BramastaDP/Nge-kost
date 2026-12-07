@@ -18,8 +18,10 @@ import type {
   ValidationResult,
 } from './types';
 
-export const MAX_REPLAY_DAYS = 1460; // 4 tahun game (± 1-3 dtk pemutaran di server)
-export const MAX_REPLAY_ACTIONS = 3000;
+export const MAX_REPLAY_DAYS = 3650; // 10 tahun game (pemutaran di server ± 1-6 dtk; ada batas waktu di bawah)
+export const MAX_REPLAY_ACTIONS = 4500;
+/** Batas waktu pemutaran ulang di server (fungsi Vercel maksimal 30 dtk). Bila terlampaui, skor diterima tanpa tanda ✓, bukan ditolak. */
+export const REPLAY_BUDGET_MS = 20_000;
 
 /**
  * Validasi kewajaran di server untuk menolak manipulasi nilai ekstrem dari client.
@@ -59,7 +61,7 @@ export function validateSanity(req: SubmitScoreRequest): ValidationResult {
 /**
  * Putar ulang simulasi deterministik dari seed + log aksi pemain untuk memverifikasi skor asli.
  */
-export function verifyReplay(req: SubmitScoreRequest, truth?: GrantTruth): ValidationResult {
+export function verifyReplay(req: SubmitScoreRequest, truth?: GrantTruth, budgetMs = REPLAY_BUDGET_MS): ValidationResult {
   const replay = req.replay;
   if (!replay) return { ok: false, verified: false, reason: 'err.cheat_invalid_payload' };
   if (
@@ -83,7 +85,9 @@ export function verifyReplay(req: SubmitScoreRequest, truth?: GrantTruth): Valid
   }
 
   for (const a of byDay.get(0) ?? []) applyCommand(state, a.cmd);
+  const t0 = Date.now();
   for (let d = 1; d <= replay.targetDays; d++) {
+    if (d % 50 === 0 && Date.now() - t0 > budgetMs) return { ok: true, verified: false, reason: 'replay_timeout' };
     advanceDay(state);
     for (const a of byDay.get(d) ?? []) applyCommand(state, a.cmd);
   }

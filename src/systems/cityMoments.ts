@@ -4,6 +4,7 @@ import { addJournal } from './journal';
 import { addXp } from './progress';
 import { addDiamonds, CITY_MOMENT_DIAMONDS } from './diamonds';
 import { seasonsOn } from '../data/calendar';
+import { inflationFactor } from '../data/economy';
 
 export interface CityMoment {
   id: string;
@@ -290,3 +291,29 @@ export const rtRank = (state: Pick<GameState, 'world'>): { key: string; title: s
   return { key: RT_RANKS[i]!.key, title: RT_RANKS[i]!.title, next: RT_RANKS[i + 1]?.min ?? null };
 };
 export const rtProspectBonus = (state: Pick<GameState, 'world'>): number => 1 + (rtRep(state) / 100) * 0.08;
+
+/** Dana Kampung: tempat menyalurkan kekayaan besar untuk kebaikan lingkungan (menaikkan reputasi lingkungan dan nama baik). */
+export const DANA_TIERS: readonly { id: number; cost: number; rt: number; rep: number; label: string }[] = [
+  { id: 0, cost: 50_000_000, rt: 3, rep: 1, label: 'Perbaikan jalan gang & lampu' },
+  { id: 1, cost: 500_000_000, rt: 8, rep: 2, label: 'Beasiswa & pos kesehatan warga' },
+  { id: 2, cost: 5_000_000_000, rt: 15, rep: 4, label: 'Gedung serbaguna warga' },
+];
+export const DANA_COOLDOWN_DAYS = 30;
+
+export const danaCost = (state: GameState, tier: number): number => Math.round((DANA_TIERS[tier]?.cost ?? 0) * Math.max(1, inflationFactorOf(state)));
+const inflationFactorOf = (state: GameState): number => inflationFactor(state.clock.elapsedDays);
+
+export function donateDana(state: GameState, tier: number): CommandResult {
+  const t = DANA_TIERS[tier];
+  if (!t) return fail('err.bad_choice');
+  const last = state.world.lastDonateDay;
+  if (last !== undefined && state.clock.elapsedDays - last < DANA_COOLDOWN_DAYS) return fail('err.cooldown');
+  const cost = danaCost(state, tier);
+  if (state.finance.cash < cost) return fail('err.no_cash');
+  book(state, { kind: 'expense', category: 'lainnya', amount: cost, note: `dana_kampung_${tier}` });
+  state.world.lastDonateDay = state.clock.elapsedDays;
+  state.world.rtRep = clamp((state.world.rtRep ?? 0) + t.rt, 0, 100);
+  state.reputation = clamp(state.reputation + t.rep, 0, 100);
+  addJournal(state, { kind: 'cerita', textKey: 'journal.dana_kampung', params: { label: t.label } });
+  return OK;
+}
