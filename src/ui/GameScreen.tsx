@@ -42,6 +42,7 @@ import { CITY_BY_ID } from '../data/cities';
 import { branchOf } from '../systems/branches';
 import type { CityId } from '../engine/types';
 import { WhatsNewModal } from './modals/WhatsNewModal';
+import { AwayModal } from './modals/AwayModal';
 import { track } from '../online/analytics';
 import { seenVersion, shouldShowWhatsNew } from '../data/changelog';
 import { UsahaSheet } from './sheets/UsahaSheet';
@@ -315,6 +316,7 @@ export function GameScreen() {
       {s.cloudConflict && <CloudConflictModal meta={s.cloudConflict} />}
       {sheet === 'online' && <OnlineSheet onClose={close} />}
       {whatsNew && <WhatsNewModal onClose={() => setWhatsNew(false)} />}
+      {!whatsNew && s.away && <AwayModal r={s.away} onClose={() => store.dismissAway()} open={setSheet} />}
       {sheet === 'whatsnew' && <WhatsNewModal onClose={close} />}
       {sheet === 'redeem' && <RedeemModal onClose={close} />}
       {sheet === 'hadiah' && <DailyRewardModal onClose={close} />}

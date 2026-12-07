@@ -35,7 +35,7 @@ async function measure(query) {
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await send('Page.navigate', { url: `${BASE}/kost?mulai=1&seed=ABC&view=dunia&${query}` });
     await sleep(2500);
-    await send('Runtime.evaluate', { expression: "localStorage.setItem('nge-kost:seen-version','1.14'); location.reload()" });
+    await send('Runtime.evaluate', { expression: "localStorage.setItem('nge-kost:seen-version','1.15'); location.reload()" });
     await sleep(5000);
     await send('Emulation.setCPUThrottlingRate', { rate: RATE });
     const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: "new Promise(res=>{let n=0,worst=0,last=performance.now();const t0=last;(function f(now){n++;worst=Math.max(worst,now-last);last=now;if(now-t0>4000)res({fps:n/((now-t0)/1000),worstFrameMs:worst});else requestAnimationFrame(f)})(performance.now())})" });

@@ -1,7 +1,7 @@
 import { periodOf } from '../engine/calendar';
 import { seasonsOn, type SeasonId } from '../data/calendar';
 import { allRooms, livingTenants, pushMessage, OK, fail, type CommandResult, type Ctx } from '../engine/helpers';
-import type { GameState, MonthlyMission, MonthlyMissionKind, SeasonalMission } from '../engine/types';
+import type { DailyMissionItem, DailyMissions, GameState, MonthlyMission, MonthlyMissionKind, SeasonalMission } from '../engine/types';
 import { GATES, levelOf, type Feature } from '../data/progress';
 import { ranking } from './economy';
 import { netWorth } from './invest';
@@ -102,8 +102,75 @@ export const claimableMissions = (state: GameState): number => {
   const ms = monthlyMissionStatus(state);
   const ws = weeklyMissionStatus(state);
   const ss = seasonalMissionStatus(state);
-  return missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0) + (ws && ws.done && !ws.claimed ? 1 : 0) + (ss && ss.done && !ss.claimed ? 1 : 0);
+  return dailyStatuses(state).filter((x) => x.done && !x.item.claimed).length + missionStatuses(state).filter((m) => m.done && !m.claimed).length + (ms && ms.done && !ms.claimed ? 1 : 0) + (ws && ws.done && !ws.claimed ? 1 : 0) + (ss && ss.done && !ss.claimed ? 1 : 0);
 };
+
+// ---- Misi harian ----
+
+interface DailyDef { id: string; stat: string; goal: number; cash: number; xp: number; need?: 'cabang' | 'kavling' }
+
+/** Kumpulan misi harian: tindakan ringan yang sudah biasa dilakukan pemain. */
+export const DAILY_POOL: readonly DailyDef[] = [
+  { id: 'tagih', stat: 'collects', goal: 1, cash: 120_000, xp: 6 },
+  { id: 'penghuni', stat: 'moveIns', goal: 1, cash: 160_000, xp: 8 },
+  { id: 'rawat', stat: 'roomManaged', goal: 2, cash: 120_000, xp: 6 },
+  { id: 'momen', stat: 'moments', goal: 1, cash: 150_000, xp: 8 },
+  { id: 'iklan', stat: 'campaigns', goal: 1, cash: 150_000, xp: 8 },
+  { id: 'kumpul', stat: 'gatherings', goal: 1, cash: 200_000, xp: 10 },
+  { id: 'stok', stat: 'suppliesRefilled', goal: 1, cash: 110_000, xp: 6 },
+  { id: 'pondok_kegiatan', stat: 'pondokActs', goal: 1, cash: 180_000, xp: 9, need: 'cabang' },
+  { id: 'pondok_terima', stat: 'pondokAccepts', goal: 1, cash: 180_000, xp: 9, need: 'cabang' },
+  { id: 'pondok_bersih', stat: 'pondokClean', goal: 2, cash: 140_000, xp: 7, need: 'cabang' },
+];
+export const DAILY_BONUS = { cash: 250_000, xp: 15 };
+
+/** Susun tiga misi harian secara deterministik dari seed + hari (tanpa ctx.rng). */
+export function createDailyMissions(state: GameState): DailyMissions {
+  const day = state.clock.elapsedDays;
+  const hasBranch = state.branches.some((b) => !!b.ops);
+  const pool = DAILY_POOL.filter((d) => (d.need === 'cabang' ? hasBranch : true));
+  const picked: DailyDef[] = [];
+  let h = hashMission(`${state.meta.seed}|daily|${day}`);
+  while (picked.length < 3 && picked.length < pool.length) {
+    const d = pool[h % pool.length]!;
+    if (!picked.includes(d)) picked.push(d);
+    h = hashMission(`${h}|${picked.length}`);
+  }
+  const items: DailyMissionItem[] = picked.map((d) => ({ id: d.id, stat: d.stat, goal: d.goal, baseline: state.stats[d.stat] ?? 0, cash: d.cash, xp: d.xp, claimed: false }));
+  return { day, items, bonusClaimed: false };
+}
+
+export interface DailyStatus { item: DailyMissionItem; value: number; done: boolean }
+
+export function dailyStatuses(state: GameState): DailyStatus[] {
+  const d = state.missions.daily;
+  if (!d) return [];
+  return d.items.map((item) => {
+    const value = Math.min(item.goal, Math.max(0, (state.stats[item.stat] ?? 0) - item.baseline));
+    return { item, value, done: value >= item.goal };
+  });
+}
+
+export function claimDailyMission(state: GameState, ctx: Ctx, id: string): CommandResult {
+  const d = state.missions.daily;
+  const st = dailyStatuses(state).find((x) => x.item.id === id);
+  if (!d || !st) return fail('err.bad_mission');
+  if (st.item.claimed) return fail('err.already_claimed');
+  if (!st.done) return fail('err.mission_open');
+  const period = periodOf(state.clock.date);
+  st.item.claimed = true;
+  state.finance.cash += st.item.cash;
+  state.finance.ledger.push({ date: { ...state.clock.date }, period, kind: 'income', category: 'misi', amount: st.item.cash });
+  addXp(state, ctx, st.item.xp);
+  if (!d.bonusClaimed && d.items.every((x) => x.claimed)) {
+    d.bonusClaimed = true;
+    state.finance.cash += DAILY_BONUS.cash;
+    state.finance.ledger.push({ date: { ...state.clock.date }, period, kind: 'income', category: 'misi', amount: DAILY_BONUS.cash });
+    addXp(state, ctx, DAILY_BONUS.xp);
+    pushMessage(state, ctx, { from: 'Misi', kind: 'info', textKey: 'msg.daily_all_done', params: { amount: DAILY_BONUS.cash } });
+  }
+  return OK;
+}
 
 // ---- Misi bulanan bergilir ----
 
@@ -265,6 +332,8 @@ export const progressSystem: System = {
     const cur = state.missions.seasonal;
     if (want && (!cur || cur.key !== want.key)) state.missions.seasonal = want;
     else if (!want && cur && (cur.claimed || (state.stats[cur.stat] ?? 0) - cur.baseline < cur.goal)) state.missions.seasonal = null;
+    // Misi harian baru tiap hari permainan.
+    if (!state.missions.daily || state.missions.daily.day !== state.clock.elapsedDays) state.missions.daily = createDailyMissions(state);
     // Misi mingguan baru tiap 7 hari (atau bila belum ada, mis. simpanan lama).
     if (!state.missions.weekly || (state.clock.elapsedDays % 7 === 0 && state.missions.weekly.period !== `w${Math.floor(state.clock.elapsedDays / 7)}`)) {
       state.missions.weekly = createWeeklyMission(state);

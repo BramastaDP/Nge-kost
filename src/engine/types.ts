@@ -523,6 +523,24 @@ export interface WorldState {
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';
 
+export interface DailyMissionItem {
+  id: string;
+  /** Penghitung tindakan (state.stats) yang dipantau. */
+  stat: string;
+  goal: number;
+  baseline: number;
+  cash: number;
+  xp: number;
+  claimed: boolean;
+}
+
+/** Tiga misi kecil yang berganti tiap hari permainan; menyelesaikan ketiganya memberi bonus. */
+export interface DailyMissions {
+  day: number;
+  items: DailyMissionItem[];
+  bonusClaimed: boolean;
+}
+
 export interface MonthlyMission {
   period: string;
   kind: MonthlyMissionKind;
@@ -642,7 +660,7 @@ export interface GameState {
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;
-  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null };
+  missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null; daily?: DailyMissions | null };
   /** Proyek pembangunan yang sedang berjalan (maks. sebanyak kapasitas tukang). */
   projects: ConstructionProject[];
   supplies: SuppliesState;

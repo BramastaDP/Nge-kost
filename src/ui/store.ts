@@ -1,4 +1,5 @@
 import { fetchGameConfig, NO_MAINTENANCE, redeemPromoCode, sendPresence, type AdminGift, type Announcement, type MaintenanceInfo, type RedeemReward } from '../online/telemetry';
+import { awayReport, awayWorthShowing, snapshotAway, type AwayReport } from '../systems/awaySummary';
 import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
 import { installAnalytics, track } from '../online/analytics';
@@ -466,6 +467,8 @@ export class GameStore {
   wantView: 'dunia' | 'dalam' | null = null;
   /** Peta kota yang sedang ditampilkan (Jakarta = kost sendiri; kota lain = kota cabang). */
   mapCity: CityId = 'jakarta';
+  /** Ringkasan "selamat datang kembali" yang menunggu dibaca pemain. */
+  away: AwayReport | null = null;
   showMap(cityId?: CityId): void {
     if (cityId && cityId !== this.mapCity && hasWorld(cityId)) { setActiveWorld(cityId); this.mapCity = cityId; }
     this.wantView = 'dunia';
@@ -601,6 +604,7 @@ export class GameStore {
     const days = offlineDays(awayMs);
     if (days < 1) return 0;
     const cash0 = s.finance.cash;
+    const snap = snapshotAway(s);
     if (getLiveEvent().active) this.invalidateReplay();
     for (let i = 0; i < days; i++) advanceDay(s);
     this.phaseAt = DAY_START_PHASE;
@@ -608,9 +612,17 @@ export class GameStore {
     this.saves.save('auto', s, 'auto');
     this.markSeen();
     this.reschedule();
-    this.pushToast(t('toast.offline', { days, delta: s.finance.cash - cash0 }), 'info');
+    const report = awayReport(snap, s, days);
+    if (awayWorthShowing(report)) this.away = report;
+    else this.pushToast(t('toast.offline', { days, delta: s.finance.cash - cash0 }), 'info');
     this.emit();
     return days;
+  }
+
+  dismissAway(): void {
+    if (!this.away) return;
+    this.away = null;
+    this.emit();
   }
 
   quit(): void {

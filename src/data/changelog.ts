@@ -8,6 +8,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.15',
+    date: '2026-12-07',
+    title: 'Alasan untuk kembali tiap hari',
+    items: [
+      'Misi Harian: tiga tugas ringan yang berganti tiap hari (tagih sewa, terima penghuni, momen kota, kegiatan pondok, dan lainnya). Selesaikan ketiganya untuk bonus.',
+      'Jendela "Selamat datang kembali": ringkasan kas, penghuni baru, pesan, dan hal yang menunggu setelah kamu pergi beberapa hari.',
+      'Momen kota bercabang: beberapa momen Jakarta kini memberi dua pilihan, misalnya ikut jaga siaga banjir atau cukup kirim karung pasir, dengan imbalan berbeda.',
+    ],
+  },
+  {
     version: '1.14',
     date: '2026-12-07',
     title: 'Pondok teladan dan alumni',

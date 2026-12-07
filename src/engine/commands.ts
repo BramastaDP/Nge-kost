@@ -19,7 +19,7 @@ import { restockEverything, setAutomation } from '../systems/automation';
 import { addJournal } from '../systems/journal';
 import { repayLoan, takeLoan } from '../systems/loans';
 import { applyDecorPreset, buyDecor, renameKost, saveDecorPreset, setFacade, setRoomTheme, setSign, upgradeBuilding } from '../systems/decor';
-import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
+import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission, claimDailyMission } from '../systems/progress';
 import { buildWarung, restockWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
 import { getLiveEvent } from '../online/liveEvent';
@@ -105,11 +105,12 @@ export type Command =
   | { type: 'set_automation'; key: AutomationKey | 'all'; on: boolean }
   | { type: 'claim_monthly_mission' }
   | { type: 'claim_weekly_mission' }
+  | { type: 'claim_daily_mission'; id: string }
   | { type: 'claim_seasonal_mission' }
   | { type: 'train_staff'; staffId: string }
   | { type: 'call_tukang' }
   | { type: 'pay_thr' }
-  | { type: 'claim_city_moment'; cityId?: CityId }
+  | { type: 'claim_city_moment'; cityId?: CityId; choice?: number }
   | { type: 'save_decor_preset'; slot: number; name?: string }
   | { type: 'apply_decor_preset'; slot: number }
   | ({ type: 'redeem_diamond'; itemId: DiamondShopItemId } & RedeemDiamondOptions);
@@ -119,6 +120,7 @@ const STAT_OF: Partial<Record<Command['type'], string>> = {
   start_campaign: 'campaigns', screen_prospect: 'screens', host_gathering: 'gatherings', buy_upgrade: 'upgrades',
   build_common: 'upgrades', hire_staff: 'hires', take_loan: 'loansTaken', accept_prospect: 'moveIns',
   set_rule: 'rulesChanged', set_rent: 'rentSet', clean_room: 'roomManaged', repair_room: 'roomManaged', care_all: 'roomManaged', bulk_upgrade: 'upgrades', upgrade_common: 'upgrades',
+  collect: 'collects', collect_all: 'collects', branch_accept: 'pondokAccepts', branch_activity: 'pondokActs', branch_clean: 'pondokClean',
   refill_supply: 'suppliesRefilled', add_room: 'expansions', add_floor: 'expansions',
 };
 
@@ -234,11 +236,12 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'set_automation': return setAutomation(state, cmd.key, cmd.on);
     case 'claim_monthly_mission': return claimMonthlyMission(state, ctx);
     case 'claim_weekly_mission': return claimWeeklyMission(state, ctx);
+    case 'claim_daily_mission': return claimDailyMission(state, ctx, cmd.id);
     case 'claim_seasonal_mission': return claimSeasonalMission(state, ctx);
     case 'train_staff': return trainStaff(state, cmd.staffId);
     case 'call_tukang': return callTukang(state, ctx);
     case 'pay_thr': return payThr(state);
-    case 'claim_city_moment': return claimCityMoment(state, ctx, cmd.cityId);
+    case 'claim_city_moment': return claimCityMoment(state, ctx, cmd.cityId, cmd.choice);
     case 'save_decor_preset': return saveDecorPreset(state, cmd.slot, cmd.name);
     case 'apply_decor_preset': return applyDecorPreset(state, cmd.slot);
     case 'redeem_diamond': return redeemDiamond(state, ctx, cmd.itemId, cmd);

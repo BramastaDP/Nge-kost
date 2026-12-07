@@ -281,15 +281,32 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
         {m.xp > 0 && <span class="tag alt">✨ +{m.xp} XP</span>}
         <span class="tag gold">💎 +{formatDiamonds(CITY_MOMENT_DIAMONDS)} Berlian</span>
       </div>
-      <button
-        class="primary"
-        onClick={() => {
-          const r = store.dispatch({ type: 'claim_city_moment', cityId: viewCity });
-          if (r.ok) onClose?.();
-        }}
-      >
-        ✨ Ambil Momen Kota
-      </button>
+      {m.choices ? (
+        <div class="stack" style="gap:8px;">
+          <b>Apa yang kamu lakukan?</b>
+          {m.choices.map((c, i) => (
+            <button
+              key={c.label}
+              class={i === 0 ? 'primary' : ''}
+              style="text-align:left;display:grid;gap:2px;"
+              onClick={() => { const r = store.dispatch({ type: 'claim_city_moment', cityId: viewCity, choice: i }); if (r.ok) onClose?.(); }}
+            >
+              <span>{c.label}</span>
+              <small class="hint">{c.note}{c.cash > 0 ? ` · +${formatRupiah(c.cash)}` : ''}{c.rep > 0 ? ` · ⭐ +${c.rep}` : ''}{c.rt ? ` · 🏘️ +${c.rt}` : ''}</small>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button
+          class="primary"
+          onClick={() => {
+            const r = store.dispatch({ type: 'claim_city_moment', cityId: viewCity });
+            if (r.ok) onClose?.();
+          }}
+        >
+          ✨ Ambil Momen Kota
+        </button>
+      )}
       <RtCard g={g} />
     </div>
   );

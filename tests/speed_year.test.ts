@@ -88,7 +88,7 @@ describe('kemajuan saat pemain pergi', () => {
     expect(offlineDays(1000 * DAY)).toBe(OFFLINE_CAP_DAYS);
   });
 
-  it('catchUp memajukan hari dengan mesin yang sama (hasil identik dengan bermain biasa) dan memberi satu toast', async () => {
+  it('catchUp memajukan hari dengan mesin yang sama (hasil identik dengan bermain biasa) dan memunculkan ringkasan selamat datang kembali', async () => {
     const { GameStore, OFFLINE_DAY_MS: DAY } = await import('../src/ui/store');
     const a = new GameStore(); a.newGame(OPTS);
     const b = new GameStore(); b.newGame(OPTS);
@@ -96,7 +96,10 @@ describe('kemajuan saat pemain pergi', () => {
     for (let i = 0; i < 5; i++) advanceDay(b.state!);
     expect(a.state!.clock.elapsedDays).toBe(5);
     expect(a.state!.finance.cash).toBe(b.state!.finance.cash);
-    expect(a.toasts.length).toBe(1);
+    expect(a.away?.days).toBe(5);
+    expect(a.toasts.length).toBe(0);
+    a.dismissAway();
+    expect(a.away).toBeNull();
     expect(a.catchUp(1000)).toBe(0);
   });
 });

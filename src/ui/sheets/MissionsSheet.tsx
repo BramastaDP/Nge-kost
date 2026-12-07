@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { COMMAND_XP, GATES, levelProgress, MAX_LEVEL, type Feature } from '../../data/progress';
-import { claimableMissions, MISSION_GO, missionStatuses, monthlyMissionStatus, seasonalMissionStatus, weeklyMissionStatus } from '../../systems/progress';
+import { claimableMissions, DAILY_BONUS, dailyStatuses, MISSION_GO, missionStatuses, monthlyMissionStatus, seasonalMissionStatus, weeklyMissionStatus } from '../../systems/progress';
 import {
   diamondsOf,
   formatDiamonds,
@@ -14,6 +14,7 @@ import {
 import { AchievementsPanel } from '../panels/AchievementsPanel';
 import { StoriesPanel } from '../panels/StoriesPanel';
 import { Tabs } from '../Tabs';
+import { OnceHint } from '../OnceHint';
 import { store, useStore } from '../store';
 
 const XP_SOURCES = ['accept_prospect', 'buy_upgrade', 'build_common', 'add_room', 'add_floor', 'open_branch'] as const;
@@ -29,6 +30,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
   const monthly = monthlyMissionStatus(g);
   const weekly = weeklyMissionStatus(g);
   const seasonal = seasonalMissionStatus(g);
+  const daily = dailyStatuses(g);
 
   return (
     <Tabs
@@ -65,6 +67,28 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
             </details>
             <small class="hint">{t('level.intro')}</small>
           </div>
+          {daily.length > 0 && (
+            <div class="card">
+              <OnceHint id="daily_intro" title="Misi harian">Tiga tugas ringan yang berganti tiap hari. Kerjakan yang sudah biasa kamu lakukan, klaim hadiahnya, dan dapat bonus bila ketiganya selesai.</OnceHint>
+              <div class="row between">
+                <b>☀️ Misi Harian</b>
+                <span class="tag gold">{daily.filter((x) => x.item.claimed).length}/{daily.length}</span>
+              </div>
+              <small class="hint">Berganti tiap hari. Selesaikan ketiganya untuk bonus Rp {DAILY_BONUS.cash.toLocaleString('id-ID')}.</small>
+              <ul class="plain" style="display:grid;gap:8px;margin-top:8px;">
+                {daily.map((x) => (
+                  <li key={x.item.id} class="row between" style="gap:8px;align-items:center;">
+                    <div style="min-width:0;flex:1;">
+                      <div>{x.item.claimed ? '✅ ' : ''}{t(`daily.${x.item.id}`, { goal: x.item.goal })}</div>
+                      <div class="bar wide"><span>{x.value}/{x.item.goal}</span><i><b style={{ width: `${Math.round((x.value / Math.max(1, x.item.goal)) * 100)}%` }} /></i></div>
+                      <small class="hint">+Rp {x.item.cash.toLocaleString('id-ID')} · +{x.item.xp} XP</small>
+                    </div>
+                    {x.done && !x.item.claimed && <button class="primary" onClick={() => store.dispatch({ type: 'claim_daily_mission', id: x.item.id })}>{t('mission.claim')}</button>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {seasonal && (
             <div class={`card ${seasonal.done && !seasonal.claimed ? 'active' : ''}`}>
               <div class="row between">

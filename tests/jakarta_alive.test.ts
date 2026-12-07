@@ -48,3 +48,29 @@ describe('Jakarta makin hidup', () => {
     for (const f of JAKARTA_FESTIVALS) expect(f.cash).toBeGreaterThan(0);
   });
 });
+
+describe('momen bercabang', () => {
+  const findDay = (g: GameState, id: string): boolean => {
+    for (let d = 1; d < 400; d++) {
+      g.clock.elapsedDays = d;
+      g.world.lastMomentDay = undefined;
+      if (cityMomentOf(g, 'jakarta')?.id === id) return true;
+    }
+    return false;
+  };
+  it('pilihan menentukan imbalan dan pilihan di luar jangkauan ditolak', () => {
+    const g1 = mk(), g2 = mk();
+    expect(findDay(g1, 'banjir_kiriman')).toBe(true);
+    expect(findDay(g2, 'banjir_kiriman')).toBe(true);
+    expect(applyCommand(g1, { type: 'claim_city_moment', cityId: 'jakarta', choice: 9 })).toMatchObject({ ok: false, error: 'err.bad_choice' });
+    expect(applyCommand(g1, { type: 'claim_city_moment', cityId: 'jakarta', choice: 0 }).ok).toBe(true);
+    expect(applyCommand(g2, { type: 'claim_city_moment', cityId: 'jakarta', choice: 1 }).ok).toBe(true);
+    expect(g1.world.rtRep).toBe(4);
+    expect(g2.world.rtRep).toBe(2);
+  });
+  it('momen tanpa pilihan tetap bisa diambil seperti biasa', () => {
+    const g = mk();
+    expect(findDay(g, 'bakso_gang')).toBe(true);
+    expect(applyCommand(g, { type: 'claim_city_moment', cityId: 'jakarta' }).ok).toBe(true);
+  });
+});

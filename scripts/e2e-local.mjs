@@ -32,7 +32,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 820, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: `${BASE}/kost?mulai=1&hari=60&seed=ABC&jam=10&view=dunia&zoom=0.9&cabang=yogyakarta&peta=yogyakarta&usaha=angkringan,burjo` });
   await sleep(3000);
-  await ev("localStorage.setItem('nge-kost:seen-version','1.14'); location.reload()");
+  await ev("localStorage.setItem('nge-kost:seen-version','1.15'); location.reload()");
   await sleep(5000);
 
   check(await ev("document.querySelectorAll('.city-switch button').length") >= 2, 'tombol pindah kota tampil (Jakarta/Yogyakarta)');

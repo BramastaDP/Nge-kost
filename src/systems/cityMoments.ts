@@ -20,6 +20,17 @@ export interface CityMoment {
   rt?: number;
   /** Festival tahunan: hanya sekali per tahun. */
   festival?: string;
+  /** Pilihan bercabang: tiap pilihan punya imbalan berbeda (mengganti cash/rep/xp/rt bawaan). */
+  choices?: MomentChoice[];
+}
+
+export interface MomentChoice {
+  label: string;
+  note: string;
+  cash: number;
+  rep: number;
+  xp: number;
+  rt?: number;
 }
 
 const MOMENTS: readonly CityMoment[] = [
@@ -121,6 +132,27 @@ export const JAKARTA_FESTIVALS: readonly CityMoment[] = [
   { ...mk('fest_natal', '🎄', 'Pohon Natal & Bazar Akhir Tahun', 'Lapangan Gang Mawar', 'Pohon natal raksasa dinyalakan dan bazar akhir tahun digelar. Suasana hangat membuat kostmu semakin dikenal.', 2, 20.5, 450_000, 2, 22), rt: 4, festival: 'natal' },
 ];
 
+/** Momen yang punya dua jalan: untung uang, atau nama baik lingkungan. */
+const CHOICES: Record<string, MomentChoice[]> = {
+  arisan_rt: [
+    { label: 'Hadir dan ikut arisan', note: 'Kenalan baru, rujukan penyewa, tapi harus iuran.', cash: 300_000, rep: 1, xp: 10, rt: 1 },
+    { label: 'Titip salam dan sumbangan', note: 'Tidak sempat hadir; warga tetap menghargai sumbanganmu.', cash: 0, rep: 0, xp: 6, rt: 2 },
+  ],
+  banjir_kiriman: [
+    { label: 'Ikut jaga siaga semalaman', note: 'Capek, tapi warga mengingat kebaikanmu.', cash: 0, rep: 2, xp: 14, rt: 4 },
+    { label: 'Kirim karung pasir saja', note: 'Praktis dan murah; warga cukup berterima kasih.', cash: 0, rep: 1, xp: 8, rt: 2 },
+  ],
+  pasar_kaget: [
+    { label: 'Bagi brosur kost', note: 'Calon penyewa tertarik; sedikit uang rujukan.', cash: 250_000, rep: 1, xp: 10, rt: 1 },
+    { label: 'Borong jajanan untuk anak kost', note: 'Uang keluar, tapi penghuni senang dan warga ramah.', cash: 0, rep: 3, xp: 12, rt: 2 },
+  ],
+  kerja_bakti_rt: [
+    { label: 'Turun langsung kerja bakti', note: 'Keringat bercucuran, pengurus RT terkesan.', cash: 0, rep: 2, xp: 12, rt: 3 },
+    { label: 'Sumbang konsumsi saja', note: 'Praktis; warga tetap senang.', cash: 0, rep: 1, xp: 8, rt: 2 },
+  ],
+};
+for (const m of EXTRA_MOMENTS) { const c = CHOICES[m.id]; if (c) (m as CityMoment).choices = c; }
+
 const NORTH_MOMENT: CityMoment = {
   id: 'startup_utara',
   icon: '💼',
@@ -219,9 +251,12 @@ export function cityMomentOf(state: GameState, cityId?: CityId): CityMoment | nu
 }
 
 /** Ambil bonus momen kota di peta (tervalidasi replay & dibatasi 1× per hari permainan). */
-export function claimCityMoment(state: GameState, ctx: Ctx, cityId?: CityId): CommandResult {
-  const moment = cityMomentOf(state, cityId);
-  if (!moment) return fail('err.moment_claimed');
+export function claimCityMoment(state: GameState, ctx: Ctx, cityId?: CityId, choice?: number): CommandResult {
+  const base = cityMomentOf(state, cityId);
+  if (!base) return fail('err.moment_claimed');
+  if (choice !== undefined && (!base.choices || !base.choices[choice])) return fail('err.bad_choice');
+  const pick = base.choices?.[choice ?? 0];
+  const moment: CityMoment = pick ? { ...base, cash: pick.cash, rep: pick.rep, xp: pick.xp, ...(pick.rt !== undefined ? { rt: pick.rt } : {}) } : base;
   state.world.lastMomentDay = state.clock.elapsedDays;
   if (moment.festival) state.world.festivalClaims = { ...(state.world.festivalClaims ?? {}), [moment.festival]: state.clock.date.y };
   state.world.rtRep = clamp((state.world.rtRep ?? 0) + (moment.rt ?? 1), 0, 100);
