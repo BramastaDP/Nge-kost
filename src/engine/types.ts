@@ -503,7 +503,7 @@ export interface SuppliesState {
   warned: Record<SupplyKind, boolean>;
 }
 
-export type LandmarkProjectId = 'bioskop' | 'jembatan' | 'embung' | 'taman' | 'futsal';
+export type LandmarkProjectId = 'bioskop' | 'jembatan' | 'embung' | 'taman' | 'futsal' | 'yayasan' | 'klinik' | 'menara';
 
 export interface WorldState {
   unlockedNorth: boolean;
@@ -528,6 +528,19 @@ export interface WorldState {
 }
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';
+
+export interface LigaRival { name: string; /** Pertumbuhan akhir musim (pecahan, mis. 0,12 = +12%). */ finalGain: number }
+
+export interface LigaSeasonResult { season: number; rank: number; gain: number; reward: number }
+
+/** Liga Juragan: musim 90 hari. Peringkat berdasarkan pertumbuhan kekayaan bersih (persen) dibanding juragan lain. */
+export interface LigaState {
+  season: number;
+  startDay: number;
+  startNW: number;
+  rivals: LigaRival[];
+  history: LigaSeasonResult[];
+}
 
 export interface DailyMissionItem {
   id: string;
@@ -666,6 +679,7 @@ export interface GameState {
   progress: { xp: number };
   /** Penghitung tindakan pemain untuk misi. */
   stats: Record<string, number>;
+  liga?: LigaState | null;
   missions: { claimed: string[]; monthly: MonthlyMission | null; weekly: MonthlyMission | null; seasonal?: SeasonalMission | null; daily?: DailyMissions | null };
   /** Proyek pembangunan yang sedang berjalan (maks. sebanyak kapasitas tukang). */
   projects: ConstructionProject[];

@@ -216,9 +216,9 @@ export interface CityProjectDef {
   perks: string[];
 }
 
-export const LANDMARK_IDS: readonly LandmarkProjectId[] = ['bioskop', 'jembatan', 'embung', 'taman', 'futsal'];
+export const LANDMARK_IDS: readonly LandmarkProjectId[] = ['bioskop', 'jembatan', 'embung', 'taman', 'futsal', 'yayasan', 'klinik', 'menara'];
 
-const BASE_PROJECTS: Record<Exclude<LandmarkProjectId, 'taman' | 'futsal'>, CityProjectDef> = {
+const BASE_PROJECTS: Record<Exclude<LandmarkProjectId, 'taman' | 'futsal' | 'yayasan' | 'klinik' | 'menara'>, CityProjectDef> = {
   bioskop: {
     id: 'bioskop',
     name: 'Bioskop & Foodcourt',
@@ -266,7 +266,7 @@ const BASE_PROJECTS: Record<Exclude<LandmarkProjectId, 'taman' | 'futsal'>, City
   },
 };
 
-const EXTRA_PROJECTS: Record<'taman' | 'futsal', CityProjectDef> = {
+const EXTRA_PROJECTS: Record<'taman' | 'futsal' | 'yayasan' | 'klinik' | 'menara', CityProjectDef> = {
   taman: {
   id: 'taman',
   name: 'Taman Warga SCBD Timur',
@@ -297,9 +297,55 @@ const EXTRA_PROJECTS: Record<'taman' | 'futsal', CityProjectDef> = {
     'Reputasi lingkungan +8 dan minat calon penghuni naik 6%',
   ],
   },
+  // Proyek raksasa untuk juragan kelas atas: tidak punya lokasi di peta, tetapi berpengaruh besar pada seluruh usahamu.
+  yayasan: {
+    id: 'yayasan',
+    name: 'Yayasan Beasiswa Juragan',
+    minLevel: 13,
+    cost: 3_000_000_000,
+    monthlyIncome: 45_000_000,
+    prospectMult: 1.08,
+    rentMult: 1.03,
+    repBonus: 10,
+    perks: [
+      'Yayasan yang membiayai anak berprestasi dan dikelola atas namamu',
+      'Pendapatan pasif ~Rp 45 juta/bulan dari dana abadi dan donatur',
+      'Reputasi lingkungan +20 dan minat calon penghuni naik 8%',
+    ],
+  },
+  klinik: {
+    id: 'klinik',
+    name: 'Klinik & Rumah Sehat Warga',
+    minLevel: 14,
+    cost: 12_000_000_000,
+    monthlyIncome: 190_000_000,
+    prospectMult: 1.12,
+    rentMult: 1.05,
+    repBonus: 15,
+    perks: [
+      'Klinik dan rumah sehat untuk warga sekitar dan penghuni kostmu',
+      'Pendapatan pasif ~Rp 190 juta/bulan dari layanan kesehatan',
+      'Reputasi lingkungan +25 dan minat calon penghuni naik 12%',
+    ],
+  },
+  menara: {
+    id: 'menara',
+    name: 'Menara Kost Nusantara',
+    minLevel: 15,
+    cost: 40_000_000_000,
+    monthlyIncome: 700_000_000,
+    prospectMult: 1.18,
+    rentMult: 1.08,
+    repBonus: 20,
+    perks: [
+      'Ikon kerajaan kost nasional: menara hunian dan perkantoran milikmu',
+      'Pendapatan pasif ~Rp 700 juta/bulan dari sewa dan hak nama',
+      'Reputasi lingkungan +30 dan minat calon penghuni naik 18%',
+    ],
+  },
 };
 export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = { ...BASE_PROJECTS, ...EXTRA_PROJECTS };
-const PROJECT_RT: Partial<Record<LandmarkProjectId, number>> = { taman: 6, futsal: 8 };
+const PROJECT_RT: Partial<Record<LandmarkProjectId, number>> = { taman: 6, futsal: 8, yayasan: 20, klinik: 25, menara: 30 };
 
 export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProjectId): boolean {
   return !!state.world?.landmarks?.[id];

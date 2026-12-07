@@ -1,5 +1,9 @@
 /** Kamus progres: medali, misi, musim, level, dan karier. */
 export const idProgres: Record<string, string> = {
+  'ach.juara_liga': 'Juara Liga Juragan',
+  'achdesc.juara_liga': 'Raih peringkat 1 di satu musim Liga Juragan.',
+  'ach.langganan_podium': 'Langganan Podium',
+  'achdesc.langganan_podium': 'Masuk tiga besar Liga Juragan sebanyak 3 musim.',
   'daily.tagih': 'Tagih sewa {goal}×',
   'daily.penghuni': 'Terima {goal} penghuni baru',
   'daily.rawat': 'Rawat atau bersihkan {goal} kamar',

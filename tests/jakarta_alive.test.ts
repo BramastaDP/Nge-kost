@@ -108,3 +108,17 @@ describe('Dana Kampung (pengeluaran akhir permainan)', () => {
     expect(applyCommand(g, { type: 'donate_dana', tier: 2 })).toMatchObject({ ok: false, error: 'err.no_cash' });
   });
 });
+
+describe('proyek raksasa', () => {
+  it('yayasan, klinik, menara: butuh level dan uang besar, memberi RT dan pendapatan pasif', () => {
+    const g = mk();
+    g.finance.cash = 100_000_000_000;
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'menara' })).toMatchObject({ ok: false, error: 'err.need_level' });
+    g.progress.xp = 50_000_000;
+    for (const id of ['yayasan', 'klinik', 'menara'] as const) expect(applyCommand(g, { type: 'acquire_landmark', id }).ok, id).toBe(true);
+    expect(g.world.rtRep).toBe(75);
+    expect(landmarkMultipliers(g).prospectMult).toBeGreaterThan(1.3);
+    g.finance.cash = 1;
+    g.progress.xp = 50_000_000;
+  });
+});

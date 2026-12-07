@@ -135,6 +135,8 @@ ACHIEVEMENTS.push(
     tier: 'emas',
     check: (state) => state.branches.some((b) => !!b.ops && b.ops.tenants.length >= 6 && b.ops.tenants.reduce((a, t) => a + t.mood, 0) / b.ops.tenants.length >= 75),
   },
+  { id: 'juara_liga', tier: 'emas', check: (state) => (state.liga?.history ?? []).some((h) => h.rank === 1) },
+  { id: 'langganan_podium', tier: 'perak', check: (state) => (state.liga?.history ?? []).filter((h) => h.rank <= 3).length >= 3 },
   { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
   {
     id: 'gedung_penuh',

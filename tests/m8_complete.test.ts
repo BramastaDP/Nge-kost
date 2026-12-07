@@ -148,8 +148,8 @@ describe('Cerita Jangka Panjang', () => {
 
 describe('Pencapaian Bermedali', () => {
   it('semua 21 medali punya teks i18n lengkap dan unik', () => {
-    expect(ACHIEVEMENTS.length).toBe(29);
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(29);
+    expect(ACHIEVEMENTS.length).toBe(31);
+    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(31);
     for (const a of ACHIEVEMENTS) {
       expect(hasKey(`ach.${a.id}`), a.id).toBe(true);
       expect(hasKey(`achdesc.${a.id}`), a.id).toBe(true);

@@ -2,6 +2,7 @@ import { automationSystem } from './automation';
 import { billingSystem } from './billing';
 import { branchesSystem } from './branches';
 import { branchOpsSystem } from './branchOps';
+import { ligaSystem } from './liga';
 import { cityEventsSystem } from './cityEvents';
 import { economySystem } from './economy';
 import { eventsSystem } from './events';
@@ -56,6 +57,7 @@ export const SYSTEMS: System[] = [
   financeSystem,
   staffSystem,
   progressSystem,
+  ligaSystem,
   storiesSystem,
   achievementsSystem,
   careerSystem,

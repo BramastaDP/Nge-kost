@@ -160,6 +160,9 @@ export const idPeta: Record<string, string> = {
   'world.landmark_btn_bioskop': 'Akuisisi Bioskop',
   'world.landmark_btn_jembatan': 'Danai Revitalisasi Jembatan',
   'world.landmark_btn_embung': 'Revitalisasi Embung Wisata',
+  'world.landmark_btn_yayasan': 'Dirikan Yayasan',
+  'world.landmark_btn_klinik': 'Bangun Klinik Warga',
+  'world.landmark_btn_menara': 'Bangun Menara Kost',
   'world.landmark_btn_taman': 'Bangun Taman Warga',
   'world.landmark_btn_futsal': 'Bangun Lapangan Futsal',
 };
