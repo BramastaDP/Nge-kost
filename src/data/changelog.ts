@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.12',
+    date: '2026-12-07',
+    title: 'Jakarta makin hidup',
+    items: [
+      'Festival kampung di Lapangan Gang Mawar: Lomba 17-an (panjat pinang), Bazar Takjil Ramadan, Lampion & Barongsai Imlek, dan Pohon Natal. Ambil hadiah festivalnya sekali per tahun lewat tombol Momen.',
+      '10 momen kota baru di Jakarta: tukang sayur, kerja bakti, arisan RT, pengajian, futsal warga, siaga banjir, dan lainnya.',
+      'Reputasi Lingkungan baru: ikut momen dan festival menaikkan kepercayaan warga RT, dari Warga Baru sampai Sesepuh Lingkungan, dan menambah minat calon penghuni hingga +8%.',
+      'Tiga medali baru: Warga Aktif, Tokoh Kampung, dan Pemburu Momen.',
+    ],
+  },
+  {
     version: '1.11',
     date: '2026-12-07',
     title: 'Kost cabang jadi pondok sungguhan',
