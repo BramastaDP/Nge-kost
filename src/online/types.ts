@@ -66,6 +66,8 @@ export interface ReplayAction {
 }
 
 export interface ReplayLog {
+  /** Sidik jari mesin saat rekaman dibuat; server hanya memutar ulang bila sama dengan miliknya. */
+  rev?: string;
   options: NewGameOptions;
   targetDays: number;
   actions: ReplayAction[];

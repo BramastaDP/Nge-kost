@@ -1,3 +1,4 @@
+import { ENGINE_REV } from '../src/engine/rev';
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
@@ -133,7 +134,7 @@ describe('verifikasi replay leaderboard', () => {
       for (const r of allRooms(g)) { if (r.cleanliness < 50) act({ type: 'clean_room', roomId: r.id }); if (r.condition < 50) act({ type: 'repair_room', roomId: r.id }); }
       if (i % 20 === 0) act({ type: 'refill_supply', kind: 'all' });
     }
-    const req = buildSubmissionFromState(g, 'net_worth', { options, targetDays: g.clock.elapsedDays, actions });
+    const req = buildSubmissionFromState(g, 'net_worth', { rev: ENGINE_REV, options, targetDays: g.clock.elapsedDays, actions });
     const res = validateSubmission(req);
     expect(res).toMatchObject({ ok: true, verified: true });
   }, 60000);
@@ -142,7 +143,7 @@ describe('verifikasi replay leaderboard', () => {
     const options = { seed: 'RPL-2', playerName: 'Bu Sri', playerGender: 'ibu' as const, kostName: 'Kost Melati', kostType: 'campur' as const, difficulty: 'normal' as const, mode: 'cerita' as const, cityId: 'bandung' as const };
     const g = createNewGame(options);
     for (let i = 0; i < 60; i++) advanceDay(g);
-    const req = buildSubmissionFromState(g, 'net_worth', { options, targetDays: 60, actions: [] });
+    const req = buildSubmissionFromState(g, 'net_worth', { rev: ENGINE_REV, options, targetDays: 60, actions: [] });
     expect(validateSubmission({ ...req, score: req.score + 3_000_000 })).toMatchObject({ ok: false, reason: 'err.replay_mismatch' });
   }, 30000);
 });

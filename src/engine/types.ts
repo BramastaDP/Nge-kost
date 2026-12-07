@@ -478,6 +478,8 @@ export interface MonthlyReport {
 
 /** Rekaman untuk verifikasi skor oleh server; ikut tersimpan di save agar tetap sah setelah dimuat ulang. */
 export interface ReplayData {
+  /** Sidik jari mesin saat rekaman dibuat (ENGINE_REV). */
+  rev?: string;
   options: unknown;
   actions: { day: number; cmd: unknown }[];
 }

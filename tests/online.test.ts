@@ -1,3 +1,4 @@
+import { ENGINE_REV } from '../src/engine/rev';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -100,6 +101,7 @@ describe('v1.3: Validasi Anti-Cheat & Replay Deterministik', () => {
     }
 
     const req = buildSubmissionFromState(g, 'net_worth', {
+      rev: ENGINE_REV,
       options: opts,
       targetDays: g.clock.elapsedDays,
       actions,
@@ -165,7 +167,7 @@ describe('v1.3: Online Client (Auth, Cloud Save, Leaderboard)', () => {
       difficulty: 'normal',
       mode: 'cerita',
       cityId: 'yogyakarta',
-    }, targetDays: 0, actions: [] });
+    }, rev: ENGINE_REV, targetDays: 0, actions: [] });
     const lbRes = await api.submitScore(sub);
     expect(lbRes.ok).toBe(true);
     expect(lbRes.data?.verified).toBe(true);

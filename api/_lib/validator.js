@@ -37786,7 +37786,7 @@ function verifyReplay(req, truth) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay) return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "1fc086481c87") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {

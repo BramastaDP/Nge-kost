@@ -2,6 +2,7 @@ import { fetchGameConfig, NO_MAINTENANCE, redeemPromoCode, sendPresence, type Ad
 import { getLiveEvent, setLiveEvent, type LiveEventConfig } from '../online/liveEvent';
 import { useEffect, useState } from 'preact/hooks';
 import { installAnalytics, track } from '../online/analytics';
+import { ENGINE_REV } from '../engine/rev';
 import { applyCommand, type Command } from '../engine/commands';
 import type { GrantPayload } from '../systems/grant';
 import { advanceDay } from '../engine/game';
@@ -527,7 +528,7 @@ export class GameStore {
   newGame(opts: NewGameOptions): void {
     this.stopClock();
     this.state = createNewGame(opts);
-    this.state.replay = { options: { ...opts }, actions: [] };
+    this.state.replay = { rev: ENGINE_REV, options: { ...opts }, actions: [] };
     this.saves.save('auto', this.state, 'auto');
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
@@ -622,7 +623,9 @@ export class GameStore {
   getReplayLog(): ReplayLog | undefined {
     const rp = this.state?.replay;
     if (!this.state || !rp) return undefined;
+    if (rp.rev !== ENGINE_REV) return undefined; // dibuat dengan mesin lain (game sudah diperbarui): kirim tanpa label verifikasi
     return {
+      rev: rp.rev,
       options: { ...(rp.options as NewGameOptions) },
       targetDays: this.state.clock.elapsedDays,
       actions: [...(rp.actions as ReplayAction[])],

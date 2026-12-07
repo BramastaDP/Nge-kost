@@ -1,3 +1,4 @@
+import { ENGINE_REV } from '../src/engine/rev';
 import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
@@ -18,7 +19,7 @@ function play(days: number, actions: ReplayAction[]) {
   for (const a of actions) byDay.set(a.day, [...(byDay.get(a.day) ?? []), a]);
   for (const a of byDay.get(0) ?? []) applyCommand(s, a.cmd);
   for (let d = 1; d <= days; d++) { advanceDay(s); for (const a of byDay.get(d) ?? []) applyCommand(s, a.cmd); }
-  const log: ReplayLog = { options: OPTS, targetDays: days, actions };
+  const log: ReplayLog = { rev: ENGINE_REV, options: OPTS, targetDays: days, actions };
   return { s, log };
 }
 
@@ -75,7 +76,7 @@ describe('hadiah luar-mesin sebagai perintah grant', () => {
     s.replay = { options: log.options, actions: log.actions };
     const back = JSON.parse(JSON.stringify(s)) as typeof s;
     const rp = back.replay!;
-    const req = { ...buildSubmissionFromState(back, 'net_worth', { options: rp.options as NewGameOptions, targetDays: back.clock.elapsedDays, actions: rp.actions as ReplayAction[] }) };
+    const req = { ...buildSubmissionFromState(back, 'net_worth', { rev: ENGINE_REV, options: rp.options as NewGameOptions, targetDays: back.clock.elapsedDays, actions: rp.actions as ReplayAction[] }) };
     expect(validateSubmission(req, TRUTH)).toMatchObject({ ok: true, verified: true });
   }, 60000);
 });

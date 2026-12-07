@@ -4,12 +4,15 @@
 import { build } from 'rolldown';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { engineHash } from './engine-hash.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ENGINE_HASH = engineHash(root);
 
 await build({
   input: path.join(root, 'src/online/validator.ts'),
   platform: 'node',
+  transform: { define: { __ENGINE_HASH__: JSON.stringify(ENGINE_HASH) } },
   logLevel: 'warn',
   output: {
     file: path.join(root, 'api/_lib/validator.js'),

@@ -7,6 +7,7 @@ import { levelOf, MAX_LEVEL } from '../data/progress';
 import { netWorth } from '../systems/invest';
 import { containsProfanity } from './profanity';
 import { sanitizeGrants, type GrantTruth } from './grants';
+import { ENGINE_REV } from '../engine/rev';
 
 export type { GrantTruth } from './grants';
 export { hasGrants } from './grants';
@@ -103,7 +104,8 @@ export function verifyReplay(req: SubmitScoreRequest, truth?: GrantTruth): Valid
 export function validateSubmission(req: SubmitScoreRequest, truth?: GrantTruth): ValidationResult {
   const sanity = validateSanity(req);
   if (!sanity.ok) return sanity;
-  if (req.replay) return verifyReplay(req, truth);
+  // Rekaman dari mesin yang berbeda (game diperbarui sejak dimainkan) tak bisa dibuktikan: terima tanpa label verifikasi.
+  if (req.replay && req.replay.rev === ENGINE_REV) return verifyReplay(req, truth);
   return sanity;
 }
 

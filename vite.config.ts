@@ -1,8 +1,11 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
+import { fileURLToPath } from 'node:url';
+import { engineHash } from './scripts/engine-hash.mjs';
 
 export default defineConfig({
   base: '/',
+  define: { __ENGINE_HASH__: JSON.stringify(engineHash(fileURLToPath(new URL('.', import.meta.url)))) },
   plugins: [preact()],
   build: {
     rollupOptions: {
