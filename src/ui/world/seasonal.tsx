@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { buildGrid, BUNTING_SPANS, WORLD_H, WORLD_W } from '../../data/world';
+import { buildGrid, BUNTING_SPANS, onWorldChange, WORLD_H, WORLD_W } from '../../data/world';
 import type { SeasonId } from '../../data/calendar';
 import { points, project, type Pt } from '../../engine/iso';
 import { interaction } from './draw';
@@ -137,6 +137,7 @@ export function floodDepth(y: number): number {
 }
 
 let floodCache: JSX.Element | null = null;
+onWorldChange(() => { floodCache = null; wetCache = null; });
 /** Genangan saat banjir: bertingkat, paling dalam di dekat Kanal Banjir; ikut merendam halaman dan paving di dataran rendah. */
 export function FloodWater() {
   if (floodCache) return floodCache;

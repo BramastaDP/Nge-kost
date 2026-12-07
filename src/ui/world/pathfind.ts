@@ -1,16 +1,20 @@
-import { BUILDINGS, WORLD_H, WORLD_W } from '../../data/world';
+import { BUILDINGS, WORLD_H, WORLD_W, onWorldChange } from '../../data/world';
 
 /** Biaya melewati satu petak: trotoar murah, halaman sedikit lebih mahal, menyeberang jalan jauh lebih mahal. */
 const COST: Record<string, number> = { '=': 1, '.': 1.25, c: 1.1, p: 1.25, '#': 5, b: 8, g: 1.2, d: 1.5, s: 1.4, '~': 1.4 };
 
-const BRIDGE_TILES = (() => {
+let bridgeCache: Set<string> | null = null;
+onWorldChange(() => { bridgeCache = null; });
+function bridgeTiles(): Set<string> {
+  if (bridgeCache) return bridgeCache;
   const s = new Set<string>();
   for (const b of BUILDINGS) {
     if (b.type !== 'bridge') continue;
     for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) s.add(`${x},${y}`);
   }
+  bridgeCache = s;
   return s;
-})();
+}
 
 export type Tile = [number, number];
 
@@ -18,7 +22,7 @@ export type Tile = [number, number];
 export function walkable(grid: string[][], blocked: Set<string>, x: number, y: number): boolean {
   const c = grid[y]?.[x];
   if (c === undefined) return false;
-  if (BRIDGE_TILES.has(`${x},${y}`)) return true;
+  if (bridgeTiles().has(`${x},${y}`)) return true;
   return c !== '~' && c !== 'x' && c !== 's' && !blocked.has(`${x},${y}`);
 }
 

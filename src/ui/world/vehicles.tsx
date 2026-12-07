@@ -1,12 +1,12 @@
 import { inView } from './viewport';
 import type { JSX } from 'preact';
 import { boxFaces, project } from '../../engine/iso';
-import { TRAFFIC, type VehicleKind } from '../../data/world';
+import { TRAFFIC, onWorldChange, type VehicleKind } from '../../data/world';
 import { crowdAt } from './crowd';
 import { signalAt, TrafficSim, type Lamp } from './traffic';
 
 const SIZE: Record<VehicleKind, [number, number]> = {
-  sedan: [0.82, 0.38], mpv: [0.86, 0.4], angkot: [0.92, 0.42], motor: [0.42, 0.18], bajaj: [0.6, 0.36], bus: [1.5, 0.46],
+  sedan: [0.82, 0.38], mpv: [0.86, 0.4], angkot: [0.92, 0.42], motor: [0.42, 0.18], bajaj: [0.6, 0.36], bus: [1.5, 0.46], becak: [0.55, 0.3], andong: [1.0, 0.34],
 };
 
 /** Gambar satu kendaraan di titik asal; posisinya digeser oleh `tickTraffic` mengikuti simulasi. */
@@ -88,7 +88,8 @@ function VehicleSprite({ w, d, color, kind, reverse, lit }: { w: number; d: numb
 
 interface VNode { el: SVGGElement | null; brake: SVGElement | null; shown: boolean; lastTx: string; lastBrake: boolean }
 const nodes = new Map<string, VNode>();
-const sim = new TrafficSim();
+let sim = new TrafficSim();
+onWorldChange(() => { sim = new TrafficSim(); nodes.clear(); signals.clear(); lastTick = 0; });
 let lastTick = 0;
 const signals = new Map<string, { el: SVGGElement; phase: number; last: Lamp | null }>();
 /** Daftarkan satu lampu lalu lintas supaya `tickTraffic` mengganti warnanya mengikuti siklus yang sama dengan kendaraan. */

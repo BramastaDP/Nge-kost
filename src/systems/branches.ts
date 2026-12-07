@@ -6,6 +6,9 @@ import { ECONOMY, inflationFactor } from '../data/economy';
 import { BUILDING_RESALE } from '../data/invest';
 import { levelOf } from '../data/progress';
 import { addJournal } from './journal';
+import { kostSeasonMult } from './cityEconomy';
+import { BUILDING_BY_ID } from '../data/invest';
+import { lotCityId } from '../data/world';
 import { hasStaff } from './staff';
 import type { System } from './types';
 
@@ -43,6 +46,16 @@ export function branchBookValue(state: GameState, cityId: CityId): number {
 
 export const totalBranchValue = (state: GameState): number => state.branches.reduce((a, b) => a + branchBookValue(state, b.cityId), 0);
 
+/** Usaha kavling milik pemain di kota itu menarik penghuni cabang: tiap poin bonus kepuasan usaha menambah 1% pendapatan cabang, maks. +10%. */
+export function cityBusinessBoost(state: GameState, cityId: CityId): number {
+  let pts = 0;
+  for (const h of state.holdings) {
+    if (!h.building || lotCityId(h.lotId) !== cityId) continue;
+    pts += (BUILDING_BY_ID[h.building]?.satBonus ?? 0) + Math.max(0, (h.level ?? 1) - 1);
+  }
+  return Math.min(0.1, pts * 0.01);
+}
+
 /** Pendapatan bulanan sebuah cabang pada kondisi sekarang. `noise` (-0,05…0,08) menggeser hunian; 0 untuk perkiraan. */
 export function branchIncome(state: GameState, cityId: CityId, noise = 0): { revenue: number; cost: number } {
   const city = CITY_BY_ID[cityId];
@@ -52,7 +65,9 @@ export function branchIncome(state: GameState, cityId: CityId, noise = 0): { rev
   const b = branchOf(state, cityId);
   const manager = b?.manager || hasStaff(state, 'pengelola') ? 1 : 0.6;
   const quality = 1 + BRANCH_LEVEL_BONUS * (b?.level ?? 0);
-  const revenue = roundK(BRANCH_ROOMS * rent * 0.95 * occ * manager * quality);
+  // Kalender kota (mahasiswa baru, libur panjang) dan usaha sekitar di kota itu (burjo, angkringan, dst.) memengaruhi hunian cabang.
+  const season = kostSeasonMult(cityId, state.clock.date.m);
+  const revenue = roundK(BRANCH_ROOMS * rent * 0.95 * occ * manager * quality * season * (1 + cityBusinessBoost(state, cityId)));
   return { revenue, cost: roundK(revenue * 0.3 + BRANCH_UPKEEP * f) };
 }
 

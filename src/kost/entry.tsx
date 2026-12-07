@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { store } from '../ui/store';
+import { allLots, lotCityId } from '../data/world';
 import { installErrorLog } from '../ui/errorLog';
 import { applyContrast, applyTextSize, loadContrast, loadTextSize } from '../ui/textSize';
 import { App } from '../ui/App';
@@ -48,6 +49,15 @@ if (import.meta.env.DEV) {
       }
       for (const role of (q.get('staff') ?? '').split(',').filter(Boolean)) {
         s.staff.push({ id: `st_${role}`, name: `Karyawan ${role}`, role: role as never, skill: 1, wage: 500_000, hiredDay: 0, loyalty: 80 });
+      }
+      // Hanya untuk memeriksa tampilan: ?cabang=yogyakarta membuka cabang, ?peta=yogyakarta menampilkan peta kota itu, ?usaha=angkringan,burjo membeli kavling dan membangun usaha di kota itu.
+      if (q.get('cabang')) { s.finance.cash += 5e9; s.progress.xp = 9999; applyCommand(s, { type: 'open_branch', cityId: q.get('cabang') as never }); }
+      if (q.get('peta')) store.showMap(q.get('peta') as never);
+      if (q.get('usaha')) {
+        s.finance.cash += 5e9; s.progress.xp = 9999; s.reputation = 90;
+        const city = q.get('peta') ?? 'jakarta';
+        const kinds = q.get('usaha')!.split(',');
+        allLots().filter((l) => lotCityId(l.id) === city).slice(0, kinds.length).forEach((l, i) => { applyCommand(s, { type: 'buy_lot', lotId: l.id }); applyCommand(s, { type: 'build_on_lot', lotId: l.id, kind: kinds[i] as never }); });
       }
       if (q.get('lantai')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_floor' }); for (let i = 0; i < 12; i++) advanceDay(s); s.events.pending = []; for (const id of (q.get('bangun2') ?? '').split(',').filter(Boolean)) applyCommand(s, { type: 'build_common', id }); }
       if (q.get('proyek')) { s.finance.cash += 5e8; s.progress.xp = 9999; applyCommand(s, { type: 'add_room', floor: 1, bathroom: 'luar' }); }

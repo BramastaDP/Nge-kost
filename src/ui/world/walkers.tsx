@@ -1,7 +1,7 @@
 import { inView } from './viewport';
 import type { JSX } from 'preact';
 import { project } from '../../engine/iso';
-import { WALKERS, type Walker } from '../../data/world';
+import { WALKERS, onWorldChange, type Walker } from '../../data/world';
 import { hashStr } from '../scene/activity';
 import { crowdAt, inHours } from './crowd';
 import { quality } from './quality';
@@ -114,7 +114,7 @@ function PersonBody({ w, raining }: { w: Walker; raining: boolean }) {
   const hijabColor = w.shirt === '#f6d36b' ? '#7b5ba6' : HIJABS[(h >> 10) % HIJABS.length]!;
   const cap = !female && !w.kind && (h >> 9) % 4 === 0;
   const glasses = (h >> 13) % 5 === 0;
-  const bag = w.kind === 'siswa' || (!w.kind && (h >> 11) % 2 === 0);
+  const bag = w.kind === 'siswa' || w.kind === 'mahasiswa' || (!w.kind && (h >> 11) % 2 === 0);
   const longSkirt = female && (hijab || (h >> 12) % 2 === 0);
   const hairStyle = (h >> 14) % 3;
   const jacket = !w.kind && (h >> 15) % 3 === 0;
@@ -429,6 +429,7 @@ export function nextPresence(current: boolean | undefined, wanted: boolean, u: n
 }
 
 const presence = new Map<string, boolean>();
+onWorldChange(() => { nodes.clear(); bodies.clear(); lastIdle.clear(); lastFlip = new Map(); presence.clear(); });
 
 /** Posisi sekali jalan pada waktu `ms`: null bila belum mulai atau sudah selesai dan hilang. */
 export function onceStatus(w: Walker, ms: number): { x: number; y: number; moving: boolean } | null {

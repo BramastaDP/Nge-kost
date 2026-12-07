@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.9',
+    date: '2026-12-07',
+    title: 'Peta Yogyakarta resmi dibuka',
+    items: [
+      'Kost cabang Yogyakarta punya peta sendiri: kawasan kampus UGM, kampung kos, sawah, Selokan Mataram, dan Monjali. Pindah kota lewat tombol Jakarta / Yogyakarta di peta.',
+      'Usaha khas Yogya: angkringan, burjo, fotokopi, rental motor, dan homestay. Kavling di Yogyakarta hanya bisa dibeli setelah kost cabangnya dibuka.',
+      'Ekonomi mengikuti musim kampus dan wisata: penerimaan mahasiswa baru, ujian, libur panjang, plus kejadian seperti wisuda UGM, Sekaten, dan abu Merapi.',
+      'Usaha di dekat kost cabang ikut mengangkat pendapatannya.',
+    ],
+  },
+  {
     version: '1.8',
     date: '2026-12-07',
     title: 'Membuka kota baru kini jadi pencapaian besar',

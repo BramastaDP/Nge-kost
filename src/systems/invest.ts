@@ -3,11 +3,12 @@ import { allRooms, book, clamp, fail, nextId, OK, type CommandResult } from '../
 import type { BuildingKind, GameState, Holding } from '../engine/types';
 import { ECONOMY, inflationFactor } from '../data/economy';
 import { cityOf } from '../data/cities';
-import { BUILDING_BY_ID, BUILDING_RESALE, LOT_MAX_LEVEL, SELL_FEE } from '../data/invest';
-import { LOTS, type Lot } from '../data/world';
+import { BUILDING_BY_ID, BUILDING_RESALE, catalogOf, LOT_MAX_LEVEL, SELL_FEE } from '../data/invest';
+import { allLots, lotCityId, type Lot } from '../data/world';
 import { gateOpen } from '../data/progress';
 import { competitionMult, playerAvgRent } from './economy';
-import { totalBranchValue } from './branches';
+import { branchOf, totalBranchValue } from './branches';
+import { kindSeasonMult } from './cityEconomy';
 import { bizCompetition, tickCompetition } from './competition';
 import { CITY_PROJECTS, hasLandmark } from './expansion';
 import { hasStaff } from './staff';
@@ -15,7 +16,8 @@ import type { System } from './types';
 
 const roundK = (n: number): number => Math.round(n / 1000) * 1000;
 
-export const lotById = (id: string): Lot | undefined => LOTS.find((l) => l.id === id);
+/** Kavling dicari di semua kota (kavling Yogyakarta tetap dikenali saat peta yang aktif Jakarta, dan sebaliknya). */
+export const lotById = (id: string): Lot | undefined => allLots().find((l) => l.id === id);
 export const holdingOf = (state: GameState, lotId: string): Holding | undefined => state.holdings.find((h) => h.lotId === lotId);
 
 /** Nilai lahan sekarang: mengikuti inflasi dan harga pasar. */
@@ -63,7 +65,7 @@ export function lotSatisfactionBonus(state: GameState): number {
   let sum = 0;
   const seen = new Set<BuildingKind>();
   for (const h of state.holdings) {
-    if (!h.building) continue;
+    if (!h.building || lotCityId(h.lotId) !== 'jakarta') continue; // usaha di kota lain tidak menambah kepuasan penghuni kost utama
     const bonus = BUILDING_BY_ID[h.building]?.satBonus ?? 0;
     if (bonus <= 0) continue;
     const lvBonus = (lotLevelOf(h) - 1) * 1;
@@ -142,6 +144,8 @@ export function buyLot(state: GameState, lotId: string): CommandResult {
   const lot = lotById(lotId);
   if (!lot) return fail('err.bad_lot');
   if (lot.requiresNorth && !state.world?.unlockedNorth) return fail('err.need_north');
+  const lotCity = lotCityId(lotId);
+  if (lotCity !== 'jakarta' && !branchOf(state, lotCity)) return fail('err.need_branch');
   if (holdingOf(state, lotId)) return fail('err.lot_owned');
   const price = lotValue(state, lot);
   if (state.finance.cash < price) return fail('err.no_cash');
@@ -167,6 +171,7 @@ export function buildOnLot(state: GameState, lotId: string, kind: BuildingKind):
   const h = holdingOf(state, lotId);
   if (!h) return fail('err.not_owned');
   if (h.building) return fail('err.already_built');
+  if (!catalogOf(lotCityId(lotId)).some((b) => b.id === kind)) return fail('err.bad_building');
   if (kind === 'cabang' && !gateOpen(state.progress.xp, 'cabang')) return fail('err.need_level');
   if (state.reputation < def.minRep) return fail('err.need_rep');
   if (def.needsManager && !hasStaff(state, 'pengelola')) return fail('err.need_manager');
@@ -189,7 +194,7 @@ export const businessStock = (h: Pick<Holding, 'stock'>): number => (h.stock ===
 export function businessDailyBurn(h: Pick<Holding, 'building' | 'level'>): number {
   if (!h.building) return 0;
   const lv = lotLevelOf(h);
-  const retail = h.building === 'minimarket' || h.building === 'kafe' || h.building === 'laundry';
+  const retail = h.building === 'minimarket' || h.building === 'kafe' || h.building === 'laundry' || h.building === 'burjo' || h.building === 'angkringan' || h.building === 'fotokopi';
   return round1((retail ? 1.8 : 1.0) + (lv - 1) * 0.4);
 }
 
@@ -236,8 +241,10 @@ export function restockAllBusinesses(state: GameState): CommandResult {
 /** Pendapatan bersih bulanan bangunan (tanpa derau acak; `noise` -0,05…0,08 menggeser hunian; level 1–3 meningkatkan hasil). */
 export function buildingIncome(state: GameState, kind: BuildingKind, noise = 0, level = 1, holding?: Holding): { revenue: number; cost: number } {
   const base = buildingIncomeBase(state, kind, noise, level);
-  // Persaingan usaha sekitar mengurangi pendapatan (bila usaha tertentu diberikan).
-  return holding ? { revenue: roundK(base.revenue * bizCompetition(state, holding).mult), cost: base.cost } : base;
+  if (!holding) return base;
+  // Musim kota (kalender kampus & turis di Yogyakarta) dan persaingan usaha sekitar memengaruhi pendapatan.
+  const season = kindSeasonMult(lotCityId(holding.lotId), state.clock.date.m, kind);
+  return { revenue: roundK(base.revenue * season * bizCompetition(state, holding).mult), cost: base.cost };
 }
 
 function buildingIncomeBase(state: GameState, kind: BuildingKind, noise: number, level: number): { revenue: number; cost: number } {

@@ -1,6 +1,7 @@
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
-import { BUILDINGS_INVEST, LOT_MAX_LEVEL } from '../../data/invest';
+import { catalogOf, LOT_MAX_LEVEL } from '../../data/invest';
+import { lotCityId } from '../../data/world';
 import type { Lot } from '../../data/world';
 import type { GameState } from '../../engine/types';
 import { buildingCost, buildingIncome, holdingOf, holdingValue, lotLevelOf, lotUpgradeCost, lotValue } from '../../systems/invest';
@@ -58,7 +59,7 @@ export function LotActions({ g, lot }: { g: GameState; lot: Lot }) {
       })() : (
         <>
           <small class="hint">{t('invest.empty')}</small>
-          {BUILDINGS_INVEST.map((b) => {
+          {catalogOf(lotCityId(lot.id)).map((b) => {
             const cost = buildingCost(g, b.id);
             const needRep = g.reputation < b.minRep;
             const needMgr = !!b.needsManager && !g.staff.some((s) => s.role === 'pengelola');

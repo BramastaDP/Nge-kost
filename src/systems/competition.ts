@@ -2,7 +2,8 @@ import { book, clamp, fail, OK, pushMessage, type CommandResult, type Ctx } from
 import type { BizRival, BuildingKind, GameState, Holding } from '../engine/types';
 import { BUILDING_BY_ID, LOT_MAX_LEVEL } from '../data/invest';
 import { inflationFactor } from '../data/economy';
-import { LOTS } from '../data/world';
+import { LOTS, lotCityId } from '../data/world';
+import { rivalRateMult } from './cityEconomy';
 
 /** Persaingan usaha kavling: pesaing membuka/menutup usaha di dekat milikmu sehingga kota terasa hidup. */
 export const MAX_BIZ_RIVALS = 3;
@@ -16,6 +17,11 @@ const RIVAL_NAMES: Record<BuildingKind, string[]> = {
   minimarket: ['Minimart Sinar Jaya', 'Warung Modern 24 Jam', 'Toko Berkah Mart', 'Mini Mart Sumber Rejeki'],
   kafe: ['Kafe Senja', 'Kopi Tetangga', 'Warkop Kekinian', 'Kedai Kopi Anak Kost'],
   cabang: ['Kost Pesaing Mewah', 'Kost Eksklusif Putri', 'Kost Murah Dekat Kampus', 'Residence Pak Rudi'],
+  angkringan: ['Angkringan Kopi Joss', 'Angkringan Lik Min', 'Angkringan Tugu Lesehan', 'Angkringan Mbah Ngatiyem'],
+  burjo: ['Burjo Kuningan', 'Warung Burjo Mas Ujang', 'Burjo Mahasiswa 24 Jam', 'Burjo Sederhana'],
+  fotokopi: ['Fotokopi Skripsi Kilat', 'Print & Jilid Mahasiswa', 'ATK Pogung Jaya', 'Fotokopi Berkah'],
+  rental_motor: ['Rental Motor Malioboro', 'Sewa Motor Jogja Murah', 'Rental Sepeda & Motor Kota', 'Sewa Motor Pak Slamet'],
+  homestay: ['Homestay Joglo Asri', 'Guesthouse Prawirotaman', 'Penginapan Kaliurang', 'Villa Mini Sleman'],
 };
 
 const levelOf = (h: Pick<Holding, 'level'>): number => Math.max(1, Math.min(LOT_MAX_LEVEL, h.level ?? 1));
@@ -101,7 +107,7 @@ export function tickCompetition(state: GameState, ctx: Ctx): void {
 
     // Pesaing baru: usaha yang untung menarik peniru.
     const profitable = h.lastIncome > (kind === 'cabang' ? 1_500_000 : def.income * 0.5) * inflationFactor(day) * 0.6;
-    const pOpen = 0.09 + (profitable ? 0.07 : 0) + (state.market.regime === 'boom' ? 0.05 : 0) - (state.market.regime === 'resesi' ? 0.04 : 0);
+    const pOpen = (0.09 + (profitable ? 0.07 : 0) + (state.market.regime === 'boom' ? 0.05 : 0) - (state.market.regime === 'resesi' ? 0.04 : 0)) * rivalRateMult(lotCityId(h.lotId), kind);
     if (rivals.length < MAX_BIZ_RIVALS && ctx.rng.chance(pOpen)) {
       const names = RIVAL_NAMES[kind].filter((n) => !rivals.some((r) => r.name === n));
       const name = names[ctx.rng.int(0, Math.max(0, names.length - 1))] ?? RIVAL_NAMES[kind][0]!;

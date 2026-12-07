@@ -1,6 +1,6 @@
 import type { GameState, OccupationId, Tenant } from '../../engine/types';
 import { isWeekend } from '../../engine/helpers';
-import { BUILDINGS, JURAGAN_SPOT, STAFF_SPOTS, buildGrid, walkerBlockedTiles, type Walker } from '../../data/world';
+import { BUILDINGS, JURAGAN_SPOT, STAFF_SPOTS, buildGrid, onWorldChange, walkerBlockedTiles, type Walker } from '../../data/world';
 import { tenantVisual, hashStr } from '../scene/activity';
 import { doorTile, findPath, simplifyPath, walkable, type Tile } from './pathfind';
 
@@ -77,6 +77,7 @@ export function whoOf(t: Tenant): NonNullable<Walker['who']> {
 }
 
 let doorCache: { grid: string[][]; blocked: Set<string> } | null = null;
+onWorldChange(() => { doorCache = null; });
 /** Petak pintu kost: petak bebas terdekat di depan (selatan) tapak kost. */
 export function kostDoor(fp: { x: number; y: number; w: number; d: number }): Tile {
   doorCache ??= { grid: buildGrid(), blocked: tripBlocked() };

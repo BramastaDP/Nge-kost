@@ -3,9 +3,12 @@ import { t } from '../../i18n';
 import { flagActive } from '../../engine/events/conditions';
 import { project, unproject } from '../../engine/iso';
 import type { GameState } from '../../engine/types';
-import type { Walker, WorldBuilding } from '../../data/world';
+import { activeWorld, buildGrid, worldFeatures, type Walker, type WorldBuilding } from '../../data/world';
+import type { CityId } from '../../engine/types';
+import { branchCost, branchOf } from '../../systems/branches';
+import { CITY_BY_ID } from '../../data/cities';
 import { skyAt } from '../scene/palette';
-import { LOTS, BUILDINGS, PARKING, WORLD_H, WORLD_W } from '../../data/world';
+import { LOTS, BUILDINGS, KOST_SPOT, PARKING, WORLD_H, WORLD_W } from '../../data/world';
 import { cityThemeOf } from '../../data/cityThemes';
 import { Vehicles, MrtTrain, setTrafficEnv, tickTraffic } from './vehicles';
 import { tickAmbient } from './ambient';
@@ -18,8 +21,8 @@ import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
 import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
-import { CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
-import { MapLabels, worldLabels } from './labels';
+import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
+import { MapLabels, branchWorldLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
 import { Birds, CloudShadows, Clouds } from './life';
@@ -37,7 +40,9 @@ const PAD = 260;
 
 const BOUNDS: Bounds = { minX: -WORLD_H * 32 + 144, maxX: WORLD_W * 32 - 136, minY: 40, maxY: ((WORLD_W + WORLD_H) * 16) - 160 };
 
+const MINI_COLORS: Record<string, string> = { '.': '#93cb72', '=': '#d9d5cb', '#': '#4b4f58', '~': '#4d8f86', s: '#d6c4a4', c: '#cfc9be', p: '#6eb558', g: '#7fbf66', d: '#c99b63', w: '#b9d977', b: '#9a4e47', x: '#5f6872' };
 let savedCam: Camera | null = null;
+let savedCamCity = 'jakarta';
 
 interface Props {
   /** Peta tetap terpasang tetapi tersembunyi (tampilan dalam kost): animasi dihentikan. */
@@ -58,12 +63,19 @@ interface Props {
   onMoment?: () => void;
   /** Ketuk penghuni, calon penghuni, atau juragan yang tampil di peta. */
   onWho?: (who: NonNullable<Walker['who']>) => void;
+  /** Kota yang ditampilkan; selain kota asal (Jakarta) peta tampil sebagai kota cabang. */
+  cityId?: CityId;
+  /** Ketuk kost cabang atau labelnya di kota cabang. */
+  onBranch?: () => void;
 }
 
-export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onMoment, onWho }: Props) {
+export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = null, onMarker, onEnter, onRoom, onBuilding, onLot, onParking, onMoment, onWho, cityId = 'jakarta', onBranch }: Props) {
+  const branchMode = cityId !== 'jakarta';
+  const feat = worldFeatures();
+  if (savedCamCity !== cityId) { savedCam = null; savedCamCity = cityId; }
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 390, h: 800 });
-  const fp = kostFootprint(g);
+  const fp = branchMode ? { x: KOST_SPOT.x, y: KOST_SPOT.y, w: 5, d: KOST_SPOT.d, floors: 2, cols: 5, unlockedFloors: 2, unlockedCols: 5 } : kostFootprint(g);
   const home = useMemo(() => {
     // Hanya untuk pemeriksaan tampilan (npm run dev): ?at=x,y memusatkan kamera ke petak tertentu.
     const at = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('at')?.split(',').map(Number) : undefined;
@@ -168,6 +180,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   interaction.onBuilding = onBuilding;
   interaction.onLot = onLot;
   interaction.onParking = onParking;
+  interaction.onBranch = () => onBranch?.();
 
   // Geser (1 jari / mouse) dan cubit (2 jari).
   const ptrs = useRef(new Map<number, { x: number; y: number }>());
@@ -256,10 +269,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
         const { g: gg, hour: hh } = live.current;
         setWorldClock(hh, isWeekend(gg.clock.date), env.current.rain);
         tickAmbient(hh, isWeekend(gg.clock.date));
-        setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain, isCfdActive(gg.clock.date, hh));
+        setTrafficEnv(hh, isWeekend(gg.clock.date), env.current.flood, env.current.rain, feat.cfd && isCfdActive(gg.clock.date, hh));
         const f = kostFootprint(gg);
         const door = kostDoor(f);
-        if (!quality.fast) { // saat dipercepat, perjalanan penghuni ditahan (tak ada yang sempat terlihat) dan peta tak dibangun ulang
+        if (!branchMode && !quality.fast) { // saat dipercepat, perjalanan penghuni ditahan (tak ada yang sempat terlihat) dan peta tak dibangun ulang
           const a = trips.current.sync(gg, hh, door, now);
           const b = trips.current.syncProspects(gg, door, now);
           if (a || b) setTripVer((v) => v + 1);
@@ -305,9 +318,9 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const zoomBucket = cam.zoom >= 0.95 ? 1 : cam.zoom >= 0.65 ? 0.8 : 0.5;
   const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
   const staffKey = `${g.staff.map((s) => `${s.role}:${s.id}`).join(',')}|${g.projects.length > 0 ? 1 : 0}`;
-  const layers = useMemo(() => standingItems(fp, zoomBucket, unlockedNorth, rainingNow, [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: g.staff.some((s) => s.role === 'satpam'), building: g.projects.length > 0 }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey]);
-  const cityTheme = cityThemeOf(g.meta.cityId);
-  const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} cityId={g.meta.cityId} />, [unlockedNorth, g.meta.cityId]);
+  const layers = useMemo(() => standingItems(fp, zoomBucket, unlockedNorth, rainingNow, branchMode ? [] : [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: !branchMode && g.staff.some((s) => s.role === 'satpam'), building: !branchMode && g.projects.length > 0, branch: branchMode }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey]);
+  const cityTheme = cityThemeOf(branchMode ? cityId : g.meta.cityId);
+  const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} cityId={branchMode ? cityId : g.meta.cityId} />, [unlockedNorth, g.meta.cityId, cityId]);
   const sky = skyAt(hour);
   const night = sky.dark / 0.5;
   const weather = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') });
@@ -328,17 +341,19 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const hasParkir = hasCommon(g, 'parkir');
   const parkirLv = g.properties[0]?.commonLevel?.parkir ?? 0;
   const tenantCount = Object.keys(g.tenants).length;
-  const parkingLot = useMemo(() => <ParkingLot g={g} />, [hasParkir, parkirLv, g.clock.elapsedDays, tenantCount]);
-  const parkingSign = useMemo(() => (
+  const parkingLot = useMemo(() => (branchMode ? null : <ParkingLot g={g} />), [hasParkir, parkirLv, g.clock.elapsedDays, tenantCount, branchMode]);
+  const parkingSign = useMemo(() => branchMode ? null : (
     <ParkingSign
       label={hasParkir ? t('world.parking_built') : t('world.parking')}
       hint={hasParkir ? t('world.parking_built_hint') : t('world.parking_hint')}
     />
-  ), [hasParkir]);
+  ), [hasParkir, branchMode]);
   const kostZoom = cam.zoom >= 1.05 ? 1.1 : cam.zoom >= 0.8 ? 0.85 : 0.5;
-  const cfdActive = isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
-  const nightMarketActive = isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
-  const moment = cityMomentOf(g);
+  const cfdActive = feat.cfd && isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
+  const nightMarketActive = feat.nightMarket && isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
+  const moment = branchMode ? null : cityMomentOf(g);
+  const branch = branchMode ? branchOf(g, cityId) : undefined;
+  const branchTitle = branchMode ? CITY_BY_ID[cityId].name : '';
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
   const svgW = size.w + PAD * 2;
@@ -350,8 +365,8 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   // Lapisan cahaya seukuran layar (bukan seukuran peta): hanya menggambar lampu yang tampak dan diperbarui saat kamera berhenti.
   const glowView = { x: cam.x - size.w / 2 / cam.zoom, y: cam.y - size.h / 2 / cam.zoom, w: size.w / cam.zoom, h: size.h / cam.zoom };
   const labels = useMemo(
-    () => worldLabels(g, unlockedNorth),
-    [g.clock.elapsedDays, ownKey, unlockedNorth, g.prospects.length, g.events.pending.length, markerCounts.overdue, g.properties[0]?.name, hasParkir, moment?.id],
+    () => (branchMode ? branchWorldLabels(g, cityId, branchTitle, !!branch) : worldLabels(g, unlockedNorth)),
+    [branchMode, cityId, !!branch, g.clock.elapsedDays, ownKey, unlockedNorth, g.prospects.length, g.events.pending.length, markerCounts.overdue, g.properties[0]?.name, hasParkir, moment?.id],
   );
   const wide = size.w >= 900 && size.h >= 540;
   const drawer = wide && hasSheet ? Math.min(460, size.w * 0.42) + 16 : 0;
@@ -408,17 +423,21 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {ground}
           {cloudShadows}
           {weather.rain > 0.08 && <WetRoads rain={Math.min(1, weather.rain)} />}
-          {weather.flood && <FloodWater />}
+          {feat.flood && weather.flood && <FloodWater />}
           {heroRing}
           {parkingLot}
           {vehicles}
           {cfdActive && <CfdOverlay />}
           {nightMarketActive && <NightMarketOverlay />}
-          {mrtViaduct}
-          {mrtTrain}
+          {feat.mrt && mrtViaduct}
+          {feat.mrt && mrtTrain}
           {layers.behind}
           {parkingSign}
-          <KostBuilding g={g} hour={hour} night={night} zoom={kostZoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
+          {branchMode ? (
+            <BranchBuilding fp={fp} owned={!!branch} level={branch?.level ?? 0} income={branch?.lastIncome ?? 0} manager={!!branch?.manager} openCost={branchCost(g, cityId)} title={branchTitle} />
+          ) : (
+            <KostBuilding g={g} hour={hour} night={night} zoom={kostZoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
+          )}
           {layers.front}
           {utilityWires}
           {weather.festive.includes('agustusan') && <StreetBunting />}
@@ -438,7 +457,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           </defs>
           <g opacity={Math.min(1, night * 1.2)}>
             <LampGlows opacity={1} view={glowView} />
-            <KostGlow g={g} hour={hour} />
+            {!branchMode && <KostGlow g={g} hour={hour} />}
           </g>
         </svg>
       )}
@@ -476,57 +495,78 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           };
           return (
             <div class="minimap" role="region" aria-label="Peta mini">
+              {branchMode ? (
+                <svg
+                  viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+                  width={152}
+                  height={Math.round((152 * WORLD_H) / WORLD_W)}
+                  onClick={(e) => {
+                    const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+                    jumpTile(((e.clientX - r.left) / r.width) * WORLD_W, ((e.clientY - r.top) / r.height) * WORLD_H);
+                  }}
+                >
+                  {buildGrid().flatMap((row, y) => row.map((c, x) => (
+                    <rect key={`${x}_${y}`} x={x} y={y} width={1.02} height={1.02} fill={MINI_COLORS[c] ?? '#93cb72'} />
+                  )))}
+                  {LOTS.map((l) => <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />)}
+                  {BUILDINGS.filter((b) => b.type === 'rival').map((b) => <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />)}
+                  <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
+                  <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
+                  <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
+                </svg>
+              ) : (
               <svg
-                viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
-                width={152}
-                height={Math.round((152 * WORLD_H) / WORLD_W)}
-                onClick={(e) => {
-                  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-                  const tx = ((e.clientX - r.left) / r.width) * WORLD_W;
-                  const ty = ((e.clientY - r.top) / r.height) * WORLD_H;
-                  jumpTile(tx, ty);
-                }}
-              >
-                <rect x={0} y={0} width={WORLD_W} height={WORLD_H} fill="#93cb72" />
-                <rect x={23} y={0} width={31} height={26} fill="#cfc9be" />
-                <rect x={0} y={0} width={19} height={4} fill={unlockedNorth ? '#bde0a8' : '#5f6872'} />
-                {/* taman */}
-                <rect x={23} y={9} width={6} height={3} fill="#6eb558" />
-                <rect x={45} y={10} width={4} height={3} fill="#6eb558" />
-                <rect x={23} y={32} width={10} height={2} fill="#6eb558" />
-                <rect x={23} y={37} width={11} height={3} fill="#6eb558" />
-                {/* kanal & jalan utama */}
-                <rect x={0} y={27} width={WORLD_W} height={3} fill="#4d8f86" />
-                <rect x={0} y={5} width={WORLD_W} height={1} fill="#4b4f58" />
-                <rect x={0} y={14} width={WORLD_W} height={3} fill="#4b4f58" />
-                <rect x={0} y={15} width={WORLD_W} height={1} fill="#9a4e47" />
-                <rect x={0} y={24} width={WORLD_W} height={1} fill="#4b4f58" />
-                <rect x={0} y={35} width={WORLD_W} height={1} fill="#4b4f58" />
-                <rect x={20} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
-                <rect x={30} y={0} width={1} height={26} fill="#4b4f58" />
-                <rect x={42} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
-                {/* jembatan & proyek landmark */}
-                <rect x={20} y={26} width={2} height={5} fill={ownedLandmarks.has('jembatan') ? '#38bdf8' : '#d6c4a4'} />
-                <rect x={42} y={26} width={2} height={5} fill="#d6c4a4" />
-                <rect x={23} y={21} width={3} height={2} fill={ownedLandmarks.has('bioskop') ? '#38bdf8' : '#a78bfa'} />
-                {/* Infinity Link Bridge Tebet Eco Park & Bundaran Tugu */}
-                <rect x={28} y={33} width={1.4} height={5} fill="#e86f34" />
-                <circle cx={26} cy={11} r={1.3} fill="#38bdf8" stroke="#fff" stroke-width={0.4} />
-                {/* kavling & saingan */}
-                {LOTS.filter((l) => !l.requiresNorth || unlockedNorth).map((l) => (
-                  <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />
-                ))}
-                {BUILDINGS.filter((b) => b.type === 'rival').map((b) => (
-                  <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />
-                ))}
-                {/* momen acak kota */}
-                {moment && <circle cx={moment.x} cy={moment.y} r={1.8} fill="#fde047" stroke="#b45309" stroke-width={0.6} />}
-                {/* kost pemain */}
-                <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
-                {/* posisi kamera saat ini */}
-                <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
-                <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
-              </svg>
+                  viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
+                  width={152}
+                  height={Math.round((152 * WORLD_H) / WORLD_W)}
+                  onClick={(e) => {
+                    const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+                    const tx = ((e.clientX - r.left) / r.width) * WORLD_W;
+                    const ty = ((e.clientY - r.top) / r.height) * WORLD_H;
+                    jumpTile(tx, ty);
+                  }}
+                >
+                  <rect x={0} y={0} width={WORLD_W} height={WORLD_H} fill="#93cb72" />
+                  <rect x={23} y={0} width={31} height={26} fill="#cfc9be" />
+                  <rect x={0} y={0} width={19} height={4} fill={unlockedNorth ? '#bde0a8' : '#5f6872'} />
+                  {/* taman */}
+                  <rect x={23} y={9} width={6} height={3} fill="#6eb558" />
+                  <rect x={45} y={10} width={4} height={3} fill="#6eb558" />
+                  <rect x={23} y={32} width={10} height={2} fill="#6eb558" />
+                  <rect x={23} y={37} width={11} height={3} fill="#6eb558" />
+                  {/* kanal & jalan utama */}
+                  <rect x={0} y={27} width={WORLD_W} height={3} fill="#4d8f86" />
+                  <rect x={0} y={5} width={WORLD_W} height={1} fill="#4b4f58" />
+                  <rect x={0} y={14} width={WORLD_W} height={3} fill="#4b4f58" />
+                  <rect x={0} y={15} width={WORLD_W} height={1} fill="#9a4e47" />
+                  <rect x={0} y={24} width={WORLD_W} height={1} fill="#4b4f58" />
+                  <rect x={0} y={35} width={WORLD_W} height={1} fill="#4b4f58" />
+                  <rect x={20} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
+                  <rect x={30} y={0} width={1} height={26} fill="#4b4f58" />
+                  <rect x={42} y={0} width={2} height={WORLD_H} fill="#4b4f58" />
+                  {/* jembatan & proyek landmark */}
+                  <rect x={20} y={26} width={2} height={5} fill={ownedLandmarks.has('jembatan') ? '#38bdf8' : '#d6c4a4'} />
+                  <rect x={42} y={26} width={2} height={5} fill="#d6c4a4" />
+                  <rect x={23} y={21} width={3} height={2} fill={ownedLandmarks.has('bioskop') ? '#38bdf8' : '#a78bfa'} />
+                  {/* Infinity Link Bridge Tebet Eco Park & Bundaran Tugu */}
+                  <rect x={28} y={33} width={1.4} height={5} fill="#e86f34" />
+                  <circle cx={26} cy={11} r={1.3} fill="#38bdf8" stroke="#fff" stroke-width={0.4} />
+                  {/* kavling & saingan */}
+                  {LOTS.filter((l) => !l.requiresNorth || unlockedNorth).map((l) => (
+                    <rect key={l.id} x={l.x} y={l.y} width={l.w} height={l.d} fill={ownedLots.has(l.id) ? '#2a9d8f' : '#c99b63'} />
+                  ))}
+                  {BUILDINGS.filter((b) => b.type === 'rival').map((b) => (
+                    <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.d} fill="#e76f51" />
+                  ))}
+                  {/* momen acak kota */}
+                  {moment && <circle cx={moment.x} cy={moment.y} r={1.8} fill="#fde047" stroke="#b45309" stroke-width={0.6} />}
+                  {/* kost pemain */}
+                  <rect x={fp.x} y={fp.y} width={fp.w} height={fp.d} fill="#f4c95d" stroke="#1f7a70" stroke-width={0.8} />
+                  {/* posisi kamera saat ini */}
+                  <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={2.2} fill="none" stroke="#ffffff" stroke-width={0.9} />
+                  <circle cx={Math.max(1, Math.min(WORLD_W - 1, cur.x))} cy={Math.max(1, Math.min(WORLD_H - 1, cur.y))} r={1} fill="#ffffff" />
+                </svg>
+              )}
               <div class="minimap-legend" aria-hidden="true">
                 <span><i style={{ background: '#f4c95d' }} />Kost</span>
                 <span><i style={{ background: '#2a9d8f' }} />Milik</span>
@@ -539,10 +579,16 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           );
         })()}
         <div class="district-jumps">
-          <button type="button" onClick={() => glideTo(home)}>🏠 <span>Kost</span></button>
-          <button type="button" onClick={() => { const p = project(9, 2, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.95 }); }}>{unlockedNorth ? '✨' : '🔒'} <span>Utara</span></button>
-          <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ <span>{cityTheme.jumps.east}</span></button>
-          <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 <span>{cityTheme.jumps.south}</span></button>
+          <button type="button" onClick={() => glideTo(home)}>{branchMode ? '🏢' : '🏠'} <span>{branchMode ? 'Cabang' : 'Kost'}</span></button>
+          {branchMode ? (activeWorld().jumps ?? []).map((j) => (
+            <button key={j.label} type="button" onClick={() => { const p = project(j.x, j.y, 20); glideTo({ x: p.sx, y: p.sy, zoom: 0.95 }); }}>{j.icon} <span>{j.label}</span></button>
+          )) : (
+            <>
+              <button type="button" onClick={() => { const p = project(9, 2, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.95 }); }}>{unlockedNorth ? '✨' : '🔒'} <span>Utara</span></button>
+              <button type="button" onClick={() => { const p = project(47, 15, 24); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🏙️ <span>{cityTheme.jumps.east}</span></button>
+              <button type="button" onClick={() => { const p = project(26, 35, 16); glideTo({ x: p.sx, y: p.sy, zoom: 0.92 }); }}>🌳 <span>{cityTheme.jumps.south}</span></button>
+            </>
+          )}
           {cfdActive && (
             <button type="button" class="event-jump" title="Lihat Car Free Day Jl. Sudirman" onClick={() => { const p = project(17, 15.5, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.05 }); }}>
               🏃 <span>CFD</span>

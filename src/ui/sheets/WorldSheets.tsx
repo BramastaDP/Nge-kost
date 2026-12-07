@@ -1,7 +1,7 @@
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
 import { gateOpen, GATES, levelOf } from '../../data/progress';
-import { BUILDINGS, LOTS } from '../../data/world';
+import { BUILDINGS, allLots } from '../../data/world';
 import { effectsOf } from '../../data/neighborhood';
 import { allRooms, isWeekend } from '../../engine/helpers';
 import type { GameState } from '../../engine/types';
@@ -201,7 +201,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
 export function LotSheet({ id }: { id: string }) {
   const s = useStore();
   const g = s.state!;
-  const l = LOTS.find((x) => x.id === id);
+  const l = allLots().find((x) => x.id === id);
   if (!l) return null;
   return (
     <div class="card">

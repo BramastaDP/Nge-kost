@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { seasonOf, kostSeasonMult, rivalRateMult } from '../src/systems/cityEconomy';
+import { catalogOf } from '../src/data/invest';
+
+describe('ekonomi kota', () => {
+  it('Yogyakarta punya musim, Jakarta tidak', () => {
+    let yg = 0;
+    for (let m = 0; m < 12; m++) {
+      if (seasonOf('yogyakarta', m)) yg++;
+      expect(seasonOf('jakarta', m)).toBeNull();
+      expect(kostSeasonMult('jakarta', m)).toBe(1);
+    }
+    expect(yg).toBeGreaterThan(0);
+  });
+  it('katalog usaha berbeda per kota', () => {
+    const j = catalogOf('jakarta').map((b) => b.id);
+    const y = catalogOf('yogyakarta').map((b) => b.id);
+    expect(y).toContain('angkringan');
+    expect(j).not.toContain('angkringan');
+    expect(typeof rivalRateMult('yogyakarta', 'angkringan')).toBe('number');
+  });
+});

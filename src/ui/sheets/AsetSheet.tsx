@@ -7,7 +7,7 @@ import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { BUILDING_TIERS } from '../../data/decor';
 import { inflationFactor } from '../../data/economy';
 import { GATES, gateOpen, levelOf } from '../../data/progress';
-import { LOTS } from '../../data/world';
+import { allLots, lotCityId } from '../../data/world';
 import { allRooms } from '../../engine/helpers';
 import { addFloorCost, builderCapacity, floorLevel, MAX_FLOORS, nextFloorNumber } from '../../systems/expansion';
 import { branchBlocker, branchCities, branchCost, branchOf } from '../../systems/branches';
@@ -31,7 +31,7 @@ const comma = (n: number): string => String(Math.round(n * 10) / 10).replace('.'
 /* ---------- Tab Aset: katalog bangunan, tanah, dan cabang ---------- */
 
 type RowState = 'owned' | 'available' | 'locked';
-interface Row { id: string; group: 'gedung' | 'tanah' | 'cabang'; title: string; cost: number | null; lvTag?: number; state: RowState; sub: string; action?: ComponentChildren; extra?: ComponentChildren }
+interface Row { id: string; group: 'gedung' | 'tanah' | 'tanah_kota' | 'cabang'; title: string; cost: number | null; lvTag?: number; state: RowState; sub: string; action?: ComponentChildren; extra?: ComponentChildren }
 
 function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
   const s = useStore();
@@ -42,7 +42,6 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
   const floors = new Set(allRooms(g).map((r) => r.floor));
   const next = nextFloorNumber(g);
   const busy = g.projects.length >= builderCapacity(g);
-  const goMap = () => { open(null); store.showMap(); };
   const rows: Row[] = [];
 
   for (let n = 2; n <= MAX_FLOORS; n++) {
@@ -68,11 +67,13 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
     });
   });
   const lotsOpen = gateOpen(g.progress.xp, 'investasi');
-  for (const lot of LOTS) {
+  for (const lot of allLots()) {
     const h = holdingOf(g, lot.id);
+    const city = lotCityId(lot.id);
+    const needBranch = city !== 'jakarta' && !h && !branchOf(g, city);
     rows.push({
-      id: `lot${lot.id}`, group: 'tanah', title: lot.name, cost: lotValue(g, lot), state: h ? 'owned' : lotsOpen ? 'available' : 'locked',
-      sub: h ? t('aset.owned') : lotsOpen ? t('aset.available') : t('aset.locked_level', { n: GATES.investasi }),
+      id: `lot${lot.id}`, group: city === 'jakarta' ? 'tanah' : 'tanah_kota', title: city === 'jakarta' ? lot.name : `${lot.name} · ${CITY_BY_ID[city].name}`, cost: lotValue(g, lot), state: h ? 'owned' : lotsOpen && !needBranch ? 'available' : 'locked',
+      sub: h ? t('aset.owned') : needBranch ? t('err.need_branch') : lotsOpen ? t('aset.available') : t('aset.locked_level', { n: GATES.investasi }),
       extra: lotsOpen || h ? <LotActions g={g} lot={lot} /> : undefined,
     });
   }
@@ -86,7 +87,7 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
   }
   const owned = rows.filter((r) => r.state === 'owned').length;
   const shown = rows.filter((r) => filter === 'semua' || (filter === 'dibeli' ? r.state === 'owned' : r.state !== 'owned'));
-  const groups: [Row['group'], string][] = [['gedung', `🏠 ${t('aset.group.gedung')}`], ['tanah', `📍 ${t('aset.group.tanah')}`], ['cabang', `🏙️ ${t('aset.group.cabang')}`]];
+  const groups: [Row['group'], string][] = [['gedung', `🏠 ${t('aset.group.gedung')}`], ['tanah', `📍 ${t('aset.group.tanah')}`], ['tanah_kota', '📍 Kavling kota cabang'], ['cabang', `🏙️ ${t('aset.group.cabang')}`]];
 
   return (
     <section class="aset">
@@ -111,7 +112,7 @@ function AsetTabPanel({ open }: { open: (s: string | null) => void }) {
                     <small class="hint">{r.cost !== null ? formatRupiah(r.cost) : ''}{r.lvTag ? ` · Lv ${r.lvTag}` : ''}</small>
                   </div>
                   <small class={r.state === 'available' ? 'aset-avail' : r.state === 'locked' ? 'aset-lock' : 'pos'}>{r.state === 'available' ? '🏷️ ' : r.state === 'locked' ? '🔒 ' : '✓ '}{r.sub}</small>
-                  <button class="link-btn" onClick={goMap}>📍 {t('aset.on_map')}</button>
+                  <button class="link-btn" onClick={() => { open(null); store.showMap(r.id.startsWith('lotlot_yg_') ? 'yogyakarta' : r.id === 'bryogyakarta' ? 'yogyakarta' : undefined); }}>📍 {t('aset.on_map')}</button>
                   {r.action}
                   {r.extra}
                 </li>

@@ -1,6 +1,7 @@
 import { automationSystem } from './automation';
 import { billingSystem } from './billing';
 import { branchesSystem } from './branches';
+import { cityEventsSystem } from './cityEvents';
 import { economySystem } from './economy';
 import { eventsSystem } from './events';
 import { facilitiesSystem } from './facilities';
@@ -46,6 +47,7 @@ export const SYSTEMS: System[] = [
   economySystem,
   investSystem,
   branchesSystem,
+  cityEventsSystem,
   loansSystem,
   warungSystem,
   automationSystem,

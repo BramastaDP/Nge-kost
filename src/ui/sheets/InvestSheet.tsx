@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatPeriod, formatRupiah } from '../../i18n/format';
-import { LOTS } from '../../data/world';
+import { allLots, hasWorld } from '../../data/world';
 import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { levelOf } from '../../data/progress';
 import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
@@ -60,7 +60,7 @@ function Assets() {
         </ul>
       </div>
       <ul class="plain">
-        {LOTS.map((lot) => (
+        {allLots().map((lot) => (
           <li class={`card ${holdingOf(g, lot.id) ? 'active' : ''}`}>
             <b>{lot.name}</b>
             <LotActions g={g} lot={lot} />
@@ -98,7 +98,9 @@ export function Cities() {
                 <b>{locked ? '🔒' : b ? '🏠' : '📍'} {c.name}</b>
               </div>
               <small class="hint">{c.district} · {c.desc}</small>
-              <span class="tag" title={t('branch.map_soon_hint')}>🗺️ {t('branch.map_soon')}</span>
+              {hasWorld(id)
+                ? <button class="link-btn" onClick={() => s.showMap(id)}>🗺️ Lihat peta {c.name}</button>
+                : <span class="tag" title={t('branch.map_soon_hint')}>🗺️ {t('branch.map_soon')}</span>}
               <div class="kv">
                 <span>{t('branch.cost')}: <b>{formatRupiah(cost)}</b></span>
                 <span>{b ? t('branch.last') : t('branch.forecast')}: <b>{formatRupiah(net)}</b></span>

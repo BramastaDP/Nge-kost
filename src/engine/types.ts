@@ -245,7 +245,7 @@ export interface Loan {
   missed: number;
 }
 
-export type BuildingKind = 'kontrakan' | 'cabang' | 'laundry' | 'minimarket' | 'kafe';
+export type BuildingKind = 'kontrakan' | 'cabang' | 'laundry' | 'minimarket' | 'kafe' | 'angkringan' | 'burjo' | 'fotokopi' | 'rental_motor' | 'homestay';
 
 /** Lahan milik pemain di peta, dengan bangunan bila sudah dibangun. */
 /** Pesaing usaha kavling (lihat systems/competition.ts). */

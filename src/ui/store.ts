@@ -25,7 +25,8 @@ import {
   type ReplayLog,
 } from '../online';
 import { SoundEngine, triggerHaptic } from './audio';
-import type { GameState } from '../engine/types';
+import type { CityId, GameState } from '../engine/types';
+import { hasWorld, setActiveWorld } from '../data/world';
 
 export interface Toast {
   id: number;
@@ -463,7 +464,21 @@ export class GameStore {
 
   /** Permintaan pindah tampilan dari lembar (mis. "Lihat di peta"); dibaca GameScreen. */
   wantView: 'dunia' | 'dalam' | null = null;
-  showMap(): void { this.wantView = 'dunia'; this.emit(); }
+  /** Peta kota yang sedang ditampilkan (Jakarta = kost sendiri; kota lain = kota cabang). */
+  mapCity: CityId = 'jakarta';
+  showMap(cityId?: CityId): void {
+    if (cityId && cityId !== this.mapCity && hasWorld(cityId)) { setActiveWorld(cityId); this.mapCity = cityId; }
+    this.wantView = 'dunia';
+    this.emit();
+  }
+  /** Pindah peta kota (tanpa pindah tampilan). */
+  setMapCity(cityId: CityId): void {
+    if (cityId === this.mapCity || !hasWorld(cityId)) return;
+    setActiveWorld(cityId);
+    this.mapCity = cityId;
+    this.emit();
+  }
+  private resetMapCity(): void { this.mapCity = 'jakarta'; setActiveWorld('jakarta'); }
 
   /** Naik tiap kali keadaan permainan berubah; dipakai peta untuk menggambar ulang hanya saat perlu (bukan tiap detak jam). */
   ver = 0;
@@ -527,6 +542,7 @@ export class GameStore {
 
   newGame(opts: NewGameOptions): void {
     this.stopClock();
+    this.resetMapCity();
     this.state = createNewGame(opts);
     this.state.replay = { rev: ENGINE_REV, options: { ...opts }, actions: [] };
     this.saves.save('auto', this.state, 'auto');
@@ -545,6 +561,7 @@ export class GameStore {
     this.stopClock();
     if (from) this.cloudBase[from.slot] = from.updatedAt;
     this.cloudConflict = null;
+    this.resetMapCity();
     this.state = s; // log replay (bila ada) ikut tersimpan di dalam state
     this.cloudSyncState = 'synced';
     this.pendingCloudSync = false;
@@ -610,6 +627,7 @@ export class GameStore {
     this.stopClock();
     this.audio.setAmbienceMood('off');
     this.state = null;
+    this.resetMapCity();
     this.cloudSyncState = 'idle';
     this.pendingCloudSync = false;
     this.sessionExpired = false;

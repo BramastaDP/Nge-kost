@@ -35,6 +35,8 @@ import { BuyFloorSheet, BuyRoomSheet } from './sheets/TokoSheet';
 import { OnlineSheet } from './sheets/OnlineSheet';
 import { DailyRewardModal } from './modals/DailyRewardModal';
 import { RedeemModal } from './modals/RedeemModal';
+import { CitySwitch } from './CitySwitch';
+import { Cities } from './sheets/InvestSheet';
 import { WhatsNewModal } from './modals/WhatsNewModal';
 import { track } from '../online/analytics';
 import { seenVersion, shouldShowWhatsNew } from '../data/changelog';
@@ -132,6 +134,7 @@ function buildSheet(sheet: string | null, g: GameState, setSheet: (s: string | n
   else if (sheet === 'hias') { title = t('side.hias'); body = <DecorSheet />; }
   else if (sheet === 'tagih') { title = t('collect.title'); body = <CollectSheet />; }
   else if (sheet === 'musim') { title = t('season.title'); body = <SeasonSheet />; }
+  else if (sheet === 'cabang') { title = t('aset.group.cabang'); body = <Cities />; }
   else if (sheet === 'ekspansi') { title = t('aset.title'); body = <AsetSheet initialTab="aset" open={setSheet} />; }
   else if (sheet === 'toko' || sheet === 'bersama') { title = t('aset.title'); body = <AsetSheet initialTab={sheet === 'bersama' ? 'fasilitas' : 'kamar'} open={setSheet} />; }
   else if (sheet?.startsWith('toko:')) { title = t('aset.title'); body = <AsetSheet initialTab="kamar" roomId={sheet.slice(5)} open={setSheet} />; }
@@ -249,9 +252,13 @@ export function GameScreen() {
   return (
     <div class={`phone ${body ? 'has-sheet' : ''}`} style={{ background: `linear-gradient(180deg, ${sky.top} 0%, ${sky.bot} 100%)` }}>
       {/* Peta tetap terpasang saat melihat dalam kost: berpindah tampilan tak perlu membangun ulang ratusan elemen (itu yang membuat layar kosong sesaat). */}
+      {view === 'dunia' && <CitySwitch />}
       <div class="view-stage" style={{ display: view === 'dunia' ? '' : 'none' }}>
         <Gate deps={[s.ver, hourMap, !!body, sheet]}>
           <WorldMap
+            key={s.mapCity}
+            cityId={s.mapCity}
+            onBranch={() => setSheet('cabang')}
             paused={view !== 'dunia'}
             g={g}
             hour={hourMap}
