@@ -119,9 +119,11 @@ export function eventWeight(state: GameState, def: RegisteredEvent, s: Subjects)
 
 export function eligibleEvents(state: GameState, rng: Rng): { def: RegisteredEvent; subjects: Subjects; weight: number }[] {
   const day = state.clock.elapsedDays;
+  const antiSial = flagActive(state, 'anti_sial');
   const out: { def: RegisteredEvent; subjects: Subjects; weight: number }[] = [];
   for (const def of ALL_EVENTS) {
     if (def.chain) continue;
+    if (antiSial && (def.cat === 'keamanan' || def.cat === 'perbaikan')) continue;
     if (def.once && (state.events.seen[def.id] ?? 0) > 0) continue;
     if ((state.events.cooldowns[def.id] ?? 0) > day) continue;
     if (state.events.pending.some((p) => p.defId === def.id)) continue;

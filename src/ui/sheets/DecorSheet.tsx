@@ -4,7 +4,7 @@ import { formatRupiah } from '../../i18n/format';
 import { DECOR_ITEMS, FACADES, SIGNS, SIGN_BY_ID } from '../../data/decor';
 import { gateOpen, GATES } from '../../data/progress';
 import { containsProfanity } from '../../online/profanity';
-import { decorCost, facadeCost, hasDecor, hasFacade, hasSign, signCost, renameKostCost } from '../../systems/decor';
+import { decorCost, facadeCost, hasDecor, hasFacade, hasSign, MAX_DECOR_PRESETS, signCost, renameKostCost } from '../../systems/decor';
 import { store, useStore } from '../store';
 
 export function DecorSheet() {
@@ -149,6 +149,43 @@ export function DecorSheet() {
         })}
       </div>
       <small class="hint">Buka warna cat baru {formatRupiah(facadeCost(g))} sekali saja — warna bertanda ✓ gratis gonta-ganti. Bertanda 💎 eksklusif Toko Berlian.</small>
+
+      <h3>🎨 Preset Tema Kost</h3>
+      {g.decor.presetsUnlocked ? (
+        <div class="stack" style="gap:6px;margin-bottom:10px;">
+          {Array.from({ length: MAX_DECOR_PRESETS }, (_, slot) => {
+            const p = g.decor.presets?.[slot] ?? null;
+            return (
+              <div key={slot} class="card" style="padding:8px 10px;">
+                <div class="row between" style="gap:6px;align-items:center;">
+                  <div>
+                    <b>Slot {slot + 1}{p ? ` · ${p.name}` : ' (Kosong)'}</b>
+                    <div>
+                      <small class="hint">
+                        {p
+                          ? `${t(`facade.${p.facade}`)} · ${t(`sign.${p.sign}`)}${p.roomTheme ? ` · ${t(`theme.${p.roomTheme}`)}` : ''}`
+                          : 'Simpan kombinasi fasad, papan nama & tema kamar saat ini'}
+                      </small>
+                    </div>
+                  </div>
+                  <div class="row" style="gap:6px;">
+                    <button type="button" onClick={() => store.dispatch({ type: 'save_decor_preset', slot })}>
+                      💾 Simpan
+                    </button>
+                    <button type="button" class="primary" disabled={!p} onClick={() => store.dispatch({ type: 'apply_decor_preset', slot })}>
+                      ✨ Pakai
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="hint" style="margin-top:-2px;margin-bottom:10px;">
+          🔒 Buka <b>Slot Preset Tema Kost (3 Slot)</b> di <b>💎 Toko Berlian</b> untuk menyimpan &amp; mengganti tampilan seluruh kost dalam 1 klik.
+        </p>
+      )}
 
       <ul class="plain">
         {DECOR_ITEMS.map((d) => {

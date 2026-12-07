@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { applyCommand } from '../src/engine/commands';
 import { advanceDay } from '../src/engine/game';
 import { allRooms } from '../src/engine/helpers';
-import { hasDecor, hasFacade, hasRoomTheme, hasSign } from '../src/systems/decor';
+import { decorEffects, hasDecor, hasFacade, hasRoomTheme, hasSign } from '../src/systems/decor';
+import { eligibleEvents, resolveSubjects } from '../src/engine/events/runtime';
 import { builderCapacity } from '../src/systems/expansion';
 import { MAX_TUKANG, staffCount } from '../src/systems/staff';
 import {
@@ -23,7 +24,6 @@ import {
 import { MISSION_BY_ID, MISSIONS } from '../src/systems/progress';
 import { EVENT_BY_ID } from '../src/data/events';
 import { worldOk } from '../src/engine/events/conditions';
-import { resolveSubjects } from '../src/engine/events/runtime';
 import { Rng } from '../src/engine/rng';
 import { generateProfile, moveInTenant } from '../src/systems/tenants';
 import { MAX_PROSPECTS } from '../src/systems/prospects';
@@ -306,5 +306,119 @@ describe('event kamar mandi bersama tidak muncul bila semua kamar KM dalam', () 
     const otherRoom = rooms.find((r) => r.id === otherTenant.roomId);
     expect(subRoom?.bathroom).toBe('luar');
     expect(otherRoom?.bathroom).toBe('luar');
+  });
+});
+
+describe('ekspansi item eksklusif Toko Berlian (Flexing, QoL, Tema & Konsumabel)', () => {
+  it('seluruh dekor, tema spesial & status sosial eksklusif hanya terbuka via Berlian dan efeknya dibatasi wajar (anti-P2W)', () => {
+    const g = game();
+    g.progress.xp = 5000;
+    g.finance.cash = 999_000_000;
+    const room = allRooms(g)[0]!;
+
+    expect(applyCommand(g, { type: 'buy_decor', id: 'kucing_oren' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+    expect(applyCommand(g, { type: 'buy_decor', id: 'helipad_sultan' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+    expect(applyCommand(g, { type: 'set_room_theme', roomId: room.id, theme: 'gaming_rgb' })).toMatchObject({ ok: false, error: 'err.diamond_only' });
+
+    g.diamonds = 1000;
+    for (const id of [
+      'golden_frame',
+      'decor_kucing_oren',
+      'decor_kolam_koi',
+      'decor_vespa_klasik',
+      'decor_mobil_sport',
+      'decor_rooftop_taman',
+      'decor_helipad_sultan',
+      'decor_lampu_gantung',
+      'decor_air_mancur',
+      'decor_patung',
+      'theme_gaming_rgb',
+      'theme_villa_bali',
+      'theme_loft_industrial',
+    ] as const) {
+      expect(applyCommand(g, { type: 'redeem_diamond', itemId: id }).ok).toBe(true);
+      expect(ownsDiamondItem(g, id)).toBe(true);
+      expect(applyCommand(g, { type: 'redeem_diamond', itemId: id })).toMatchObject({ ok: false, error: 'err.already_has' });
+    }
+    expect(g.decor.goldenFrame).toBe(true);
+    expect(hasDecor(g, 'kucing_oren')).toBe(true);
+    expect(hasDecor(g, 'helipad_sultan')).toBe(true);
+    expect(hasRoomTheme(g, 'gaming_rgb')).toBe(true);
+
+    // Batas wajar anti-P2W tetap terjaga meski seluruh dekor eksklusif dibeli
+    const fx = decorEffects(g);
+    expect(fx.appeal).toBeLessThanOrEqual(25);
+    expect(fx.prospectMult).toBeLessThanOrEqual(1.45);
+    expect(fx.securityMult).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('fitur QoL permanen: Auto-Screening, Asisten Pintar, dan Slot Preset Tema', () => {
+    const g = game();
+    g.progress.xp = 5000;
+    g.finance.cash = 10_000_000;
+    g.diamonds = 200;
+
+    // Preset terkunci sebelum dibeli
+    expect(applyCommand(g, { type: 'save_decor_preset', slot: 0 })).toMatchObject({ ok: false, error: 'err.preset_locked' });
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'decor_presets' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'apply_decor_preset', slot: 0 })).toMatchObject({ ok: false, error: 'err.no_preset' });
+
+    // Buka fasad & simpan preset slot 0, ubah fasad, lalu terapkan kembali 1 klik
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'facade_sultan' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'save_decor_preset', slot: 0, name: 'Sultan Mode' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'set_facade', color: 'mint' }).ok).toBe(true);
+    expect(g.decor.facade).toBe('mint');
+    expect(applyCommand(g, { type: 'apply_decor_preset', slot: 0 }).ok).toBe(true);
+    expect(g.decor.facade).toBe('sultan');
+
+    // Auto-Screening langsung menyaring calon yang sudah menunggu & calon baru
+    for (let d = 0; d < 10 && g.prospects.length === 0; d++) advanceDay(g);
+    expect(g.prospects.length).toBeGreaterThan(0);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'auto_screen' }).ok).toBe(true);
+    expect(g.world.autoScreen).toBe(true);
+    expect(g.prospects.every((p) => !!p.screened)).toBe(true);
+
+    // Asisten Pintar aktifkan autoSupply & autoCare dan top up otomatis di <35%
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'smart_assist' }).ok).toBe(true);
+    expect(g.world.smartAssist).toBe(true);
+    expect(g.automation?.autoSupply).toBe(true);
+    expect(g.automation?.autoCare).toBe(true);
+    g.supplies.token = 30;
+    advanceDay(g);
+    expect(g.supplies.token).toBe(100);
+  });
+
+  it('konsumabel premium: Asuransi Anti-Sial, Surat Kontrak Emas, & Voucher Ganti Nama', () => {
+    const g = game();
+    g.diamonds = 150;
+
+    // Asuransi Anti-Sial 30 hari (maks. 90 hari) mencegah event keamanan & perbaikan
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'anti_sial_30d' }).ok).toBe(true);
+    expect((g.events.flags.anti_sial ?? 0) - g.clock.elapsedDays).toBe(30);
+    const evs = eligibleEvents(g, new Rng(g.rng));
+    expect(evs.some((e) => e.def.cat === 'keamanan' || e.def.cat === 'perbaikan')).toBe(false);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'anti_sial_30d' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'anti_sial_30d' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'anti_sial_30d' })).toMatchObject({ ok: false, error: 'err.anti_sial_max' });
+
+    // Surat Kontrak Emas: pilih penghuni, batal pamit tidak_betah, reliability >= 0.95
+    const t0 = Object.values(g.tenants)[0]!;
+    t0.satisfaction = 30;
+    t0.payReliability = 0.5;
+    t0.status = 'pamit';
+    t0.leaveReason = 'tidak_betah';
+    const stayBefore = t0.plannedStayMonths;
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'golden_lease', tenantId: t0.id }).ok).toBe(true);
+    expect(t0.status).toBe('tinggal');
+    expect(t0.payReliability).toBeGreaterThanOrEqual(0.95);
+    expect(t0.satisfaction).toBeGreaterThanOrEqual(88);
+    expect(t0.plannedStayMonths).toBe(stayBefore + 6);
+
+    // Voucher Ganti Nama Kost & Juragan tanpa syarat level/kas & blokir kata kasar
+    g.finance.cash = 0;
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'rename_voucher', kostName: 'Kost Anjing', playerName: 'Bram' })).toMatchObject({ ok: false, error: 'err.profanity' });
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'rename_voucher', kostName: 'Kost Sultan Elite', playerName: 'Juragan Bram' }).ok).toBe(true);
+    expect(g.properties[0]!.name).toBe('Kost Sultan Elite');
+    expect(g.player.name).toBe('Juragan Bram');
   });
 });

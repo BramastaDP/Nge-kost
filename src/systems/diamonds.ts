@@ -1,12 +1,13 @@
 import { addDays } from '../engine/calendar';
-import { allRooms, clamp, fail, nextId, OK, playerTitle, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
+import { allRooms, clamp, fail, livingTenants, nextId, OK, playerTitle, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { inflationFactor } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
+import { containsProfanity } from '../online/profanity';
 import { hasDecor, hasFacade, hasRoomTheme, hasSign } from './decor';
 import { addJournal } from './journal';
 import { rushAllProjects } from './expansion';
-import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
+import { fullScreenOf, generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
 
 export const WEEKLY_MISSION_DIAMONDS = 0.1;
 export const MONTHLY_MISSION_DIAMONDS = 0.3;
@@ -62,15 +63,38 @@ export type DiamondShopItemId =
   | 'sign_marmer_emas'
   | 'theme_japandi'
   | 'theme_suite_hotel'
+  | 'theme_gaming_rgb'
+  | 'theme_villa_bali'
+  | 'theme_loft_industrial'
   | 'decor_air_mancur'
   | 'decor_patung'
+  | 'decor_kucing_oren'
+  | 'decor_kolam_koi'
+  | 'decor_vespa_klasik'
+  | 'decor_mobil_sport'
+  | 'decor_rooftop_taman'
+  | 'decor_helipad_sultan'
+  | 'decor_lampu_gantung'
   | 'sultan_badge'
+  | 'golden_frame'
+  | 'auto_screen'
+  | 'smart_assist'
+  | 'decor_presets'
+  | 'builder_slot'
   | 'rush_projects'
   | 'vip_prospects'
   | 'sparkle_kost'
-  | 'builder_slot';
+  | 'anti_sial_30d'
+  | 'golden_lease'
+  | 'rename_voucher';
 
-export type DiamondCategory = 'eksklusif' | 'utilitas';
+export type DiamondCategory = 'eksklusif' | 'qol' | 'utilitas';
+
+export interface RedeemDiamondOptions {
+  tenantId?: string;
+  kostName?: string;
+  playerName?: string;
+}
 
 export interface DiamondShopItem {
   id: DiamondShopItemId;
@@ -160,6 +184,36 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
     oneTime: true,
   },
   {
+    id: 'theme_gaming_rgb',
+    category: 'eksklusif',
+    icon: '🎮',
+    name: 'Tema Kamar Gaming RGB',
+    cost: 22,
+    tag: 'Tema Spesial',
+    desc: 'Nuansa neon ungu gelap favorit freelancer & penghuni nokturnal — gratis dipasang di semua kamar.',
+    oneTime: true,
+  },
+  {
+    id: 'theme_villa_bali',
+    category: 'eksklusif',
+    icon: '🌴',
+    name: 'Tema Kamar Villa Bali Tropis',
+    cost: 25,
+    tag: 'Tema Spesial',
+    desc: 'Suasana resor tropis kayu & hijau alami — disukai banyak profil penghuni kelas atas.',
+    oneTime: true,
+  },
+  {
+    id: 'theme_loft_industrial',
+    category: 'eksklusif',
+    icon: '🧱',
+    name: 'Tema Kamar Loft Industrial',
+    cost: 22,
+    tag: 'Tema Spesial',
+    desc: 'Gaya loft urban modern semen ekspos & aksen tembaga hangat — gratis pasang di semua kamar.',
+    oneTime: true,
+  },
+  {
     id: 'decor_air_mancur',
     category: 'eksklusif',
     icon: '⛲',
@@ -180,16 +234,136 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
     oneTime: true,
   },
   {
+    id: 'decor_kucing_oren',
+    category: 'eksklusif',
+    icon: '🐈',
+    name: 'Kucing Oren Juragan',
+    cost: 35,
+    tag: 'Maskot Hidup',
+    desc: 'Kucing oren gemoy beranimasi yang santai di halaman kost — ikut tampil saat teman berkunjung!',
+    oneTime: true,
+  },
+  {
+    id: 'decor_kolam_koi',
+    category: 'eksklusif',
+    icon: '🐟',
+    name: 'Kolam Ikan Koi Hidup',
+    cost: 40,
+    tag: 'Maskot Hidup',
+    desc: 'Kolam batu alam dengan ikan koi berenang di halaman kost (+4,5 daya tarik, +1,6 kepuasan).',
+    oneTime: true,
+  },
+  {
+    id: 'decor_vespa_klasik',
+    category: 'eksklusif',
+    icon: '🛵',
+    name: 'Vespa Klasik Juragan',
+    cost: 30,
+    tag: 'Kendaraan',
+    desc: 'Skuter retro warna mint-krem terparkir manis di depan gerbang kost (+3,5 daya tarik, +5% calon).',
+    oneTime: true,
+  },
+  {
+    id: 'decor_mobil_sport',
+    category: 'eksklusif',
+    icon: '🏎️',
+    name: 'Mobil Sport Juragan',
+    cost: 45,
+    tag: 'Kendaraan Sultan',
+    desc: 'Mobil sport merah-emas gagah terparkir di depan kost — mencolok di Peta & kunjungan teman!',
+    oneTime: true,
+  },
+  {
+    id: 'decor_rooftop_taman',
+    category: 'eksklusif',
+    icon: '🌿',
+    name: 'Taman Gantung Rooftop',
+    cost: 40,
+    tag: 'Atap Eksklusif',
+    desc: 'Pergola hijau & tanaman tropis di puncak gedung kost (+5 daya tarik, +1,8 kepuasan).',
+    oneTime: true,
+  },
+  {
+    id: 'decor_helipad_sultan',
+    category: 'eksklusif',
+    icon: '🚁',
+    name: 'Helipad Mini Sultan',
+    cost: 60,
+    tag: 'Atap Legenda',
+    desc: 'Landasan helikopter mini berikon H di puncak gedung kost — simbol juragan paling ikonik!',
+    oneTime: true,
+  },
+  {
+    id: 'decor_lampu_gantung',
+    category: 'eksklusif',
+    icon: '✨',
+    name: 'Lampu Gantung String Lights',
+    cost: 28,
+    tag: 'Suasana Malam',
+    desc: 'Deretan lampu hangat bergelantungan di kost yang menyala syahdu saat malam (+3,5 daya tarik, lebih aman).',
+    oneTime: true,
+  },
+  {
     id: 'sultan_badge',
     category: 'eksklusif',
-    icon: '💎',
+    icon: '👑',
     name: 'Lencana Juragan Sultan',
     cost: 35,
     tag: 'Lencana Profil',
     desc: 'Tampilkan lencana eksklusif "👑 Sultan" di samping nama kostmu pada HUD & profil.',
     oneTime: true,
   },
-  // ---- Utilitas Eksklusif ----
+  {
+    id: 'golden_frame',
+    category: 'eksklusif',
+    icon: '🌟',
+    name: 'Bingkai & Nama Berkilau Emas',
+    cost: 30,
+    tag: 'Status Sosial',
+    desc: 'Bingkai emas berkilau untuk nama kost & profilmu di HUD, Papan Peringkat, serta kartu kunjungan teman.',
+    oneTime: true,
+  },
+  // ---- Fitur Kenyamanan Permanen (QoL) ----
+  {
+    id: 'auto_screen',
+    category: 'qol',
+    icon: '🕶️',
+    name: 'Kacamata Detektif (Auto-Screening)',
+    cost: 25,
+    tag: 'QoL Permanen',
+    desc: 'Seluruh sifat, kebiasaan tersembunyi, & keandalan calon penghuni langsung terbongkar otomatis tanpa risiko tersinggung.',
+    oneTime: true,
+  },
+  {
+    id: 'smart_assist',
+    category: 'qol',
+    icon: '🤖',
+    name: 'Asisten Pintar: Auto-Supply & Rawat',
+    cost: 30,
+    tag: 'QoL Permanen',
+    desc: 'Otomatis isi stok (<35%) & rawat kamar (<65%) lebih cepat + diskon biaya isi ulang otomatis 15% (tetap bayar kas normal).',
+    oneTime: true,
+  },
+  {
+    id: 'decor_presets',
+    category: 'qol',
+    icon: '🎨',
+    name: 'Slot Preset Tema Kost (3 Slot)',
+    cost: 15,
+    tag: 'QoL Permanen',
+    desc: 'Simpan hingga 3 kombinasi Fasad + Papan Nama + Tema Kamar favorit, lalu ganti tampilan seluruh kost dalam 1 klik!',
+    oneTime: true,
+  },
+  {
+    id: 'builder_slot',
+    category: 'qol',
+    icon: '👷',
+    name: '+1 Slot Proyek Tukang',
+    cost: 20,
+    tag: 'Permanen',
+    desc: 'Tambah permanen kapasitas proyek pembangunan bersamaan (maks. +2 slot tambahan).',
+  },
+  // ---- Item Konsumabel Premium ----
   {
     id: 'rush_projects',
     category: 'utilitas',
@@ -218,13 +392,31 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
     desc: 'Seluruh kamar langsung bersih & kondisi 100%, ditambah +5 Reputasi kost.',
   },
   {
-    id: 'builder_slot',
+    id: 'anti_sial_30d',
     category: 'utilitas',
-    icon: '👷',
-    name: '+1 Slot Proyek Tukang',
-    cost: 20,
-    tag: 'Permanen',
-    desc: 'Tambah permanen kapasitas proyek pembangunan bersamaan (maks. +2 slot tambahan).',
+    icon: '🛡️',
+    name: 'Asuransi Anti-Sial 30 Hari',
+    cost: 10,
+    tag: 'Perlindungan',
+    desc: 'Lindungi kost selama 30 hari in-game dari kejadian kerusakan mendadak & gangguan keamanan (bisa ditumpuk maks. 90 hari).',
+  },
+  {
+    id: 'golden_lease',
+    category: 'utilitas',
+    icon: '📜',
+    name: 'Surat Kontrak Emas',
+    cost: 12,
+    tag: 'Penghuni Setia',
+    desc: 'Ikat 1 penghuni pilihan jadi betah 6 bulan ke depan: tidak pamit mendadak, kepuasan melonjak, & keandalan bayar ≥95%.',
+  },
+  {
+    id: 'rename_voucher',
+    category: 'utilitas',
+    icon: '🏷️',
+    name: 'Voucher Ganti Nama Kost & Juragan',
+    cost: 10,
+    tag: 'Identitas',
+    desc: 'Ubah nama kost dan/atau nama juragan kapan saja tanpa syarat level maupun potongan uang kas.',
   },
 ];
 
@@ -261,8 +453,22 @@ export function missionDiamonds(def: { cash: number; xp: number }): number {
   return 0.1;
 }
 
+const DECOR_ITEM_MAP: Partial<Record<DiamondShopItemId, string>> = {
+  decor_air_mancur: 'air_mancur_sultan',
+  decor_patung: 'patung_juragan',
+  decor_kucing_oren: 'kucing_oren',
+  decor_kolam_koi: 'kolam_koi',
+  decor_vespa_klasik: 'vespa_klasik',
+  decor_mobil_sport: 'mobil_sport',
+  decor_rooftop_taman: 'rooftop_taman',
+  decor_helipad_sultan: 'helipad_sultan',
+  decor_lampu_gantung: 'lampu_gantung',
+};
+
 /** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
 export function ownsDiamondItem(state: GameState, itemId: DiamondShopItemId): boolean {
+  const decId = DECOR_ITEM_MAP[itemId];
+  if (decId) return hasDecor(state, decId);
   switch (itemId) {
     case 'facade_marmer': return hasFacade(state, 'marmer');
     case 'facade_cyber': return hasFacade(state, 'cyber');
@@ -271,9 +477,14 @@ export function ownsDiamondItem(state: GameState, itemId: DiamondShopItemId): bo
     case 'sign_marmer_emas': return hasSign(state, 'marmer_emas');
     case 'theme_japandi': return hasRoomTheme(state, 'japandi');
     case 'theme_suite_hotel': return hasRoomTheme(state, 'suite_hotel');
-    case 'decor_air_mancur': return hasDecor(state, 'air_mancur_sultan');
-    case 'decor_patung': return hasDecor(state, 'patung_juragan');
+    case 'theme_gaming_rgb': return hasRoomTheme(state, 'gaming_rgb');
+    case 'theme_villa_bali': return hasRoomTheme(state, 'villa_bali');
+    case 'theme_loft_industrial': return hasRoomTheme(state, 'loft_industrial');
     case 'sultan_badge': return !!state.decor.supporterBadge;
+    case 'golden_frame': return !!state.decor.goldenFrame;
+    case 'auto_screen': return !!state.world?.autoScreen;
+    case 'smart_assist': return !!state.world?.smartAssist;
+    case 'decor_presets': return !!state.decor.presetsUnlocked;
     default: return false;
   }
 }
@@ -300,7 +511,12 @@ function unlockTheme(state: GameState, id: string): void {
 }
 
 /** Tukar Berlian (💎) di Toko Berlian — 100% eksklusif, deterministik & aman terhadap replay server. */
-export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopItemId): CommandResult {
+export function redeemDiamond(
+  state: GameState,
+  ctx: Ctx,
+  itemId: DiamondShopItemId,
+  opts?: RedeemDiamondOptions,
+): CommandResult {
   const item = DIAMOND_SHOP_BY_ID[itemId];
   if (!item) return fail('err.bad_item');
   if (item.oneTime && ownsDiamondItem(state, itemId)) return fail('err.already_has');
@@ -320,16 +536,22 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     return OK;
   }
 
-  if (itemId === 'theme_japandi' || itemId === 'theme_suite_hotel') {
+  if (
+    itemId === 'theme_japandi' ||
+    itemId === 'theme_suite_hotel' ||
+    itemId === 'theme_gaming_rgb' ||
+    itemId === 'theme_villa_bali' ||
+    itemId === 'theme_loft_industrial'
+  ) {
     state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     unlockTheme(state, itemId.slice('theme_'.length));
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
-  if (itemId === 'decor_air_mancur' || itemId === 'decor_patung') {
+  const decId = DECOR_ITEM_MAP[itemId];
+  if (decId) {
     state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
-    const decId = itemId === 'decor_air_mancur' ? 'air_mancur_sultan' : 'patung_juragan';
     if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
@@ -339,6 +561,39 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     state.decor.supporterBadge = true;
     addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'golden_frame') {
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    state.decor.goldenFrame = true;
+    addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'auto_screen') {
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    state.world.autoScreen = true;
+    for (const p of state.prospects) {
+      p.screened = fullScreenOf(p.profile);
+    }
+    addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'smart_assist') {
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    state.world.smartAssist = true;
+    state.automation = { ...(state.automation ?? {}), autoSupply: true, autoCare: true };
+    addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'decor_presets') {
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    state.decor.presetsUnlocked = true;
+    state.decor.presets ??= [null, null, null];
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
@@ -377,6 +632,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
         offer,
         expires: addDays(state.clock.date, 14),
         source: 'vip_berlian',
+        ...(state.world?.autoScreen ? { screened: fullScreenOf(profile) } : {}),
       });
       pushMessage(state, ctx, {
         from: profile.name,
@@ -414,6 +670,53 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     if (cur >= MAX_EXTRA_BUILDER_SLOTS) return fail('err.maxed');
     state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     state.world.extraBuilderSlots = cur + 1;
+    addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'anti_sial_30d') {
+    const now = state.clock.elapsedDays;
+    const curUntil = state.events.flags.anti_sial ?? 0;
+    const base = curUntil > now ? curUntil : now;
+    if (base - now >= 90) return fail('err.anti_sial_max');
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    state.events.flags.anti_sial = Math.min(now + 90, base + 30);
+    addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'golden_lease') {
+    const active = livingTenants(state).filter((t) => t.status !== 'pindah');
+    if (active.length === 0) return fail('err.no_tenant');
+    const target = (opts?.tenantId ? active.find((t) => t.id === opts.tenantId) : null)
+      ?? [...active].sort((a, b) => a.satisfaction - b.satisfaction)[0]!;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    target.goldenLeaseUntilDay = Math.max(target.goldenLeaseUntilDay ?? 0, state.clock.elapsedDays) + 180;
+    target.payReliability = Math.max(target.payReliability, 0.95);
+    target.satisfaction = Math.max(target.satisfaction, 88);
+    target.plannedStayMonths += 6;
+    if (target.status === 'pamit' && target.leaveReason === 'tidak_betah') {
+      target.status = 'tinggal';
+      target.leaveOn = null;
+      target.leaveReason = null;
+    }
+    addJournal(state, { kind: 'penghuni', textKey: 'journal.redeem_diamond', params: { item: `${item.name} (${target.name})`, cost: item.cost } });
+    return OK;
+  }
+
+  if (itemId === 'rename_voucher') {
+    const prop = state.properties[0];
+    if (!prop) return fail('err.generic');
+    const cleanKost = opts?.kostName?.trim() ?? '';
+    const cleanPlayer = opts?.playerName?.trim() ?? '';
+    if (!cleanKost && !cleanPlayer) return fail('err.name_length');
+    if (cleanKost && (cleanKost.length < 3 || cleanKost.length > 30)) return fail('err.name_length');
+    if (cleanPlayer && (cleanPlayer.length < 2 || cleanPlayer.length > 24)) return fail('err.name_length');
+    if ((cleanKost && containsProfanity(cleanKost)) || (cleanPlayer && containsProfanity(cleanPlayer))) return fail('err.profanity');
+    if ((!cleanKost || cleanKost === prop.name) && (!cleanPlayer || cleanPlayer === state.player.name)) return fail('err.already_has');
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
+    if (cleanKost) prop.name = cleanKost;
+    if (cleanPlayer) state.player.name = cleanPlayer;
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }

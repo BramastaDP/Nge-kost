@@ -14,7 +14,7 @@ import { competitionMult } from './economy';
 import { landmarkMultipliers, NORTH_PROSPECT_MULT } from './expansion';
 import { commonEffects } from './facilities';
 import { marketingMult, occupationMults, pickSource } from './marketing';
-import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
+import { fullScreenOf, generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
 import { marketRentFor } from './wellbeing';
 import type { System } from './types';
 
@@ -157,7 +157,8 @@ export const prospectsSystem: System = {
     const offer = prospectOffer(room.rent, budget);
     const id = nextId(state, 'pro');
     const source = state.campaigns.length > 0 ? pickSource(state, ctx.rng.next()) : undefined;
-    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 12), ...(source ? { source } : {}) });
+    const autoScreened = state.world?.autoScreen ? { screened: fullScreenOf(profile) } : {};
+    state.prospects.push({ id, profile, roomId: room.id, offer, expires: addDays(date, 12), ...(source ? { source } : {}), ...autoScreened });
     pushMessage(state, ctx, {
       from: profile.name,
       kind: 'prospect',

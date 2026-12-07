@@ -61,7 +61,8 @@ export const automationSystem: System = {
     if (!auto) return;
 
     if (auto.autoCare) {
-      const needsCare = allRooms(state).some((r) => r.cleanliness < 50 || r.condition < 50);
+      const limit = state.world?.smartAssist ? 65 : 50;
+      const needsCare = allRooms(state).some((r) => r.cleanliness < limit || r.condition < limit);
       if (needsCare) {
         const sum = careSummary(state);
         if (sum.rooms.length > 0 && state.finance.cash >= sum.cost) careAll(state);

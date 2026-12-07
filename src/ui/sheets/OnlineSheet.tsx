@@ -52,6 +52,8 @@ interface SocialProfileData {
     commonCount: number;
     hasWarung: boolean;
     landmarks: string[];
+    supporterBadge?: boolean;
+    goldenFrame?: boolean;
   } | null;
   hasWarnet: boolean;
   kudosCount: number;
@@ -1023,7 +1025,13 @@ export function OnlineSheet({
               style="z-index:1100;background:rgba(15,23,42,0.8);"
               onClick={() => setSelectedEntry(null)}
             >
-              <div class="juragan-profile-card" onClick={(e) => e.stopPropagation()}>
+              <div
+                class="juragan-profile-card"
+                style={(visitSocial?.snapshot?.goldenFrame || (isMine && s.state?.decor.goldenFrame))
+                  ? 'border:2px solid #eab308;box-shadow:0 0 24px rgba(234,179,8,0.45);background:linear-gradient(180deg,#fffbeb,#ffffff 32%);'
+                  : undefined}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <button
                   type="button"
                   class="online-modal-close"
@@ -1042,9 +1050,15 @@ export function OnlineSheet({
                 </div>
 
                 <div class="row" style="justify-content:center;gap:6px;align-items:center;">
-                  <b style="font-size:1.35rem;color:#0f172a;letter-spacing:-0.01em;">
-                    {selectedEntry.username}
+                  <b style={(visitSocial?.snapshot?.goldenFrame || (isMine && s.state?.decor.goldenFrame))
+                    ? 'font-size:1.35rem;color:#92400e;letter-spacing:-0.01em;'
+                    : 'font-size:1.35rem;color:#0f172a;letter-spacing:-0.01em;'}
+                  >
+                    {(visitSocial?.snapshot?.goldenFrame || (isMine && s.state?.decor.goldenFrame)) ? '✨ ' : ''}{selectedEntry.username}
                   </b>
+                  {(visitSocial?.snapshot?.supporterBadge || (isMine && s.state?.decor.supporterBadge)) && (
+                    <span class="tag gold" style="font-size:0.72rem;">👑 Sultan</span>
+                  )}
                   {selectedEntry.verified && (
                     <span
                       title="Skor terverifikasi engine simulasi anti-cheat"

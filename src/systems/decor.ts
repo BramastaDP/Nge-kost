@@ -45,6 +45,10 @@ export function decorEffects(state: GameState): DecorEffects {
   out.appeal += tier.appeal; out.prospectMult *= tier.prospect; out.sat += tier.sat;
   if (state.decor.facade !== 'mint') { out.appeal += 1; out.sat += 0.3; }
   if (state.decor.sign !== 'klasik') { out.appeal += 0.5; out.prospectMult *= 1.03; out.sat += 0.3; }
+  // Batas wajar agar koleksi dekor banyak tetap seimbang dan tidak merusak keadilan peringkat.
+  out.appeal = Math.min(25, out.appeal);
+  out.prospectMult = Math.min(1.45, out.prospectMult);
+  out.securityMult = Math.max(0.7, out.securityMult);
   return out;
 }
 
@@ -176,4 +180,38 @@ export function themeSatisfaction(room: { theme?: string }, traits: readonly str
   const th = room.theme ? ROOM_THEME_BY_ID[room.theme] : undefined;
   if (!th || th.id === 'polos') return 0;
   return 0.8 + (th.likes.some((l) => traits.includes(l)) ? 1.6 : 0);
+}
+
+export const MAX_DECOR_PRESETS = 3;
+
+/** Simpan kombinasi cat fasad + papan nama + tema kamar saat ini ke slot preset (butuh Slot Preset Tema dari Toko Berlian). */
+export function saveDecorPreset(state: GameState, slot: number, name?: string): CommandResult {
+  if (!state.decor.presetsUnlocked) return fail('err.preset_locked');
+  if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_DECOR_PRESETS) return fail('err.bad_decor');
+  const rooms = allRooms(state);
+  const firstTheme = rooms.find((r) => r.theme && r.theme !== 'polos')?.theme ?? 'polos';
+  const cleanName = (name ?? '').trim().slice(0, 20) || `Preset ${slot + 1}`;
+  if (containsProfanity(cleanName)) return fail('err.profanity');
+  const list = (state.decor.presets ??= Array.from({ length: MAX_DECOR_PRESETS }, () => null));
+  while (list.length < MAX_DECOR_PRESETS) list.push(null);
+  list[slot] = { name: cleanName, facade: state.decor.facade, sign: state.decor.sign, roomTheme: firstTheme };
+  return OK;
+}
+
+/** Terapkan preset tampilan kost dalam 1 klik (hanya memakai fasad/papan/tema yang sudah dimiliki). */
+export function applyDecorPreset(state: GameState, slot: number): CommandResult {
+  if (!state.decor.presetsUnlocked) return fail('err.preset_locked');
+  if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_DECOR_PRESETS) return fail('err.bad_decor');
+  const preset = state.decor.presets?.[slot];
+  if (!preset) return fail('err.no_preset');
+  if (FACADE_BY_ID[preset.facade] && hasFacade(state, preset.facade)) {
+    state.decor.facade = preset.facade;
+  }
+  if (SIGN_BY_ID[preset.sign] && hasSign(state, preset.sign)) {
+    state.decor.sign = preset.sign;
+  }
+  if (preset.roomTheme && ROOM_THEME_BY_ID[preset.roomTheme] && hasRoomTheme(state, preset.roomTheme)) {
+    for (const r of allRooms(state)) r.theme = preset.roomTheme;
+  }
+  return OK;
 }

@@ -179,15 +179,23 @@ export function LeaderboardTab({ onOpen, onLogin, onVisit }: { onOpen: (e: Ranke
 
   const row = (e: Ranked) => {
     const isMine = !!user && e.userId === user.id;
+    const gold = isMine && !!s.state?.decor.goldenFrame;
+    const sultan = isMine && !!s.state?.decor.supporterBadge;
     return (
-      <li key={e.id} class={`online-lb-row lb2-row ${isMine ? 'mine' : ''}`} onClick={() => onOpen(e)}>
+      <li
+        key={e.id}
+        class={`online-lb-row lb2-row ${isMine ? 'mine' : ''}`}
+        style={gold ? 'border:1.5px solid #eab308;background:linear-gradient(135deg,#fffbeb,#fef3c7);box-shadow:0 0 10px rgba(234,179,8,0.28);' : undefined}
+        onClick={() => onOpen(e)}
+      >
         <div class="lb2-row-top">
           <span class={`lb2-rank-badge r${e.rank <= 3 ? e.rank : 'n'}`}>#{e.rank}</span>
           <span class={`lb2-av ${isMine ? 'mine' : ''}`}>{initialsOf(e.username)}</span>
           <div class="lb2-meta">
             <div class="lb2-name-line">
-              <b class="lb2-name">{e.username}</b>
+              <b class="lb2-name" style={gold ? 'color:#92400e;' : undefined}>{gold ? '✨ ' : ''}{e.username}</b>
               {e.verified && <span title="Skor sah terverifikasi otomatis oleh server" class="lb2-ver">✓</span>}
+              {sultan && <span class="tag gold" style="font-size:0.65rem;padding:1px 5px;">👑 Sultan</span>}
               {isMine && <span class="tag-mine">Saya</span>}
               <Trend delta={delta(e.userId)} />
             </div>

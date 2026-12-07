@@ -93,6 +93,9 @@ function Summary({ g }: { g: GameState }) {
         )}
       </div>
       <small class="hint">{closed ? t('prospect.reg_closed_hint') : t('prospect.reg_open_hint')}</small>
+      {g.world?.autoScreen && (
+        <small style="color:#0369a1;font-weight:700;">🕶️ Kacamata Detektif Aktif — sifat, kebiasaan tersembunyi &amp; keandalan calon langsung terbongkar otomatis!</small>
+      )}
     </div>
   );
 }

@@ -10,14 +10,14 @@ import { bulkUpgrade, careAll } from '../systems/bulk';
 import { setRule, warnTenant } from '../systems/rules';
 import { acquireLandmark, addFloor, addRoom, unlockDistrict } from '../systems/expansion';
 import { claimCityMoment } from '../systems/cityMoments';
-import { redeemDiamond, type DiamondShopItemId } from '../systems/diamonds';
+import { redeemDiamond, type DiamondShopItemId, type RedeemDiamondOptions } from '../systems/diamonds';
 import { buildCommon, buyUpgrade, upgradeCommon } from '../systems/facilities';
 import { openBranch, setBranchManager, upgradeBranch } from '../systems/branches';
 import { buildOnLot, buyLot, lotById, restockAllBusinesses, restockBusiness, sellLot, upgradeLotBuilding } from '../systems/invest';
 import { restockEverything, setAutomation } from '../systems/automation';
 import { addJournal } from '../systems/journal';
 import { repayLoan, takeLoan } from '../systems/loans';
-import { buyDecor, setFacade, setRoomTheme, setSign, renameKost, upgradeBuilding } from '../systems/decor';
+import { applyDecorPreset, buyDecor, renameKost, saveDecorPreset, setFacade, setRoomTheme, setSign, upgradeBuilding } from '../systems/decor';
 import { addXp, bump, claimMission, claimMonthlyMission, claimSeasonalMission, claimWeeklyMission } from '../systems/progress';
 import { buildWarung, restockWarung, upgradeWarung } from '../systems/warung';
 import { COMMAND_XP } from '../data/progress';
@@ -103,7 +103,9 @@ export type Command =
   | { type: 'call_tukang' }
   | { type: 'pay_thr' }
   | { type: 'claim_city_moment' }
-  | { type: 'redeem_diamond'; itemId: DiamondShopItemId };
+  | { type: 'save_decor_preset'; slot: number; name?: string }
+  | { type: 'apply_decor_preset'; slot: number }
+  | ({ type: 'redeem_diamond'; itemId: DiamondShopItemId } & RedeemDiamondOptions);
 
 /** Penghitung tindakan yang dipakai misi. */
 const STAT_OF: Partial<Record<Command['type'], string>> = {
@@ -224,6 +226,8 @@ function run(state: GameState, ctx: Ctx, cmd: Command): CommandResult {
     case 'call_tukang': return callTukang(state, ctx);
     case 'pay_thr': return payThr(state);
     case 'claim_city_moment': return claimCityMoment(state, ctx);
-    case 'redeem_diamond': return redeemDiamond(state, ctx, cmd.itemId);
+    case 'save_decor_preset': return saveDecorPreset(state, cmd.slot, cmd.name);
+    case 'apply_decor_preset': return applyDecorPreset(state, cmd.slot);
+    case 'redeem_diamond': return redeemDiamond(state, ctx, cmd.itemId, cmd);
   }
 }

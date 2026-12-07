@@ -19,6 +19,8 @@ interface KostSnapshot {
   commonCount: number;
   hasWarung: boolean;
   landmarks: string[];
+  supporterBadge?: boolean;
+  goldenFrame?: boolean;
 }
 
 export interface GuestbookEntry {
@@ -101,6 +103,8 @@ function extractSnapshot(stateJson: unknown): KostSnapshot | null {
     commonCount: Array.isArray(prop?.common) ? prop.common.length : 0,
     hasWarung: Number(s.warung?.level ?? 0) > 0,
     landmarks,
+    supporterBadge: !!s.decor?.supporterBadge,
+    goldenFrame: !!s.decor?.goldenFrame,
   };
 }
 

@@ -19,6 +19,13 @@ export const DECOR_ITEMS: DecorItem[] = [
   { id: 'mural', icon: '🎨', cost: 1_500_000, appeal: 1.5, sat: 0.5 },
   { id: 'air_mancur_sultan', icon: '⛲', cost: 0, appeal: 4.5, sat: 1.4, prospect: 1.07, exclusive: true },
   { id: 'patung_juragan', icon: '🗽', cost: 0, appeal: 5.5, sat: 1.5, prospect: 1.1, exclusive: true },
+  { id: 'kucing_oren', icon: '🐈', cost: 0, appeal: 4.0, sat: 1.5, prospect: 1.06, exclusive: true },
+  { id: 'kolam_koi', icon: '🐟', cost: 0, appeal: 4.5, sat: 1.6, prospect: 1.07, exclusive: true },
+  { id: 'vespa_klasik', icon: '🛵', cost: 0, appeal: 3.5, sat: 1.0, prospect: 1.05, exclusive: true },
+  { id: 'mobil_sport', icon: '🏎️', cost: 0, appeal: 6.0, sat: 1.2, prospect: 1.1, exclusive: true },
+  { id: 'rooftop_taman', icon: '🌿', cost: 0, appeal: 5.0, sat: 1.8, prospect: 1.08, exclusive: true },
+  { id: 'helipad_sultan', icon: '🚁', cost: 0, appeal: 7.0, sat: 1.5, prospect: 1.12, exclusive: true },
+  { id: 'lampu_gantung', icon: '✨', cost: 0, appeal: 3.5, sat: 1.5, prospect: 1.06, security: 0.9, exclusive: true },
 ];
 
 export const DECOR_BY_ID = Object.fromEntries(DECOR_ITEMS.map((d) => [d.id, d])) as Record<string, DecorItem>;
@@ -79,6 +86,9 @@ export const ROOM_THEMES: RoomTheme[] = [
   { id: 'ungu', wall: '#ece4f4', accent: '#8e6bbf', likes: ['nokturnal', 'ramah'] },
   { id: 'japandi', wall: '#f2eadc', accent: '#9c6644', likes: ['rapi', 'pendiam', 'hemat', 'religius'], exclusive: true },
   { id: 'suite_hotel', wall: '#e6ecf5', accent: '#c59b27', likes: ['ramah', 'boros', 'rapi', 'nokturnal'], exclusive: true },
+  { id: 'gaming_rgb', wall: '#201b3a', accent: '#a855f7', likes: ['nokturnal', 'boros', 'ramah', 'pendiam'], exclusive: true },
+  { id: 'villa_bali', wall: '#f5ead6', accent: '#2d8a68', likes: ['ramah', 'rapi', 'hemat', 'religius'], exclusive: true },
+  { id: 'loft_industrial', wall: '#dedad2', accent: '#b45309', likes: ['rapi', 'pendiam', 'nokturnal', 'boros'], exclusive: true },
 ];
 export const ROOM_THEME_BY_ID = Object.fromEntries(ROOM_THEMES.map((t) => [t.id, t])) as Record<string, RoomTheme>;
 export const ROOM_THEME_COST = 180_000;

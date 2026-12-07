@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatRupiah } from '../../i18n/format';
-import { allRooms } from '../../engine/helpers';
+import { allRooms, findRoom, livingTenants } from '../../engine/helpers';
+import { containsProfanity } from '../../online/profanity';
 import {
   DIAMOND_SHOP,
   diamondsOf,
@@ -24,29 +25,52 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [leaseTenantId, setLeaseTenantId] = useState<string>('');
+  const [newKostName, setNewKostName] = useState<string>(g.properties[0]?.name ?? '');
+  const [newPlayerName, setNewPlayerName] = useState<string>(g.player.name ?? '');
 
   const extraSlots = g.world?.extraBuilderSlots ?? 0;
   const reserved = new Set(g.prospects.map((p) => p.roomId));
   const vacantCount = allRooms(g).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id)).length;
+  const activeTenants = livingTenants(g).filter((tn) => tn.status !== 'pindah');
+  const pickedTenant = activeTenants.find((tn) => tn.id === leaseTenantId) ?? activeTenants[0] ?? null;
+  const antiSialLeft = Math.max(0, (g.events.flags.anti_sial ?? 0) - g.clock.elapsedDays);
   const onlineUser = store.online.currentUser();
   const isLoggedIn = !!onlineUser && !onlineUser.isGuest && !!onlineUser.username;
   const saweriaCode = isLoggedIn ? `NK-${onlineUser.username}` : '';
+
+  const renameKostTrim = newKostName.trim();
+  const renamePlayerTrim = newPlayerName.trim();
+  const renameChanged =
+    (renameKostTrim.length >= 3 && renameKostTrim.length <= 30 && renameKostTrim !== (g.properties[0]?.name ?? '')) ||
+    (renamePlayerTrim.length >= 2 && renamePlayerTrim.length <= 24 && renamePlayerTrim !== g.player.name);
+  const renameProfane = containsProfanity(renameKostTrim) || containsProfanity(renamePlayerTrim);
 
   const blockerOf = (item: DiamondShopItem): string | null => {
     if (item.oneTime && ownsDiamondItem(g, item.id)) return '✓ Sudah Dimiliki';
     if (item.id === 'rush_projects' && g.projects.length === 0) return 'Belum ada proyek tukang berjalan';
     if (item.id === 'vip_prospects' && vacantCount === 0) return 'Belum ada kamar kosong tersedia';
     if (item.id === 'builder_slot' && extraSlots >= MAX_EXTRA_BUILDER_SLOTS) return 'Slot tukang berlian sudah maksimal (2/2)';
+    if (item.id === 'anti_sial_30d' && antiSialLeft >= 90) return 'Perlindungan sudah maksimal (90 hari)';
+    if (item.id === 'golden_lease' && activeTenants.length === 0) return 'Belum ada penghuni aktif';
+    if (item.id === 'rename_voucher' && renameProfane) return 'Nama mengandung kata tidak pantas';
+    if (item.id === 'rename_voucher' && !renameChanged) return 'Ubah nama kost (3-30 huruf) atau juragan (2-24 huruf)';
     if (bal < item.cost) return `Butuh ${formatDiamonds(item.cost)} 💎 (kurang ${formatDiamonds(roundDiamonds(item.cost - bal))} 💎)`;
     return null;
   };
 
   const buy = (item: DiamondShopItem) => {
-    const res = store.dispatch({ type: 'redeem_diamond', itemId: item.id });
+    const extra =
+      item.id === 'golden_lease' && pickedTenant
+        ? { tenantId: pickedTenant.id }
+        : item.id === 'rename_voucher'
+          ? { kostName: renameKostTrim, playerName: renamePlayerTrim }
+          : {};
+    const res = store.dispatch({ type: 'redeem_diamond', itemId: item.id, ...extra });
     if (!res.ok) {
       setNotice({ ok: false, text: t(res.error ?? 'err.generic') });
     } else {
-      setNotice({ ok: true, text: `Berhasil membuka ${item.name} dengan ${item.cost} 💎!` });
+      setNotice({ ok: true, text: `Berhasil menggunakan ${item.name} (${formatDiamonds(item.cost)} 💎)!` });
     }
   };
 
@@ -87,7 +111,11 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
               ? `Kamar kosong siap: ${vacantCount}`
               : item.id === 'builder_slot'
                 ? `Slot tambahan: ${extraSlots}/${MAX_EXTRA_BUILDER_SLOTS} (kapasitas kini: ${builderCapacity(g)} proyek)`
-                : null;
+                : item.id === 'anti_sial_30d'
+                  ? antiSialLeft > 0
+                    ? `🛡️ Aktif: sisa ${antiSialLeft} hari (bisa ditumpuk maks. 90 hari)`
+                    : 'Belum aktif — melindungi dari event kerusakan & keamanan'
+                  : null;
         return (
           <li key={item.id} class={`card ${owned ? 'active' : !block ? 'active' : ''}`}>
             <div class="row between">
@@ -96,6 +124,40 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
             </div>
             <small class="hint">{item.desc}</small>
             {extraMeta && <small class="hint">ℹ️ {extraMeta}</small>}
+            {item.id === 'golden_lease' && activeTenants.length > 0 && (
+              <label class="stack-label" style="margin-top:4px;">
+                <small>Pilih penghuni penerima Kontrak Emas:</small>
+                <select value={pickedTenant?.id ?? ''} onChange={(e) => setLeaseTenantId((e.target as HTMLSelectElement).value)}>
+                  {activeTenants.map((tn) => {
+                    const rm = tn.roomId ? findRoom(g, tn.roomId) : undefined;
+                    const activeG = tn.goldenLeaseUntilDay && tn.goldenLeaseUntilDay > g.clock.elapsedDays;
+                    return (
+                      <option key={tn.id} value={tn.id}>
+                        {tn.name} ({rm?.name ?? '-'} · Puas {Math.round(tn.satisfaction)}%{activeG ? ' · ✨ Emas' : ''})
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            )}
+            {item.id === 'rename_voucher' && (
+              <div class="stack" style="gap:6px;margin-top:4px;">
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={newKostName}
+                  placeholder="Nama Kost Baru (3–30 huruf)"
+                  onInput={(e) => setNewKostName((e.target as HTMLInputElement).value)}
+                />
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={newPlayerName}
+                  placeholder="Nama Juragan Baru (2–24 huruf)"
+                  onInput={(e) => setNewPlayerName((e.target as HTMLInputElement).value)}
+                />
+              </div>
+            )}
             {!owned && (
               <button
                 type="button"
@@ -104,7 +166,7 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
                 title={block ?? undefined}
                 onClick={() => buy(item)}
               >
-                {block && bal >= item.cost ? block : `Tukar 💎 ${item.cost}`}
+                {block && bal >= item.cost ? block : `Tukar 💎 ${formatDiamonds(item.cost)}`}
               </button>
             )}
           </li>
@@ -141,11 +203,13 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
         onChange={setTab}
         tabs={[
           { id: 'eksklusif', label: '✨ Eksklusif' },
-          { id: 'utilitas', label: '⚡ Utilitas' },
+          { id: 'qol', label: '🤖 QoL' },
+          { id: 'utilitas', label: '⚡ Konsumabel' },
           { id: 'topup', label: '💛 Saweria' },
         ]}
       >
         {tab === 'eksklusif' && renderItems(DIAMOND_SHOP.filter((x) => x.category === 'eksklusif'))}
+        {tab === 'qol' && renderItems(DIAMOND_SHOP.filter((x) => x.category === 'qol'))}
         {tab === 'utilitas' && renderItems(DIAMOND_SHOP.filter((x) => x.category === 'utilitas'))}
         {tab === 'topup' && (
           <div class="stack">

@@ -94,9 +94,12 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
   return (
     <>
       <header class="hud-top">
-        <div class="hud-id">
+        <div
+          class="hud-id"
+          style={g.decor.goldenFrame ? 'border:1.5px solid #eab308;background:linear-gradient(135deg,#fffbeb,#fef3c7);box-shadow:0 0 10px rgba(234,179,8,0.35);border-radius:10px;padding:3px 8px;' : undefined}
+        >
           <div class="hud-id-head">
-            <b>{prop.name.toUpperCase()}</b>
+            <b style={g.decor.goldenFrame ? 'color:#92400e;' : undefined}>{g.decor.goldenFrame ? '✨ ' : ''}{prop.name.toUpperCase()}</b>
             {g.decor.supporterBadge && <span class="hud-lv-pill" style="background:linear-gradient(135deg,#fef08a,#eab308);color:#422006;" title="Lencana Eksklusif Juragan Sultan">👑 Sultan</span>}
             <span class="hud-lv-pill" title={t('hud.level', { n: lv.level, into: lv.into, need: lv.need })}>Lv {lv.level}</span>
           </div>
@@ -159,6 +162,16 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
         >
           💎 {formatDiamonds(diamondsOf(g))}
         </button>
+        {(g.events.flags.anti_sial ?? 0) > g.clock.elapsedDays && (
+          <button
+            class="chip"
+            style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:#10b981;color:#065f46;font-weight:800;"
+            title="Asuransi Anti-Sial aktif: kost terlindung dari kejadian kerusakan & keamanan"
+            onClick={() => go('berlian')}
+          >
+            🛡️ {Math.max(1, (g.events.flags.anti_sial ?? 0) - g.clock.elapsedDays)}h
+          </button>
+        )}
         <span class="chip stars" title={t('hud.stars', { n: stars })}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
         {season && (
           <button class="chip" onClick={() => open('musim')} title={t(`seasondesc.${season.id}`)}>

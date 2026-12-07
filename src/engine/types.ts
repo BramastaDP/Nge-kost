@@ -130,6 +130,8 @@ export interface Tenant extends TenantProfile {
   lastRaiseDay: number;
   /** Pelanggaran aturan yang belum ditegur: id aturan. */
   openViolations: RuleId[];
+  /** Hari berjalan batas perlindungan Surat Kontrak Emas (penghuni sangat betah & patuh bayar). */
+  goldenLeaseUntilDay?: number;
 }
 
 export interface Invoice {
@@ -324,6 +326,13 @@ export interface AutomationState {
   autoCollect?: boolean;
 }
 
+export interface DecorPreset {
+  name: string;
+  facade: string;
+  sign: string;
+  roomTheme?: string;
+}
+
 export interface DecorState {
   owned: string[];
   facade: string;
@@ -336,6 +345,12 @@ export interface DecorState {
   ownedThemes?: string[];
   /** Lencana eksklusif Juragan Sultan dari Toko Berlian. */
   supporterBadge?: boolean;
+  /** Bingkai & nama berkilau emas di HUD, profil, dan papan peringkat. */
+  goldenFrame?: boolean;
+  /** Slot simpanan preset tema kost terbuka (maks. 3 slot). */
+  presetsUnlocked?: boolean;
+  /** Preset tema tersimpan (cat + papan nama + tema kamar). */
+  presets?: (DecorPreset | null)[];
 }
 
 export type JournalKind = 'penghuni' | 'keuangan' | 'bangunan' | 'cerita' | 'prestasi';
@@ -429,6 +444,10 @@ export interface WorldState {
   lastMomentDay?: number;
   /** Slot proyek tukang permanen tambahan dari Toko Berlian (maks. 2). */
   extraBuilderSlots?: number;
+  /** Kacamata Detektif permanen: calon penghuni otomatis tersaring penuh saat datang. */
+  autoScreen?: boolean;
+  /** Asisten Pintar permanen: auto-supply (<35%) & auto-rawat (<65%) dengan diskon operasional 15%. */
+  smartAssist?: boolean;
 }
 
 export type MonthlyMissionKind = 'profit' | 'avg_sat' | 'clean_rooms' | 'care_actions' | 'occupancy';

@@ -372,6 +372,101 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
           </g>
         );
       })()}
+      {g.decor.owned.includes('kucing_oren') && (() => {
+        const ct = project(fp.x + 0.55, fp.y + fp.d + 0.52, 0);
+        return (
+          <g transform={`translate(${ct.sx},${ct.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1.2} rx={4.5} ry={1.7} fill="#00000028" />
+            <g class="bob">
+              <ellipse cx={0} cy={-2.2} rx={3.6} ry={2.4} fill="#f59e0b" stroke="#b45309" stroke-width={0.45} />
+              <circle cx={3} cy={-4.5} r={2.2} fill="#fbbf24" stroke="#b45309" stroke-width={0.45} />
+              <polygon points="1.5,-6.2 2.2,-8.2 3,-6.4" fill="#f59e0b" />
+              <polygon points="3.3,-6.4 4.2,-8.2 4.7,-6.1" fill="#f59e0b" />
+              <path d="M-3.5 -2.5 Q-6.5 -6 -4.8 -7.5" fill="none" stroke="#d97706" stroke-width={1.1} stroke-linecap="round" />
+            </g>
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('kolam_koi') && (() => {
+        const kp = project(fp.x + fp.w * 0.25, fp.y + fp.d + 0.65, 0);
+        return (
+          <g transform={`translate(${kp.sx},${kp.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={10.5} ry={4.8} fill="#78716c" stroke="#44403c" stroke-width={0.7} />
+            <ellipse cx={0} cy={0.8} rx={8.4} ry={3.5} fill="#0ea5e9" />
+            <ellipse class="sway" cx={-2.8} cy={0.3} rx={2.2} ry={0.9} fill="#f97316" />
+            <ellipse class="sway" style="animation-delay:0.6s" cx={2.5} cy={1.3} rx={2} ry={0.8} fill="#fef3c7" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('vespa_klasik') && (() => {
+        const vp = project(fp.x + 0.25, fp.y + fp.d + 0.85, 0);
+        return (
+          <g transform={`translate(${vp.sx},${vp.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1.4} rx={6.5} ry={2.2} fill="#00000030" />
+            <circle cx={-3.4} cy={0} r={2} fill="#1f2937" />
+            <circle cx={3.6} cy={0} r={2} fill="#1f2937" />
+            <path d="M-5 -1.5 Q-2 -5 2.5 -4.5 L4.5 -1 Z" fill="#5eead4" stroke="#0f766e" stroke-width={0.6} />
+            <rect x={-1.5} y={-5.8} width={4} height={1.8} rx={0.7} fill="#78350f" />
+            <line x1={3} y1={-4.5} x2={4.2} y2={-8.2} stroke="#0f766e" stroke-width={1.1} />
+            <circle cx={4.6} cy={-8.4} r={1.2} fill="#fef08a" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('mobil_sport') && (() => {
+        const mc = project(fp.x + fp.w * 0.72, fp.y + fp.d + 0.92, 0);
+        return (
+          <g transform={`translate(${mc.sx},${mc.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1.8} rx={13} ry={3.8} fill="#00000038" />
+            <path d="M-11 0 L-9 -4.8 L-3 -7.8 L5 -7.5 L11 -3.8 L12 0 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width={0.7} />
+            <path d="M-4.5 -4.6 L-2 -6.8 L4.2 -6.6 L6.2 -4.4 Z" fill="#bae6fd" opacity={0.9} />
+            <line x1={-9.5} y1={-2.2} x2={10.5} y2={-2.2} stroke="#facc15" stroke-width={0.9} />
+            <circle cx={-6.5} cy={0.5} r={2.3} fill="#111827" stroke="#eab308" stroke-width={0.6} />
+            <circle cx={6.5} cy={0.5} r={2.3} fill="#111827" stroke="#eab308" stroke-width={0.6} />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('rooftop_taman') && (() => {
+        const rt = project(fp.x + fp.w * 0.62, fp.y + fp.d * 0.38, H);
+        return (
+          <g transform={`translate(${rt.sx},${rt.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={14} ry={6} fill="#22c55e" stroke="#15803d" stroke-width={0.8} opacity={0.92} />
+            <circle cx={-7} cy={-2} r={4.2} fill="#16a34a" />
+            <circle cx={6} cy={-2.5} r={4.5} fill="#4ade80" />
+            <circle cx={0} cy={-3.5} r={3.8} fill="#15803d" />
+            <rect x={-5} y={-8} width={10} height={1.4} fill="#92400e" />
+            <line x1={-4.5} y1={-8} x2={-4.5} y2={0} stroke="#92400e" stroke-width={1} />
+            <line x1={4.5} y1={-8} x2={4.5} y2={0} stroke="#92400e" stroke-width={1} />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('helipad_sultan') && (() => {
+        const hp = project(fp.x + fp.w * 0.36, fp.y + fp.d * 0.62, H + 0.5);
+        return (
+          <g transform={`translate(${hp.sx},${hp.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={0} rx={15} ry={7.2} fill="#334155" stroke="#facc15" stroke-width={1.3} />
+            <ellipse cx={0} cy={0} rx={11.5} ry={5.3} fill="none" stroke="#fde047" stroke-width={0.9} stroke-dasharray="3 2" />
+            <text y={2.4} text-anchor="middle" font-size={8.5} font-weight={900} fill="#facc15">H</text>
+            <circle class="twinkle" cx={-13} cy={0} r={1.3} fill="#ef4444" />
+            <circle class="twinkle" cx={13} cy={0} r={1.3} fill="#22c55e" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('lampu_gantung') && (() => {
+        const a = project(fp.x, fp.y + fp.d + 0.08, H - 4);
+        const b = project(fp.x + fp.w, fp.y + fp.d + 0.08, H - 4);
+        const pts = Array.from({ length: 7 }, (_, i) => {
+          const tt = i / 6;
+          return { x: a.sx + (b.sx - a.sx) * tt, y: a.sy + (b.sy - a.sy) * tt + Math.sin(tt * Math.PI) * 5 };
+        });
+        return (
+          <g pointer-events="none">
+            <path d={`M${a.sx} ${a.sy} Q${(a.sx + b.sx) / 2} ${(a.sy + b.sy) / 2 + 8} ${b.sx} ${b.sy}`} fill="none" stroke="#475569" stroke-width={0.7} />
+            {pts.map((pt, i) => (
+              <circle key={`sl${i}`} class="twinkle" cx={pt.x} cy={pt.y} r={1.8} fill={i % 2 === 0 ? '#fde047' : '#fdba74'} />
+            ))}
+          </g>
+        );
+      })()}
       {bikes}
       {wins}
       {laundry}

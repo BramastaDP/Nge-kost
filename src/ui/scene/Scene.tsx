@@ -686,6 +686,103 @@ export function Scene({ g, hour, selectedRoom, hasSheet = false, onRoom, onShop,
           </g>
         ))}
 
+        {/* Dekor eksklusif Toko Berlian (tampil di Kost & saat dikunjungi teman) */}
+        {g.decor.owned.includes('rooftop_taman') && (
+          <g transform={`translate(${bx + kostW * 0.24},${bTop - 2})`} pointer-events="none">
+            <rect x={-24} y={-15} width={48} height={2.5} fill="#92400e" />
+            <line x1={-21} y1={-15} x2={-21} y2={0} stroke="#78350f" stroke-width={2} />
+            <line x1={21} y1={-15} x2={21} y2={0} stroke="#78350f" stroke-width={2} />
+            <circle cx={-12} cy={-4} r={6} fill="#16a34a" />
+            <circle cx={0} cy={-6} r={7} fill="#22c55e" />
+            <circle cx={13} cy={-4} r={6} fill="#15803d" />
+            <circle cx={-5} cy={-15} r={3.5} fill="#4ade80" />
+            <circle cx={8} cy={-15} r={3.5} fill="#4ade80" />
+          </g>
+        )}
+        {g.decor.owned.includes('helipad_sultan') && (
+          <g transform={`translate(${bx + kostW * 0.78},${bTop - 3})`} pointer-events="none">
+            <rect x={-26} y={-5} width={52} height={5} rx={1.5} fill="#334155" stroke="#facc15" stroke-width={1.2} />
+            <text x={0} y={-1} text-anchor="middle" font-size={5.5} font-weight={900} fill="#fde047">HELIPAD · H</text>
+            <circle class="twinkle" cx={-23} cy={-6.5} r={1.6} fill="#ef4444" />
+            <circle class="twinkle" cx={23} cy={-6.5} r={1.6} fill="#22c55e" />
+          </g>
+        )}
+        {g.decor.owned.includes('lampu_gantung') && (
+          <g pointer-events="none">
+            <path d={`M${bx - 6} ${bTop + 6} Q${bx + kostW * 0.5} ${bTop + 18} ${bx + kostW + 6} ${bTop + 6}`} fill="none" stroke="#475569" stroke-width={1} />
+            {Array.from({ length: 11 }, (_, i) => {
+              const tt = i / 10;
+              const lx = bx - 6 + (kostW + 12) * tt;
+              const ly = bTop + 6 + Math.sin(tt * Math.PI) * 11;
+              return (
+                <g key={`str_${i}`}>
+                  <circle class="twinkle" cx={lx} cy={ly + 1.5} r={2.3} fill={i % 2 === 0 ? '#fde047' : '#fdba74'} />
+                  {night > 0.1 && <circle cx={lx} cy={ly + 1.5} r={11} fill="url(#lampGlow)" opacity={night * 0.75} />}
+                </g>
+              );
+            })}
+          </g>
+        )}
+        {g.decor.owned.includes('air_mancur_sultan') && (
+          <g transform={`translate(${bx + kostW * 0.5},${yGround + 5})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={16} ry={5} fill="#efe7d4" stroke="#ca8a04" stroke-width={1.1} />
+            <ellipse cx={0} cy={0.5} rx={12.5} ry={3.6} fill="#38bdf8" />
+            <rect x={-2.2} y={-10} width={4.4} height={10} rx={1} fill="#f4d57a" stroke="#a16207" stroke-width={0.6} />
+            <path class="twinkle" d="M0 -10 Q-7 -18 -9 -2 M0 -10 Q7 -18 9 -2" fill="none" stroke="#e0f7ff" stroke-width={1.3} stroke-linecap="round" />
+          </g>
+        )}
+        {g.decor.owned.includes('patung_juragan') && (
+          <g transform={`translate(${bx + kostW - 22},${yGround + 4})`} pointer-events="none">
+            <rect x={-5.5} y={-6} width={11} height={6} rx={1} fill="#f5f2eb" stroke="#b8964c" stroke-width={0.8} />
+            <rect x={-2.8} y={-16} width={5.6} height={10} rx={1.6} fill="#facc15" stroke="#a16207" stroke-width={0.6} />
+            <circle cx={0} cy={-18.8} r={2.8} fill="#fde047" stroke="#a16207" stroke-width={0.6} />
+            <polygon points="-3,-21.6 0,-25.5 3,-21.6" fill="#eab308" />
+          </g>
+        )}
+        {g.decor.owned.includes('kolam_koi') && (
+          <g transform={`translate(${bx + 36},${yGround + 6})`} pointer-events="none">
+            <ellipse cx={0} cy={0} rx={14} ry={4.6} fill="#78716c" stroke="#44403c" stroke-width={0.8} />
+            <ellipse cx={0} cy={-0.3} rx={11.5} ry={3.4} fill="#0ea5e9" />
+            <ellipse class="sway" cx={-4} cy={-0.8} rx={2.6} ry={1} fill="#f97316" />
+            <ellipse class="sway" style="animation-delay:0.5s" cx={3.5} cy={0.5} rx={2.4} ry={0.9} fill="#fef3c7" />
+          </g>
+        )}
+        {g.decor.owned.includes('kucing_oren') && (
+          <g transform={`translate(${bx + kostW * 0.28},${yGround + 8})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={5.5} ry={1.8} fill="#00000028" />
+            <g class="bob">
+              <ellipse cx={0} cy={-2.8} rx={4.5} ry={2.8} fill="#f59e0b" stroke="#b45309" stroke-width={0.5} />
+              <circle cx={3.6} cy={-5.5} r={2.7} fill="#fbbf24" stroke="#b45309" stroke-width={0.5} />
+              <polygon points="1.8,-7.5 2.6,-10 3.7,-7.8" fill="#f59e0b" />
+              <polygon points="4,-7.8 5,-10 5.6,-7.4" fill="#f59e0b" />
+              <circle cx={4.6} cy={-5.6} r={0.55} fill="#1f2937" />
+              <path d="M-4.2 -3 Q-8 -7.5 -5.8 -9.2" fill="none" stroke="#d97706" stroke-width={1.3} stroke-linecap="round" />
+            </g>
+          </g>
+        )}
+        {g.decor.owned.includes('vespa_klasik') && (
+          <g transform={`translate(${bx - 28},${yGround + 16})`} pointer-events="none">
+            <ellipse cx={0} cy={1.8} rx={9} ry={2.4} fill="#00000030" />
+            <circle cx={-4.6} cy={0} r={2.8} fill="#1f2937" />
+            <circle cx={5} cy={0} r={2.8} fill="#1f2937" />
+            <path d="M-7 -1.5 Q-3 -6.5 3.5 -6 L6.2 -1 Z" fill="#5eead4" stroke="#0f766e" stroke-width={0.8} />
+            <rect x={-2.2} y={-7.6} width={5.2} height={2.2} rx={0.8} fill="#78350f" />
+            <line x1={4.2} y1={-6} x2={5.8} y2={-11} stroke="#0f766e" stroke-width={1.4} />
+            <circle cx={6.3} cy={-11.2} r={1.6} fill="#fef08a" />
+          </g>
+        )}
+        {g.decor.owned.includes('mobil_sport') && (
+          <g transform={`translate(${bx + kostW + 58},${yGround + 22})`} pointer-events="none">
+            <ellipse cx={0} cy={2.4} rx={21} ry={4.6} fill="#0000003a" />
+            <path d="M-18 0 L-15 -7 L-6 -11.5 L7 -11 L17 -5.5 L19 0 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width={0.9} />
+            <path d="M-7.5 -6.6 L-4.2 -10 L6 -9.8 L9.5 -6.4 Z" fill="#bae6fd" opacity={0.92} />
+            <line x1={-15.5} y1={-3.2} x2={16.5} y2={-3.2} stroke="#facc15" stroke-width={1.2} />
+            <circle cx={-10.5} cy={0.8} r={3.4} fill="#111827" stroke="#eab308" stroke-width={0.9} />
+            <circle cx={10.5} cy={0.8} r={3.4} fill="#111827" stroke="#eab308" stroke-width={0.9} />
+            {night > 0.15 && <ellipse cx={21} cy={-2.8} rx={4} ry={1.6} fill="#fef08a" opacity={0.9} />}
+          </g>
+        )}
+
         <SceneTierDeco g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night }} />
         <SceneCommons g={g} geo={{ bx, kostW, bTop, yGround, floorH: FLOOR_H, roomH: ROOM_H, floors: floors.length, night, viewW }} />
         {/* penghuni sedang memasak di dapur bersama atau nongkrong di taman/warung */}

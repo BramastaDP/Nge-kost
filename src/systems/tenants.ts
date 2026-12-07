@@ -241,9 +241,11 @@ export const tenantsSystem: System = {
         continue;
       }
 
+      const golden = !!t.goldenLeaseUntilDay && state.clock.elapsedDays < t.goldenLeaseUntilDay;
+      if (golden && t.satisfaction < 68) t.satisfaction = 68;
       let reason: LeaveReason | null = null;
       if (lived >= t.plannedStayMonths) reason = ctx.rng.pick(OCCUPATION_BY_ID[t.occupation].reasons);
-      else if (t.satisfaction < 35 && ctx.rng.chance(0.25)) reason = 'tidak_betah';
+      else if (!golden && t.satisfaction < 35 && ctx.rng.chance(0.25)) reason = 'tidak_betah';
       if (!reason) continue;
 
       t.status = 'pamit';
@@ -320,6 +322,15 @@ export function evictTenant(state: GameState, ctx: Ctx, tenantId: string): Comma
   return OK;
 }
 
+
+/** Hasil penyaringan penuh (dipakai Kacamata Detektif permanen dari Toko Berlian): seluruh sifat, kebiasaan, & keandalan langsung terlihat. */
+export function fullScreenOf(pr: TenantProfile): ProspectScreen {
+  return {
+    traits: [...pr.traits],
+    habits: [...pr.habits],
+    reliability: pr.payReliability >= 0.7 ? 'baik' : pr.payReliability >= 0.45 ? 'sedang' : 'ragu',
+  };
+}
 
 /**
  * Saring calon penghuni: tanya-tanya, minta KTP dan referensi. Sifat dan kebiasaan bisa terungkap
