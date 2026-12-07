@@ -7,6 +7,7 @@ interface ApiRes { status(code: number): ApiRes; json(body: unknown): void }
 export const EVENT_NAMES = new Set([
   'tutorial_done', 'first_rent', 'day_7', 'day_30', 'day_100', 'day_365', 'level_up',
   'daily_claim', 'redeem', 'visit', 'sheet_open', 'client_error', 'account_deleted',
+  'branch_open', 'pondok_accept', 'pondok_activity', 'moment_claim',
 ]);
 
 /** Penerima peristiwa analitik dari game. Tanpa login pun diterima (dibatasi per IP), dengan login terkait akunnya. */

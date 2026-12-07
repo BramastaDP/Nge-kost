@@ -2071,6 +2071,7 @@ async function audit() {
 // ===== ANALITIK =====
 const EVENT_LABEL = {
   tutorial_done: 'Selesai tutorial', first_rent: 'Menerima penghuni pertama', day_7: 'Bertahan sampai hari ke-7', day_30: 'Hari ke-30', day_100: 'Hari ke-100', day_365: 'Hari ke-365',
+  branch_open: 'Membuka kost cabang', pondok_accept: 'Menerima penghuni pondok', pondok_activity: 'Kegiatan pondok', moment_claim: 'Mengambil momen kota',
   level_up: 'Naik level', daily_claim: 'Klaim absen harian', redeem: 'Tukar kode redeem', visit: 'Bonus kunjungan', sheet_open: 'Membuka panel', client_error: 'Galat di perangkat pemain',
 };
 async function analitik() {
@@ -2107,6 +2108,15 @@ async function analitik() {
               h('thead', {}, h('tr', {}, ['Panel', 'Dibuka'].map((x) => h('th', { text: x })))),
               h('tbody', {}, r.sheets.map((x) => h('tr', {}, h('td', { class: 'mono', text: x.s }), h('td', { class: 'num', text: num(x.count) }))))))))
       ,
+      h('div', { class: 'card' },
+        h('div', { class: 'card-head' }, h('h3', { text: 'Kesehatan Verifikasi Skor' }), h('small', { text: 'Skor peringkat yang terbukti lewat pemutaran ulang server' })),
+        (() => {
+          const v = r.verify || { total: 0, verified: 0 };
+          const pct = v.total ? Math.round((v.verified / v.total) * 100) : 0;
+          return h('div', { class: 'hero-strip' },
+            h('div', { class: 'kpi' }, h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Skor terverifikasi' })), h('div', { class: 'kpi-val num', text: pct + '%' }), h('div', { class: 'kpi-sub', text: `${num(v.verified)} dari ${num(v.total)} entri` })),
+            h('div', { class: 'kpi' }, h('div', { class: 'kpi-top' }, h('span', { class: 'kpi-label', text: 'Belum terverifikasi' })), h('div', { class: 'kpi-val num', text: num(Math.max(0, v.total - v.verified)) }), h('div', { class: 'kpi-sub', text: 'Rekaman versi lama atau mesin berbeda wajar tampil di sini' })));
+        })()),
       h('div', { class: 'card' },
         h('div', { class: 'card-head' }, h('h3', { text: `Galat dari Perangkat Pemain (${r.errors.length})` }), h('small', { text: 'Dikelompokkan berdasarkan pesan' })),
         r.errors.length === 0 ? h('div', { class: 'empty', text: 'Tidak ada galat tercatat.' })

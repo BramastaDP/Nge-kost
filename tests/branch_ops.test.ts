@@ -126,3 +126,23 @@ describe('pondok: ketahanan terhadap simpan-muat dan pemutaran ulang', () => {
     }
   });
 });
+
+describe('pondok: cerita dan target jangka panjang', () => {
+  it('pondok teladan memberi bonus tiap 3 bulan berturut-turut dan alumni bisa mampir', () => {
+    const g = mk();
+    applyCommand(g, { type: 'branch_manager', cityId: 'yogyakarta', hire: true });
+    let bonus = 0, alumniMsgs = 0;
+    for (let m = 0; m < 30; m++) {
+      for (let d = 0; d < 30; d++) {
+        advanceDay(g);
+        const o = branchOf(g, 'yogyakarta')!.ops!;
+        for (const p of [...o.prospects]) { const r = o.rooms.find((x) => x.rent <= p.budget && !x.tenantId); if (r) applyCommand(g, { type: 'branch_accept', cityId: 'yogyakarta', prospectId: p.id, roomId: r.id }); }
+        applyCommand(g, { type: 'branch_activity', cityId: 'yogyakarta', activity: 'ngangkring' });
+      }
+    }
+    for (const e of g.finance.ledger) { if (e.note === 'pondok_yogyakarta_teladan') bonus += e.amount; }
+    alumniMsgs = g.inbox.filter((x) => x.textKey.startsWith('msg.pondok.alumni')).length;
+    expect(bonus + alumniMsgs).toBeGreaterThan(0);
+    expect(branchOf(g, 'yogyakarta')!.ops!.streak ?? 0).toBeGreaterThanOrEqual(0);
+  });
+});

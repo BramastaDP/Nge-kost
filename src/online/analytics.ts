@@ -6,7 +6,8 @@ import { APP_VERSION } from './telemetry';
  */
 export type TrackName =
   | 'tutorial_done' | 'first_rent' | 'day_7' | 'day_30' | 'day_100' | 'day_365' | 'level_up'
-  | 'daily_claim' | 'redeem' | 'visit' | 'sheet_open' | 'client_error' | 'account_deleted';
+  | 'daily_claim' | 'redeem' | 'visit' | 'sheet_open' | 'client_error' | 'account_deleted'
+  | 'branch_open' | 'pondok_accept' | 'pondok_activity' | 'moment_claim';
 
 interface Queued { name: TrackName; props?: Record<string, string | number>; day: number }
 

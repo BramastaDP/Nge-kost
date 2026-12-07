@@ -735,6 +735,7 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
       case 'analytics': {
         const days = Math.max(1, Math.min(60, Number(q1(req.query?.days)) || 14));
         const since = new Date(Date.now() - days * 86_400_000).toISOString();
+        const [lbTotal, lbVerified] = await Promise.all([db.count('leaderboard_entries'), db.count('leaderboard_entries', 'verified=eq.true')]);
         const [ev, total] = await Promise.all([
           db.select<{ name: string; user_id: string | null; props: Record<string, unknown>; day: number; version: string; created_at: string }>('game_events', `select=name,user_id,props,day,version,created_at&created_at=gte.${since}&order=created_at.desc&limit=20000`),
           db.count('profiles'),
@@ -756,11 +757,12 @@ export default async function handler(req: ApiReq, res: ApiRes): Promise<void> {
             if (cur) cur.count++; else errs.set(k, { msg, where, count: 1, last: e.created_at, version: e.version });
           }
         }
-        const order = ['tutorial_done', 'first_rent', 'day_7', 'day_30', 'day_100', 'day_365'];
+        const order = ['tutorial_done', 'first_rent', 'day_7', 'day_30', 'day_100', 'day_365', 'branch_open', 'pondok_accept'];
         res.status(200).json({
           ok: true,
           days,
           accounts: total,
+          verify: { total: Math.max(0, lbTotal), verified: Math.max(0, lbVerified) },
           events: ev.rows.length,
           byName: [...byName.entries()].map(([name, v]) => ({ name, count: v.count, users: v.users.size })).sort((a, b) => b.count - a.count),
           funnel: order.map((name) => ({ name, users: byName.get(name)?.users.size ?? 0 })),

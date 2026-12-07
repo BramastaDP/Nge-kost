@@ -4,6 +4,7 @@ import { BRANCH_ACTIVITIES, BRANCH_KIND_MULT, BRANCH_LAYOUT, CITY_PROFILE } from
 import { CITY_BY_ID } from '../data/cities';
 import { ECONOMY, inflationFactor } from '../data/economy';
 import { OCCUPATION_BY_ID, REGION_BY_ID } from '../data/people';
+import { prevPeriod } from '../engine/calendar';
 import { kostSeasonMult } from './cityEconomy';
 import { BRANCH_LEVEL_BONUS, branchOf, cityBusinessBoost } from './branches';
 import type { System } from './types';
@@ -84,6 +85,11 @@ type LeaveWhy = 'lulus' | 'kerja' | 'tidak_betah' | 'nunggak' | 'pindah_murah' |
 /** Kabar kepergian penghuni: cerita kecil yang membuat pondok terasa dihuni orang sungguhan. */
 function farewell(state: GameState, ctx: Ctx, b: Branch, t: BranchTenant, why: LeaveWhy): void {
   if (why === 'diminta') return;
+  if (why === 'lulus' || why === 'kerja') {
+    const list = (b.ops!.alumni ??= []);
+    list.push({ name: t.name, why, leftDay: state.clock.elapsedDays });
+    if (list.length > 8) list.shift();
+  }
   pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: `msg.pondok.leave_${why}`, params: { name: t.name, city: `city.${b.cityId}` } });
 }
 
@@ -185,6 +191,23 @@ export function settleBranchMonth(state: GameState, b: Branch, ctx: Ctx): { reve
   const cost = roundK(UPKEEP * f + UTILITIES_PER_ROOM * f * occupied);
   revenue = roundK(revenue);
   ops.report = { revenue, cost, occupied, moveIns: ops.moveIns ?? 0, moveOuts: ops.moveOuts ?? 0 };
+  // Pondok teladan: bulan-bulan berturut-turut penuh dan penghuninya betah memberi bonus tiap 3 bulan.
+  if (occupied >= 7 && avgMood >= 60) {
+    ops.streak = (ops.streak ?? 0) + 1;
+    if (ops.streak % 3 === 0) {
+      const bonus = roundK(1_000_000 * f * Math.min(4, ops.streak / 3));
+      book(state, { kind: 'income', category: 'lainnya', amount: bonus, period: prevPeriod(state.clock.date), note: `pondok_${b.cityId}_teladan` });
+      pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: 'msg.pondok.teladan', params: { city: `city.${b.cityId}`, months: ops.streak, amount: bonus } });
+    }
+  } else ops.streak = 0;
+  // Mantan penghuni yang berkesan kadang mampir membawa oleh-oleh.
+  if (ops.alumni?.length && ctx.rng.chance(0.2)) {
+    const a = ops.alumni.shift()!;
+    const gift = roundK(ctx.rng.int(150_000, 400_000) * f);
+    book(state, { kind: 'income', category: 'lainnya', amount: gift, period: prevPeriod(state.clock.date), note: `pondok_${b.cityId}_alumni` });
+    ops.reputation = clamp(ops.reputation + 1, 0, 100);
+    pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: `msg.pondok.alumni_${a.why}`, params: { name: a.name, city: `city.${b.cityId}`, amount: gift } });
+  }
   ops.moveIns = 0;
   ops.moveOuts = 0;
   return { revenue, cost };

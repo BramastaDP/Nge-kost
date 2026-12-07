@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.14',
+    date: '2026-12-07',
+    title: 'Pondok teladan dan alumni',
+    items: [
+      'Pondok teladan: terisi hampir penuh dan penghuni betah berbulan-bulan memberi bonus tiap 3 bulan. Lihat lencana 🏅 di kartu pondok.',
+      'Mantan penghuni yang lulus atau pindah kerja kadang mampir membawa oleh-oleh dan sumbangan untuk pondok.',
+    ],
+  },
+  {
     version: '1.13',
     date: '2026-12-07',
     title: 'Pondok lebih seimbang dan lebih hidup',

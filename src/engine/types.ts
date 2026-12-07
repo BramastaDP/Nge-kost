@@ -360,6 +360,10 @@ export interface BranchOps {
   activityDay?: Record<string, number>;
   /** Laporan bulan lalu. */
   report?: { revenue: number; cost: number; occupied: number; moveIns: number; moveOuts: number };
+  /** Mantan penghuni yang berkesan (lulus/pindah kerja); kadang mampir menjenguk pondok. */
+  alumni?: { name: string; why: 'lulus' | 'kerja'; leftDay: number }[];
+  /** Bulan berturut-turut pondok 'teladan' (terisi ≥ 7 dan kepuasan rata-rata ≥ 60). */
+  streak?: number;
   /** Hitung masuk/keluar bulan berjalan. */
   moveIns?: number;
   moveOuts?: number;

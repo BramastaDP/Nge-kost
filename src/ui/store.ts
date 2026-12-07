@@ -703,6 +703,11 @@ export class GameStore {
       if (r.error) this.pushToast(t(r.error), 'bad');
     } else {
       if (cmd.type !== 'read_message' && cmd.type !== 'read_all' && cmd.type !== 'clear_done_messages') this.logReplay(cmd);
+      const seedKey = this.state.meta.seed;
+      if (cmd.type === 'open_branch') track('branch_open', { city: cmd.cityId }, { day: this.state.clock.elapsedDays, once: `${seedKey}:branch_open` });
+      if (cmd.type === 'branch_accept') track('pondok_accept', undefined, { day: this.state.clock.elapsedDays, once: `${seedKey}:pondok_accept` });
+      if (cmd.type === 'branch_activity') track('pondok_activity', { a: cmd.activity }, { day: this.state.clock.elapsedDays });
+      if (cmd.type === 'claim_city_moment') track('moment_claim', undefined, { day: this.state.clock.elapsedDays });
       if (cmd.type === 'accept_prospect') track('first_rent', undefined, { day: this.state.clock.elapsedDays, once: `${this.state.meta.seed}:first_rent` });
       if (cmd.type === 'collect' || cmd.type === 'collect_all' || cmd.type === 'claim_mission' || cmd.type === 'claim_monthly_mission' || cmd.type === 'claim_weekly_mission' || cmd.type === 'claim_seasonal_mission') {
         this.audio.play('coin');

@@ -114,6 +114,7 @@ export function PondokSheet({ cityId, onCities }: { cityId: CityId; onCities?: (
           <span><b>{ops.tenants.length}/{ops.rooms.length}</b> terisi</span>
           <span><b>{rep}</b> nama baik</span>
           <span><b>{Math.round(demand * 100)}%</b> peminat</span>
+          {(ops.streak ?? 0) > 0 && <span title="Bulan berturut-turut terisi ≥7 dan penghuni betah. Bonus tiap 3 bulan."><b>🏅 {ops.streak}</b> bln teladan</span>}
         </div>
         {season && <small class="pdk-season">📅 {t(`season.name.${season.id}`)} · hunian ×{season.kost.toFixed(2).replace('.', ',')}</small>}
       </header>
