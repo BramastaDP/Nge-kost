@@ -22,9 +22,12 @@ import { hasCommon } from '../../systems/facilities';
 import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
 import { WisudaOverlay, isWisudaActive } from './YogyaSeason';
+import { JakartaFestivalOverlay, festivalActive } from './JakartaFestival';
 import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { YogyaBackdrop } from './YogyaBackdrop';
-import { isSekatenActive, isSunmorActive, SekatenOverlay, SunmorOverlay, YogyaNatureOverlay } from './YogyaLiving';
+import { isSekatenActive, isSunmorActive, SekatenOverlay, SunmorOverlay, YogyaNatureOverlay, YogyaStreetDecor } from './YogyaLiving';
+import type { PondokActivityKind } from './JogloKost';
+import { seasonOf } from '../../systems/cityEconomy';
 import { MapLabels, branchWorldLabels, worldLabels } from './labels';
 import { setViewport } from './viewport';
 import { KostBuilding, KostGlow, kostFootprint } from './KostBuilding';
@@ -325,7 +328,37 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const zoomBucket = cam.zoom >= 0.95 ? 1 : cam.zoom >= 0.65 ? 0.8 : 0.5;
   const rainingNow = weatherAt(g.clock.date, hour, { banjir: flagActive(g, 'banjir'), mati_listrik: flagActive(g, 'mati_listrik') }).rain > 0.05;
   const staffKey = `${g.staff.map((s) => `${s.role}:${s.id}`).join(',')}|${g.projects.length > 0 ? 1 : 0}`;
-  const layers = useMemo(() => standingItems(fp, zoomBucket, unlockedNorth, rainingNow, branchMode ? [] : [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: !branchMode && g.staff.some((s) => s.role === 'satpam'), building: !branchMode && g.projects.length > 0, branch: branchMode }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey]);
+  const branch = branchMode ? branchOf(g, cityId) : undefined;
+  const branchOps = branch?.ops;
+  const branchTenantsKey = branchOps ? branchOps.tenants.map((tn) => `${tn.id}:${Math.round(tn.mood / 25)}`).join(',') : '';
+  const branchWalkers = useMemo<Walker[]>(() => {
+    if (!branchMode || !isYogya || !branchOps || branchOps.tenants.length === 0) return [];
+    // Penghuni Pondok Joglo nyata berjalan di sekitar trotoar Pogung, Jl. Kaliurang, UGM, dan Angkringan
+    const paths: [[number, number], [number, number]][] = [
+      [[25.5, 18.4], [33.2, 18.4]],
+      [[24.5, 11.4], [24.5, 18.2]],
+      [[33.5, 11.2], [33.5, 22.5]],
+      [[15.5, 18.6], [24.2, 18.6]],
+      [[35.5, 21.4], [43.2, 21.4]],
+      [[24.5, 18.6], [31.5, 18.6]],
+    ];
+    const shirts = ['#2c5d8a', '#e8794f', '#2f7d4f', '#8e6bbf', '#d9534f', '#3b9585'];
+    return branchOps.tenants.slice(0, 6).map((tn, idx) => {
+      const [from, to] = paths[idx % paths.length]!;
+      const mood: 'ok' | 'meh' | 'bad' = tn.mood >= 65 ? 'ok' : tn.mood >= 40 ? 'meh' : 'bad';
+      return {
+        id: `bt_${tn.id}`,
+        from,
+        to,
+        dur: 22 + (idx % 4) * 5,
+        delay: -(idx * 4.5),
+        shirt: shirts[idx % shirts.length]!,
+        kind: tn.occupation === 'mahasiswa' ? 'mahasiswa' : undefined,
+        who: { id: tn.id, name: tn.name, female: tn.gender === 'P', hijab: tn.gender === 'P' && idx % 2 === 0, mood, role: 'penghuni' },
+      };
+    });
+  }, [branchMode, isYogya, branchTenantsKey]);
+  const layers = useMemo(() => standingItems(fp, zoomBucket, unlockedNorth, rainingNow, branchMode ? branchWalkers : [...trips.current.walkers(), juraganWalker(g), ...staffWalkers(g)], { guarded: !branchMode && g.staff.some((s) => s.role === 'satpam'), building: !branchMode && g.projects.length > 0, branch: branchMode }), [fp.x, fp.y, fp.w, fp.d, ownKey, zoomBucket, unlockedNorth, rainingNow, tripVer, g.player.name, staffKey, branchWalkers]);
   const cityTheme = cityThemeOf(branchMode ? cityId : g.meta.cityId);
   const ground = useMemo(() => <Ground unlockedNorth={unlockedNorth} cityId={branchMode ? cityId : g.meta.cityId} />, [unlockedNorth, g.meta.cityId, cityId]);
   const sky = skyAt(hour);
@@ -359,11 +392,39 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const cfdActive = feat.cfd && isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
   const nightMarketActive = feat.nightMarket && isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
   const sunmorActive = isYogya && isSunmorActive(g.clock.date, hour) && weather.rain < 0.35;
+  const jktFestival = !branchMode && !nightMarketActive && !weather.flood && weather.rain < 0.5 ? festivalActive(weather.festive, hour) : null;
   const wisudaActive = isYogya && isWisudaActive(g.clock.date.m, hour) && weather.rain < 0.35;
   const sekatenActive = isYogya && isSekatenActive(g.clock.date, hour) && !weather.blackout;
   const moment = (!branchMode || isYogya) ? cityMomentOf(g, activeCity) : null;
-  const branch = branchMode ? branchOf(g, cityId) : undefined;
   const branchTitle = branchMode ? CITY_BY_ID[cityId].name : '';
+  const branchAlerts = branchOps ? {
+    prospects: branchOps.prospects.length,
+    dirty: branchOps.rooms.filter((r) => r.cleanliness < 55).length,
+    arrears: branchOps.tenants.filter((tn) => tn.arrears > 0).length,
+  } : undefined;
+  const branchActivity: PondokActivityKind | null = (() => {
+    const ad = branchOps?.activityDay;
+    if (!ad) return null;
+    let best: PondokActivityKind | null = null;
+    let bestDay = -999;
+    for (const k of ['selamatan', 'ngangkring', 'kerja_bakti'] as const) {
+      const d = ad[k];
+      if (typeof d === 'number' && g.clock.elapsedDays - d <= 3 && d >= bestDay) {
+        bestDay = d;
+        best = k;
+      }
+    }
+    return best;
+  })();
+  const yogyaSeason = isYogya ? seasonOf('yogyakarta', g.clock.date.m) : null;
+  const SEASON_BADGE: Record<string, { icon: string; label: string }> = {
+    maba: { icon: '🌸', label: 'Musim Maba (+30%)' },
+    genap: { icon: '📚', label: 'Semester Genap (+15%)' },
+    ujian: { icon: '📝', label: 'Musim Ujian' },
+    kuliah: { icon: '🎓', label: 'Masa Kuliah' },
+    libur_panjang: { icon: '🏖️', label: 'Libur Wisata' },
+    libur_akhir: { icon: '🎆', label: 'Libur Akhir Tahun' },
+  };
   env.current = { flood: weather.flood, rain: weather.rain };
   const raining = weather.rain > 0.05;
   const svgW = size.w + PAD * 2;
@@ -446,15 +507,30 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {cfdActive && <CfdOverlay />}
           {nightMarketActive && <NightMarketOverlay />}
           {isYogya && <YogyaNatureOverlay hour={hour} embungOwned={ownedLandmarks.has('embung')} />}
+          {isYogya && <YogyaStreetDecor />}
           {sunmorActive && <SunmorOverlay />}
           {sekatenActive && <SekatenOverlay />}
           {wisudaActive && <WisudaOverlay />}
+          {jktFestival && <JakartaFestivalOverlay kind={jktFestival} />}
           {feat.mrt && mrtViaduct}
           {feat.mrt && mrtTrain}
           {layers.behind}
           {parkingSign}
           {branchMode ? (
-            <BranchBuilding fp={fp} owned={!!branch} level={branch?.level ?? 0} income={branch?.lastIncome ?? 0} manager={!!branch?.manager} openCost={branchCost(g, cityId)} title={branchTitle} cityId={cityId} hour={hour} {...(branch?.ops ? { occ: { occupied: branch.ops.tenants.length, total: branch.ops.rooms.length } } : {})} />
+            <BranchBuilding
+              fp={fp}
+              owned={!!branch}
+              level={branch?.level ?? 0}
+              income={branch?.lastIncome ?? 0}
+              manager={!!branch?.manager}
+              openCost={branchCost(g, cityId)}
+              title={branchTitle}
+              cityId={cityId}
+              hour={hour}
+              {...(branchOps ? { occ: { occupied: branchOps.tenants.length, total: branchOps.rooms.length }, rooms: branchOps.rooms } : {})}
+              {...(branchAlerts ? { alerts: branchAlerts } : {})}
+              {...(branchActivity ? { activity: branchActivity } : {})}
+            />
           ) : (
             <KostBuilding g={g} hour={hour} night={night} zoom={kostZoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           )}
@@ -642,6 +718,16 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {sekatenActive && (
             <button type="button" class="event-jump" title="Lihat Malam Sekaten & Lampion Angkringan" onClick={() => { const p = project(27.5, 36.5, 12); glideTo({ x: p.sx, y: p.sy, zoom: 1.15 }); }}>
               🏮 <span>Sekaten</span>
+            </button>
+          )}
+          {wisudaActive && (
+            <button type="button" class="event-jump" title="Lihat Wisuda UGM di depan Rektorat" onClick={() => { const p = project(12.7, 13.5, 16); glideTo({ x: p.sx, y: p.sy, zoom: 1.15 }); }}>
+              🎓 <span>Wisuda</span>
+            </button>
+          )}
+          {yogyaSeason && SEASON_BADGE[yogyaSeason.id] && (
+            <button type="button" title="Musim ekonomi Yogyakarta saat ini — ketuk untuk kelola Pondok" onClick={() => onBranch?.()}>
+              {SEASON_BADGE[yogyaSeason.id]!.icon} <span>{SEASON_BADGE[yogyaSeason.id]!.label}</span>
             </button>
           )}
           {moment && onMoment && (

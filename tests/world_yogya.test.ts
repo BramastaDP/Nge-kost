@@ -7,6 +7,7 @@ import { applyCommand } from '../src/engine/commands';
 import { cityMomentOf } from '../src/systems/cityMoments';
 import { hasLandmark } from '../src/systems/expansion';
 import { isSekatenActive, isSunmorActive } from '../src/ui/world/YogyaLiving';
+import { buildingActivity } from '../src/ui/world/jakartaInfo';
 import { branchWorldLabels } from '../src/ui/world/labels';
 
 const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d;
@@ -153,5 +154,14 @@ describe('peta Yogyakarta', () => {
     expect(lmRes.ok).toBe(true);
     expect(hasLandmark(g, 'embung')).toBe(true);
     expect(g.reputation).toBeGreaterThan(rep0);
+
+    // Status aktivitas bangunan Yogyakarta tidak lagi membocorkan teks Jakarta
+    const bridgeAct = buildingActivity({ id: 'jbt_kaliurang', type: 'bridge' }, 10, false, 'yogyakarta');
+    expect(bridgeAct.note).toContain('Selokan Mataram');
+    expect(bridgeAct.note).not.toContain('Kanal Banjir');
+    const angkrAct = buildingActivity({ id: 'angkringan', type: 'angkringan' }, 20, false, 'yogyakarta');
+    expect(angkrAct.note).toContain('kopi joss');
+    const monjaliAct = buildingActivity({ id: 'monjali', type: 'monumen' }, 11, false, 'yogyakarta');
+    expect(monjaliAct.note).toContain('Monumen Jogja Kembali');
   });
 });

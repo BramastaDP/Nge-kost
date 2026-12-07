@@ -171,6 +171,102 @@ export function SekatenOverlay(): JSX.Element {
           </g>
         );
       })}
+
+      {/* Lampion terbang lembut di langit malam Sekaten */}
+      {[[28, 34, 58], [32, 32, 72], [40, 23, 64], [24, 29, 80], [36, 26, 70]].map(([lx, ly, lz], i) => {
+        const p = project(lx!, ly!, lz!);
+        return (
+          <g key={`sl${i}`} transform={`translate(${p.sx},${p.sy})`}>
+            <g class="bob-soft" style={`animation-delay:${-(i * 0.55).toFixed(2)}s`}>
+              <circle cx={0} cy={0} r={7} fill="#fde047" opacity={0.22} />
+              <ellipse cx={0} cy={0} rx={2.8} ry={3.8} fill="#fb923c" stroke="#fef08a" stroke-width={0.6} />
+              <circle cx={0} cy={2.4} r={1.2} fill="#fffbeb" />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * Detail arsitektur jalan & aliran air khas Yogyakarta:
+ * - Gapura Bata "GANG POGUNG" di mulut Gang Pogung (x=34, y=18).
+ * - Gerbang Batu "KAMPUS UGM" di mulut Jl. Bulaksumur (x=9, y=18).
+ * - Papan petunjuk hijau "↑ MERAPI · KALIURANG" di Jl. Kaliurang (x=24.4, y=11.5).
+ * - Garis riak arus halus mengikuti belokan S-curve Selokan Mataram.
+ */
+export function YogyaStreetDecor(): JSX.Element {
+  // Gapura Gang Pogung
+  const gpL = project(33.2, 18.2, 0);
+  const gpR = project(35.8, 18.2, 0);
+  const gpLT = project(33.2, 18.2, 19);
+  const gpRT = project(35.8, 18.2, 19);
+  const gpM = project(34.5, 18.2, 20);
+
+  // Gerbang Kampus UGM
+  const ugL = project(8.2, 18.2, 0);
+  const ugR = project(10.8, 18.2, 0);
+  const ugLT = project(8.2, 18.2, 18);
+  const ugRT = project(10.8, 18.2, 18);
+  const ugM = project(9.5, 18.2, 19);
+
+  // Papan petunjuk Jl. Kaliurang arah Merapi
+  const signBase = project(24.45, 11.4, 0);
+  const signTop = project(24.45, 11.4, 18);
+
+  // Aliran riak S-curve Selokan Mataram
+  const flowPts: [number, number][] = [
+    [6, 25.9], [15, 25.9], [27.9, 26.8], [28.0, 28.5], [36, 28.9], [50, 28.9],
+  ];
+
+  return (
+    <g pointer-events="none" class="yogya-street-decor">
+      {/* Riak arus mengikuti belokan S-curve Selokan Mataram */}
+      {flowPts.map(([fx, fy], i) => {
+        const p = project(fx, fy, 0.3);
+        return (
+          <path
+            key={`fl${i}`}
+            class="ripple"
+            style={`animation-delay:${-(i * 0.45).toFixed(2)}s`}
+            d={`M${p.sx - 8} ${p.sy} q4 -2.2 8 0 t8 0`}
+            fill="none"
+            stroke="#e0f7ff"
+            stroke-width={1.25}
+            opacity={0.55}
+          />
+        );
+      })}
+
+      {/* Gapura Bata "GANG POGUNG" */}
+      <line x1={gpL.sx} y1={gpL.sy} x2={gpLT.sx} y2={gpLT.sy} stroke="#b4532f" stroke-width={3.6} stroke-linecap="round" />
+      <line x1={gpR.sx} y1={gpR.sy} x2={gpRT.sx} y2={gpRT.sy} stroke="#b4532f" stroke-width={3.6} stroke-linecap="round" />
+      <polygon
+        points={`${gpLT.sx - 2},${gpLT.sy - 2} ${gpRT.sx + 2},${gpRT.sy - 2} ${gpRT.sx + 2},${gpRT.sy + 7} ${gpLT.sx - 2},${gpLT.sy + 7}`}
+        fill="#8f3f22"
+        stroke="#f3d89b"
+        stroke-width={0.9}
+      />
+      <text x={gpM.sx} y={gpM.sy + 4} text-anchor="middle" font-size={4.4} font-weight={900} fill="#fef3c7">GANG POGUNG</text>
+
+      {/* Gerbang Batu Kampus UGM */}
+      <line x1={ugL.sx} y1={ugL.sy} x2={ugLT.sx} y2={ugLT.sy} stroke="#dfd6c0" stroke-width={4} stroke-linecap="round" />
+      <line x1={ugR.sx} y1={ugR.sy} x2={ugRT.sx} y2={ugRT.sy} stroke="#dfd6c0" stroke-width={4} stroke-linecap="round" />
+      <polygon
+        points={`${ugLT.sx - 2},${ugLT.sy - 2} ${ugRT.sx + 2},${ugRT.sy - 2} ${ugRT.sx + 2},${ugRT.sy + 6.5} ${ugLT.sx - 2},${ugLT.sy + 6.5}`}
+        fill="#1e3a5f"
+        stroke="#f4c95d"
+        stroke-width={0.9}
+      />
+      <text x={ugM.sx} y={ugM.sy + 3.6} text-anchor="middle" font-size={4.4} font-weight={900} fill="#fde68a">KAMPUS UGM</text>
+
+      {/* Papan petunjuk hijau "↑ MERAPI" di tepi Jl. Kaliurang */}
+      <line x1={signBase.sx} y1={signBase.sy} x2={signTop.sx} y2={signTop.sy} stroke="#64748b" stroke-width={1.6} />
+      <g transform={`translate(${signTop.sx},${signTop.sy - 5})`}>
+        <rect x={-21} y={-6} width={42} height={11} rx={2} fill="#15803d" stroke="#ffffff" stroke-width={0.85} />
+        <text y={1.5} text-anchor="middle" font-size={4.4} font-weight={900} fill="#ffffff">↑ MERAPI · JAKAL</text>
+      </g>
     </g>
   );
 }

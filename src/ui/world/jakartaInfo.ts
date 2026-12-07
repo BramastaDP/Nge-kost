@@ -1,4 +1,4 @@
-import type { GameState, Tenant } from '../../engine/types';
+import type { CityId, GameState, Tenant } from '../../engine/types';
 import { weekday, type GameDate } from '../../engine/calendar';
 import { isWeekend } from '../../engine/helpers';
 import type { WorldBuilding } from '../../data/world';
@@ -108,15 +108,38 @@ export interface BuildingActivity {
   note: string;
 }
 
-/** Status keramaian langsung tiap bangunan kota berdasarkan jam dan hari (akhir pekan/kerja). */
-export function buildingActivity(b: Pick<WorldBuilding, 'id' | 'type'>, hour: number, weekend: boolean): BuildingActivity {
+/** Status keramaian langsung tiap bangunan kota berdasarkan jam, hari, dan kota aktif. */
+export function buildingActivity(b: Pick<WorldBuilding, 'id' | 'type'>, hour: number, weekend: boolean, cityId: CityId = 'jakarta'): BuildingActivity {
   const h = ((hour % 24) + 24) % 24;
+  const yogya = cityId === 'yogyakarta';
+  if (b.type === 'angkringan') {
+    if (h >= 16 || h < 3) {
+      return { level: 'ramai', badge: '🏮 Ramai Kopi Joss', tone: 'bad', note: 'Mahasiswa & warga Pogung memenuhi tikar lesehan sambil menyeruput kopi joss dan nasi kucing.' };
+    }
+    return { level: 'sepi', badge: '☀️ Persiapan Sore', tone: 'alt', note: 'Gerobak sedang disiapkan; angkringan mulai hidup menjelang sore hingga dini hari.' };
+  }
+  if (b.type === 'joglo') {
+    if (h >= 16 && h < 21) {
+      return { level: 'ramai', badge: '🎶 Ramai Kegiatan', tone: 'gold', note: 'Pendopo ramai latihan karawitan, kumpul warga kampung, dan acara mahasiswa.' };
+    }
+    return { level: 'sedang', badge: '🟢 Teduh & Asri', tone: 'alt', note: 'Bangunan pendopo bergaya Jawa yang sejuk dan menjadi pusat kebersamaan warga.' };
+  }
   if (b.type === 'mrt' || b.type === 'halte') {
     if (!weekend && ((h >= 6.5 && h < 9.5) || (h >= 16.5 && h < 20))) {
-      return { level: 'ramai', badge: '🔴 Jam Sibuk', tone: 'bad', note: 'Antrean komuter memadati peron dan koridor berangkat/pulang kerja.' };
+      return {
+        level: 'ramai',
+        badge: '🔴 Jam Sibuk',
+        tone: 'bad',
+        note: yogya ? 'Mahasiswa dan pekerja memadati halte Trans Jogja menuju kampus dan pusat kota.' : 'Antrean komuter memadati peron dan koridor berangkat/pulang kerja.',
+      };
     }
     if (h >= 9.5 && h < 21.5) {
-      return { level: 'sedang', badge: '🟡 Cukup Ramai', tone: 'gold', note: 'Lalu-lalang penumpang lancar sepanjang hari.' };
+      return {
+        level: 'sedang',
+        badge: '🟡 Cukup Ramai',
+        tone: 'gold',
+        note: yogya ? 'Bus Trans Jogja hijau-kuning melintas teratur melayani koridor Kaliurang–UGM.' : 'Lalu-lalang penumpang lancar sepanjang hari.',
+      };
     }
     return { level: 'sepi', badge: '🌙 Lengang', tone: 'alt', note: 'Operasional melambat menjelang istirahat malam.' };
   }
@@ -163,6 +186,16 @@ export function buildingActivity(b: Pick<WorldBuilding, 'id' | 'type'>, hour: nu
     return { level: 'sedang', badge: '🟢 Teduh & Tenang', tone: 'alt', note: 'Suasana masjid damai dan sejuk untuk beristirahat sejenak.' };
   }
   if (b.type === 'monumen') {
+    if (yogya) {
+      if (b.id === 'monjali') {
+        if (h >= 8 && h < 17) return { level: 'ramai', badge: '🏛️ Wisata Pelajar', tone: 'gold', note: 'Rombongan wisatawan dan pelajar mengunjungi museum kerucut Monumen Jogja Kembali.' };
+        return { level: 'sedang', badge: '🌙 Taman Malam', tone: 'alt', note: 'Taman Monjali dan kolam refleksi tampak tenang berlatar siluet Merapi.' };
+      }
+      if (weekend && h >= 6 && h < 11) {
+        return { level: 'ramai', badge: '☀️ Ramai Sunmor', tone: 'bad', note: 'Warga dan mahasiswa ramai berolahraga serta berbelanja pagi di Sunmor UGM.' };
+      }
+      return { level: 'sedang', badge: '🎓 Ikon Kampus', tone: 'gold', note: 'Tugu Bundaran UGM menjadi titik temu favorit mahasiswa dari arah Jl. Kaliurang.' };
+    }
     if (weekend && h >= 6 && h < 10) {
       return { level: 'ramai', badge: '🔴 Ramai CFD Pagi', tone: 'bad', note: 'Warga Jakarta berolahraga pagi mengelilingi bundaran dan taman.' };
     }
@@ -172,12 +205,23 @@ export function buildingActivity(b: Pick<WorldBuilding, 'id' | 'type'>, hour: nu
     return { level: 'sepi', badge: '🟢 Lancar', tone: 'alt', note: 'Landmark ikonik kota berdiri megah di tengah persimpangan.' };
   }
   if (b.type === 'bridge') {
+    if (yogya) {
+      if (!weekend && ((h >= 7 && h < 9.5) || (h >= 16.5 && h < 19.5))) {
+        return { level: 'ramai', badge: '🔴 Ramai Mahasiswa', tone: 'bad', note: 'Motor dan sepeda ontel melintas ramai di atas aliran Selokan Mataram.' };
+      }
+      return { level: 'sedang', badge: '🟢 Lancar', tone: 'alt', note: 'Penghubung kawasan kampus Pogung–UGM dan koridor Monjali di atas Selokan Mataram.' };
+    }
     if (!weekend && ((h >= 7 && h < 9.5) || (h >= 17 && h < 20))) {
       return { level: 'ramai', badge: '🔴 Padat Melintas', tone: 'bad', note: 'Arus kendaraan melintasi Kanal Banjir menuju Setiabudi dan Tebet.' };
     }
     return { level: 'sedang', badge: '🟢 Lancar', tone: 'alt', note: 'Penghubung vital kawasan utara dan selatan Kanal Banjir.' };
   }
-  return { level: 'sedang', badge: '🟢 Aktif', tone: 'alt', note: 'Kawasan sekitar berjalan dinamis mengikuti ritme kota Jakarta.' };
+  return {
+    level: 'sedang',
+    badge: '🟢 Aktif',
+    tone: 'alt',
+    note: yogya ? 'Kawasan Pogung–Sinduadi Yogyakarta berjalan dinamis mengikuti ritme kota pelajar.' : 'Kawasan sekitar berjalan dinamis mengikuti ritme kota Jakarta.',
+  };
 }
 
 /** Daftar penghuni kost aktif yang saat ini sedang keluar menuju/berada di bangunan `buildingId`. */

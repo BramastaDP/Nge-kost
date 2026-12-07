@@ -12,8 +12,17 @@ import { commonBlocker, commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
 import { cityMomentOf } from '../../systems/cityMoments';
+import { RtCard } from './RtCard';
 import { CITY_MOMENT_DIAMONDS, formatDiamonds } from '../../systems/diamonds';
 import { buildingActivity, NORTH_BUILDINGS, promoHintForBuilding, tenantsAtBuilding } from '../world/jakartaInfo';
+import { branchMarketRent } from '../../systems/branchOps';
+
+const YOGYA_RIVAL_PROFILES: Record<string, { mult: number; rep: number; rooms: number; note: string }> = {
+  rv_pogung1: { mult: 0.95, rep: 72, rooms: 10, note: 'Kost putri ramah mahasiswa di dekat Jl. Kaliurang, sering penuh saat musim maba.' },
+  rv_pogung2: { mult: 0.82, rep: 64, rooms: 12, note: 'Kost ekonomis favorit mahasiswa semester awal di dalam Gang Pogung.' },
+  rv_merapi: { mult: 1.05, rep: 76, rooms: 10, note: 'Kost putra bersih dengan pemandangan lereng Merapi dan parkir motor luas.' },
+  rv_selatan: { mult: 1.38, rep: 84, rooms: 8, note: 'Kost eksklusif dekat Hartono Mall & Jl. Monjali, menyasar pekerja & perantau.' },
+};
 
 function hasWarnetSave(): boolean {
   try {
@@ -30,7 +39,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
   if (!b) return null;
   const hour = phaseToHour(s.phase());
   const weekend = isWeekend(g.clock.date);
-  const live = buildingActivity(b, hour, weekend);
+  const live = buildingActivity(b, hour, weekend, s.mapCity);
   const visitors = tenantsAtBuilding(g, b.id, hour);
   const promoHint = promoHintForBuilding(b);
   if (b.type === 'locked') {
@@ -127,32 +136,41 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
   }
   if (b.type === 'rival') {
     const rv = g.rivals.find((r) => r.id === b.id);
+    const ygProf = !rv ? YOGYA_RIVAL_PROFILES[b.id] : undefined;
+    const marketYg = ygProf ? branchMarketRent(g, 'yogyakarta') : 0;
+    const rentShown = rv ? rv.rent : ygProf ? Math.round((marketYg * ygProf.mult) / 25_000) * 25_000 : 0;
+    const repShown = rv ? Math.round(rv.reputation) : ygProf?.rep ?? 0;
+    const roomsShown = rv ? rv.rooms : ygProf?.rooms ?? 0;
     const promo = rv ? rv.promoUntilDay > g.clock.elapsedDays : false;
     return (
       <section class="stack">
         <div class={`card ${promo ? 'tip-urgent' : ''}`}>
           <div class="row between">
             <h3>{b.label ?? rv?.name ?? t('world.name.rival')}</h3>
-            <span class={`tag ${promo ? 'bad' : 'alt'}`}>{promo ? '🔥 Sedang Promo!' : 'Kost Saingan'}</span>
+            <span class={`tag ${promo ? 'bad' : 'alt'}`}>{promo ? '🔥 Sedang Promo!' : ygProf ? 'Saingan Yogyakarta' : 'Kost Saingan'}</span>
           </div>
-          <p>{t('world.type.rival')}</p>
-          {rv && (
+          <p>{ygProf ? ygProf.note : t('world.type.rival')}</p>
+          {(rv || ygProf) && (
             <div class="juragan-stat-grid">
-              <div class="juragan-stat-box"><small>Tarif Sewa</small><b>{formatRupiah(rv.rent)}</b></div>
-              <div class="juragan-stat-box"><small>Reputasi</small><b>{Math.round(rv.reputation)} / 100</b></div>
-              <div class="juragan-stat-box"><small>Kamar</small><b>{rv.rooms} kamar</b></div>
-              <div class="juragan-stat-box"><small>Status Promo</small><b>{promo ? `Aktif (${rv.promoUntilDay - g.clock.elapsedDays} hr)` : 'Normal'}</b></div>
+              <div class="juragan-stat-box"><small>Tarif Sewa</small><b>{formatRupiah(rentShown)}</b></div>
+              <div class="juragan-stat-box"><small>Reputasi</small><b>{repShown} / 100</b></div>
+              <div class="juragan-stat-box"><small>Kamar</small><b>{roomsShown} kamar</b></div>
+              <div class="juragan-stat-box"><small>Status Promo</small><b>{promo ? `Aktif (${rv!.promoUntilDay - g.clock.elapsedDays} hr)` : 'Normal'}</b></div>
             </div>
           )}
           <div class="row">
-            {open && <button class="primary" onClick={() => open('iklan')}>📣 Balas Promo / Iklan</button>}
-            {open && <button onClick={() => open('aset')}>🔧 Upgrade Kost</button>}
+            {ygProf && open && <button class="primary" onClick={() => open('cabang')}>🏯 Kelola Pondok Jogja</button>}
+            {!ygProf && open && <button class="primary" onClick={() => open('iklan')}>📣 Balas Promo / Iklan</button>}
+            {open && <button onClick={() => open('aset')}>🔧 Aset & Ekspansi</button>}
           </div>
         </div>
       </section>
     );
   }
   const warnetLink = b.id === 'ruko1' && hasWarnetSave();
+  const typeDesc = b.type === 'halte' && s.mapCity === 'yogyakarta'
+    ? 'Halte Trans Jogja koridor UGM – Kaliurang – Palagan. Akses nyaman bagi mahasiswa dan pekerja di Yogyakarta.'
+    : t(`world.type.${b.type}`);
   return (
     <section class="stack">
       <div class={`card ${warnetLink ? 'active' : ''}`}>
@@ -161,7 +179,7 @@ export function BuildingSheet({ id, open }: { id: string; open?: (sheet: string)
           {warnetLink ? <span class="tag gold">🎮 Sinergi Hub</span> : <span class={`tag ${live.tone}`}>{live.badge}</span>}
         </div>
         {b.sub && !warnetLink && <span class="tag">{b.sub}</span>}
-        <p>{warnetLink ? 'Koneksi lintas-game aktif! Karena kamu juga mengelola Warnet di Hub, ruko Sudirman ini tampil sebagai cabang Warnet milikmu dan ramai dikunjungi anak kost.' : t(`world.type.${b.type}`)}</p>
+        <p>{warnetLink ? 'Koneksi lintas-game aktif! Karena kamu juga mengelola Warnet di Hub, ruko Sudirman ini tampil sebagai cabang Warnet milikmu dan ramai dikunjungi anak kost.' : typeDesc}</p>
         <div class="building-live-bar">
           <small>⏱️ {live.note}</small>
         </div>
@@ -245,6 +263,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
       <div class="card">
         <h3>✨ Momen Kota Hari Ini Selesai</h3>
         <p>Kamu sudah mengambil momen acak {viewCity === 'yogyakarta' ? 'Yogyakarta' : 'Jakarta'} hari ini. Tunggu esok hari untuk kejutan baru di sudut kota lainnya!</p>
+        <RtCard g={g} />
       </div>
     );
   }
@@ -252,7 +271,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
     <div class="card active">
       <div class="row between">
         <h3>{m.icon} {m.title}</h3>
-        <span class="tag gold">Momen Harian</span>
+        <span class="tag gold">{m.festival ? '🎉 Festival Tahunan' : 'Momen Harian'}</span>
       </div>
       <span class="tag alt">📍 {m.place}</span>
       <p>{m.desc}</p>
@@ -271,6 +290,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
       >
         ✨ Ambil Momen Kota
       </button>
+      <RtCard g={g} />
     </div>
   );
 }
