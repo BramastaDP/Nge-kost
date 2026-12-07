@@ -212,7 +212,7 @@ export function cityMomentOf(state: GameState, cityId?: CityId): CityMoment | nu
   const date = state.clock.date;
   const seasons = seasonsOn(date);
   const fest = JAKARTA_FESTIVALS.find((f) => seasons.has(f.festival as never) && state.world?.festivalClaims?.[f.festival!] !== date.y);
-  if (fest && activeCity !== 'yogyakarta') return fest;
+  if (fest) return fest; // kota Yogyakarta sudah ditangani di atas
   const base: readonly CityMoment[] = [...MOMENTS, ...EXTRA_MOMENTS];
   const pool: readonly CityMoment[] = state.world?.unlockedNorth ? [...base, NORTH_MOMENT] : base;
   return pool[seed % pool.length] ?? MOMENTS[0]!;
