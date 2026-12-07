@@ -15102,6 +15102,12 @@ const idPesan = {
 // src/i18n/id.progres.ts
 /** Kamus progres: medali, misi, musim, level, dan karier. */
 const idProgres = {
+	"ambisi.title": "Target berikutnya",
+	"ambisi.kamar": "Tambah kamar hingga 4 agar pendapatan naik",
+	"ambisi.misi": "Selesaikan satu misi harian untuk hadiah",
+	"ambisi.cabang": "Buka kost cabang di kota lain",
+	"ambisi.tantangan": "Coba tantangan sukarela, misalnya bebas utang",
+	"ambisi.liga": "Kejar peringkat tiga besar di Liga Juragan",
 	"ach.seri_pertama": "Penutur Cerita",
 	"achdesc.seri_pertama": "Selesaikan satu seri misi bercerita.",
 	"ach.penakluk_tantangan": "Penakluk Tantangan",
@@ -44810,7 +44816,7 @@ function verifyReplay(req, truth, budgetMs = REPLAY_BUDGET_MS) {
 function validateSubmission(req, truth) {
 	const sanity = validateSanity(req);
 	if (!sanity.ok) return sanity;
-	if (req.replay && req.replay.rev === "7492fa63d1b4") return verifyReplay(req, truth);
+	if (req.replay && req.replay.rev === "aa1cae643ab2") return verifyReplay(req, truth);
 	return sanity;
 }
 function buildSubmissionFromState(state, category, replay) {
