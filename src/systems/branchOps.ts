@@ -170,6 +170,13 @@ function dailyBranch(state: GameState, b: Branch, ctx: Ctx): void {
 export function settleBranchMonth(state: GameState, b: Branch, ctx: Ctx): { revenue: number; cost: number } {
   const ops = ensureOps(state, b, ctx);
   const f = inflationFactor(state.clock.elapsedDays);
+  // Manajer menjaga harga tetap wajar: sewa yang jauh dari pasaran (kemahalan atau terlalu murah) dikembalikan ke sekitar harga pasar.
+  if (b.manager) {
+    for (const r of ops.rooms) {
+      const s = branchRoomSuggested(state, b.cityId, r.kind);
+      if (r.rent > s * 1.2 || r.rent < s * 0.9) r.rent = round25(s * 1.05);
+    }
+  }
   let revenue = 0;
   for (const t of [...ops.tenants]) {
     const room = ops.rooms.find((r) => r.id === t.roomId);

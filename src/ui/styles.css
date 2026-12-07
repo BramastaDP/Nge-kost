@@ -212,7 +212,8 @@ body { background: #0e1620; }
 @keyframes drive { from { transform: translateX(-70px); } to { transform: translateX(calc(var(--w) + 70px)); } }
 @media (prefers-reduced-motion: reduce) {
   .bob, .sleep-breathe, .eye-blink, .hand-wave, .hand-strum, .hand-type, .head-nod,
-  .z-float, .sway, .spin, .steam, .ojol, .bakso, .sheet, .ripple, .rain-drop, .float-toast, .view-stage { animation: none; }
+  .z-float, .sway, .spin, .steam, .ojol, .bakso, .sheet, .ripple, .rain-drop, .float-toast, .view-stage,
+  .kbounce-soft, .sway-soft, .twinkle { animation: none; }
 }
 
 /* ===== Transisi & floating feedback ===== */

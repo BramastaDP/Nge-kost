@@ -8,6 +8,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.17',
+    date: '2026-12-07',
+    title: 'Manajer pondok lebih berguna',
+    items: [
+      'Manajer cabang kini menjaga harga sewa pondok tetap wajar: sewa yang terlalu mahal atau terlalu murah dikembalikan ke sekitar harga pasar tiap bulan.',
+      'Animasi baru di peta ikut berhenti bila perangkat meminta mengurangi gerakan.',
+    ],
+  },
+  {
     version: '1.16',
     date: '2026-12-07',
     title: 'Peta Bandung dan proyek kota baru',

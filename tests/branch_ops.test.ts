@@ -159,3 +159,22 @@ describe('pondok: cerita penghuni', () => {
     expect([...seen].some((k) => k.endsWith('_1'))).toBe(true);
   });
 });
+
+describe('pondok: manajer menjaga harga', () => {
+  it('manajer mengembalikan sewa yang terlalu mahal atau terlalu murah ke sekitar pasaran, tanpa manajer tidak berubah', () => {
+    const withMgr = mk(), without = mk();
+    for (const g of [withMgr, without]) {
+      days(g, 1);
+      const o = branchOf(g, 'yogyakarta')!.ops!;
+      applyCommand(g, { type: 'branch_rent', cityId: 'yogyakarta', roomId: o.rooms[0]!.id, rent: 2_000_000 });
+      applyCommand(g, { type: 'branch_rent', cityId: 'yogyakarta', roomId: o.rooms[1]!.id, rent: 200_000 });
+    }
+    applyCommand(withMgr, { type: 'branch_manager', cityId: 'yogyakarta', hire: true });
+    days(withMgr, 40); days(without, 40);
+    const a = branchOf(withMgr, 'yogyakarta')!.ops!.rooms, b = branchOf(without, 'yogyakarta')!.ops!.rooms;
+    expect(a[0]!.rent).toBeLessThan(900_000);
+    expect(a[1]!.rent).toBeGreaterThan(300_000);
+    expect(b[0]!.rent).toBe(2_000_000);
+    expect(b[1]!.rent).toBe(200_000);
+  });
+});
