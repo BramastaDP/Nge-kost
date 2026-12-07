@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { DagoKost, TunjunganKost } from './CityKosts';
 import { JogloKost, type PondokActivityKind } from './JogloKost';
 import { AngkringanPlaza, AngkringanStall, JogloHall, SawahSaung, Scarecrow, YogyaMonument } from './YogyaLandmarks';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
@@ -1508,6 +1509,10 @@ export function BranchBuilding({ fp, owned, level, income, manager, openCost, ti
           {...(alerts ? { alerts } : {})}
           {...(activity ? { activity } : {})}
         />
+      ) : cityId === 'bandung' ? (
+        <DagoKost fp={fp} level={level} hour={hour} {...(occ ? { occ } : {})} />
+      ) : cityId === 'surabaya' ? (
+        <TunjunganKost fp={fp} level={level} hour={hour} {...(occ ? { occ } : {})} />
       ) : (
         <>
           <Box b={{ id: 'branch_kost', type: 'rival', x: fp.x + 0.2, y: fp.y + 0.2, w: fp.w - 0.4, d: fp.d - 0.4, h, wall: '#bfe3d0', roof: '#2e8b6a' }} />

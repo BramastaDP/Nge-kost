@@ -1,5 +1,11 @@
 /** Kamus progres: medali, misi, musim, level, dan karier. */
 export const idProgres: Record<string, string> = {
+  'ambisi.title': 'Target berikutnya',
+  'ambisi.kamar': 'Tambah kamar hingga 4 agar pendapatan naik',
+  'ambisi.misi': 'Selesaikan satu misi harian untuk hadiah',
+  'ambisi.cabang': 'Buka kost cabang di kota lain',
+  'ambisi.tantangan': 'Coba tantangan sukarela, misalnya bebas utang',
+  'ambisi.liga': 'Kejar peringkat tiga besar di Liga Juragan',
   'ach.seri_pertama': 'Penutur Cerita',
   'achdesc.seri_pertama': 'Selesaikan satu seri misi bercerita.',
   'ach.penakluk_tantangan': 'Penakluk Tantangan',

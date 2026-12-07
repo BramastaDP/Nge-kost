@@ -18,6 +18,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Tiga proyek raksasa untuk juragan kelas atas: Yayasan Beasiswa, Klinik Warga, dan Menara Kost Nusantara.',
       'Peta Surabaya terbuka: pelabuhan Tanjung Perak, Tugu Pahlawan, Tunjungan Plaza, dan Kali Mas.',
       'Empat hiasan kost baru (bonsai, taman vertikal, gazebo, gapura batik) dan empat warna fasad baru.',
+      'Kost cabang Bandung (vila Dago berdinding kayu dan kaca) dan Surabaya (gedung art deco kolonial) kini punya bangunan khas sendiri.',
+      'Kartu "Target berikutnya" muncul setelah langkah awal selesai, menunjukkan tujuan yang sebaiknya dikejar.',
     ],
   },
   {

@@ -425,3 +425,18 @@ export function claimSeasonalMission(state: GameState, ctx: Ctx): CommandResult 
   addXp(state, ctx, st.mission.xp);
   return OK;
 }
+
+// ---- Target berikutnya (setelah langkah awal selesai) ----
+
+export interface Ambition { id: 'kamar' | 'misi' | 'cabang' | 'tantangan' | 'liga'; go: string }
+
+/** Satu tujuan jangka menengah yang sebaiknya dikejar sesudah langkah awal selesai; null bila belum waktunya atau tak ada. */
+export function nextAmbition(state: GameState): Ambition | null {
+  if (nextStarterGoal(state)) return null; // langkah awal masih berjalan
+  const lv = levelOf(state.progress.xp);
+  if (allRooms(state).length < 4) return { id: 'kamar', go: 'ekspansi' };
+  if (!state.missions.daily || state.missions.daily.items.every((i) => !i.claimed)) return { id: 'misi', go: 'misi' };
+  if (lv >= 10 && state.branches.length === 0) return { id: 'cabang', go: 'cabang' };
+  if ((state.missions.challengesClaimed ?? []).length === 0) return { id: 'tantangan', go: 'seri' };
+  return { id: 'liga', go: 'liga' };
+}

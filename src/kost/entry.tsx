@@ -31,6 +31,7 @@ if (import.meta.env.DEV) {
         kostType: (q.get('jenis') as 'putra' | 'putri' | 'campur') ?? 'putri',
         difficulty: 'normal',
         mode: 'bebas',
+        ...(q.get('kota') ? { cityId: q.get('kota') as never } : {}),
       });
       if (q.get('jam')) store.debugHour(Number(q.get('jam')));
       const s = store.state!;

@@ -72,3 +72,23 @@ describe('tema mingguan', () => {
     expect(themeBonusXp(g, cmd)).toBe(weeklyTheme(g).commands.includes(cmd) ? 5 : 0);
   });
 });
+
+describe('target berikutnya', () => {
+  it('muncul hanya setelah langkah awal selesai: kamar dulu, lalu misi, cabang, tantangan, liga', async () => {
+    const { nextAmbition, nextStarterGoal } = await import('../src/systems/progress');
+    const g = mk();
+    days(g, 1);
+    expect(nextStarterGoal(g)).not.toBeNull();
+    expect(nextAmbition(g)).toBeNull();
+    g.stats['moveIns'] = 1; g.stats['upgrades'] = 1; g.stats['campaigns'] = 1; g.missions.claimed.push('x');
+    expect(nextStarterGoal(g)).toBeNull();
+    // kost awal punya < 4 kamar
+    expect(nextAmbition(g)?.id).toBe('kamar');
+    g.properties[0]!.rooms.push(...g.properties[0]!.rooms.map((r, i) => ({ ...r, id: `x${i}` })), ...g.properties[0]!.rooms.map((r, i) => ({ ...r, id: `y${i}` })));
+    expect(nextAmbition(g)?.id).toBe('misi');
+    g.missions.daily!.items[0]!.claimed = true;
+    expect(nextAmbition(g)?.id).toBe('tantangan');
+    g.missions.challengesClaimed = ['tanpa_utang'];
+    expect(nextAmbition(g)?.id).toBe('liga');
+  });
+});
