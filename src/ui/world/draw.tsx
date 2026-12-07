@@ -1,4 +1,5 @@
 import type { JSX } from 'preact';
+import { JogloKost } from './JogloKost';
 import { boxFaces, depthKey, points, project, shade } from '../../engine/iso';
 import {
   BUILDINGS, GUARD_POST, LOTS, PARKED, PARKING, STAFF_SPOTS, POLES, SIGNALS, STALLS, TREES, WIRES, WORLD_H, WORLD_W, activeWorldId, buildGrid, lampPositions, propList, roadAxis, solidFootprints,
@@ -1403,7 +1404,9 @@ export function ParkingSign({ label, hint }: { label: string; hint: string }) {
  * Kost cabang di kota lain: bila belum dibuka tampak sebagai lahan kosong bertanda "Buka cabang"; bila sudah dibuka tampak
  * sebagai bangunan kost dua lantai milik pemain dengan papan nama, bintang renovasi, dan pendapatan bulan lalu.
  */
-export function BranchBuilding({ fp, owned, level, income, manager, openCost, title }: {
+export function BranchBuilding({ fp, owned, level, income, manager, openCost, title, cityId = 'jakarta', hour = 12 }: {
+  cityId?: string;
+  hour?: number;
   fp: { x: number; y: number; w: number; d: number };
   owned: boolean;
   level: number;
@@ -1428,16 +1431,21 @@ export function BranchBuilding({ fp, owned, level, income, manager, openCost, ti
     );
   }
   const h = 34 + level * 6;
+  const joglo = cityId === 'yogyakarta';
   return (
     <g class="tap" onClick={tap(() => interaction.onBranch())}>
       <polygon points={lot} fill="#6fb36a66" stroke="#2f7d4f" stroke-width={2} />
-      <Box b={{ id: 'branch_kost', type: 'rival', x: fp.x + 0.2, y: fp.y + 0.2, w: fp.w - 0.4, d: fp.d - 0.4, h, wall: '#bfe3d0', roof: '#2e8b6a' }} />
-      <polygon points={points([[fp.x + 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 27], [fp.x + 0.6, fp.y + fp.d - 0.18, 27]])} fill="#1f7a70" stroke="#fff7e0" stroke-width={0.8} pointer-events="none" />
-      <g transform={`translate(${c.sx},${c.sy - h - 22})`}>
-        <rect x={-44} y={-10} width={88} height={20} rx={4} fill="#1f7a70" stroke="#fff" stroke-width={1} />
-        <text y={-1} text-anchor="middle" font-size={6.4} font-weight={800} fill="#fff">KOST CABANG{level > 0 ? ' ' + '★'.repeat(level) : ''}</text>
-        <text y={6.4} text-anchor="middle" font-size={5.4} fill="#d4f0ea">{title}{manager ? ' · ada manajer' : ''}</text>
-      </g>
+      {joglo ? <JogloKost fp={fp} level={level} hour={hour} /> : (
+        <>
+          <Box b={{ id: 'branch_kost', type: 'rival', x: fp.x + 0.2, y: fp.y + 0.2, w: fp.w - 0.4, d: fp.d - 0.4, h, wall: '#bfe3d0', roof: '#2e8b6a' }} />
+          <polygon points={points([[fp.x + 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 22], [fp.x + fp.w - 0.6, fp.y + fp.d - 0.18, 27], [fp.x + 0.6, fp.y + fp.d - 0.18, 27]])} fill="#1f7a70" stroke="#fff7e0" stroke-width={0.8} pointer-events="none" />
+          <g transform={`translate(${c.sx},${c.sy - h - 22})`}>
+            <rect x={-44} y={-10} width={88} height={20} rx={4} fill="#1f7a70" stroke="#fff" stroke-width={1} />
+            <text y={-1} text-anchor="middle" font-size={6.4} font-weight={800} fill="#fff">KOST CABANG{level > 0 ? ' ' + '★'.repeat(level) : ''}</text>
+            <text y={6.4} text-anchor="middle" font-size={5.4} fill="#d4f0ea">{title}{manager ? ' · ada manajer' : ''}</text>
+          </g>
+        </>
+      )}
       {income > 0 && (
         <g transform={`translate(${c.sx + 34},${c.sy - h - 46})`}>
           <g class="kbounce-soft">

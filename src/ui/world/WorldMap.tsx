@@ -434,7 +434,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {layers.behind}
           {parkingSign}
           {branchMode ? (
-            <BranchBuilding fp={fp} owned={!!branch} level={branch?.level ?? 0} income={branch?.lastIncome ?? 0} manager={!!branch?.manager} openCost={branchCost(g, cityId)} title={branchTitle} />
+            <BranchBuilding fp={fp} owned={!!branch} level={branch?.level ?? 0} income={branch?.lastIncome ?? 0} manager={!!branch?.manager} openCost={branchCost(g, cityId)} title={branchTitle} cityId={cityId} hour={hour} />
           ) : (
             <KostBuilding g={g} hour={hour} night={night} zoom={kostZoom} onRoom={onRoom} onEnter={onEnter} festive={weather.festive} blackout={weather.blackout} counts={markerCounts} onMarker={onMarker} />
           )}
