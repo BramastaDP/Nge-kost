@@ -2032,3 +2032,6 @@ button.on:disabled small,
 .pdk-activity { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #fff6df; border: 1.5px solid #d9b55a; }
 .pdk-activity .ico { font-size: 1.7rem; text-align: center; } .pdk-activity small { display: block; color: #6b4a2b; }
 .pdk-kas { display: grid; gap: 10px; }
+.once-hint { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: #fff7d6; border: 1.5px solid #e3b94f; color: #4a3500; margin-bottom: 8px; }
+.once-hint small { display: block; margin-top: 2px; line-height: 1.35; color: #6b4f00; }
+.once-hint button { flex: none; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px solid #b8860b; background: #ffe9a0; font-weight: 800; cursor: pointer; }

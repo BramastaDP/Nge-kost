@@ -129,6 +129,12 @@ ACHIEVEMENTS.push(
   { id: 'warga_aktif', tier: 'perunggu', check: (state) => (state.world?.rtRep ?? 0) >= 20 },
   { id: 'tokoh_kampung', tier: 'emas', check: (state) => (state.world?.rtRep ?? 0) >= 60 },
   { id: 'pemburu_momen', tier: 'perak', check: (state) => (state.stats.moments ?? 0) >= 15 },
+  { id: 'pondok_penuh', tier: 'perak', check: (state) => state.branches.some((b) => !!b.ops && b.ops.rooms.length > 0 && b.ops.tenants.length === b.ops.rooms.length) },
+  {
+    id: 'pondok_betah',
+    tier: 'emas',
+    check: (state) => state.branches.some((b) => !!b.ops && b.ops.tenants.length >= 6 && b.ops.tenants.reduce((a, t) => a + t.mood, 0) / b.ops.tenants.length >= 75),
+  },
   { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
   {
     id: 'gedung_penuh',

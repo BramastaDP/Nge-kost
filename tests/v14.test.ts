@@ -119,7 +119,7 @@ describe('cabang yang lebih dalam', () => {
     while (g.clock.date.d !== 1) advanceDay(g);
     const b = branchOf(g, 'yogyakarta')!;
     expect(b.lastIncome).toBeLessThan(branchIncome(g, 'yogyakarta').revenue); // sudah dipotong biaya dan gaji
-    expect(managerWage(g)).toBeGreaterThan(2_000_000);
+    expect(managerWage(g)).toBeGreaterThan(1_500_000);
     expect(applyCommand(g, { type: 'branch_manager', cityId: 'yogyakarta', hire: false }).ok).toBe(true);
     expect(netWorth(g)).toBeDefined(); void nw0;
   });

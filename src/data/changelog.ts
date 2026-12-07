@@ -8,6 +8,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.13',
+    date: '2026-12-07',
+    title: 'Pondok lebih seimbang dan lebih hidup',
+    items: [
+      'Harga sewa pondok kini berpengaruh nyata: terlalu mahal membuat peminat berkurang dan penghuni pindah, sedikit di bawah pasaran membuat bilik cepat terisi. Gaji manajer cabang diturunkan menjadi sekitar Rp 1,6 juta.',
+      'Kabar dari penghuni: lulus kuliah, pindah kerja, tidak betah, menunggak, atau pindah ke kost yang lebih murah.',
+      'Dua medali baru: Pondok Penuh dan Pondok Betah.',
+      'Petunjuk singkat sekali-lihat saat pertama kali membuka Kelola pondok dan Reputasi Lingkungan.',
+    ],
+  },
+  {
     version: '1.12',
     date: '2026-12-07',
     title: 'Jakarta makin hidup',

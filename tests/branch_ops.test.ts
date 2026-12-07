@@ -97,3 +97,32 @@ describe('pondok cabang (kost sungguhan)', () => {
     expect(applyCommand(g, { type: 'branch_rent', cityId: 'yogyakarta', roomId: 'x', rent: 500_000 })).toMatchObject({ ok: false, error: 'err.branch_none' });
   });
 });
+
+describe('pondok: ketahanan terhadap simpan-muat dan pemutaran ulang', () => {
+  it('state yang diserialisasi lalu dilanjutkan menghasilkan hasil sama dengan yang tidak diserialisasi', () => {
+    const a = mk();
+    days(a, 20);
+    const b = JSON.parse(JSON.stringify(a)) as GameState;
+    days(a, 60);
+    days(b, 60);
+    expect(JSON.stringify(branchOf(b, 'yogyakarta')!.ops)).toBe(JSON.stringify(branchOf(a, 'yogyakarta')!.ops));
+    expect(b.finance.cash).toBe(a.finance.cash);
+  });
+  it('perintah acak pondok tidak pernah merusak keterhunian kamar-penghuni', () => {
+    const g = mk();
+    days(g, 5);
+    const ops = branchOf(g, 'yogyakarta')!.ops!;
+    for (let d = 0; d < 120; d++) {
+      days(g, 1);
+      const p = ops.prospects[0];
+      if (p && d % 2 === 0) { const r = ops.rooms.find((x) => prospectFits(p, x)); if (r) applyCommand(g, { type: 'branch_accept', cityId: 'yogyakarta', prospectId: p.id, roomId: r.id }); }
+      if (d % 7 === 0) applyCommand(g, { type: 'branch_rent', cityId: 'yogyakarta', roomId: ops.rooms[d % 8]!.id, rent: 300_000 + (d % 5) * 100_000 });
+      if (d % 11 === 0 && ops.tenants[0]) applyCommand(g, { type: 'branch_evict', cityId: 'yogyakarta', roomId: ops.tenants[0].roomId });
+      for (const r of ops.rooms) {
+        const t = ops.tenants.find((x) => x.roomId === r.id);
+        expect(r.tenantId ?? null).toBe(t?.id ?? null);
+      }
+      expect(new Set(ops.tenants.map((t) => t.roomId)).size).toBe(ops.tenants.length);
+    }
+  });
+});

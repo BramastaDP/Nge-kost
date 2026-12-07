@@ -8,6 +8,7 @@ import { BRANCH_MAX_LEVEL, branchOf, branchUpgradeCost, managerWage } from '../.
 import { branchActivityCost, branchActivityReady, branchCleanCost, branchDemand, branchMarketRent, prospectFits } from '../../systems/branchOps';
 import { seasonOf } from '../../systems/cityEconomy';
 import { Tabs } from '../Tabs';
+import { OnceHint } from '../OnceHint';
 import { store, useStore } from '../store';
 
 const KIND_LABEL: Record<BranchRoomKind, string> = { bilik: 'Bilik', ac: 'Kamar AC', paviliun: 'Paviliun' };
@@ -101,6 +102,9 @@ export function PondokSheet({ cityId, onCities }: { cityId: CityId; onCities?: (
   const rep = Math.round(ops.reputation);
   return (
     <div class="pdk">
+      <OnceHint id="pondok_intro" title="Cara mengelola pondok">
+        Atur sewa tiap bilik (harga terlalu tinggi membuat peminat dan penghuni pergi), terima lamaran di tab Lamaran, jaga kebersihan, dan adakan kegiatan agar penghuni betah. Manajer bisa mengurus lamaran dan kebersihan untukmu.
+      </OnceHint>
       <header class="pdk-hero">
         <div class="pdk-title">
           <small>Pondok Mahasiswa · {CITY_BY_ID[cityId].name}</small>

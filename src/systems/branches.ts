@@ -20,7 +20,7 @@ export const BRANCH_ROOMS = 8;
 export const BRANCH_MAX_LEVEL = 3;
 export const BRANCH_LEVEL_BONUS = 0.08;
 const UPGRADE_SHARE = [0.25, 0.4, 0.6] as const;
-const MANAGER_WAGE = 2_500_000;
+const MANAGER_WAGE = 1_600_000;
 const BRANCH_UPKEEP = 250_000;
 const roundK = (n: number): number => Math.round(n / 1000) * 1000;
 

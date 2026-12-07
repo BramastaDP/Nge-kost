@@ -1,4 +1,4 @@
-import { clamp, book, fail, OK, type CommandResult, type Ctx } from '../engine/helpers';
+import { clamp, book, fail, OK, pushMessage, type CommandResult, type Ctx } from '../engine/helpers';
 import type { Branch, BranchOps, BranchProspect, BranchRoom, BranchRoomKind, BranchTenant, CityId, GameState } from '../engine/types';
 import { BRANCH_ACTIVITIES, BRANCH_KIND_MULT, BRANCH_LAYOUT, CITY_PROFILE } from '../data/branchOps';
 import { CITY_BY_ID } from '../data/cities';
@@ -11,11 +11,11 @@ import type { System } from './types';
 const roundK = (n: number): number => Math.round(n / 1000) * 1000;
 const stayOf = (ctx: Ctx, occ: BranchTenant['occupation']): number => {
   const [lo, hi] = OCCUPATION_BY_ID[occ].stayMonths;
-  return Math.max(3, Math.round(ctx.rng.int(lo, hi) * 0.6));
+  return Math.max(3, Math.round(ctx.rng.int(lo, hi) * 0.5));
 };
 const round25 = (n: number): number => Math.round(n / 25_000) * 25_000;
 const UPKEEP = 250_000;
-const UTILITIES_PER_ROOM = 120_000;
+const UTILITIES_PER_ROOM = 90_000;
 export const MAX_PROSPECTS = 6;
 export const MIN_RENT = 200_000;
 export const MAX_RENT = 8_000_000;
@@ -79,6 +79,14 @@ function moveIn(state: GameState, b: Branch, room: BranchRoom, p: { name: string
   return t;
 }
 
+type LeaveWhy = 'lulus' | 'kerja' | 'tidak_betah' | 'nunggak' | 'pindah_murah' | 'diminta';
+
+/** Kabar kepergian penghuni: cerita kecil yang membuat pondok terasa dihuni orang sungguhan. */
+function farewell(state: GameState, ctx: Ctx, b: Branch, t: BranchTenant, why: LeaveWhy): void {
+  if (why === 'diminta') return;
+  pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: `msg.pondok.leave_${why}`, params: { name: t.name, city: `city.${b.cityId}` } });
+}
+
 function moveOut(ops: BranchOps, t: BranchTenant): void {
   const room = ops.rooms.find((r) => r.id === t.roomId);
   if (room) room.tenantId = null;
@@ -96,11 +104,14 @@ export function branchDemand(state: GameState, b: Branch): number {
   const boost = 1 + cityBusinessBoost(state, b.cityId);
   const quality = 1 + BRANCH_LEVEL_BONUS * (b.level ?? 0);
   const rep = 0.6 + (ops.reputation / 100) * 0.8;
-  return clamp(0.32 * season * boost * quality * rep * city.demandMult * state.market.demandIndex, 0, 1.6);
+  // Harga yang jauh di atas pasaran mengurangi peminat; harga bersahabat menariknya.
+  const ratio = ops.rooms.reduce((a, r) => a + r.rent / Math.max(1, branchRoomSuggested(state, b.cityId, r.kind)), 0) / Math.max(1, ops.rooms.length);
+  const price = clamp(2.6 - 1.6 * ratio, 0.05, 1.3);
+  return clamp(0.24 * season * boost * quality * rep * price * city.demandMult * state.market.demandIndex, 0, 1.6);
 }
 
 /** Calon yang cocok menempati kamar itu: harga kamar tidak melebihi anggaran × 1,1 dan jenis kamar sesuai keinginan. */
-export const prospectFits = (p: BranchProspect, room: BranchRoom): boolean => !room.tenantId && room.rent <= p.budget * 1.1 && (!p.wants || p.wants === room.kind);
+export const prospectFits = (p: BranchProspect, room: BranchRoom): boolean => !room.tenantId && room.rent <= p.budget && (!p.wants || p.wants === room.kind);
 
 function tenantMoodTarget(state: GameState, b: Branch, t: BranchTenant, room: BranchRoom): number {
   const ops = b.ops!;
@@ -132,14 +143,14 @@ function dailyBranch(state: GameState, b: Branch, ctx: Ctx): void {
     const n = (ctx.rng.chance(Math.min(1, demand)) ? 1 : 0) + (demand > 1 && ctx.rng.chance(demand - 1) ? 1 : 0);
     for (let i = 0; i < n && ops.prospects.length < MAX_PROSPECTS; i++) {
       const p = makeProfile(ctx, b.cityId);
-      const share = p.occupation === 'mahasiswa' ? 0.3 : 0.36;
+      const share = p.occupation === 'mahasiswa' ? 0.22 : 0.28;
       const budget = Math.max(350_000, round25(p.income * share * ctx.rng.float(0.9, 1.15)));
       const wants = ctx.rng.chance(0.4) ? ctx.rng.pick(['bilik', 'ac', 'paviliun'] as const) : undefined;
       ops.prospects.push({ id: newId(state, ops, 'p', b.cityId), name: p.name, gender: p.gender, occupation: p.occupation, budget, ...(wants ? { wants } : {}), stayMonths: stayOf(ctx, p.occupation), expiresDay: day + ctx.rng.int(3, 6) });
     }
   }
   // manajer menerima calon yang cocok secara otomatis
-  if (b.manager && ops.prospects.length > 0 && ctx.rng.chance(0.7)) {
+  if (b.manager && ops.prospects.length > 0 && ctx.rng.chance(0.5)) {
     const p = ops.prospects[0]!;
     const room = ops.rooms.filter((r) => prospectFits(p, r)).sort((x, y) => y.rent - x.rent)[0];
     if (room) {
@@ -160,10 +171,13 @@ export function settleBranchMonth(state: GameState, b: Branch, ctx: Ctx): { reve
     const pays = t.mood >= 25 || ctx.rng.chance(0.55);
     if (pays) { revenue += room.rent; t.arrears = 0; } else t.arrears += 1;
     const tenureMonths = (state.clock.elapsedDays - t.sinceDay) / 30;
-    if (t.arrears >= 2) { moveOut(ops, t); ops.reputation = clamp(ops.reputation - 1, 0, 100); continue; }
-    if (t.mood < 28) { moveOut(ops, t); ops.reputation = clamp(ops.reputation - 3, 0, 100); continue; }
-    if (room.rent > t.budget * 1.25) { moveOut(ops, t); continue; }
-    if (tenureMonths >= t.stayMonths) { moveOut(ops, t); continue; }
+    if (t.arrears >= 2) { farewell(state, ctx, b, t, 'nunggak'); moveOut(ops, t); ops.reputation = clamp(ops.reputation - 1, 0, 100); continue; }
+    if (t.mood < 28) { farewell(state, ctx, b, t, 'tidak_betah'); moveOut(ops, t); ops.reputation = clamp(ops.reputation - 3, 0, 100); continue; }
+    if (room.rent > t.budget * 1.25) { farewell(state, ctx, b, t, 'pindah_murah'); moveOut(ops, t); continue; }
+    // Penghuni pindah ke kost lain bila sewa jauh di atas pasaran; selalu ada sedikit perputaran alami.
+    const over = room.rent / Math.max(1, branchRoomSuggested(state, b.cityId, room.kind));
+    if (ctx.rng.chance(clamp((over - 1.05) * 0.7, 0, 0.6) + 0.03)) { farewell(state, ctx, b, t, over > 1.1 ? 'pindah_murah' : t.occupation === 'mahasiswa' ? 'lulus' : 'kerja'); moveOut(ops, t); continue; }
+    if (tenureMonths >= t.stayMonths) { farewell(state, ctx, b, t, t.occupation === 'mahasiswa' ? 'lulus' : 'kerja'); moveOut(ops, t); continue; }
   }
   const occupied = ops.tenants.length;
   const avgMood = occupied ? ops.tenants.reduce((a, t) => a + t.mood, 0) / occupied : 55;
@@ -202,7 +216,7 @@ export function acceptBranchProspect(state: GameState, cityId: CityId, prospectI
   const room = ops.rooms.find((x) => x.id === roomId);
   if (!room) return fail('err.no_room');
   if (room.tenantId) return fail('err.room_occupied');
-  if (room.rent > p.budget * 1.1) return fail('err.over_budget');
+  if (room.rent > p.budget) return fail('err.over_budget');
   moveIn(state, b, room, p);
   ops.prospects = ops.prospects.filter((x) => x.id !== p.id);
   return OK;

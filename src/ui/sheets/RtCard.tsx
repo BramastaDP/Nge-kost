@@ -1,5 +1,6 @@
 import { RT_RANKS, rtRank, rtRep } from '../../systems/cityMoments';
 import type { GameState } from '../../engine/types';
+import { OnceHint } from '../OnceHint';
 
 /** Kartu reputasi lingkungan: kepercayaan warga RT yang menambah minat calon penghuni (maks. +8%). */
 export function RtCard({ g }: { g: GameState }) {
@@ -9,6 +10,9 @@ export function RtCard({ g }: { g: GameState }) {
   const pct = Math.min(100, v);
   return (
     <div class="card" style="margin-top:10px;">
+      <OnceHint id="rt_intro" title="Reputasi Lingkungan">
+        Warga RT makin percaya padamu tiap kali kamu ikut momen kota dan festival kampung. Semakin tinggi, semakin banyak calon penghuni tertarik.
+      </OnceHint>
       <div class="row between">
         <b>🏘️ Reputasi Lingkungan</b>
         <span class="tag gold">{r.title}</span>
