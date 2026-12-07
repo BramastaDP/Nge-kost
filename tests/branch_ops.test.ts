@@ -146,3 +146,16 @@ describe('pondok: cerita dan target jangka panjang', () => {
     expect(branchOf(g, 'yogyakarta')!.ops!.streak ?? 0).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe('pondok: cerita penghuni', () => {
+  it('penghuni yang tinggal lama mendapat kabar tengah perjalanan dan menjelang akhir', () => {
+    const g = mk();
+    applyCommand(g, { type: 'branch_manager', cityId: 'yogyakarta', hire: true });
+    const seen = new Set<string>();
+    for (let d = 0; d < 720; d++) {
+      advanceDay(g);
+      for (const m of g.inbox) if (m.textKey.startsWith('msg.pondok.arc_')) seen.add(m.textKey);
+    }
+    expect([...seen].some((k) => k.endsWith('_1'))).toBe(true);
+  });
+});

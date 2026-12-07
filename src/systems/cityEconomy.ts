@@ -26,8 +26,25 @@ const YOGYA_BY_MONTH: Record<number, Season> = {
   7: LIBUR_PANJANG, 8: MABA, 9: MABA, 10: KULIAH, 11: KULIAH, 12: LIBUR_AKHIR,
 };
 
+/**
+ * Bandung: kota kampus (ITB, Unpad) sekaligus tujuan wisata akhir pekan dan belanja. Pengaruh musim lebih ringan
+ * daripada Yogyakarta, tetapi kafe dan minimarket sangat terdorong libur panjang dan akhir tahun.
+ */
+const B_MABA: Season = { id: 'maba', kost: 1.15, kinds: { laundry: 1.15, minimarket: 1.08, kafe: 1.05 } };
+const B_KULIAH: Season = { id: 'kuliah', kost: 1.0, kinds: { laundry: 1.05 } };
+const B_UJIAN: Season = { id: 'ujian', kost: 1.0, kinds: { kafe: 1.15, minimarket: 1.05 } };
+const B_LIBUR_AKHIR: Season = { id: 'libur_akhir', kost: 0.92, kinds: { kafe: 1.35, minimarket: 1.15, laundry: 0.9 } };
+const B_GENAP: Season = { id: 'genap', kost: 1.08, kinds: { laundry: 1.08 } };
+const B_LIBUR_PANJANG: Season = { id: 'libur_panjang', kost: 0.85, kinds: { kafe: 1.3, minimarket: 1.12, laundry: 0.88 } };
+const BANDUNG_BY_MONTH: Record<number, Season> = {
+  1: B_LIBUR_AKHIR, 2: B_GENAP, 3: B_KULIAH, 4: B_KULIAH, 5: B_UJIAN, 6: B_LIBUR_PANJANG,
+  7: B_LIBUR_PANJANG, 8: B_MABA, 9: B_MABA, 10: B_KULIAH, 11: B_KULIAH, 12: B_LIBUR_AKHIR,
+};
+
 export function seasonOf(cityId: CityId, month: number): Season | null {
-  return cityId === 'yogyakarta' ? YOGYA_BY_MONTH[month] ?? null : null;
+  if (cityId === 'yogyakarta') return YOGYA_BY_MONTH[month] ?? null;
+  if (cityId === 'bandung') return BANDUNG_BY_MONTH[month] ?? null;
+  return null;
 }
 
 export const kostSeasonMult = (cityId: CityId, month: number): number => seasonOf(cityId, month)?.kost ?? 1;
@@ -35,6 +52,7 @@ export const kindSeasonMult = (cityId: CityId, month: number, kind: BuildingKind
 
 /** Peluang persaingan usaha bergantung kota: modal kecil di Yogyakarta membuat pesaing lebih cepat datang (angkringan paling gampang ditiru). */
 export function rivalRateMult(cityId: CityId, kind: BuildingKind): number {
+  if (cityId === 'bandung') return kind === 'kafe' ? 1.3 : kind === 'laundry' ? 1.1 : 1.05;
   if (cityId !== 'yogyakarta') return 1;
   return kind === 'angkringan' ? 1.6 : kind === 'burjo' || kind === 'fotokopi' ? 1.3 : kind === 'homestay' ? 0.8 : 1.15;
 }

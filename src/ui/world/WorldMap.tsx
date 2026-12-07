@@ -21,8 +21,9 @@ import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
 import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
-import { WisudaOverlay, isWisudaActive } from './YogyaSeason';
+import { AbuOverlay, WisudaOverlay, isAbuActive, isWisudaActive } from './YogyaSeason';
 import { JakartaFestivalOverlay, festivalActive } from './JakartaFestival';
+import { FutsalWarga, TamanWarga } from './JakartaProjects';
 import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { YogyaBackdrop } from './YogyaBackdrop';
 import { isSekatenActive, isSunmorActive, SekatenOverlay, SunmorOverlay, YogyaNatureOverlay, YogyaStreetDecor } from './YogyaLiving';
@@ -455,8 +456,9 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
 
   const skyTop = tintSky(sky.top, weather.rain);
   const skyBot = tintSky(sky.bot, weather.rain);
-  const bgMid = isYogya ? (night > 0.45 ? '#354f3d' : '#85b368') : cityTheme.water;
-  const bgBot = isYogya ? (night > 0.45 ? '#263a2e' : '#658f50') : cityTheme.seaBot;
+  const isBandung = branchMode && cityId === 'bandung';
+  const bgMid = isYogya ? (night > 0.45 ? '#354f3d' : '#85b368') : isBandung ? (night > 0.45 ? '#2f4a3a' : '#7db37f') : cityTheme.water;
+  const bgBot = isYogya ? (night > 0.45 ? '#263a2e' : '#658f50') : isBandung ? (night > 0.45 ? '#233a2c' : '#5e9a62') : cityTheme.seaBot;
   const rainDrops = Math.round(14 + 44 * weather.rain);
   const shadowAlpha = sun.alpha * (1 - weather.rain * 0.7);
 
@@ -495,7 +497,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {isYogya ? (
             <YogyaBackdrop wx0={WX0} ww={WW} wh={WH} hour={hour} night={night} />
           ) : (
-            <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={cityTheme.water} />
+            <rect x={WX0 - 600} y={-150} width={WW + 1200} height={WH + 1200} fill={isBandung ? (night > 0.45 ? '#2f4a3a' : '#7db37f') : cityTheme.water} />
           )}
           {ground}
           {cloudShadows}
@@ -511,7 +513,10 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {sunmorActive && <SunmorOverlay />}
           {sekatenActive && <SekatenOverlay />}
           {wisudaActive && <WisudaOverlay />}
+          {isYogya && isAbuActive(g.world?.abuUntilDay, g.clock.elapsedDays) && <AbuOverlay />}
           {jktFestival && <JakartaFestivalOverlay kind={jktFestival} />}
+          {!branchMode && g.world?.landmarks?.taman && <TamanWarga />}
+          {!branchMode && g.world?.landmarks?.futsal && <FutsalWarga />}
           {feat.mrt && mrtViaduct}
           {feat.mrt && mrtTrain}
           {layers.behind}

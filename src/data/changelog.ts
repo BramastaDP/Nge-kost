@@ -8,6 +8,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.16',
+    date: '2026-12-07',
+    title: 'Peta Bandung dan proyek kota baru',
+    items: [
+      'Peta Bandung kini terbuka: kampus ITB, Gedung Sate, Paris Van Java, Cihampelas Walk, dan Sungai Cikapundung. Pindah kota lewat tombol di peta.',
+      'Ekonomi Bandung punya musim sendiri (mahasiswa baru, ujian, libur panjang) dan persaingan kafe yang lebih ketat.',
+      'Dua proyek kota baru di Jakarta: Taman Warga SCBD Timur dan Lapangan Futsal Warga Tebet. Menaikkan reputasi lingkungan dan memberi pendapatan pasif.',
+      'Jenjang karier baru setelah Legenda: Maharaja Kost Nusantara.',
+      'Hujan abu Merapi kini terlihat di peta Yogyakarta saat terjadi.',
+      'Penghuni pondok punya cerita kecil: sibuk skripsi, dapat promosi, hingga menjelang wisuda.',
+    ],
+  },
+  {
     version: '1.15',
     date: '2026-12-07',
     title: 'Alasan untuk kembali tiap hari',

@@ -51,6 +51,7 @@ if (import.meta.env.DEV) {
         s.staff.push({ id: `st_${role}`, name: `Karyawan ${role}`, role: role as never, skill: 1, wage: 500_000, hiredDay: 0, loyalty: 80 });
       }
       // Hanya untuk memeriksa tampilan: ?cabang=yogyakarta membuka cabang, ?peta=yogyakarta menampilkan peta kota itu, ?usaha=angkringan,burjo membeli kavling dan membangun usaha di kota itu.
+      if (q.get('landmark')) { s.world.landmarks = { ...(s.world.landmarks ?? {}), ...Object.fromEntries(q.get('landmark')!.split(',').map((x) => [x, true])) }; }
       if (q.get('cabang')) { s.finance.cash += 5e9; s.progress.xp = 9999; applyCommand(s, { type: 'open_branch', cityId: q.get('cabang') as never }); }
       if (q.get('peta')) store.showMap(q.get('peta') as never);
       if (q.get('usaha')) {

@@ -53,6 +53,7 @@ export const cityEventsSystem: System = {
         if (n > 0) {
           const amount = roundK(ctx.rng.int(180_000, 420_000) * n);
           book(state, { kind: 'expense', category: 'perawatan', amount, period: prev, note: `${city}_abu_merapi` });
+          state.world.abuUntilDay = state.clock.elapsedDays + 6;
           pushMessage(state, ctx, { from: 'Kabar Kota', kind: 'info', textKey: 'msg.city_event.abu_merapi', params: { city: `city.${city}`, amount } });
         }
       }

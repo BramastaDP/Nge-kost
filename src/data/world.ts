@@ -5,6 +5,7 @@ import {
   type Walker, type WorldBuilding, type WorldFeatures, type WorldSpec, type WorldType,
 } from './worldKit';
 import { YOGYAKARTA_SPEC } from './worldYogya';
+import { BANDUNG_SPEC } from './worldBandung';
 
 /**
  * Dunia peta per kota. Jakarta didefinisikan di sini (kawasan Setiabudi, Jakarta Selatan); kota lain di berkas sendiri.
@@ -363,7 +364,7 @@ const JAKARTA_SPEC: WorldSpec = {
 
 // ---- Registri dunia dan dunia aktif ----
 
-const WORLDS: Partial<Record<CityId, WorldSpec>> = { jakarta: JAKARTA_SPEC, yogyakarta: YOGYAKARTA_SPEC };
+const WORLDS: Partial<Record<CityId, WorldSpec>> = { jakarta: JAKARTA_SPEC, yogyakarta: YOGYAKARTA_SPEC, bandung: BANDUNG_SPEC };
 let active: WorldSpec = JAKARTA_SPEC;
 const listeners = new Set<() => void>();
 

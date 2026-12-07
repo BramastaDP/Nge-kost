@@ -44,7 +44,7 @@ function Assets() {
             const owned = hasLandmark(g, id);
             const lv = levelOf(g.progress.xp);
             const ok = !owned && lv >= def.minLevel && g.finance.cash >= def.cost;
-            const icon = id === 'bioskop' ? '🎬' : id === 'embung' ? '🏞️' : '🌉';
+            const icon = id === 'bioskop' ? '🎬' : id === 'embung' ? '🏞️' : id === 'taman' ? '🌳' : id === 'futsal' ? '⚽' : '🌉';
             return (
               <li key={id} class={`card ${owned ? 'active' : ''}`}>
                 <div class="row between">

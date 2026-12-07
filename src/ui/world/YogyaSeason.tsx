@@ -53,3 +53,27 @@ export function WisudaOverlay(): JSX.Element {
     </g>
   );
 }
+
+export const isAbuActive = (abuUntilDay: number | undefined, elapsedDays: number): boolean => abuUntilDay !== undefined && elapsedDays <= abuUntilDay;
+
+/** Hujan abu Merapi: kabut kelabu tipis dan butiran abu yang jatuh pelan di atas kota. */
+export function AbuOverlay(): JSX.Element {
+  const a = project(-6, -6), b = project(62, -6), c = project(62, 48), d = project(-6, 48);
+  const grains = Array.from({ length: 36 }, (_, i) => {
+    const x = (i * 7.3) % 52, y = (i * 11.9) % 38;
+    const p = project(x, y, 22);
+    return { sx: p.sx, sy: p.sy, delay: (i % 9) * 0.45, r: 0.9 + (i % 3) * 0.4 };
+  });
+  return (
+    <g pointer-events="none">
+      <polygon points={`${a.sx},${a.sy} ${b.sx},${b.sy} ${c.sx},${c.sy} ${d.sx},${d.sy}`} fill="#7b7b80" opacity={0.22} />
+      {grains.map((g, i) => (
+        <g key={i} transform={`translate(${g.sx},${g.sy})`}>
+          <g class="rain-drop" style={`animation-delay:${g.delay}s;animation-duration:3.2s`}>
+            <circle r={g.r} fill="#d8d6d2" opacity={0.85} />
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}

@@ -216,9 +216,9 @@ export interface CityProjectDef {
   perks: string[];
 }
 
-export const LANDMARK_IDS: readonly LandmarkProjectId[] = ['bioskop', 'jembatan', 'embung'];
+export const LANDMARK_IDS: readonly LandmarkProjectId[] = ['bioskop', 'jembatan', 'embung', 'taman', 'futsal'];
 
-export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = {
+const BASE_PROJECTS: Record<Exclude<LandmarkProjectId, 'taman' | 'futsal'>, CityProjectDef> = {
   bioskop: {
     id: 'bioskop',
     name: 'Bioskop & Foodcourt',
@@ -266,6 +266,41 @@ export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = {
   },
 };
 
+const EXTRA_PROJECTS: Record<'taman' | 'futsal', CityProjectDef> = {
+  taman: {
+  id: 'taman',
+  name: 'Taman Warga SCBD Timur',
+  minLevel: 6,
+  cost: 60_000_000,
+  monthlyIncome: 2_500_000,
+  prospectMult: 1.03,
+  rentMult: 1.01,
+  repBonus: 3,
+  perks: [
+    'Taman kecil dengan bangku, gazebo, dan lampu di kawasan SCBD timur Jakarta',
+    'Pendapatan pasif ~Rp 2,5 juta/bulan dari sewa lapak jajanan akhir pekan',
+    'Reputasi lingkungan +6 dan minat calon penghuni naik 3%',
+  ],
+  },
+  futsal: {
+  id: 'futsal',
+  name: 'Lapangan Futsal Warga Tebet',
+  minLevel: 8,
+  cost: 140_000_000,
+  monthlyIncome: 6_000_000,
+  prospectMult: 1.06,
+  rentMult: 1.02,
+  repBonus: 5,
+  perks: [
+    'Lapangan futsal sintetis berpagar jaring di kawasan Tebet',
+    'Pendapatan pasif ~Rp 6 juta/bulan dari sewa lapangan dan kantin',
+    'Reputasi lingkungan +8 dan minat calon penghuni naik 6%',
+  ],
+  },
+};
+export const CITY_PROJECTS: Record<LandmarkProjectId, CityProjectDef> = { ...BASE_PROJECTS, ...EXTRA_PROJECTS };
+const PROJECT_RT: Partial<Record<LandmarkProjectId, number>> = { taman: 6, futsal: 8 };
+
 export function hasLandmark(state: Pick<GameState, 'world'>, id: LandmarkProjectId): boolean {
   return !!state.world?.landmarks?.[id];
 }
@@ -292,6 +327,8 @@ export function acquireLandmark(state: GameState, ctx: Ctx, id: LandmarkProjectI
   book(state, { kind: 'expense', category: 'ekspansi', amount: def.cost, note: `landmark_${id}`, capex: true });
   state.world.landmarks = { ...(state.world.landmarks ?? {}), [id]: true };
   state.reputation = clamp(state.reputation + def.repBonus, 0, 100);
+  const rt = PROJECT_RT[id];
+  if (rt) state.world.rtRep = clamp((state.world.rtRep ?? 0) + rt, 0, 100);
   addJournal(state, { kind: 'bangunan', textKey: 'journal.landmark_acquired', params: { name: def.name } });
   pushMessage(state, ctx, { from: 'Pemerintah Kota', kind: 'info', textKey: 'msg.landmark_acquired', params: { name: def.name, income: def.monthlyIncome } });
   return OK;

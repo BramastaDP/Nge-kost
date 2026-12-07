@@ -177,6 +177,17 @@ export function settleBranchMonth(state: GameState, b: Branch, ctx: Ctx): { reve
     const pays = t.mood >= 25 || ctx.rng.chance(0.55);
     if (pays) { revenue += room.rent; t.arrears = 0; } else t.arrears += 1;
     const tenureMonths = (state.clock.elapsedDays - t.sinceDay) / 30;
+    // Cerita kecil penghuni: tengah perjalanan, lalu menjelang akhir masa tinggal.
+    const kind = t.occupation === 'mahasiswa' ? 'kuliah' : 'kerja';
+    const stage = t.arc ?? 0;
+    if (stage === 0 && tenureMonths >= 3 && t.stayMonths >= 5) {
+      t.arc = 1;
+      t.mood = clamp(t.mood + (kind === 'kuliah' ? -3 : 4), 0, 100);
+      pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: `msg.pondok.arc_${kind}_1`, params: { name: t.name, city: `city.${b.cityId}` } });
+    } else if (stage === 1 && tenureMonths >= t.stayMonths - 1 && tenureMonths < t.stayMonths) {
+      t.arc = 2;
+      pushMessage(state, ctx, { from: 'Kabar Pondok', kind: 'info', textKey: `msg.pondok.arc_${kind}_2`, params: { name: t.name, city: `city.${b.cityId}` } });
+    }
     if (t.arrears >= 2) { farewell(state, ctx, b, t, 'nunggak'); moveOut(ops, t); ops.reputation = clamp(ops.reputation - 1, 0, 100); continue; }
     if (t.mood < 28) { farewell(state, ctx, b, t, 'tidak_betah'); moveOut(ops, t); ops.reputation = clamp(ops.reputation - 3, 0, 100); continue; }
     if (room.rent > t.budget * 1.25) { farewell(state, ctx, b, t, 'pindah_murah'); moveOut(ops, t); continue; }

@@ -334,6 +334,8 @@ export interface BranchTenant {
   mood: number;
   /** Jumlah bulan menunggak berturut-turut. */
   arrears: number;
+  /** Tahap cerita penghuni (0 = belum ada, 1 = tengah jalan, 2 = menjelang akhir). */
+  arc?: number;
 }
 
 export interface BranchProspect {
@@ -501,7 +503,7 @@ export interface SuppliesState {
   warned: Record<SupplyKind, boolean>;
 }
 
-export type LandmarkProjectId = 'bioskop' | 'jembatan' | 'embung';
+export type LandmarkProjectId = 'bioskop' | 'jembatan' | 'embung' | 'taman' | 'futsal';
 
 export interface WorldState {
   unlockedNorth: boolean;
@@ -509,6 +511,8 @@ export interface WorldState {
   landmarks?: Partial<Record<LandmarkProjectId, boolean>>;
   /** Hari terakhir pemain mengambil momen acak kota di peta (maks. 1× per hari permainan). */
   lastMomentDay?: number;
+  /** Hari permainan sampai hujan abu Merapi reda (tampilan peta Yogyakarta). */
+  abuUntilDay?: number;
   /** Reputasi lingkungan (kepercayaan warga RT) 0-100. */
   rtRep?: number;
   /** Tahun terakhir hadiah festival kota diambil, per festival. */

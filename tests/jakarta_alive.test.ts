@@ -74,3 +74,18 @@ describe('momen bercabang', () => {
     expect(applyCommand(g, { type: 'claim_city_moment', cityId: 'jakarta' }).ok).toBe(true);
   });
 });
+
+describe('proyek kota Jakarta: taman warga dan futsal', () => {
+  it('bisa diakuisisi sesuai level dan uang, menaikkan RT dan minat, lalu memberi pendapatan pasif', () => {
+    const g = mk();
+    g.finance.cash = 500_000_000;
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'taman' })).toMatchObject({ ok: false, error: 'err.need_level' });
+    g.progress.xp = 5_000_000;
+    const before = landmarkMultipliers(g).prospectMult;
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'taman' }).ok).toBe(true);
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'taman' })).toMatchObject({ ok: false, error: 'err.already_unlocked' });
+    expect(applyCommand(g, { type: 'acquire_landmark', id: 'futsal' }).ok).toBe(true);
+    expect(g.world.rtRep).toBe(14);
+    expect(landmarkMultipliers(g).prospectMult).toBeGreaterThan(before * 1.03);
+  });
+});

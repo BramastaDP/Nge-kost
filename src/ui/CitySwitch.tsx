@@ -8,7 +8,8 @@ import { store, useStore } from './store';
 export function CitySwitch() {
   const s = useStore();
   const g = s.state!;
-  const cities = worldIds().filter((id) => hasWorld(id));
+  // Kota asal simpanan lama (mis. dimulai di Bandung) memakai peta utama, jadi tidak ditawarkan sebagai kota cabang.
+  const cities = worldIds().filter((id) => hasWorld(id) && (id === 'jakarta' || id !== g.meta.cityId));
   // Tampil setelah juragan cukup berpengalaman atau sudah punya cabang; sebelum itu hanya satu kota yang relevan.
   const show = levelOf(g.progress.xp) >= 8 || g.branches.length > 0;
   if (!show || cities.length < 2) return null;
