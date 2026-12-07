@@ -99,13 +99,23 @@ export function JogloKost({ fp, level, hour = 12 }: { fp: { x: number; y: number
       {/* gapura kecil & pot tanaman */}
       <polygon points={points([[gx, gy, 0.4], [gx + 0.28, gy, 0.4], [gx + 0.28, gy, 14], [gx, gy, 14]])} fill={shade(BRICK, 1.05)} pointer-events="none" />
       <polygon points={points([[gx - 0.06, gy, 14], [gx + 0.34, gy, 14], [gx + 0.17, gy, 18], [gx + 0.0, gy, 17]])} fill={CLAY} pointer-events="none" />
-      {[x + 1.1, x + w - 1.0].map((tx, i) => { const p = project(tx, y + 1.65, 0.5); return (
+      {[x + 1.1].map((tx, i) => { const p = project(tx, y + 1.65, 0.5); return (
         <g key={`pl${i}`} pointer-events="none">
           <ellipse cx={p.sx} cy={p.sy} rx={4} ry={2} fill="#7a4a2a" />
           <circle cx={p.sx} cy={p.sy - 5} r={4.6} fill="#3f8f4c" />
           <circle cx={p.sx - 2} cy={p.sy - 6.5} r={2.6} fill="#58ab60" />
         </g>
       ); })}
+      {/* kolam ikan koi di halaman */}
+      {(() => { const p = project(x + w - 1.0, y + 1.65, 0.5); return (
+        <g pointer-events="none">
+          <ellipse cx={p.sx} cy={p.sy} rx={9} ry={4.5} fill="#a89878" />
+          <ellipse cx={p.sx} cy={p.sy} rx={7.4} ry={3.6} fill="#4aa3b8" />
+          <ellipse cx={p.sx - 2} cy={p.sy - 0.5} rx={2} ry={0.9} fill="#f2994a" />
+          <ellipse cx={p.sx + 2.4} cy={p.sy + 0.8} rx={1.7} ry={0.8} fill="#fff1d6" />
+          <circle cx={p.sx + 4} cy={p.sy - 1} r={1.3} fill="#58ab60" />
+        </g>
+      ); })()}
       {/* papan nama kayu */}
       <g transform={`translate(${sign.sx},${sign.sy})`} pointer-events="none">
         <rect x={-48} y={-11} width={96} height={20} rx={3} fill="#5a3418" stroke="#e3b94f" stroke-width={1.2} />

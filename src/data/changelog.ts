@@ -8,6 +8,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.10',
+    date: '2026-12-07',
+    title: 'Yogyakarta makin hidup',
+    items: [
+      'Kost cabang Yogyakarta kini berbentuk rumah joglo dengan pendopo, kolam koi, dan atap genteng tanah liat.',
+      'Suasana wisuda di depan Rektorat UGM saat musim wisuda (Februari, Mei, Agustus, November).',
+      'Tiga medali baru: Juragan Jogja, Raja Angkringan, dan Juragan Kampus.',
+      'Kartu kota di Cabang kini menampilkan musim kampus dan bonus usaha sekitar.',
+      'Tombol pindah kota tidak lagi menutupi kontrol kecepatan, dan glow lampu malam di HP lebih halus.',
+      'Kecepatan 24× dihapus; pilihan kecepatan kini 1×, 2×, dan 8×.',
+    ],
+  },
+  {
     version: '1.9',
     date: '2026-12-07',
     title: 'Peta Yogyakarta resmi dibuka',

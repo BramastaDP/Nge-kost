@@ -35,13 +35,13 @@ export interface Toast {
 }
 
 /** Kecepatan waktu; waktu tidak bisa dijeda oleh pemain. */
-export type Speed = 1 | 2 | 8 | 24;
-export const SPEEDS: readonly Speed[] = [1, 2, 8, 24];
+export type Speed = 1 | 2 | 8;
+export const SPEEDS: readonly Speed[] = [1, 2, 8];
 /**
  * Milidetik nyata per hari permainan. Waktu normal (1×): satu hari = 1 menit nyata (satu bulan = 30 menit, satu tahun ≈ 6 jam).
- * 2× = 30 detik per hari, 8× = 7,5 detik, 24× = 2,5 detik.
+ * 2× = 30 detik per hari, 8× = 7,5 detik.
  */
-export const TICK_MS: Record<Speed, number> = { 1: 60_000, 2: 30_000, 8: 7_500, 24: 2_500 };
+export const TICK_MS: Record<Speed, number> = { 1: 60_000, 2: 30_000, 8: 7_500 };
 /** Kemajuan saat pemain pergi lebih lambat dari bermain aktif: 5 menit nyata = 1 hari permainan, paling banyak 14 hari. */
 export const OFFLINE_DAY_MS = 5 * 60 * 1000;
 export const OFFLINE_CAP_DAYS = 14;
@@ -856,7 +856,7 @@ export class GameStore {
     return Math.min(0.999, this.phaseAt + elapsed);
   }
 
-  /** Pilih kecepatan (1×, 2×, 8×, atau 24×). Tidak melanjutkan waktu yang sedang ditahan. */
+  /** Pilih kecepatan (1×, 2×, atau 8×). Tidak melanjutkan waktu yang sedang ditahan. */
   setSpeed(sp: Speed): void {
     if (sp === this.speed) return;
     this.freezePhase();

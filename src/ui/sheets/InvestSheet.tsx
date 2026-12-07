@@ -4,7 +4,8 @@ import { formatPeriod, formatRupiah } from '../../i18n/format';
 import { allLots, hasWorld } from '../../data/world';
 import { CITY_BY_ID, branchUnlockLevel } from '../../data/cities';
 import { levelOf } from '../../data/progress';
-import { BRANCH_MAX_LEVEL, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
+import { seasonOf } from '../../systems/cityEconomy';
+import { BRANCH_MAX_LEVEL, cityBusinessBoost, branchBlocker, branchCities, branchCost, branchIncome, branchOf, branchUpgradeCost, managerWage } from '../../systems/branches';
 import { competitionMult, marketAverageRent, ranking } from '../../systems/economy';
 import { capexValue, holdingOf } from '../../systems/invest';
 import { CITY_PROJECTS, hasLandmark, LANDMARK_IDS } from '../../systems/expansion';
@@ -99,6 +100,16 @@ export function Cities() {
                 <b>{locked ? '🔒' : b ? '🏠' : '📍'} {c.name}</b>
               </div>
               <small class="hint">{c.district} · {c.desc}</small>
+              {(() => {
+                const se = seasonOf(id, g.clock.date.m);
+                if (!se) return null;
+                const boost = Math.round(cityBusinessBoost(g, id) * 100);
+                return (
+                  <small class="hint" data-testid="city-season">
+                    📅 {t(`season.name.${se.id}`)} · hunian ×{se.kost.toFixed(2).replace('.', ',')}{b && boost > 0 ? ` · bonus usaha sekitar +${boost}%` : ''}
+                  </small>
+                );
+              })()}
               {hasWorld(id)
                 ? <button class="link-btn" onClick={() => s.showMap(id)}>🗺️ Lihat peta {c.name}</button>
                 : <span class="tag" title={t('branch.map_soon_hint')}>🗺️ {t('branch.map_soon')}</span>}

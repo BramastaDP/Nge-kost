@@ -193,7 +193,6 @@ export function GameScreen() {
       if (e.key === '1') store.setSpeed(1);
       else if (e.key === '2') store.setSpeed(2);
       else if (e.key === '3') store.setSpeed(8);
-      else if (e.key === '4') store.setSpeed(24);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -224,7 +223,7 @@ export function GameScreen() {
 
   const markEnding = (): void => { try { window.localStorage.setItem(endingKey(g), '1'); } catch { /* tak tersedia */ } setEndingSeen(true); };
   const hour = phaseToHour(s.phase());
-  quality.fast = s.speed >= 2; // 2×, 8×, 24×: hari berganti ≤ 30 detik, beban gambar dikurangi
+  quality.fast = s.speed >= 2; // 2× dan 8×: hari berganti ≤ 30 detik, beban gambar dikurangi
   // Cahaya peta memakai jam sendiri yang lebih lambat (lihat `visualHour`); HUD tetap menampilkan jam permainan.
   const visualStart = useRef<{ hour: number; ms: number } | null>(null);
   if (!visualStart.current) visualStart.current = { hour, ms: performance.now() };

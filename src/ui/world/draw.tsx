@@ -869,7 +869,7 @@ export function LampGlows({ opacity, view }: { opacity: number; view?: { x: numb
       {lampPositions().map(([x, y]) => {
         const p = project(x, y);
         if (view && (p.sx + 5.8 < view.x - 40 || p.sx + 5.8 > view.x + view.w + 40 || p.sy - 26 < view.y - 40 || p.sy - 26 > view.y + view.h + 40)) return null;
-        return <circle key={`g${x}_${y}`} cx={p.sx + 5.8} cy={p.sy - 26.2} r={36} fill="url(#lampGlow)" />;
+        return <circle key={`g${x}_${y}`} cx={p.sx + 5.8} cy={p.sy - 26.2} r={activeWorldId() === 'jakarta' ? 36 : 22} fill="url(#lampGlow)" opacity={activeWorldId() === 'jakarta' ? 1 : 0.7} />;
       })}
       {STALLS.filter((s) => s.kind === 'angkringan').map((s, i) => {
         const p = project(s.x, s.y);

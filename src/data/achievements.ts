@@ -3,6 +3,7 @@ import { allRooms, livingTenants } from '../engine/helpers';
 import type { GameState } from '../engine/types';
 import { levelOf } from './progress';
 import { netWorth } from '../systems/invest';
+import { lotCityId } from './world';
 
 export type AchievementTier = 'perunggu' | 'perak' | 'emas' | 'legenda';
 
@@ -118,6 +119,13 @@ ACHIEVEMENTS.push(
   { id: 'miliarder', tier: 'legenda', check: (state) => netWorth(state) >= 1_000_000_000 },
   { id: 'taipan', tier: 'legenda', check: (state) => netWorth(state) >= 5_000_000_000 },
   { id: 'lima_tahun', tier: 'legenda', check: (state) => state.clock.elapsedDays >= 1825 && state.reputation >= 80 },
+  { id: 'juragan_jogja', tier: 'perak', check: (state) => state.branches.some((b) => b.cityId === 'yogyakarta') },
+  { id: 'raja_angkringan', tier: 'perak', check: (state) => state.holdings.some((h) => h.building === 'angkringan' && lotCityId(h.lotId) === 'yogyakarta') },
+  {
+    id: 'juragan_kampus',
+    tier: 'emas',
+    check: (state) => state.branches.some((b) => b.cityId === 'yogyakarta') && state.holdings.filter((h) => h.building && lotCityId(h.lotId) === 'yogyakarta').length >= 4,
+  },
   { id: 'cabang_tiga', tier: 'legenda', check: (state) => state.holdings.filter((h) => h.building === 'cabang').length >= 3 },
   {
     id: 'gedung_penuh',

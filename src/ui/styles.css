@@ -272,7 +272,7 @@ body { background: #0e1620; }
 @media (max-width: 440px) {
   .map-nav { bottom: 80px; left: 6px; max-width: calc(100% - 58px); }
   .district-jumps button { min-height: 28px; padding: 2px 7px; font-size: .68rem; }
-  .starter-pill { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+  .starter-pill { bottom: calc(166px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (orientation: landscape) and (max-height: 539px) and (min-width: 600px) {
   .map-nav { left: 6px; bottom: 72px; }
@@ -1717,7 +1717,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: #2a9d8f; width: 1.2r
 @media (max-width: 440px) {
   .map-nav { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   .zoomctl { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .starter-pill { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
+  .starter-pill { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Kotak Masukan (FeedbackBox) */
@@ -1993,4 +1993,4 @@ button.on:disabled small,
 .city-switch { position: absolute; z-index: 30; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 196px); display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 250, 235, .94); border: 2px solid #8a5a3c; box-shadow: 0 3px 0 #8a5a3c55; }
 .city-switch button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: #3b2a1c; font-weight: 800; font-size: .8rem; cursor: pointer; white-space: nowrap; }
 .city-switch button.on { background: #1f7a70; color: #fff; }
-@media (min-width: 900px) { .city-switch { top: calc(env(safe-area-inset-top, 0px) + 100px); } }
+@media (min-width: 900px) { .city-switch { left: 16px; transform: none; top: calc(env(safe-area-inset-top, 0px) + 104px); } }

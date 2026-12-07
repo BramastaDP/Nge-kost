@@ -21,6 +21,7 @@ import { clampCamera, panBy, zoomAt, type Bounds, type Camera } from './camera';
 import { hasCommon } from '../../systems/facilities';
 import { cityMomentOf } from '../../systems/cityMoments';
 import { isCfdActive, isNightMarketActive } from './jakartaInfo';
+import { WisudaOverlay, isWisudaActive } from './YogyaSeason';
 import { BranchBuilding, CityMomentPin, Ground, LampGlows, MrtViaduct, ParkingSign, UtilityWires, interaction, ownership, standingItems } from './draw';
 import { YogyaBackdrop } from './YogyaBackdrop';
 import { isSekatenActive, isSunmorActive, SekatenOverlay, SunmorOverlay, YogyaNatureOverlay } from './YogyaLiving';
@@ -358,6 +359,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
   const cfdActive = feat.cfd && isCfdActive(g.clock.date, hour) && !weather.flood && weather.rain < 0.35;
   const nightMarketActive = feat.nightMarket && isNightMarketActive(g.clock.date, hour) && !weather.flood && !weather.blackout;
   const sunmorActive = isYogya && isSunmorActive(g.clock.date, hour) && weather.rain < 0.35;
+  const wisudaActive = isYogya && isWisudaActive(g.clock.date.m, hour) && weather.rain < 0.35;
   const sekatenActive = isYogya && isSekatenActive(g.clock.date, hour) && !weather.blackout;
   const moment = (!branchMode || isYogya) ? cityMomentOf(g, activeCity) : null;
   const branch = branchMode ? branchOf(g, cityId) : undefined;
@@ -446,6 +448,7 @@ export function WorldMap({ paused = false, g, hour, hasSheet = false, focus = nu
           {isYogya && <YogyaNatureOverlay hour={hour} embungOwned={ownedLandmarks.has('embung')} />}
           {sunmorActive && <SunmorOverlay />}
           {sekatenActive && <SekatenOverlay />}
+          {wisudaActive && <WisudaOverlay />}
           {feat.mrt && mrtViaduct}
           {feat.mrt && mrtTrain}
           {layers.behind}
