@@ -36,6 +36,8 @@ export interface WorldCond {
   unlockedNorth?: boolean;
   lowSupply?: boolean;
   minStaff?: number;
+  /** Minimum kamar terisi dengan kamar mandi luar (untuk kejadian antre/rebutan KM bersama). */
+  minSharedBathroom?: number;
 }
 
 /** Syarat penghuni (subjek atau pihak lain). */
@@ -138,6 +140,7 @@ export interface EventDef {
     tenant?: TenantCond | true;
     room?: RoomCond;
     other?: TenantCond | true;
+    otherRoom?: RoomCond;
     neighbor?: boolean;
     /** Hubungan subjek dengan pihak lain harus berada di rentang ini (-100..100). Butuh `other` atau `neighbor`. */
     relation?: { min?: number; max?: number };

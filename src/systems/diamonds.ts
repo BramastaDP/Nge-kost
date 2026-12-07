@@ -8,11 +8,11 @@ import { addJournal } from './journal';
 import { rushAllProjects } from './expansion';
 import { generateProfile, prospectBudget, prospectOffer, roomFits } from './tenants';
 
-export const WEEKLY_MISSION_DIAMONDS = 3;
-export const MONTHLY_MISSION_DIAMONDS = 8;
-export const SEASONAL_MISSION_DIAMONDS = 6;
-export const LEVEL_UP_DIAMONDS = 2;
-export const CITY_MOMENT_DIAMONDS = 1;
+export const WEEKLY_MISSION_DIAMONDS = 0.1;
+export const MONTHLY_MISSION_DIAMONDS = 0.3;
+export const SEASONAL_MISSION_DIAMONDS = 0.3;
+export const LEVEL_UP_DIAMONDS = 0.2;
+export const CITY_MOMENT_DIAMONDS = 0.1;
 export const MAX_EXTRA_BUILDER_SLOTS = 2;
 
 export interface SaweriaPackage {
@@ -230,23 +230,35 @@ export const DIAMOND_SHOP: readonly DiamondShopItem[] = [
 
 export const DIAMOND_SHOP_BY_ID = Object.fromEntries(DIAMOND_SHOP.map((x) => [x.id, x])) as Record<DiamondShopItemId, DiamondShopItem>;
 
-/** Saldo berlian pemain saat ini (aman untuk simpanan lama yang belum punya field `diamonds`). */
-export const diamondsOf = (state: Pick<GameState, 'diamonds'>): number => Math.max(0, Math.floor(state.diamonds ?? 0));
+/** Bulatkan nilai berlian ke presisi 0,1 💎 agar bebas galat floating-point. */
+export const roundDiamonds = (n: number): number => Math.max(0, Math.round((Number(n) || 0) * 10) / 10);
 
-/** Tambah berlian ke akun pemain. */
-export function addDiamonds(state: GameState, amount: number): void {
-  if (amount <= 0) return;
-  state.diamonds = diamondsOf(state) + Math.floor(amount);
+/** Format angka berlian untuk UI: bilangan bulat tampil utuh ("25"), pecahan tampil 1 desimal ("0,1"). */
+export function formatDiamonds(n: number): string {
+  const v = roundDiamonds(n);
+  return Number.isInteger(v)
+    ? v.toLocaleString('id-ID')
+    : v.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (3 sampai 25 💎). */
+/** Saldo berlian pemain saat ini (presisi 0,1 💎; aman untuk simpanan lama yang belum punya field `diamonds`). */
+export const diamondsOf = (state: Pick<GameState, 'diamonds'>): number => roundDiamonds(state.diamonds ?? 0);
+
+/** Tambah berlian ke akun pemain (mendukung pecahan 0,1 💎). */
+export function addDiamonds(state: GameState, amount: number): void {
+  const add = roundDiamonds(amount);
+  if (add <= 0) return;
+  state.diamonds = roundDiamonds(diamondsOf(state) + add);
+}
+
+/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (0,1 sampai 1 💎). */
 export function missionDiamonds(def: { cash: number; xp: number }): number {
-  if (def.xp >= 140 || def.cash >= 5_000_000) return 25;
-  if (def.xp >= 90 || def.cash >= 3_000_000) return 18;
-  if (def.xp >= 60 || def.cash >= 2_000_000) return 12;
-  if (def.xp >= 40 || def.cash >= 1_000_000) return 8;
-  if (def.xp >= 25 || def.cash >= 500_000) return 5;
-  return 3;
+  if (def.xp >= 140 || def.cash >= 5_000_000) return 1;
+  if (def.xp >= 90 || def.cash >= 3_000_000) return 0.6;
+  if (def.xp >= 60 || def.cash >= 2_000_000) return 0.4;
+  if (def.xp >= 40 || def.cash >= 1_000_000) return 0.3;
+  if (def.xp >= 25 || def.cash >= 500_000) return 0.2;
+  return 0.1;
 }
 
 /** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
@@ -295,28 +307,28 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
   if (diamondsOf(state) < item.cost) return fail('err.no_diamonds');
 
   if (itemId === 'facade_marmer' || itemId === 'facade_cyber' || itemId === 'facade_sultan') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     unlockFacade(state, itemId.slice('facade_'.length));
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
   if (itemId === 'sign_neon_sultan' || itemId === 'sign_marmer_emas') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     unlockSign(state, itemId.slice('sign_'.length));
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
   if (itemId === 'theme_japandi' || itemId === 'theme_suite_hotel') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     unlockTheme(state, itemId.slice('theme_'.length));
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
   }
 
   if (itemId === 'decor_air_mancur' || itemId === 'decor_patung') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     const decId = itemId === 'decor_air_mancur' ? 'air_mancur_sultan' : 'patung_juragan';
     if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
@@ -324,7 +336,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
   }
 
   if (itemId === 'sultan_badge') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     state.decor.supporterBadge = true;
     addJournal(state, { kind: 'prestasi', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
@@ -332,7 +344,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
 
   if (itemId === 'rush_projects') {
     if (state.projects.length === 0) return fail('err.no_projects');
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     rushAllProjects(state, ctx);
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;
@@ -342,7 +354,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
     const reserved = new Set(state.prospects.map((p) => p.roomId));
     const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
     if (vacant.length === 0) return fail('err.no_vacant_room');
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     const count = Math.min(2, vacant.length);
     for (let i = 0; i < count; i++) {
       const room = vacant[i]!;
@@ -387,7 +399,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
   }
 
   if (itemId === 'sparkle_kost') {
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     for (const r of allRooms(state)) {
       r.cleanliness = 100;
       r.condition = 100;
@@ -400,7 +412,7 @@ export function redeemDiamond(state: GameState, ctx: Ctx, itemId: DiamondShopIte
   if (itemId === 'builder_slot') {
     const cur = state.world.extraBuilderSlots ?? 0;
     if (cur >= MAX_EXTRA_BUILDER_SLOTS) return fail('err.maxed');
-    state.diamonds = diamondsOf(state) - item.cost;
+    state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
     state.world.extraBuilderSlots = cur + 1;
     addJournal(state, { kind: 'bangunan', textKey: 'journal.redeem_diamond', params: { item: item.name, cost: item.cost } });
     return OK;

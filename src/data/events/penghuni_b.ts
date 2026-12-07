@@ -238,8 +238,8 @@ export default defineEvents([
     cat: 'penghuni',
     weight: 9,
     cooldown: 30,
-    world: { minTenants: 3 },
-    subject: { tenant: true, neighbor: true, room: { bathroom: 'luar' } },
+    world: { minTenants: 3, minSharedBathroom: 2 },
+    subject: { tenant: true, neighbor: true, room: { bathroom: 'luar' }, otherRoom: { bathroom: 'luar' } },
     text: '{bu}, saya hampir telat kerja gara-gara {other} mandi hampir setengah jam! Gedor pintu nggak digubris. Besok kayak begini lagi, saya bisa kena omel bos.',
     choices: [
       {
@@ -358,7 +358,7 @@ export default defineEvents([
       },
     ],
     ignore: {
-      result: '{name} nyeker ke kamar mandi tiap pagi dan melemparkan sindiran ke {other}. Tidak ada yang berubah.',
+      result: '{name} terpaksa keluar kamar nyeker tiap pagi dan melemparkan sindiran ke {other}. Tidak ada yang berubah.',
       fx: [{ t: 'rift', v: -5 }, { t: 'sat', to: 'subject', v: -3 }],
     },
   },

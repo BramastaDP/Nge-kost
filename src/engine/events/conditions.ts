@@ -62,6 +62,10 @@ export function worldOk(state: GameState, c: WorldCond | undefined): boolean {
     if (low !== c.lowSupply) return false;
   }
   if (c.minStaff !== undefined && state.staff.length < c.minStaff) return false;
+  if (c.minSharedBathroom !== undefined) {
+    const shared = rooms.filter((r) => r.tenantId && r.bathroom === 'luar').length;
+    if (shared < c.minSharedBathroom) return false;
+  }
   return true;
 }
 

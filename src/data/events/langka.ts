@@ -108,7 +108,7 @@ export default defineEvents([
     cooldown: 240,
     world: { minTenants: 3 },
     subject: { tenant: { habit: 'bawa_tamu' } },
-    text: '{bu}, {sorry}, ada yang laporan: teman {name} udah nginep tiga minggu di kamar {room}. Pagi-pagi pakai kamar mandi lama banget dan token listrik jadi boros. Gimana, {bu}?',
+    text: '{bu}, {sorry}, ada yang laporan: teman {name} udah nginep tiga minggu di kamar {room}. Pagi-pagi sering mondar-mandir berisik di lorong, dan pemakaian listrik serta air jadi boros. Gimana, {bu}?',
     choices: [
       {
         label: 'Tegur halus, minta tamu bayar kontribusi',

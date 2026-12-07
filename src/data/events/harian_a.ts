@@ -233,7 +233,7 @@ export default defineEvents([
     cat: 'perbaikan',
     weight: 4,
     subject: { tenant: true },
-    text: '{bu}, bagian bawah pintu kamar mandi di dekat {room} mulai keropos kena cipratan air setiap hari.',
+    text: '{bu}, bagian bawah pintu kamar mandi {room} mulai keropos kena cipratan air setiap hari.',
     choices: [
       {
         label: 'Ganti dengan pintu PVC tahan air',

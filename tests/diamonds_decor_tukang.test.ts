@@ -7,15 +7,25 @@ import { hasDecor, hasFacade, hasRoomTheme, hasSign } from '../src/systems/decor
 import { builderCapacity } from '../src/systems/expansion';
 import { MAX_TUKANG, staffCount } from '../src/systems/staff';
 import {
+  addDiamonds,
+  CITY_MOMENT_DIAMONDS,
   diamondsForSaweriaAmount,
   diamondsOf,
+  formatDiamonds,
+  LEVEL_UP_DIAMONDS,
   MAX_EXTRA_BUILDER_SLOTS,
   missionDiamonds,
   MONTHLY_MISSION_DIAMONDS,
   ownsDiamondItem,
+  SEASONAL_MISSION_DIAMONDS,
   WEEKLY_MISSION_DIAMONDS,
 } from '../src/systems/diamonds';
-import { MISSION_BY_ID } from '../src/systems/progress';
+import { MISSION_BY_ID, MISSIONS } from '../src/systems/progress';
+import { EVENT_BY_ID } from '../src/data/events';
+import { worldOk } from '../src/engine/events/conditions';
+import { resolveSubjects } from '../src/engine/events/runtime';
+import { Rng } from '../src/engine/rng';
+import { generateProfile, moveInTenant } from '../src/systems/tenants';
 import { MAX_PROSPECTS } from '../src/systems/prospects';
 import { sanitizeGrants } from '../src/online/grants';
 import {
@@ -222,5 +232,79 @@ describe('sistem Berlian (💎), Utilitas Eksklusif & Integrasi Saweria', () => 
     const g = game();
     for (let d = 0; d < 10 && g.prospects.length === 0; d++) advanceDay(g);
     expect(g.prospects.length).toBeGreaterThan(0);
+  });
+
+  it('berlian misi langka (pecahan 0,1) tanpa galat floating-point dan aman saat ditambah grant Saweria', () => {
+    expect(WEEKLY_MISSION_DIAMONDS).toBe(0.1);
+    expect(CITY_MOMENT_DIAMONDS).toBe(0.1);
+    expect(MONTHLY_MISSION_DIAMONDS).toBe(0.3);
+    expect(SEASONAL_MISSION_DIAMONDS).toBe(0.3);
+    expect(LEVEL_UP_DIAMONDS).toBe(0.2);
+    for (const m of MISSIONS) {
+      expect(missionDiamonds(m)).toBeLessThanOrEqual(1);
+    }
+
+    const g = game();
+    g.diamonds = 0;
+    addDiamonds(g, 0.1);
+    addDiamonds(g, 0.2);
+    expect(diamondsOf(g)).toBe(0.3);
+    expect(formatDiamonds(0.3)).toBe('0,3');
+    expect(formatDiamonds(25)).toBe('25');
+
+    // Grant Saweria +25 tidak menghapus pecahan 0,3
+    const r = applyCommand(g, { type: 'grant', source: 'gift', ref: 'gift_saweria_dec', cash: 0, xp: 0, rep: 0, diamonds: 25, bless: false, clearLoans: false });
+    expect(r.ok).toBe(true);
+    expect(diamondsOf(g)).toBe(25.3);
+
+    // Tukar item 20 berlian menyisakan tepat 5,3 berlian
+    expect(applyCommand(g, { type: 'redeem_diamond', itemId: 'facade_cyber' }).ok).toBe(true);
+    expect(diamondsOf(g)).toBe(5.3);
+  });
+});
+
+describe('event kamar mandi bersama tidak muncul bila semua kamar KM dalam', () => {
+  it('hubungan_rebutan_kamar_mandi_pagi hanya muncul bila minimal 2 tetangga sama-sama berkamar mandi luar', () => {
+    const def = EVENT_BY_ID.hubungan_rebutan_kamar_mandi_pagi!;
+    expect(def).toBeDefined();
+    const g = game();
+    const rooms = g.properties[0]!.rooms;
+    // Tambah 1 kamar lagi agar ada 3 kamar terisi dan bersebelahan
+    rooms.push({
+      ...rooms[1]!,
+      id: 'room_3',
+      name: 'Kamar 3',
+      tenantId: null,
+      neighbors: [rooms[1]!.id],
+    });
+    rooms[1]!.neighbors = [rooms[0]!.id, 'room_3'];
+    const rng = new Rng(g.rng);
+    for (const r of rooms) {
+      if (!r.tenantId) {
+        const prof = generateProfile(rng, g);
+        moveInTenant(g, rng, prof, r, r.rent);
+      }
+    }
+
+    // Semua KM dalam -> tidak boleh memenuhi syarat
+    for (const r of rooms) r.bathroom = 'dalam';
+    expect(worldOk(g, def.world)).toBe(false);
+    expect(resolveSubjects(g, rng, def)).toBeNull();
+
+    // Hanya 1 kamar KM luar -> tetap tidak boleh muncul (tak ada yang rebutan)
+    rooms[1]!.bathroom = 'luar';
+    expect(worldOk(g, def.world)).toBe(false);
+    expect(resolveSubjects(g, rng, def)).toBeNull();
+
+    // 2 kamar bersebelahan sama-sama KM luar -> boleh muncul dan keduanya KM luar
+    rooms[2]!.bathroom = 'luar';
+    expect(worldOk(g, def.world)).toBe(true);
+    const sub = resolveSubjects(g, rng, def);
+    expect(sub).not.toBeNull();
+    const subRoom = rooms.find((r) => r.id === sub!.roomId);
+    const otherTenant = g.tenants[sub!.otherId!]!;
+    const otherRoom = rooms.find((r) => r.id === otherTenant.roomId);
+    expect(subRoom?.bathroom).toBe('luar');
+    expect(otherRoom?.bathroom).toBe('luar');
   });
 });

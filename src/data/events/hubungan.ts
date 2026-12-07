@@ -266,7 +266,7 @@ export default defineEvents([
     weight: 4,
     cooldown: 60,
     world: { minTenants: 4 },
-    text: '{bu}, grup WhatsApp kost lagi panas. Gara-gara jadwal kamar mandi dan siapa yang bayar token listrik, penghuni terbelah jadi dua kubu. Ada yang sudah keluar dari grup.',
+    text: '{bu}, grup WhatsApp kost lagi panas. Gara-gara jadwal bersih-bersih lorong dan patungan fasilitas bersama, penghuni terbelah jadi dua kubu. Ada yang sudah keluar dari grup.',
     choices: [
       {
         label: 'Adakan rapat kecil sambil makan malam',

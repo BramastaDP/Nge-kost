@@ -5,8 +5,10 @@ import { allRooms } from '../../engine/helpers';
 import {
   DIAMOND_SHOP,
   diamondsOf,
+  formatDiamonds,
   MAX_EXTRA_BUILDER_SLOTS,
   ownsDiamondItem,
+  roundDiamonds,
   SAWERIA_PACKAGES,
   type DiamondShopItem,
 } from '../../systems/diamonds';
@@ -35,7 +37,7 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
     if (item.id === 'rush_projects' && g.projects.length === 0) return 'Belum ada proyek tukang berjalan';
     if (item.id === 'vip_prospects' && vacantCount === 0) return 'Belum ada kamar kosong tersedia';
     if (item.id === 'builder_slot' && extraSlots >= MAX_EXTRA_BUILDER_SLOTS) return 'Slot tukang berlian sudah maksimal (2/2)';
-    if (bal < item.cost) return `Butuh ${item.cost} 💎 (kurang ${item.cost - bal} 💎)`;
+    if (bal < item.cost) return `Butuh ${formatDiamonds(item.cost)} 💎 (kurang ${formatDiamonds(roundDiamonds(item.cost - bal))} 💎)`;
     return null;
   };
 
@@ -117,7 +119,7 @@ export function DiamondShopSheet({ open }: { open?: (sheet: string) => void }) {
         <div class="row between">
           <div>
             <small class="hint" style="color:#0369a1;font-weight:800;">SALDO BERLIAN EKSKLUSIF</small>
-            <h2 style="margin:2px 0 0;color:#0c4a6e;">💎 {bal.toLocaleString('id-ID')} Berlian</h2>
+            <h2 style="margin:2px 0 0;color:#0c4a6e;">💎 {formatDiamonds(bal)} Berlian</h2>
           </div>
           {open && (
             <button type="button" onClick={() => open('misi')}>🎯 Misi</button>

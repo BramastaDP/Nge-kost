@@ -4765,6 +4765,9 @@ function worldOk(state, c) {
 		if ((!!state.supplies && (state.supplies.token < 35 || state.supplies.galon < 35 || state.supplies.gas < 35)) !== c.lowSupply) return false;
 	}
 	if (c.minStaff !== void 0 && state.staff.length < c.minStaff) return false;
+	if (c.minSharedBathroom !== void 0) {
+		if (rooms.filter((r) => r.tenantId && r.bathroom === "luar").length < c.minSharedBathroom) return false;
+	}
 	return true;
 }
 function tenantOk(state, t, c) {
@@ -9102,7 +9105,7 @@ var alam_default = defineEvents([
 			noFlag: "air_krisis"
 		},
 		from: "system",
-		text: "Kemarau panjang bikin air sumur dan PDAM seret. Air keluar kecil-kecil tiap pagi, apalagi lantai dua. Antrean mandi mulai jadi cerita horor.",
+		text: "Kemarau panjang bikin air sumur dan PDAM seret. Air keluar kecil-kecil tiap pagi, apalagi lantai dua. Jam mandi pagi jadi bikin repot karena kran cuma menetes.",
 		choices: [
 			{
 				label: "Pesan tangki air tambahan seminggu sekali",
@@ -9133,10 +9136,10 @@ var alam_default = defineEvents([
 				}]
 			},
 			{
-				label: "Terapkan jadwal mandi dan hemat air",
+				label: "Terapkan aturan giliran hemat air pagi",
 				outcomes: [{
 					w: 3,
-					result: "Jadwal mandi ditempel di pintu. Awalnya ngedumel tapi lama-lama penghuni disiplin dan kompak.",
+					result: "Aturan giliran hemat air ditempel di papan pengumuman. Awalnya ngedumel tapi lama-lama penghuni disiplin dan kompak.",
 					fx: [
 						{
 							t: "sat",
@@ -9162,7 +9165,7 @@ var alam_default = defineEvents([
 					]
 				}, {
 					w: 2,
-					result: "Jadwal nggak ditaati, ada yang curi-curi mandi lama. Cekcok mulai muncul di lorong.",
+					result: "Aturan nggak ditaati, ada yang boros pakai air pagi-pagi. Cekcok mulai muncul di lorong.",
 					fx: [
 						{
 							t: "sat",
@@ -15735,7 +15738,7 @@ var harian_a_default = defineEvents([
 		cat: "perbaikan",
 		weight: 4,
 		subject: { tenant: true },
-		text: "{bu}, bagian bawah pintu kamar mandi di dekat {room} mulai keropos kena cipratan air setiap hari.",
+		text: "{bu}, bagian bawah pintu kamar mandi {room} mulai keropos kena cipratan air setiap hari.",
 		choices: [{
 			label: "Ganti dengan pintu PVC tahan air",
 			cost: 38e4,
@@ -17698,7 +17701,7 @@ var harian_b_default = defineEvents([
 		cat: "penghuni",
 		weight: 4,
 		subject: { tenant: true },
-		text: "{bu}, {name} lupa menutup keran bak mandi sebelum keluar, air meluap membasahi lantai lorong kamar mandi!",
+		text: "{bu}, {name} lupa menutup keran bak mandi sebelum keluar, air meluap membasahi lantai hingga meluber ke lorong!",
 		choices: [{
 			label: "Segera tutup keran, pel bareng, dan ingatkan pakai nada ramah",
 			outcomes: [{
@@ -20008,7 +20011,7 @@ var hubungan_default = defineEvents([
 		weight: 4,
 		cooldown: 60,
 		world: { minTenants: 4 },
-		text: "{bu}, grup WhatsApp kost lagi panas. Gara-gara jadwal kamar mandi dan siapa yang bayar token listrik, penghuni terbelah jadi dua kubu. Ada yang sudah keluar dari grup.",
+		text: "{bu}, grup WhatsApp kost lagi panas. Gara-gara jadwal bersih-bersih lorong dan patungan fasilitas bersama, penghuni terbelah jadi dua kubu. Ada yang sudah keluar dari grup.",
 		choices: [
 			{
 				label: "Adakan rapat kecil sambil makan malam",
@@ -21873,7 +21876,7 @@ var langka_default = defineEvents([
 		cooldown: 240,
 		world: { minTenants: 3 },
 		subject: { tenant: { habit: "bawa_tamu" } },
-		text: "{bu}, {sorry}, ada yang laporan: teman {name} udah nginep tiga minggu di kamar {room}. Pagi-pagi pakai kamar mandi lama banget dan token listrik jadi boros. Gimana, {bu}?",
+		text: "{bu}, {sorry}, ada yang laporan: teman {name} udah nginep tiga minggu di kamar {room}. Pagi-pagi sering mondar-mandir berisik di lorong, dan pemakaian listrik serta air jadi boros. Gimana, {bu}?",
 		choices: [
 			{
 				label: "Tegur halus, minta tamu bayar kontribusi",
@@ -27924,11 +27927,15 @@ var penghuni_b_default = defineEvents([
 		cat: "penghuni",
 		weight: 9,
 		cooldown: 30,
-		world: { minTenants: 3 },
+		world: {
+			minTenants: 3,
+			minSharedBathroom: 2
+		},
 		subject: {
 			tenant: true,
 			neighbor: true,
-			room: { bathroom: "luar" }
+			room: { bathroom: "luar" },
+			otherRoom: { bathroom: "luar" }
 		},
 		text: "{bu}, saya hampir telat kerja gara-gara {other} mandi hampir setengah jam! Gedor pintu nggak digubris. Besok kayak begini lagi, saya bisa kena omel bos.",
 		choices: [
@@ -28193,7 +28200,7 @@ var penghuni_b_default = defineEvents([
 			}
 		],
 		ignore: {
-			result: "{name} nyeker ke kamar mandi tiap pagi dan melemparkan sindiran ke {other}. Tidak ada yang berubah.",
+			result: "{name} terpaksa keluar kamar nyeker tiap pagi dan melemparkan sindiran ke {other}. Tidak ada yang berubah.",
 			fx: [{
 				t: "rift",
 				v: -5
@@ -34766,6 +34773,10 @@ function resolveSubjects(state, rng, def) {
 		let pool = tenants.filter((x) => x.id !== t.id);
 		if (sub.neighbor && r) pool = pool.filter((x) => r.neighbors.includes(x.roomId ?? ""));
 		if (sub.other) pool = pool.filter((x) => tenantOk(state, x, sub.other));
+		if (sub.otherRoom) pool = pool.filter((x) => {
+			const xr = roomOf(state, x);
+			return !!xr && roomOk(xr, sub.otherRoom);
+		});
 		if (sub.relation) {
 			const { min = -100, max = 100 } = sub.relation;
 			pool = pool.filter((x) => {
@@ -35582,6 +35593,12 @@ const prospectsSystem = {
 		});
 	}
 };
+// src/systems/diamonds.ts
+const WEEKLY_MISSION_DIAMONDS = .1;
+const MONTHLY_MISSION_DIAMONDS = .3;
+const SEASONAL_MISSION_DIAMONDS = .3;
+const LEVEL_UP_DIAMONDS = .2;
+const CITY_MOMENT_DIAMONDS = .1;
 const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 	{
 		id: "facade_marmer",
@@ -35720,21 +35737,24 @@ const DIAMOND_SHOP_BY_ID = Object.fromEntries([
 		desc: "Tambah permanen kapasitas proyek pembangunan bersamaan (maks. +2 slot tambahan)."
 	}
 ].map((x) => [x.id, x]));
-/** Saldo berlian pemain saat ini (aman untuk simpanan lama yang belum punya field `diamonds`). */
-const diamondsOf = (state) => Math.max(0, Math.floor(state.diamonds ?? 0));
-/** Tambah berlian ke akun pemain. */
+/** Bulatkan nilai berlian ke presisi 0,1 💎 agar bebas galat floating-point. */
+const roundDiamonds = (n) => Math.max(0, Math.round((Number(n) || 0) * 10) / 10);
+/** Saldo berlian pemain saat ini (presisi 0,1 💎; aman untuk simpanan lama yang belum punya field `diamonds`). */
+const diamondsOf = (state) => roundDiamonds(state.diamonds ?? 0);
+/** Tambah berlian ke akun pemain (mendukung pecahan 0,1 💎). */
 function addDiamonds(state, amount) {
-	if (amount <= 0) return;
-	state.diamonds = diamondsOf(state) + Math.floor(amount);
+	const add = roundDiamonds(amount);
+	if (add <= 0) return;
+	state.diamonds = roundDiamonds(diamondsOf(state) + add);
 }
-/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (3 sampai 25 💎). */
+/** Hitung hadiah berlian untuk tiap misi utama berdasarkan bobot XP/kasnya (0,1 sampai 1 💎). */
 function missionDiamonds(def) {
-	if (def.xp >= 140 || def.cash >= 5e6) return 25;
-	if (def.xp >= 90 || def.cash >= 3e6) return 18;
-	if (def.xp >= 60 || def.cash >= 2e6) return 12;
-	if (def.xp >= 40 || def.cash >= 1e6) return 8;
-	if (def.xp >= 25 || def.cash >= 5e5) return 5;
-	return 3;
+	if (def.xp >= 140 || def.cash >= 5e6) return 1;
+	if (def.xp >= 90 || def.cash >= 3e6) return .6;
+	if (def.xp >= 60 || def.cash >= 2e6) return .4;
+	if (def.xp >= 40 || def.cash >= 1e6) return .3;
+	if (def.xp >= 25 || def.cash >= 5e5) return .2;
+	return .1;
 }
 /** Cek apakah item eksklusif satu-kali di Toko Berlian sudah dimiliki pemain. */
 function ownsDiamondItem(state, itemId) {
@@ -35777,7 +35797,7 @@ function redeemDiamond(state, ctx, itemId) {
 	if (item.oneTime && ownsDiamondItem(state, itemId)) return fail("err.already_has");
 	if (diamondsOf(state) < item.cost) return fail("err.no_diamonds");
 	if (itemId === "facade_marmer" || itemId === "facade_cyber" || itemId === "facade_sultan") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		unlockFacade(state, itemId.slice(7));
 		addJournal(state, {
 			kind: "bangunan",
@@ -35790,7 +35810,7 @@ function redeemDiamond(state, ctx, itemId) {
 		return OK;
 	}
 	if (itemId === "sign_neon_sultan" || itemId === "sign_marmer_emas") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		unlockSign(state, itemId.slice(5));
 		addJournal(state, {
 			kind: "bangunan",
@@ -35803,7 +35823,7 @@ function redeemDiamond(state, ctx, itemId) {
 		return OK;
 	}
 	if (itemId === "theme_japandi" || itemId === "theme_suite_hotel") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		unlockTheme(state, itemId.slice(6));
 		addJournal(state, {
 			kind: "bangunan",
@@ -35816,7 +35836,7 @@ function redeemDiamond(state, ctx, itemId) {
 		return OK;
 	}
 	if (itemId === "decor_air_mancur" || itemId === "decor_patung") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		const decId = itemId === "decor_air_mancur" ? "air_mancur_sultan" : "patung_juragan";
 		if (!state.decor.owned.includes(decId)) state.decor.owned.push(decId);
 		addJournal(state, {
@@ -35830,7 +35850,7 @@ function redeemDiamond(state, ctx, itemId) {
 		return OK;
 	}
 	if (itemId === "sultan_badge") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		state.decor.supporterBadge = true;
 		addJournal(state, {
 			kind: "prestasi",
@@ -35844,7 +35864,7 @@ function redeemDiamond(state, ctx, itemId) {
 	}
 	if (itemId === "rush_projects") {
 		if (state.projects.length === 0) return fail("err.no_projects");
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		rushAllProjects(state, ctx);
 		addJournal(state, {
 			kind: "bangunan",
@@ -35860,7 +35880,7 @@ function redeemDiamond(state, ctx, itemId) {
 		const reserved = new Set(state.prospects.map((p) => p.roomId));
 		const vacant = allRooms(state).filter((r) => !r.tenantId && !r.renovation && !reserved.has(r.id));
 		if (vacant.length === 0) return fail("err.no_vacant_room");
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		const count = Math.min(2, vacant.length);
 		for (let i = 0; i < count; i++) {
 			const room = vacant[i];
@@ -35918,7 +35938,7 @@ function redeemDiamond(state, ctx, itemId) {
 		return OK;
 	}
 	if (itemId === "sparkle_kost") {
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		for (const r of allRooms(state)) {
 			r.cleanliness = 100;
 			r.condition = 100;
@@ -35937,7 +35957,7 @@ function redeemDiamond(state, ctx, itemId) {
 	if (itemId === "builder_slot") {
 		const cur = state.world.extraBuilderSlots ?? 0;
 		if (cur >= 2) return fail("err.maxed");
-		state.diamonds = diamondsOf(state) - item.cost;
+		state.diamonds = roundDiamonds(diamondsOf(state) - item.cost);
 		state.world.extraBuilderSlots = cur + 1;
 		addJournal(state, {
 			kind: "bangunan",
@@ -35962,7 +35982,7 @@ function addXp(state, ctx, n) {
 	state.progress.xp += n;
 	const after = levelOf(state.progress.xp);
 	for (let lv = before + 1; lv <= after; lv++) {
-		addDiamonds(state, 2);
+		addDiamonds(state, LEVEL_UP_DIAMONDS);
 		const unlocked = Object.keys(GATES).find((f) => GATES[f] === lv);
 		pushMessage(state, ctx, {
 			from: "Kabar Kost",
@@ -36293,10 +36313,10 @@ function statusOfMission(state, m) {
 	};
 }
 function claimMonthlyMission(state, ctx) {
-	return claimPeriodMission(state, ctx, monthlyMissionStatus(state), 8);
+	return claimPeriodMission(state, ctx, monthlyMissionStatus(state), MONTHLY_MISSION_DIAMONDS);
 }
 function claimWeeklyMission(state, ctx) {
-	return claimPeriodMission(state, ctx, weeklyMissionStatus(state), 3);
+	return claimPeriodMission(state, ctx, weeklyMissionStatus(state), WEEKLY_MISSION_DIAMONDS);
 }
 function claimPeriodMission(state, ctx, st, diamonds = 0) {
 	if (!st) return fail("err.bad_mission");
@@ -36473,7 +36493,7 @@ function claimSeasonalMission(state, ctx) {
 		category: "misi",
 		amount: st.mission.cash
 	});
-	addDiamonds(state, 6);
+	addDiamonds(state, SEASONAL_MISSION_DIAMONDS);
 	addXp(state, ctx, st.mission.xp);
 	return OK;
 }
@@ -37103,7 +37123,7 @@ function claimCityMoment(state, ctx) {
 	});
 	if (moment.rep > 0) state.reputation = clamp(state.reputation + moment.rep, 0, 100);
 	if (moment.xp > 0) addXp(state, ctx, moment.xp);
-	addDiamonds(state, 1);
+	addDiamonds(state, CITY_MOMENT_DIAMONDS);
 	addJournal(state, {
 		kind: "cerita",
 		textKey: "journal.city_moment",
@@ -37175,7 +37195,7 @@ function applyGrant(state, g) {
 	});
 	if (xp > 0) state.progress.xp += xp;
 	if (rep > 0) state.reputation = clamp(state.reputation + rep, 0, 100);
-	if (diamonds > 0) state.diamonds = Math.max(0, Math.floor(state.diamonds ?? 0)) + diamonds;
+	if (diamonds > 0) addDiamonds(state, diamonds);
 	if (g.bless) applyBless(state);
 	if (g.clearLoans) state.loans = [];
 	return OK;

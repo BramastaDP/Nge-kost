@@ -1,5 +1,6 @@
 import { allRooms, book, clamp, fail, OK, type CommandResult } from '../engine/helpers';
 import type { GameState } from '../engine/types';
+import { addDiamonds } from './diamonds';
 
 /** Asal hadiah di luar mesin permainan; masing-masing divalidasi server sebelum skor diberi label terverifikasi. */
 export type GrantSource = 'daily' | 'gift' | 'redeem' | 'visit';
@@ -44,7 +45,7 @@ export function applyGrant(state: GameState, g: GrantPayload): CommandResult {
   if (cash > 0) book(state, { kind: 'income', category: 'lainnya', amount: cash, note: `hadiah_${g.source}` });
   if (xp > 0) state.progress.xp += xp;
   if (rep > 0) state.reputation = clamp(state.reputation + rep, 0, 100);
-  if (diamonds > 0) state.diamonds = Math.max(0, Math.floor(state.diamonds ?? 0)) + diamonds;
+  if (diamonds > 0) addDiamonds(state, diamonds);
   if (g.bless) applyBless(state);
   if (g.clearLoans) state.loans = [];
   return OK;

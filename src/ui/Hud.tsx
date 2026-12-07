@@ -6,7 +6,7 @@ import { formatDateShort, formatRupiah } from '../i18n/format';
 import type { GameState } from '../engine/types';
 import { monthlyCashflowForecast } from '../systems/cashflow';
 import { assetBreakdown } from '../systems/invest';
-import { diamondsOf } from '../systems/diamonds';
+import { diamondsOf, formatDiamonds } from '../systems/diamonds';
 import { formatClock } from './scene/palette';
 import { currentTip } from './tips';
 import { levelProgress } from '../data/progress';
@@ -157,7 +157,7 @@ export function Hud({ g, hour, speed, unread, prospects, openTotal, sheet, view,
           title="Saldo Berlian (💎) — Ketuk untuk buka Toko Berlian"
           onClick={() => go('berlian')}
         >
-          💎 {diamondsOf(g)}
+          💎 {formatDiamonds(diamondsOf(g))}
         </button>
         <span class="chip stars" title={t('hud.stars', { n: stars })}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
         {season && (

@@ -12,6 +12,7 @@ import { commonBlocker, commonCost, hasCommon } from '../../systems/facilities';
 import { LotActions } from '../panels/LotActions';
 import { store, useStore } from '../store';
 import { cityMomentOf } from '../../systems/cityMoments';
+import { CITY_MOMENT_DIAMONDS, formatDiamonds } from '../../systems/diamonds';
 import { buildingActivity, NORTH_BUILDINGS, promoHintForBuilding, tenantsAtBuilding } from '../world/jakartaInfo';
 
 function hasWarnetSave(): boolean {
@@ -258,7 +259,7 @@ export function CityMomentSheet({ onClose }: { onClose?: () => void }) {
         {m.cash > 0 && <span class="tag gold">💰 +{formatRupiah(m.cash)}</span>}
         {m.rep > 0 && <span class="tag alt">⭐ +{m.rep} Reputasi</span>}
         {m.xp > 0 && <span class="tag alt">✨ +{m.xp} XP</span>}
-        <span class="tag gold">💎 +1 Berlian</span>
+        <span class="tag gold">💎 +{formatDiamonds(CITY_MOMENT_DIAMONDS)} Berlian</span>
       </div>
       <button
         class="primary"

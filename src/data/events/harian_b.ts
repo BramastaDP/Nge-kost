@@ -222,7 +222,7 @@ export default defineEvents([
     cat: 'penghuni',
     weight: 4,
     subject: { tenant: true },
-    text: '{bu}, {name} lupa menutup keran bak mandi sebelum keluar, air meluap membasahi lantai lorong kamar mandi!',
+    text: '{bu}, {name} lupa menutup keran bak mandi sebelum keluar, air meluap membasahi lantai hingga meluber ke lorong!',
     choices: [
       {
         label: 'Segera tutup keran, pel bareng, dan ingatkan pakai nada ramah',

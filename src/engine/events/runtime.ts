@@ -38,6 +38,12 @@ export function resolveSubjects(state: GameState, rng: Rng, def: RegisteredEvent
     let pool = tenants.filter((x) => x.id !== t.id);
     if (sub.neighbor && r) pool = pool.filter((x) => r.neighbors.includes(x.roomId ?? ''));
     if (sub.other) pool = pool.filter((x) => tenantOk(state, x, sub.other));
+    if (sub.otherRoom) {
+      pool = pool.filter((x) => {
+        const xr = roomOf(state, x);
+        return !!xr && roomOk(xr, sub.otherRoom);
+      });
+    }
     if (sub.relation) {
       const { min = -100, max = 100 } = sub.relation;
       pool = pool.filter((x) => {

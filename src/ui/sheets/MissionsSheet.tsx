@@ -5,6 +5,7 @@ import { COMMAND_XP, GATES, levelProgress, MAX_LEVEL, type Feature } from '../..
 import { claimableMissions, MISSION_GO, missionStatuses, monthlyMissionStatus, seasonalMissionStatus, weeklyMissionStatus } from '../../systems/progress';
 import {
   diamondsOf,
+  formatDiamonds,
   missionDiamonds,
   MONTHLY_MISSION_DIAMONDS,
   SEASONAL_MISSION_DIAMONDS,
@@ -46,7 +47,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
               <h3>{t('level.title', { n: lv.level })}</h3>
               {open && (
                 <button type="button" onClick={() => open('berlian')} style="font-weight:800;">
-                  💎 {diamondsOf(g)} · Toko →
+                  💎 {formatDiamonds(diamondsOf(g))} · Toko →
                 </button>
               )}
             </div>
@@ -77,7 +78,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
                 <span>{t('mission.progress', { v: seasonal.value, g: seasonal.goal })}</span>
                 <i><b style={{ width: `${Math.round((seasonal.value / Math.max(1, seasonal.goal)) * 100)}%` }} /></i>
               </div>
-              <small>{t('mission.reward', { cash: seasonal.mission.cash, xp: seasonal.mission.xp })} · <b>+{SEASONAL_MISSION_DIAMONDS} 💎</b></small>
+              <small>{t('mission.reward', { cash: seasonal.mission.cash, xp: seasonal.mission.xp })} · <b>+{formatDiamonds(SEASONAL_MISSION_DIAMONDS)} 💎</b></small>
               {seasonal.done && !seasonal.claimed && (
                 <button class="primary" onClick={() => store.dispatch({ type: 'claim_seasonal_mission' })}>{t('mission.claim')}</button>
               )}
@@ -96,7 +97,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
                 <span>{t('mission.progress', { v: weekly.value, g: weekly.goal })}</span>
                 <i><b style={{ width: `${Math.round((weekly.value / Math.max(1, weekly.goal)) * 100)}%` }} /></i>
               </div>
-              <small>{t('mission.reward', { cash: weekly.mission.cash, xp: weekly.mission.xp })} · <b>+{WEEKLY_MISSION_DIAMONDS} 💎</b></small>
+              <small>{t('mission.reward', { cash: weekly.mission.cash, xp: weekly.mission.xp })} · <b>+{formatDiamonds(WEEKLY_MISSION_DIAMONDS)} 💎</b></small>
               {weekly.done && !weekly.claimed && (
                 <button class="primary" onClick={() => store.dispatch({ type: 'claim_weekly_mission' })}>{t('mission.claim')}</button>
               )}
@@ -119,7 +120,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
                 </span>
                 <i><b style={{ width: `${Math.round((monthly.value / Math.max(1, monthly.goal)) * 100)}%` }} /></i>
               </div>
-              <small>{t('mission.reward', { cash: monthly.mission.cash, xp: monthly.mission.xp })} · <b>+{MONTHLY_MISSION_DIAMONDS} 💎</b></small>
+              <small>{t('mission.reward', { cash: monthly.mission.cash, xp: monthly.mission.xp })} · <b>+{formatDiamonds(MONTHLY_MISSION_DIAMONDS)} 💎</b></small>
               {monthly.done && !monthly.claimed && (
                 <button class="primary" onClick={() => store.dispatch({ type: 'claim_monthly_mission' })}>{t('mission.claim')}</button>
               )}
@@ -138,7 +139,7 @@ export function MissionsSheet({ initialTab = 'misi', open }: { initialTab?: 'mis
                   <span>{m.def.id === 'kas_30jt' || m.def.id === 'kekayaan_100jt' ? '' : t('mission.progress', { v: m.value, g: m.goal })}</span>
                   <i><b style={{ width: `${Math.round((m.value / m.goal) * 100)}%` }} /></i>
                 </div>
-                <small>{t('mission.reward', { cash: m.def.cash, xp: m.def.xp })} · <b>+{missionDiamonds(m.def)} 💎</b></small>
+                <small>{t('mission.reward', { cash: m.def.cash, xp: m.def.xp })} · <b>+{formatDiamonds(missionDiamonds(m.def))} 💎</b></small>
                 {m.done && !m.claimed && <button class="primary" onClick={() => store.dispatch({ type: 'claim_mission', id: m.def.id })}>{t('mission.claim')}</button>}
                 {!m.done && !m.claimed && MISSION_GO[m.def.id] && open && <button onClick={() => open(MISSION_GO[m.def.id]!)}>{t('mission.go')} →</button>}
               </li>

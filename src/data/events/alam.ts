@@ -131,7 +131,7 @@ export default defineEvents([
     cooldown: 90,
     world: { season: 'kemarau', minTenants: 2, noFlag: 'air_krisis' },
     from: 'system',
-    text: 'Kemarau panjang bikin air sumur dan PDAM seret. Air keluar kecil-kecil tiap pagi, apalagi lantai dua. Antrean mandi mulai jadi cerita horor.',
+    text: 'Kemarau panjang bikin air sumur dan PDAM seret. Air keluar kecil-kecil tiap pagi, apalagi lantai dua. Jam mandi pagi jadi bikin repot karena kran cuma menetes.',
     choices: [
       {
         label: 'Pesan tangki air tambahan seminggu sekali',
@@ -139,10 +139,10 @@ export default defineEvents([
         outcomes: [{ result: 'Tangki air tiba tiap Sabtu pagi. Air tak lagi jadi rebutan, penghuni mengacungkan jempol.', fx: [{ t: 'sat', to: 'all', v: 3 }, { t: 'flag', key: 'air_krisis', days: 7 }, { t: 'rep', v: 1 }, { t: 'chain', id: 'kemarau_air_krisis_sumur_lanjut', days: 8 }] }],
       },
       {
-        label: 'Terapkan jadwal mandi dan hemat air',
+        label: 'Terapkan aturan giliran hemat air pagi',
         outcomes: [
-          { w: 3, result: 'Jadwal mandi ditempel di pintu. Awalnya ngedumel tapi lama-lama penghuni disiplin dan kompak.', fx: [{ t: 'sat', to: 'all', v: -2 }, { t: 'flag', key: 'air_krisis', days: 14 }, { t: 'bond', to: 'all', v: 2, kind: 'hemat_air_bareng' }, { t: 'chain', id: 'kemarau_air_krisis_sumur_lanjut', days: 10 }] },
-          { w: 2, result: 'Jadwal nggak ditaati, ada yang curi-curi mandi lama. Cekcok mulai muncul di lorong.', fx: [{ t: 'sat', to: 'all', v: -5 }, { t: 'flag', key: 'air_krisis', days: 14 }, { t: 'flag', key: 'kost_tegang', days: 5 }, { t: 'chain', id: 'kemarau_air_krisis_sumur_lanjut', days: 9 }] },
+          { w: 3, result: 'Aturan giliran hemat air ditempel di papan pengumuman. Awalnya ngedumel tapi lama-lama penghuni disiplin dan kompak.', fx: [{ t: 'sat', to: 'all', v: -2 }, { t: 'flag', key: 'air_krisis', days: 14 }, { t: 'bond', to: 'all', v: 2, kind: 'hemat_air_bareng' }, { t: 'chain', id: 'kemarau_air_krisis_sumur_lanjut', days: 10 }] },
+          { w: 2, result: 'Aturan nggak ditaati, ada yang boros pakai air pagi-pagi. Cekcok mulai muncul di lorong.', fx: [{ t: 'sat', to: 'all', v: -5 }, { t: 'flag', key: 'air_krisis', days: 14 }, { t: 'flag', key: 'kost_tegang', days: 5 }, { t: 'chain', id: 'kemarau_air_krisis_sumur_lanjut', days: 9 }] },
         ],
       },
       {
