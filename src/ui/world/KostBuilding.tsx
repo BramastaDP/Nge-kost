@@ -387,6 +387,50 @@ export function KostBuilding({ g, hour, night, zoom, onRoom, onEnter, festive = 
           </g>
         );
       })()}
+      {g.decor.owned.includes('bonsai') && (() => {
+        const bp = project(fp.x + fp.w * 0.9, fp.y + fp.d + 0.55, 0);
+        return (
+          <g transform={`translate(${bp.sx},${bp.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={5} ry={2} fill="#00000025" />
+            <rect x={-3} y={-3} width={6} height={3.5} rx={0.8} fill="#9a5b34" />
+            <rect x={-0.7} y={-8} width={1.4} height={5} fill="#6b4a2b" />
+            <ellipse cx={-2.4} cy={-9} rx={3.4} ry={2.4} fill="#3f9a5b" />
+            <ellipse cx={2.4} cy={-10} rx={3.2} ry={2.2} fill="#58ab60" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('taman_vertikal') && (() => {
+        const tp = project(fp.x + 0.6, fp.y + fp.d, 4);
+        const tq = project(fp.x + 1.6, fp.y + fp.d, 4);
+        return (
+          <g pointer-events="none">
+            <polygon points={points([[fp.x + 0.6, fp.y + fp.d + 0.02, 4], [fp.x + 1.6, fp.y + fp.d + 0.02, 4], [fp.x + 1.6, fp.y + fp.d + 0.02, 22], [fp.x + 0.6, fp.y + fp.d + 0.02, 22]])} fill="#3f9a5b" stroke="#2f7d4f" stroke-width={0.6} />
+            {[0.2, 0.45, 0.7].map((k) => <circle key={k} cx={tp.sx + (tq.sx - tp.sx) * k} cy={tp.sy - 4 - k * 6} r={1.3} fill="#f4c95d" />)}
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('gazebo') && (() => {
+        const gp = project(fp.x + fp.w * 0.62, fp.y + fp.d + 0.95, 0);
+        return (
+          <g transform={`translate(${gp.sx},${gp.sy})`} pointer-events="none">
+            <ellipse cx={0} cy={1} rx={11} ry={4.2} fill="#00000025" />
+            {[-7, 7].map((x) => <rect key={x} x={x - 0.7} y={-13} width={1.4} height={13} fill="#8a6040" />)}
+            <polygon points="-11,-13 11,-13 0,-21" fill="#b4532f" stroke="#fff" stroke-width={0.5} />
+            <rect x={-6} y={-4} width={12} height={1.6} fill="#7a4a2a" />
+          </g>
+        );
+      })()}
+      {g.decor.owned.includes('gapura_batik') && (() => {
+        const ap = project(fp.x + fp.w + 0.3, fp.y + fp.d * 0.5, 0);
+        return (
+          <g transform={`translate(${ap.sx},${ap.sy})`} pointer-events="none">
+            <rect x={-8} y={-20} width={3} height={20} fill="#6b4a2b" />
+            <rect x={5} y={-20} width={3} height={20} fill="#6b4a2b" />
+            <rect x={-9} y={-24} width={18} height={4.5} rx={1} fill="#1f5f8a" stroke="#e3b94f" stroke-width={0.8} />
+            {[-5, 0, 5].map((x) => <polygon key={x} points={`${x - 1.6},-22 ${x},-23.6 ${x + 1.6},-22 ${x},-20.4`} fill="#e3b94f" />)}
+          </g>
+        );
+      })()}
       {g.decor.owned.includes('kolam_koi') && (() => {
         const kp = project(fp.x + fp.w * 0.25, fp.y + fp.d + 0.65, 0);
         return (
