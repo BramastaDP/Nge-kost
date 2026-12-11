@@ -103,6 +103,11 @@ export function createLevelState(levelId: number, upgrades: UpgradesState = DEFA
     truck: { status: 'idle', progress: 0, tripDuration, cargoValue: 0, cargoCount: 0 },
     truckCapacity,
     notices: [],
+    splashes: [],
+    flyers: [],
+    wellAnim: 0,
+    coinBurst: 0,
+    pestBanner: null,
     status: 'playing',
     medal: null,
     starsEarned: 0,
@@ -176,6 +181,8 @@ export function waterAt(state: FarmState, x: number, y: number, events?: SimEven
     state.grass.push({ id: state.nextId++, x: cx, y: cy, amount: 1 });
     if (state.grass.length > 26) state.grass.shift();
   }
+  state.splashes.push({ id: state.nextId++, x: cx, y: cy, age: 0 });
+  if (state.splashes.length > 10) state.splashes.shift();
   pushNotice(state, '💧', cx, cy - 3, '#bae6fd');
   events?.push({ kind: 'water' });
   return true;
@@ -191,6 +198,7 @@ export function refillWell(state: FarmState, events?: SimEvent[]): boolean {
   }
   state.coins -= state.wellRefillCost;
   state.water = state.maxWater;
+  state.wellAnim = 0.9;
   pushNotice(state, '🪣 Sumur Penuh!', 50, 10, '#7dd3fc');
   events?.push({ kind: 'well' });
   return true;
@@ -224,6 +232,8 @@ function addGoodToWarehouse(state: FarmState, good: GoodId, x: number, y: number
   }
   state.warehouse[good] = (state.warehouse[good] ?? 0) + 1;
   state.collectedTotals[good] = (state.collectedTotals[good] ?? 0) + 1;
+  state.flyers.push({ id: state.nextId++, good, fromX: x, fromY: y, age: 0 });
+  if (state.flyers.length > 14) state.flyers.shift();
   pushNotice(state, `${def.icon} +1`, x, y - 4, '#fef08a');
   events?.push({ kind: 'collect' });
   checkVictory(state, events);
@@ -400,6 +410,7 @@ function spawnPest(state: FarmState, kind: PestKind, events?: SimEvent[]): void 
     facing: Math.cos(ang) >= 0 ? 1 : -1,
   };
   state.pests.push(p);
+  state.pestBanner = { kind, timer: 3.2 };
   pushNotice(state, kind === 'babi' ? '🐗 Babi Hutan Masuk!' : '🦊 Awas Musang!', p.x, p.y - 4, '#fecaca');
   events?.push({ kind: 'pest_alert' });
 }
@@ -644,6 +655,7 @@ export function stepFarm(state: FarmState, dtRaw: number, events?: SimEvent[]): 
         state.truck.progress = 0;
         state.truck.cargoValue = 0;
         state.truck.cargoCount = 0;
+        state.coinBurst = 1.25;
         pushNotice(state, `💰 +${earned} koin!`, 82, 86, '#fde047');
         events?.push({ kind: 'coin' });
         checkVictory(state, events);
@@ -651,11 +663,25 @@ export function stepFarm(state: FarmState, dtRaw: number, events?: SimEvent[]): 
     }
   }
 
-  // 10) Teks mengambang
+  // 10) Teks mengambang & efek visual (cipratan air, barang terbang, animasi sumur/koin/peringatan)
   for (let i = state.notices.length - 1; i >= 0; i--) {
     const n = state.notices[i]!;
     n.age += dt;
     if (n.age >= 1.35) state.notices.splice(i, 1);
+  }
+  for (let i = state.splashes.length - 1; i >= 0; i--) {
+    state.splashes[i]!.age += dt;
+    if (state.splashes[i]!.age >= 0.55) state.splashes.splice(i, 1);
+  }
+  for (let i = state.flyers.length - 1; i >= 0; i--) {
+    state.flyers[i]!.age += dt;
+    if (state.flyers[i]!.age >= 0.48) state.flyers.splice(i, 1);
+  }
+  if (state.wellAnim > 0) state.wellAnim = Math.max(0, state.wellAnim - dt);
+  if (state.coinBurst > 0) state.coinBurst = Math.max(0, state.coinBurst - dt);
+  if (state.pestBanner) {
+    state.pestBanner.timer -= dt;
+    if (state.pestBanner.timer <= 0) state.pestBanner = null;
   }
 
   // 11) Cek kalah (semua hewan habis DAN koin tak cukup beli ayam DAN gudang/truk tak cukup nilai)

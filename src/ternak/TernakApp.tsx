@@ -7,6 +7,7 @@ import {
 import { buyUpgrade, loadTernakSave, persistTernakSave, recordLevelWin } from './save';
 import { playTernakSfx, setTernakMuted } from './audio';
 import { FarmScene } from './FarmScene';
+import { CampaignMap } from './CampaignMap';
 import type { AnimalKind, FarmState, GoodId, Medal, ProcessorId, TernakSave, UpgradeId } from './types';
 
 type Screen = 'map' | 'shop' | 'play';
@@ -146,36 +147,7 @@ export function TernakApp() {
           </button>
         </section>
 
-        <main class="tk-levels">
-          {LEVELS.map((lv) => {
-            const unlocked = lv.id <= save.highestUnlocked;
-            const rec = save.records[lv.id];
-            return (
-              <button
-                key={lv.id}
-                type="button"
-                disabled={!unlocked}
-                class={`tk-lv-card ${unlocked ? 'open' : 'locked'} ${rec ? `m-${rec.medal}` : ''}`}
-                onClick={() => startLevel(lv.id)}
-              >
-                <div class="tk-lv-head">
-                  <span class="tk-lv-num">Lv {lv.id}</span>
-                  <span class="tk-lv-medal">{rec ? MEDAL_ICON[rec.medal] : unlocked ? '▶' : '🔒'}</span>
-                </div>
-                <strong>{lv.name}</strong>
-                <small>{lv.subtitle}</small>
-                <div class="tk-lv-goals">
-                  {lv.goals.map((g, i) => (
-                    <span key={i}>
-                      {g.kind === 'coins' ? `💰${g.target}` : g.kind === 'animal' ? `${ANIMALS[g.animal!].icon}×${g.target}` : `${GOODS[g.good!].icon}×${g.target}`}
-                    </span>
-                  ))}
-                </div>
-                {rec && <em class="tk-best">Tercepat {fmtTime(rec.bestSec)}</em>}
-              </button>
-            );
-          })}
-        </main>
+        <CampaignMap save={save} onStartLevel={startLevel} />
       </div>
     );
   }
@@ -245,6 +217,12 @@ export function TernakApp() {
           <span class="tk-coin">💰 {st.coins}</span>
           <span class={`tk-timer ${st.elapsed <= lv.goldSec ? 'gold' : st.elapsed <= lv.silverSec ? 'silver' : ''}`}>
             ⏱ {fmtTime(st.elapsed)} <small>(🥇{fmtTime(lv.goldSec)})</small>
+            <i class="tk-time-track">
+              <b
+                class={st.elapsed <= lv.goldSec ? 'gold' : st.elapsed <= lv.silverSec ? 'silver' : 'bronze'}
+                style={{ width: `${Math.max(4, Math.min(100, (1 - st.elapsed / lv.silverSec) * 100)).toFixed(0)}%` }}
+              />
+            </i>
           </span>
         </div>
 
@@ -306,7 +284,12 @@ export function TernakApp() {
         </div>
       </div>
 
-      {lv.tip && st.elapsed < 18 && <div class="tk-tip">💡 {lv.tip}</div>}
+      {lv.tip && st.elapsed < 18 && !st.pestBanner && <div class="tk-tip">💡 {lv.tip}</div>}
+      {st.pestBanner && (
+        <div class="tk-pest-banner" role="alert">
+          🚨 AWAS! {st.pestBanner.kind === 'babi' ? 'BABI HUTAN' : 'MUSANG'} MASUK KANDANG — TAP CEPAT UNTUK MENGURUNG!
+        </div>
+      )}
 
       {/* Arena Padang Rumput Interaktif */}
       <div class="tk-stage">
@@ -392,10 +375,15 @@ export function TernakApp() {
         </div>
       )}
 
-      {/* Modal Menang */}
+      {/* Modal Menang + Konfeti Bintang */}
       {winSummary && (
         <div class="tk-overlay">
           <div class="tk-modal win">
+            <div class="tk-confetti" aria-hidden="true">
+              {['#facc15', '#22c55e', '#38bdf8', '#fb923c', '#f472b6', '#fde047', '#4ade80', '#f87171'].map((col, i) => (
+                <i key={i} style={{ left: `${10 + i * 11}%`, background: col, animationDelay: `${(i % 4) * 0.14}s` }} />
+              ))}
+            </div>
             <div class="tk-win-medal">{MEDAL_ICON[winSummary.medal]}</div>
             <h2>Level {winSummary.levelId} Selesai!</h2>
             <p><b>{MEDAL_LABEL[winSummary.medal]}</b> · Waktu {fmtTime(winSummary.elapsed)}</p>

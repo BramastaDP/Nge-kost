@@ -106,4 +106,33 @@ describe('Nge-Ternak (Farm Frenzy Nusantara)', () => {
     expect(buyAnimal(st, 'ayam')).toBe(true);
     expect(st.animals.length).toBe(3);
   });
+
+  it('efek visual (percikan air, animasi sumur, item terbang, banner hama, koin truk) muncul dan bersih otomatis', () => {
+    const st = createLevelState(3);
+    expect(waterAt(st, 45, 55)).toBe(true);
+    expect(st.splashes.length).toBe(1);
+
+    expect(refillWell(st)).toBe(true);
+    expect(st.wellAnim).toBeGreaterThan(0);
+
+    st.drops.push({ id: 777, good: 'telur', x: 40, y: 50, age: 0, maxAge: 16 });
+    expect(collectDrop(st, 777)).toBe(true);
+    expect(st.flyers.length).toBe(1);
+
+    // Maju 1 detik: percikan air, animasi sumur, dan item terbang harus sudah hilang bersih
+    for (let i = 0; i < 12; i++) stepFarm(st, 0.1);
+    expect(st.splashes.length).toBe(0);
+    expect(st.wellAnim).toBe(0);
+    expect(st.flyers.length).toBe(0);
+
+    // Jual barang di gudang → truk pulang memicu coinBurst
+    expect(sellAllWarehouse(st)).toBe(true);
+    for (let i = 0; i < 200 && st.truck.status !== 'idle'; i++) stepFarm(st, 0.1);
+    expect(st.coinBurst).toBeGreaterThan(0);
+
+    // Maju sampai gelombang musang muncul → pestBanner aktif
+    while (st.elapsed < 18.5) stepFarm(st, 0.1);
+    expect(st.pestBanner).not.toBeNull();
+    expect(st.pestBanner!.kind).toBe('musang');
+  });
 });

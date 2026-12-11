@@ -100,6 +100,21 @@ export interface FloatNotice {
   color: string;
 }
 
+export interface WaterSplash {
+  id: number;
+  x: number;
+  y: number;
+  age: number;
+}
+
+export interface FlyingGood {
+  id: number;
+  good: GoodId;
+  fromX: number;
+  fromY: number;
+  age: number;
+}
+
 export interface LevelGoal {
   kind: 'good' | 'animal' | 'coins';
   good?: GoodId;
@@ -152,6 +167,11 @@ export interface FarmState {
   truck: TruckState;
   truckCapacity: number;
   notices: FloatNotice[];
+  splashes: WaterSplash[];
+  flyers: FlyingGood[];
+  wellAnim: number;
+  coinBurst: number;
+  pestBanner: { kind: PestKind; timer: number } | null;
   status: 'playing' | 'won' | 'lost';
   medal: Medal | null;
   starsEarned: number;
