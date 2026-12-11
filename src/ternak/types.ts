@@ -5,19 +5,40 @@ export type GoodId =
   | 'telur_bebek'
   | 'susu'
   | 'telur_asin'
+  | 'kue_bolu'
   | 'tepung_telur'
   | 'martabak'
   | 'mentega'
   | 'keju'
   | 'musang_kurung';
 
-export type ProcessorId = 'pengasin' | 'adonan' | 'martabak_house' | 'pemisah_susu' | 'pabrik_keju';
+export type ProcessorId =
+  | 'pengasin'
+  | 'toko_bolu'
+  | 'adonan'
+  | 'martabak_house'
+  | 'pemisah_susu'
+  | 'pabrik_keju';
 
 export type UpgradeId = 'sumur' | 'gudang' | 'kendaraan' | 'kucing' | 'anjing' | 'pabrik';
 
 export type PestKind = 'musang' | 'babi';
 
 export type Medal = 'gold' | 'silver' | 'bronze';
+
+export type GameMode = 'campaign' | 'endless';
+
+export type TrophyId =
+  | 'panen_pertama'
+  | 'pawang_hama'
+  | 'anti_lapar'
+  | 'juragan_bolu'
+  | 'juragan_martabak'
+  | 'raja_keju'
+  | 'kombo_kilat'
+  | 'ahli_pabrik'
+  | 'tahan_endless'
+  | 'kolektor_emas';
 
 export interface GrassPatch {
   id: number;
@@ -61,6 +82,7 @@ export interface Pest {
   caged: boolean;
   cageTimer: number; // detik sebelum lepas dari kerangkeng bila tidak dipungut
   facing: 1 | -1;
+  struck: boolean; // sudah sempat mengusir ternak atau belum (untuk bonus Pawang!)
 }
 
 export interface HelperPet {
@@ -77,7 +99,9 @@ export interface HelperPet {
 export interface ProcessorState {
   id: ProcessorId;
   built: boolean;
-  queue: number; // jumlah bahan yang sedang menunggu/diproses
+  level: number; // 1..3 (upgrade in-level: olah 1/2/3 bahan sekaligus!)
+  queue: number; // jumlah bahan menunggu/sedang diproses
+  batch: number; // jumlah bahan dalam siklus proses yang sedang berjalan
   progress: number; // 0..duration
   duration: number;
   outputReady: number; // hasil jadi menunggu diambil
@@ -89,6 +113,16 @@ export interface TruckState {
   tripDuration: number; // detik satu arah
   cargoValue: number;
   cargoCount: number;
+}
+
+export interface VipOrder {
+  id: number;
+  buyer: string;
+  good: GoodId;
+  qty: number;
+  reward: number;
+  timeLeft: number;
+  maxTime: number;
 }
 
 export interface FloatNotice {
@@ -148,9 +182,11 @@ export interface LevelDef {
 export type UpgradesState = Record<UpgradeId, number>;
 
 export interface FarmState {
+  mode: GameMode;
   levelId: number;
   elapsed: number;
   coins: number;
+  score: number;
   water: number;
   maxWater: number;
   wellRefillCost: number;
@@ -171,6 +207,19 @@ export interface FarmState {
   flyers: FlyingGood[];
   wellAnim: number;
   coinBurst: number;
+  shakeTimer: number;
+  combo: number;
+  comboTimer: number;
+  maxCombo: number;
+  rainTimer: number;
+  nextRainAt: number;
+  vipOrder: VipOrder | null;
+  nextVipAt: number;
+  vipCompleted: number;
+  factoriesUpgraded: number;
+  animalsLost: number;
+  endlessWave: number;
+  nextEndlessPestAt: number;
   pestBanner: { kind: PestKind; timer: number } | null;
   status: 'playing' | 'won' | 'lost';
   medal: Medal | null;
@@ -196,9 +245,19 @@ export interface TernakSave {
   records: Record<number, LevelRecord>;
   upgrades: UpgradesState;
   muted: boolean;
+  bgmMuted: boolean;
+  trophies: TrophyId[];
+  endlessBestScore: number;
+  endlessBestSec: number;
   stats: {
     levelsCleared: number;
     totalCoinsEarned: number;
     pestsCaught: number;
+    perfectWins: number;
+    maxCombo: number;
+    factoriesUpgraded: number;
+    boluMade: number;
+    martabakMade: number;
+    kejuMade: number;
   };
 }

@@ -1,4 +1,4 @@
-import type { AnimalKind, GoodId, LevelDef, ProcessorId, UpgradeId, UpgradesState } from './types';
+import type { AnimalKind, GoodId, LevelDef, ProcessorId, TrophyId, UpgradeId, UpgradesState } from './types';
 
 export interface GoodDef {
   id: GoodId;
@@ -14,6 +14,7 @@ export const GOODS: Record<GoodId, GoodDef> = {
   telur_bebek: { id: 'telur_bebek', name: 'Telur Bebek', icon: '🪺', price: 35, size: 1, color: '#cffafe' },
   susu: { id: 'susu', name: 'Susu Murni', icon: '🥛', price: 110, size: 2, color: '#f8fafc' },
   telur_asin: { id: 'telur_asin', name: 'Telur Asin', icon: '🧂', price: 65, size: 1, color: '#bae6fd' },
+  kue_bolu: { id: 'kue_bolu', name: 'Kue Bolu Lapis', icon: '🍰', price: 195, size: 2, color: '#bbf7d0' },
   tepung_telur: { id: 'tepung_telur', name: 'Adonan Kue', icon: '🥣', price: 135, size: 2, color: '#fde68a' },
   martabak: { id: 'martabak', name: 'Martabak Spesial', icon: '🥞', price: 320, size: 2, color: '#fdba74' },
   mentega: { id: 'mentega', name: 'Mentega Krim', icon: '🧈', price: 250, size: 2, color: '#fef08a' },
@@ -52,7 +53,14 @@ export interface ProcessorDef {
   accent: string;
 }
 
-export const PROCESSOR_ORDER: ProcessorId[] = ['pengasin', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'];
+export const PROCESSOR_ORDER: ProcessorId[] = [
+  'pengasin',
+  'adonan',
+  'martabak_house',
+  'pemisah_susu',
+  'pabrik_keju',
+  'toko_bolu',
+];
 
 export const PROCESSORS: Record<ProcessorId, ProcessorDef> = {
   pengasin: {
@@ -120,6 +128,115 @@ export const PROCESSORS: Record<ProcessorId, ProcessorDef> = {
     slot: 1,
     accent: '#b45309',
   },
+  toko_bolu: {
+    id: 'toko_bolu',
+    name: 'Dapur Kue Bolu',
+    shortName: 'Kue Bolu',
+    icon: '🍰',
+    cost: 400,
+    input: 'telur_asin',
+    output: 'kue_bolu',
+    duration: 7.0,
+    side: 'right',
+    slot: 2,
+    accent: '#16a34a',
+  },
+};
+
+export const factoryUpgradeCost = (id: ProcessorId, nextLevel: number): number => {
+  const base = PROCESSORS[id].cost;
+  return nextLevel === 2 ? Math.round(base * 0.75) : Math.round(base * 1.15);
+};
+
+export interface ProductionChainDef {
+  animal: AnimalKind;
+  title: string;
+  rawGood: GoodId;
+  steps: { processor: ProcessorId; output: GoodId }[];
+}
+
+export const PRODUCTION_CHAINS: ProductionChainDef[] = [
+  {
+    animal: 'ayam',
+    title: 'Rantai Ayam Kampung',
+    rawGood: 'telur',
+    steps: [
+      { processor: 'pengasin', output: 'telur_asin' },
+      { processor: 'toko_bolu', output: 'kue_bolu' },
+    ],
+  },
+  {
+    animal: 'bebek',
+    title: 'Rantai Bebek Brebes',
+    rawGood: 'telur_bebek',
+    steps: [
+      { processor: 'adonan', output: 'tepung_telur' },
+      { processor: 'martabak_house', output: 'martabak' },
+    ],
+  },
+  {
+    animal: 'sapi',
+    title: 'Rantai Sapi Perah',
+    rawGood: 'susu',
+    steps: [
+      { processor: 'pemisah_susu', output: 'mentega' },
+      { processor: 'pabrik_keju', output: 'keju' },
+    ],
+  },
+];
+
+export interface TrophyDef {
+  id: TrophyId;
+  name: string;
+  icon: string;
+  desc: string;
+  rewardStars: number;
+}
+
+export const TROPHY_ORDER: TrophyId[] = [
+  'panen_pertama',
+  'pawang_hama',
+  'anti_lapar',
+  'kombo_kilat',
+  'ahli_pabrik',
+  'juragan_bolu',
+  'juragan_martabak',
+  'raja_keju',
+  'tahan_endless',
+  'kolektor_emas',
+];
+
+export const TROPHIES: Record<TrophyId, TrophyDef> = {
+  panen_pertama: { id: 'panen_pertama', name: 'Panen Pertama', icon: '🌾', desc: 'Selesaikan level pertama di Nge-Ternak.', rewardStars: 20 },
+  pawang_hama: { id: 'pawang_hama', name: 'Pawang Musang', icon: '🪤', desc: 'Kurung dan jual 10 hama Musang atau Babi Hutan.', rewardStars: 40 },
+  anti_lapar: { id: 'anti_lapar', name: 'Kandang Sejahtera', icon: '💚', desc: 'Menangkan 3 level tanpa satu pun ternak hilang/lapar.', rewardStars: 45 },
+  kombo_kilat: { id: 'kombo_kilat', name: 'Tangan Kilat', icon: '⚡', desc: 'Capai Kombo Panen ×5 berturut-turut.', rewardStars: 35 },
+  ahli_pabrik: { id: 'ahli_pabrik', name: 'Ahli Pabrik', icon: '🏭', desc: 'Upgrade pabrik di dalam level sebanyak 5 kali.', rewardStars: 45 },
+  juragan_bolu: { id: 'juragan_bolu', name: 'Juragan Bolu Lapis', icon: '🍰', desc: 'Produksi 10 Kue Bolu Lapis dari rantai Telur Ayam.', rewardStars: 50 },
+  juragan_martabak: { id: 'juragan_martabak', name: 'Sultan Martabak', icon: '🥞', desc: 'Produksi 10 Martabak Spesial dari rantai Bebek.', rewardStars: 55 },
+  raja_keju: { id: 'raja_keju', name: 'Raja Keju Nusantara', icon: '🧀', desc: 'Produksi 10 Keju Nusantara dari rantai Sapi.', rewardStars: 65 },
+  tahan_endless: { id: 'tahan_endless', name: 'Peternak Tangguh', icon: '♾️', desc: 'Raih skor 2.500+ di Mode Endless.', rewardStars: 70 },
+  kolektor_emas: { id: 'kolektor_emas', name: 'Kolektor Emas', icon: '👑', desc: 'Raih Medali Emas di 10 level berbeda.', rewardStars: 100 },
+};
+
+export const VIP_BUYERS = ['Pak RT', 'Bu Lurah', 'Warung Mbak Yanti', 'Resto Desa', 'Oleh-Oleh Stasiun'];
+
+export const ENDLESS_LEVEL: LevelDef = {
+  id: 0,
+  name: 'Panen Tanpa Batas',
+  subtitle: 'Semua ternak & 6 pabrik terbuka — kejar skor tertinggi!',
+  startCoins: 550,
+  startAnimals: ['ayam', 'ayam', 'bebek'],
+  unlockedProcessors: ['pengasin', 'toko_bolu', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'],
+  unlockedAnimals: ['ayam', 'bebek', 'sapi'],
+  goals: [],
+  goldSec: 180,
+  silverSec: 300,
+  starsGold: 0,
+  starsSilver: 0,
+  starsBronze: 0,
+  pests: [],
+  tip: 'Mode Endless: bangun rantai pabrik, penuhi Pesanan Kilat, dan bertahan selama mungkin untuk memecahkan rekor skor!',
 };
 
 export interface UpgradeDef {
@@ -306,11 +423,11 @@ export const LEVELS: LevelDef[] = [
   },
   {
     id: 6,
-    name: 'Dapur Adonan',
-    subtitle: 'Olah telur bebek menjadi adonan kue lembut.',
-    startCoins: 360,
-    startAnimals: ['bebek', 'bebek'],
-    unlockedProcessors: ['pengasin', 'adonan'],
+    name: 'Dapur Kue & Adonan',
+    subtitle: 'Olah telur bebek jadi adonan, atau telur asin jadi Kue Bolu!',
+    startCoins: 420,
+    startAnimals: ['ayam', 'bebek', 'bebek'],
+    unlockedProcessors: ['pengasin', 'toko_bolu', 'adonan'],
     unlockedAnimals: ['ayam', 'bebek'],
     goals: [
       { kind: 'good', good: 'tepung_telur', target: 4 },
@@ -420,13 +537,13 @@ export const LEVELS: LevelDef[] = [
   {
     id: 11,
     name: 'Pesanan Hajatan',
-    subtitle: 'Siapkan telur asin, martabak, dan mentega sekaligus.',
-    startCoins: 850,
-    startAnimals: ['ayam', 'bebek', 'bebek', 'sapi'],
-    unlockedProcessors: ['pengasin', 'adonan', 'martabak_house', 'pemisah_susu'],
+    subtitle: 'Siapkan Kue Bolu, Martabak, dan Mentega sekaligus!',
+    startCoins: 920,
+    startAnimals: ['ayam', 'ayam', 'bebek', 'bebek', 'sapi'],
+    unlockedProcessors: ['pengasin', 'toko_bolu', 'adonan', 'martabak_house', 'pemisah_susu'],
     unlockedAnimals: ['ayam', 'bebek', 'sapi'],
     goals: [
-      { kind: 'good', good: 'telur_asin', target: 4 },
+      { kind: 'good', good: 'kue_bolu', target: 3 },
       { kind: 'good', good: 'martabak', target: 3 },
       { kind: 'good', good: 'mentega', target: 3 },
     ],
@@ -494,7 +611,7 @@ export const LEVELS: LevelDef[] = [
     subtitle: 'Kembangkan peternakan besar penuh aneka ternak.',
     startCoins: 1300,
     startAnimals: ['ayam', 'ayam', 'bebek', 'sapi'],
-    unlockedProcessors: ['pengasin', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'],
+    unlockedProcessors: ['pengasin', 'toko_bolu', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'],
     unlockedAnimals: ['ayam', 'bebek', 'sapi'],
     goals: [
       { kind: 'animal', animal: 'ayam', target: 5 },
@@ -517,18 +634,18 @@ export const LEVELS: LevelDef[] = [
   {
     id: 15,
     name: 'Raja Ternak Nusantara',
-    subtitle: 'Tantangan puncak — kuasai semua rantai produksi!',
-    startCoins: 1600,
+    subtitle: 'Tantangan puncak — kuasai ketiga rantai produksi penuh!',
+    startCoins: 1700,
     startAnimals: ['ayam', 'ayam', 'bebek', 'bebek', 'sapi', 'sapi'],
-    unlockedProcessors: ['pengasin', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'],
+    unlockedProcessors: ['pengasin', 'toko_bolu', 'adonan', 'martabak_house', 'pemisah_susu', 'pabrik_keju'],
     unlockedAnimals: ['ayam', 'bebek', 'sapi'],
     goals: [
-      { kind: 'good', good: 'telur_asin', target: 6 },
+      { kind: 'good', good: 'kue_bolu', target: 5 },
       { kind: 'good', good: 'martabak', target: 5 },
       { kind: 'good', good: 'keju', target: 5 },
     ],
-    goldSec: 210,
-    silverSec: 280,
+    goldSec: 220,
+    silverSec: 295,
     starsGold: 260,
     starsSilver: 175,
     starsBronze: 95,
@@ -542,4 +659,4 @@ export const LEVELS: LevelDef[] = [
   },
 ];
 
-export const levelById = (id: number): LevelDef => LEVELS.find((l) => l.id === id) ?? LEVELS[0]!;
+export const levelById = (id: number): LevelDef => (id === 0 ? ENDLESS_LEVEL : LEVELS.find((l) => l.id === id) ?? LEVELS[0]!);

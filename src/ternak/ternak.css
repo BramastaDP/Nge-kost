@@ -222,7 +222,8 @@ html, body { margin: 0; background: #1c3b25; }
   height: auto;
   border-radius: 14px;
   box-shadow: 0 12px 32px #00000055;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
 }
 .tk-pasture { cursor: crosshair; }
 .tk-tap { cursor: pointer; }
@@ -356,4 +357,162 @@ html, body { margin: 0; background: #1c3b25; }
   background: #f8fafc;
   font-weight: 900;
   cursor: pointer;
+}
+
+/* Efek Hujan Berkah */
+@keyframes tkRainFall {
+  0% { transform: translate(0, -18px); opacity: 0; }
+  20% { opacity: .85; }
+  100% { transform: translate(-26px, 95px); opacity: 0; }
+}
+.tk-rain-drop { animation: tkRainFall .75s linear infinite; }
+
+/* Tombol Endless & Danger (Jual Ternak) */
+.tk-intro-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-btn.endless { background: #7c3aed; color: #fff; border-color: #5b21b6; }
+.tk-btn.danger { background: #dc2626; color: #fff; border-color: #991b1b; }
+
+/* Banner VIP, Hujan & Kombo */
+.tk-combo-pill {
+  background: linear-gradient(135deg, #facc15, #f97316);
+  color: #431407;
+  font-weight: 900;
+  font-size: .78rem;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1.5px solid #fff;
+}
+.tk-vip-banner {
+  background: linear-gradient(90deg, #fef3c7, #fde68a);
+  color: #78350f;
+  padding: 5px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: .8rem;
+  border-bottom: 2px solid #d97706;
+}
+.tk-vip-banner.ready { background: linear-gradient(90deg, #dcfce7, #bbf7d0); color: #14532d; border-bottom-color: #16a34a; }
+.tk-vip-info { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tk-rain-banner {
+  background: linear-gradient(90deg, #0284c7, #0369a1);
+  color: #e0f2fe;
+  text-align: center;
+  font-size: .8rem;
+  font-weight: 800;
+  padding: 5px 12px;
+}
+
+/* Ikon vektor mandiri & pratinjau Toko Upgrade */
+.tk-vec-ico { flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.tk-up-preview {
+  background: #fef3c7;
+  border: 1.5px solid #d97706;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.tk-market-good { display: inline-flex; align-items: center; gap: 7px; }
+
+/* Panduan Rantai Produksi */
+.tk-modal.guide { width: min(100%, 640px); text-align: left; }
+.tk-chain-list { display: grid; gap: 10px; max-height: 55dvh; overflow: auto; }
+.tk-chain-card {
+  background: #fff;
+  border: 2px solid #d6c5a3;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+.tk-chain-title { font-weight: 900; font-size: .86rem; color: #15803d; }
+.tk-chain-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tk-chain-seg { display: inline-flex; align-items: center; gap: 6px; }
+.tk-chain-node {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 78px;
+  text-align: center;
+}
+.tk-chain-node.hi { background: #fefce8; border-color: #eab308; }
+.tk-chain-node b { font-size: .74rem; color: #1e293b; }
+.tk-chain-node small { font-size: .7rem; color: #64748b; font-weight: 800; }
+.tk-chain-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: .95rem;
+  font-weight: 900;
+  color: #b45309;
+  line-height: 1;
+}
+.tk-chain-arrow i { font-style: normal; font-size: .64rem; color: #475569; margin-bottom: 2px; }
+
+/* Ruang Piala & Statistik */
+.tk-stats-strip {
+  max-width: 1080px;
+  margin: 0 auto 14px;
+  background: #fffbeb;
+  border: 2.5px solid #8a5a3c;
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 10px;
+  font-size: .84rem;
+  color: #475569;
+}
+.tk-stats-strip b { color: #15803d; }
+.tk-trophy-card {
+  background: #fffbeb;
+  border: 2.5px solid #8a5a3c;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tk-trophy-card.got { background: linear-gradient(135deg, #fefce8, #fef08a80); border-color: #ca8a04; }
+.tk-trophy-card.locked { opacity: .68; }
+.tk-trophy-ico {
+  font-size: 2rem;
+  line-height: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid #d6c5a3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tk-trophy-body { display: grid; gap: 4px; }
+.tk-trophy-body p { margin: 0; font-size: .8rem; color: #475569; }
+.tk-trophy-badge {
+  display: inline-block;
+  width: fit-content;
+  font-size: .74rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  color: #475569;
+}
+.tk-trophy-badge.got { background: #16a34a; color: #fff; }
+.tk-trophy-toast {
+  background: #ecfdf5;
+  border: 2px solid #16a34a;
+  color: #14532d;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: .82rem;
+  font-weight: 900;
 }

@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
-import { GOODS, PROCESSORS } from './catalog';
-import type { Animal, GoodId, HelperPet, Pest, ProcessorId, ProcessorState } from './types';
+import { ANIMALS, factoryUpgradeCost, GOODS, PROCESSORS } from './catalog';
+import type { Animal, AnimalKind, GoodId, HelperPet, Pest, ProcessorId, ProcessorState, UpgradeId } from './types';
 
-/** Ilustrasi vektor kustom untuk 9 jenis hasil panen & olahan (tanpa emoji bulat polos). */
+/** Ilustrasi vektor kustom untuk semua jenis hasil panen & olahan (tanpa emoji bulat polos). */
 export function GoodVector({ good, scale = 1 }: { good: GoodId; scale?: number }): JSX.Element {
   return (
     <g transform={`scale(${scale})`} pointer-events="none">
@@ -34,6 +34,17 @@ export function GoodVector({ good, scale = 1 }: { good: GoodId; scale?: number }
           <path d="M0 -11 C6.5 -11 9.5 -3 8.5 4 C7.5 10 3.5 11 0 11 C-3.5 11 -7.5 10 -8.5 4 C-9.5 -3 -6.5 -11 0 -11 Z" fill="#7dd3fc" stroke="#0369a1" stroke-width={1.6} />
           <circle cx={0} cy={1.5} r={4.5} fill="none" stroke="#1d4ed8" stroke-width={1.3} stroke-dasharray="2.5 1.5" />
           <circle cx={0} cy={1.5} r={1.8} fill="#1d4ed8" />
+        </g>
+      )}
+      {good === 'kue_bolu' && (
+        <g>
+          {/* Kue Bolu Lapis Pandan-Kuning khas Nusantara dengan krim & ceri */}
+          <ellipse cx={0} cy={8.5} rx={12} ry={4} fill="#fef3c7" stroke="#b45309" stroke-width={1.2} />
+          <rect x={-10} y={1} width={20} height={7} rx={2} fill="#facc15" stroke="#854d0e" stroke-width={1.3} />
+          <rect x={-10} y={-4} width={20} height={5.5} rx={1.5} fill="#4ade80" stroke="#166534" stroke-width={1.3} />
+          <path d="M-10 -4 Q-5 -8 0 -4 Q5 -8 10 -4" fill="#fffbeb" stroke="#d97706" stroke-width={1.1} />
+          <circle cx={0} cy={-8.5} r={3} fill="#ef4444" stroke="#991b1b" stroke-width={1} />
+          <circle cx={-1} cy={-9.5} r={0.8} fill="#fecaca" />
         </g>
       )}
       {good === 'tepung_telur' && (
@@ -85,14 +96,23 @@ export function GoodVector({ good, scale = 1 }: { good: GoodId; scale?: number }
   );
 }
 
-/** Hewan ternak ekspresif dengan animasi langkah & balon pikiran 🌿? saat lapar. */
-export function AnimalVector({ a, x, y }: { a: Animal; x: number; y: number }): JSX.Element {
+/** Hewan ternak ekspresif dengan animasi langkah, balon pikiran lapar, & mode jual ternak. */
+export function AnimalVector({ a, x, y, sellMode = false, onSell }: {
+  a: Animal; x: number; y: number; sellMode?: boolean; onSell?: (e: MouseEvent) => void;
+}): JSX.Element {
   const hungry = a.hunger < 55;
   const critical = a.hunger < 26;
   const flip = a.facing < 0 ? -1 : 1;
+  const refund = Math.round(ANIMALS[a.kind].cost * 0.6);
 
   return (
-    <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} pointer-events="none">
+    <g
+      transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}
+      pointer-events={sellMode ? 'auto' : 'none'}
+      class={sellMode ? 'tk-tap' : undefined}
+      onClick={sellMode ? onSell : undefined}
+    >
+      {sellMode && <circle cx={0} cy={0} r={28} fill="#facc15" fill-opacity={0.22} stroke="#eab308" stroke-width={2} stroke-dasharray="4 3" />}
       <ellipse cx={0} cy={13} rx={a.kind === 'sapi' ? 23 : 15} ry={6.2} fill="#14532d" opacity={0.22} />
       <g transform={`scale(${flip},1)`} class={a.eating ? 'tk-eat' : 'tk-bob'}>
         {a.kind === 'ayam' && (
@@ -154,8 +174,13 @@ export function AnimalVector({ a, x, y }: { a: Animal; x: number; y: number }): 
         )}
       </g>
 
-      {/* Balon pikiran lapar + bar lapar */}
-      {hungry && (
+      {/* Balon pikiran lapar + bar lapar, atau label harga saat mode jual ternak */}
+      {sellMode ? (
+        <g transform="translate(0,-26)">
+          <rect x={-26} y={-9} width={52} height={16} rx={8} fill="#b45309" stroke="#fef08a" stroke-width={1.3} />
+          <text y={2} text-anchor="middle" font-size={8.5} font-weight={900} fill="#fff">💰 +{refund}</text>
+        </g>
+      ) : hungry && (
         <g transform="translate(0,-24)">
           <rect x={-14} y={-17} width={28} height={13} rx={6.5} fill="#fffbeb" stroke={critical ? '#dc2626' : '#d97706'} stroke-width={1.3} />
           <path d="M-2 -4 L0 -1 L3 -4" fill="#fffbeb" stroke={critical ? '#dc2626' : '#d97706'} stroke-width={1} />
@@ -318,25 +343,36 @@ export function WellVector({ water, maxWater, cost, level, wellAnim, onClick }: 
   );
 }
 
-/** 5 Pabrik pengolahan dengan bentuk arsitektur khas masing-masing. */
-export function FactoryVector({ id, proc, hasInput, canAfford, onClick }: {
-  id: ProcessorId; proc: ProcessorState; hasInput: boolean; canAfford: boolean; onClick: () => void;
+/** 6 Pabrik pengolahan dengan arsitektur khas + rantai resep jelas + tombol upgrade Lv 1→3. */
+export function FactoryVector({ id, proc, hasInput, canAfford, coins, onClick, onUpgrade }: {
+  id: ProcessorId;
+  proc: ProcessorState;
+  hasInput: boolean;
+  canAfford: boolean;
+  coins: number;
+  onClick: () => void;
+  onUpgrade?: () => void;
 }): JSX.Element {
   const def = PROCESSORS[id];
   const cx = def.side === 'left' ? 64 : 736;
   const cy = 158 + def.slot * 102;
-  const busy = proc.queue > 0;
+  const busy = proc.queue > 0 || proc.batch > 0;
   const pct = busy ? Math.min(1, proc.progress / proc.duration) : 0;
+  const nextLv = proc.level + 1;
+  const upCost = proc.level < 3 ? factoryUpgradeCost(id, nextLv) : 0;
+  const canUpgrade = proc.built && proc.level < 3 && coins >= upCost;
 
   return (
     <g transform={`translate(${cx},${cy})`} class={`tk-tap ${proc.outputReady > 0 ? 'tk-pulse' : ''}`} onClick={onClick}>
       {!proc.built ? (
         <g opacity={canAfford ? 1 : 0.72}>
-          <rect x={-53} y={-35} width={106} height={70} rx={12} fill="#fffbeb" fill-opacity={0.9} stroke={canAfford ? '#15803d' : '#64748b'} stroke-width={2.5} stroke-dasharray="6 4" />
-          <g transform="translate(0,-13)"><GoodVector good={def.output} scale={0.9} /></g>
-          <text y={9} text-anchor="middle" font-size={10} font-weight={900} fill="#1e293b">{def.shortName}</text>
-          <rect x={-38} y={14} width={76} height={16} rx={8} fill={canAfford ? '#16a34a' : '#64748b'} />
-          <text y={25} text-anchor="middle" font-size={9} font-weight={900} fill="#fff">Bangun {def.cost}</text>
+          <rect x={-55} y={-36} width={110} height={74} rx={12} fill="#fffbeb" fill-opacity={0.92} stroke={canAfford ? '#15803d' : '#64748b'} stroke-width={2.5} stroke-dasharray="6 4" />
+          <g transform="translate(-17,-15)"><GoodVector good={def.input} scale={0.72} /></g>
+          <text x={0} y={-11} text-anchor="middle" font-size={11} font-weight={900} fill="#475569">→</text>
+          <g transform="translate(17,-15)"><GoodVector good={def.output} scale={0.82} /></g>
+          <text y={9} text-anchor="middle" font-size={9.8} font-weight={900} fill="#1e293b">{def.shortName}</text>
+          <rect x={-40} y={14} width={80} height={17} rx={8.5} fill={canAfford ? '#16a34a' : '#64748b'} />
+          <text y={25.5} text-anchor="middle" font-size={9} font-weight={900} fill="#fff">Bangun {def.cost}</text>
         </g>
       ) : (
         <g>
@@ -349,10 +385,18 @@ export function FactoryVector({ id, proc, hasInput, canAfford, onClick }: {
               <circle cx={35} cy={-56} r={8.5} fill="#fff" opacity={0.55} />
             </g>
           )}
-          {/* Badan pabrik dengan detail khas tiap produk */}
-          <rect x={-46} y={-18} width={92} height={49} rx={8} fill="#fffbeb" stroke="#78350f" stroke-width={2.2} />
+          {/* Badan pabrik dengan cahaya hijau halus saat bahan tersedia */}
+          <rect
+            x={-47}
+            y={-18}
+            width={94}
+            height={49}
+            rx={8}
+            fill="#fffbeb"
+            stroke={hasInput && !busy ? '#16a34a' : '#78350f'}
+            stroke-width={hasInput && !busy ? 2.8 : 2.2}
+          />
           {id === 'martabak_house' ? (
-            // Gerai Martabak: tenda bergaris oranye-krem + wajan panas
             <g>
               <polygon points="-51,-15 51,-15 44,-36 -44,-36" fill="#ea580c" stroke="#7c2d12" stroke-width={2} />
               {[-32, -16, 0, 16, 32].map((sx) => (
@@ -361,49 +405,87 @@ export function FactoryVector({ id, proc, hasInput, canAfford, onClick }: {
               <ellipse cx={-20} cy={12} rx={12} ry={5} fill="#334155" stroke="#0f172a" stroke-width={1.3} />
             </g>
           ) : id === 'pabrik_keju' ? (
-            // Pabrik Keju: kubah tembaga + roda gigi berputar
             <g>
               <path d="M-48 -16 Q0 -48 48 -16 Z" fill="#b45309" stroke="#451a03" stroke-width={2} />
               <circle cx={-26} cy={4} r={9} fill="#facc15" stroke="#854d0e" stroke-width={1.6} class={busy ? 'tk-spin' : ''} />
               <circle cx={-26} cy={4} r={3} fill="#78350f" />
             </g>
           ) : id === 'pengasin' ? (
-            // Pabrik Telur Asin: gentong tanah liat
             <g>
               <polygon points="-52,-16 0,-40 52,-16" fill="#0284c7" stroke="#0c4a6e" stroke-width={2} />
               <ellipse cx={-24} cy={12} rx={10} ry={11} fill="#c2410c" stroke="#7c2d12" stroke-width={1.5} />
               <ellipse cx={-24} cy={2} rx={7} ry={2.5} fill="#7c2d12" />
             </g>
+          ) : id === 'toko_bolu' ? (
+            // Dapur Kue Bolu: tenda hijau-krem & etalase kaca
+            <g>
+              <polygon points="-51,-15 51,-15 45,-37 -45,-37" fill="#16a34a" stroke="#14532d" stroke-width={2} />
+              {[-30, -10, 10, 30].map((sx) => (
+                <rect key={sx} x={sx - 5} y={-36} width={10} height={21} fill="#dcfce7" opacity={0.5} />
+              ))}
+              <rect x={-38} y={-4} width={28} height={22} rx={4} fill="#dcfce7" stroke="#15803d" stroke-width={1.4} />
+              <circle cx={-24} cy={6} r={5} fill="#facc15" />
+            </g>
           ) : (
             <polygon points="-52,-16 0,-40 52,-16" fill={def.accent} stroke="#431407" stroke-width={2} />
           )}
 
+          {/* Bintang level pabrik di sudut kiri atas */}
+          <text x={-42} y={-23} font-size={9} font-weight={900} fill="#fef08a" stroke="#451a03" stroke-width={2} paint-order="stroke">
+            {'★'.repeat(proc.level)}
+          </text>
+
+          {/* Tombol Upgrade in-level (Lv 1 → Lv 2 → Lv 3) */}
+          {proc.level < 3 && onUpgrade && (
+            <g
+              transform="translate(30,-28)"
+              class="tk-tap"
+              onClick={(e) => { e.stopPropagation(); onUpgrade(); }}
+            >
+              <rect
+                x={-22}
+                y={-9}
+                width={44}
+                height={16}
+                rx={8}
+                fill={canUpgrade ? '#eab308' : '#475569'}
+                stroke="#fff"
+                stroke-width={1.1}
+              />
+              <text y={2.5} text-anchor="middle" font-size={7.8} font-weight={900} fill={canUpgrade ? '#422006' : '#e2e8f0'}>
+                ⬆{upCost}
+              </text>
+            </g>
+          )}
+
           {/* Ikon vektor produk di tengah fasad */}
-          <g transform="translate(8,5)"><GoodVector good={def.output} scale={1.08} /></g>
+          <g transform="translate(10,5)"><GoodVector good={def.output} scale={1.06} /></g>
 
           {/* Label resep input → output */}
-          <rect x={-45} y={-50} width={90} height={16} rx={8} fill="#1e293b" stroke="#fff" stroke-width={1} />
-          <text y={-39} text-anchor="middle" font-size={8.8} font-weight={800} fill="#fef08a">
+          <rect x={-48} y={-52} width={96} height={16} rx={8} fill="#1e293b" stroke="#fff" stroke-width={1} />
+          <text y={-41} text-anchor="middle" font-size={8.4} font-weight={800} fill="#fef08a">
             {GOODS[def.input].icon}→{GOODS[def.output].icon} {def.shortName}
           </text>
 
           {/* Progress bar / status */}
           {busy ? (
             <g transform="translate(0,23)">
-              <rect x={-38} y={-4} width={76} height={9} rx={4.5} fill="#1e293b" />
-              <rect x={-36} y={-2.5} width={Math.max(4, pct * 72)} height={6} rx={3} fill="#38bdf8" />
-              <text y={14} text-anchor="middle" font-size={8.5} font-weight={900} fill="#fff">Antrean: {proc.queue}</text>
+              <rect x={-40} y={-4} width={80} height={9} rx={4.5} fill="#1e293b" />
+              <rect x={-38} y={-2.5} width={Math.max(4, pct * 76)} height={6} rx={3} fill="#38bdf8" />
+              <text y={14} text-anchor="middle" font-size={8.4} font-weight={900} fill="#fff">
+                Olah {proc.batch}× · Antre {proc.queue}
+              </text>
             </g>
           ) : proc.outputReady > 0 ? (
             <g transform="translate(0,25)">
-              <rect x={-38} y={-7} width={76} height={16} rx={8} fill="#16a34a" stroke="#fff" stroke-width={1} />
+              <rect x={-40} y={-7} width={80} height={16} rx={8} fill="#16a34a" stroke="#fff" stroke-width={1} />
               <text y={4} text-anchor="middle" font-size={9} font-weight={900} fill="#fff">Ambil ({proc.outputReady})</text>
             </g>
           ) : (
             <g transform="translate(0,25)">
-              <rect x={-38} y={-7} width={76} height={16} rx={8} fill={hasInput ? '#0284c7' : '#64748b'} />
-              <text y={4} text-anchor="middle" font-size={8.6} font-weight={800} fill="#fff">
-                {hasInput ? `Olah ${GOODS[def.input].icon}` : `Butuh ${GOODS[def.input].icon}`}
+              <rect x={-40} y={-7} width={80} height={16} rx={8} fill={hasInput ? '#0284c7' : '#64748b'} />
+              <text y={4} text-anchor="middle" font-size={8.4} font-weight={800} fill="#fff">
+                {hasInput ? `Olah ${proc.level > 1 ? `(${proc.level}×)` : ''} ${GOODS[def.input].icon}` : `Butuh ${GOODS[def.input].icon}`}
               </text>
             </g>
           )}
@@ -531,5 +613,73 @@ export function VehicleVector({ level, status, cargoValue, whUsed, x, onClick }:
         {status === 'idle' ? `🚚 ${label} · Jual` : `💰 +${cargoValue}`}
       </text>
     </g>
+  );
+}
+
+/** Ikon produk vektor mandiri untuk Modal Pasar & Panduan Rantai Produksi. */
+export function GoodIconSvg({ good, size = 28 }: { good: GoodId; size?: number }): JSX.Element {
+  return (
+    <svg viewBox="-16 -16 32 32" width={size} height={size} class="tk-vec-ico" aria-hidden="true">
+      <GoodVector good={good} scale={1} />
+    </svg>
+  );
+}
+
+/** Ikon hewan vektor mandiri untuk tombol beli & Panduan Rantai Produksi. */
+export function AnimalIconSvg({ kind, size = 34 }: { kind: AnimalKind; size?: number }): JSX.Element {
+  const dummy: Animal = {
+    id: 0, kind, x: 0, y: 0, vx: 0, vy: 0, hunger: 100, produceTimer: 5, eating: false, facing: 1, targetGrassId: null,
+  };
+  return (
+    <svg viewBox="-26 -24 56 44" width={size} height={Math.round(size * 0.8)} class="tk-vec-ico" aria-hidden="true">
+      <AnimalVector a={dummy} x={0} y={2} />
+    </svg>
+  );
+}
+
+/** Pratinjau sprite vektor di Toko Upgrade agar tampil 100% konsisten dengan arena. */
+export function UpgradePreviewSvg({ id, level }: { id: UpgradeId; level: number }): JSX.Element {
+  const lv = Math.max(1, level);
+  return (
+    <svg viewBox="-56 -44 112 84" width={68} height={52} class="tk-up-preview" aria-hidden="true">
+      {id === 'sumur' && (
+        <g transform="scale(0.8) translate(-400,-56)">
+          <WellVector water={10} maxWater={10} cost={14} level={lv} wellAnim={0} onClick={() => {}} />
+        </g>
+      )}
+      {id === 'gudang' && (
+        <g transform="scale(0.56) translate(-360,-440)">
+          <BarnVector used={5} cap={16} level={lv} items={[['telur', 3], ['keju', 2]]} onClick={() => {}} />
+        </g>
+      )}
+      {id === 'kendaraan' && (
+        <g transform="scale(0.84) translate(0,-442)">
+          <VehicleVector level={lv} status="idle" cargoValue={0} whUsed={4} x={0} onClick={() => {}} />
+        </g>
+      )}
+      {id === 'kucing' && (
+        <HelperVector
+          h={{ id: 0, kind: 'kucing', x: 0, y: 0, vx: 0, vy: 0, facing: 1, cooldown: 0 }}
+          x={0}
+          y={4}
+        />
+      )}
+      {id === 'anjing' && (
+        <HelperVector
+          h={{ id: 0, kind: 'anjing', x: 0, y: 0, vx: 0, vy: 0, facing: 1, cooldown: 0 }}
+          x={0}
+          y={4}
+        />
+      )}
+      {id === 'pabrik' && (
+        <g>
+          <polygon points="-36,-10 0,-30 36,-10" fill="#b45309" stroke="#451a03" stroke-width={2} />
+          <rect x={-32} y={-10} width={64} height={36} rx={6} fill="#fffbeb" stroke="#78350f" stroke-width={2} />
+          <circle cx={-12} cy={8} r={10} fill="#facc15" stroke="#854d0e" stroke-width={2} class="tk-spin" />
+          <circle cx={-12} cy={8} r={3.5} fill="#78350f" />
+          <g transform="translate(15,8)"><GoodVector good="keju" scale={0.95} /></g>
+        </g>
+      )}
+    </svg>
   );
 }

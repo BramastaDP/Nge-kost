@@ -139,7 +139,7 @@ interface CrossGameProfile {
   accountName?: string;
   kost?: { name: string; days: number };
   warnet?: { days: number };
-  ternak?: { level: number; stars: number };
+  ternak?: { level: number; cleared: number; stars: number; trophies: number; endlessBest: number };
   kudos?: number;
 }
 
@@ -175,10 +175,23 @@ function readLocalCrossGame(): CrossGameProfile {
   try {
     const rawT = window.localStorage?.getItem('ternak:save:v1');
     if (rawT) {
-      const parsed = JSON.parse(rawT) as { highestUnlocked?: number; stars?: number; records?: Record<string, unknown> };
+      const parsed = JSON.parse(rawT) as {
+        highestUnlocked?: number;
+        stars?: number;
+        records?: Record<string, unknown>;
+        trophies?: unknown[];
+        endlessBestScore?: number;
+      };
       const cleared = parsed.records ? Object.keys(parsed.records).length : 0;
-      if (cleared > 0 || (parsed.highestUnlocked ?? 1) > 1) {
-        out.ternak = { level: parsed.highestUnlocked ?? 1, stars: parsed.stars ?? 0 };
+      const endlessBest = Number(parsed.endlessBestScore) || 0;
+      if (cleared > 0 || (parsed.highestUnlocked ?? 1) > 1 || endlessBest > 0) {
+        out.ternak = {
+          level: parsed.highestUnlocked ?? 1,
+          cleared,
+          stars: parsed.stars ?? 0,
+          trophies: Array.isArray(parsed.trophies) ? parsed.trophies.length : 0,
+          endlessBest,
+        };
       }
     }
   } catch { /* abaikan */ }
@@ -252,7 +265,13 @@ export function Hub() {
           <div class="hub-sign">
             <strong>Juragan Ternak</strong>
             <span>Siram rumput, olah panen, kurung musang!</span>
-            <em class="go new">Main</em>
+            {prof.ternak && (
+              <div class="hub-ternak-prog">
+                🏆 {prof.ternak.cleared}/15 · ⭐ {prof.ternak.stars}
+                {prof.ternak.endlessBest > 0 ? ` · ♾️ ${prof.ternak.endlessBest}` : ''}
+              </div>
+            )}
+            <em class="go new">{prof.ternak ? `Lanjut Lv ${prof.ternak.level}` : 'Main'}</em>
           </div>
         </a>
         <a class="hub-shop warnet" href="/warnet" aria-label="Main Nge-Warnet">

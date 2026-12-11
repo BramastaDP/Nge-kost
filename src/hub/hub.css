@@ -24,6 +24,17 @@ html, body { margin: 0; background: #f4cfa0; }
 .hub-sign em { font-style: normal; font-weight: 900; font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: .2rem .75rem; justify-self: center; margin-top: 3px; }
 .hub-sign .go { background: var(--teal); color: #fff; border: 2px solid #14564e; }
 .hub-sign .go.new { background: #16a34a; border-color: #14532d; }
+.hub-ternak-prog {
+  font-size: .7rem;
+  font-weight: 900;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1.5px solid #86efac;
+  border-radius: 99px;
+  padding: 1px 8px;
+  justify-self: center;
+  margin-top: 2px;
+}
 .hub-sign .soon { background: #d83a34; color: #fff; border: 2px solid #8c1f1b; }
 .hub-shop.warnet:hover .hub-svg { filter: drop-shadow(0 0 14px #5deaff88) drop-shadow(0 8px 10px #1a2d3640); }
 .hub-shop.ternak:hover .hub-svg { filter: drop-shadow(0 0 14px #facc1588) drop-shadow(0 8px 10px #1a2d3640); }
