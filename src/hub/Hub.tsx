@@ -85,6 +85,46 @@ function WarnetBuilding() {
   );
 }
 
+function TernakBarn() {
+  return (
+    <svg viewBox="0 0 240 262" role="img" aria-label="Lumbung peternakan Nge-Ternak dengan ayam dan sapi" class="hub-svg">
+      {/* Silo mini di samping kanan atap */}
+      <rect x={182} y={42} width={34} height={58} rx={4} fill="#e2e8f0" stroke="#64748b" stroke-width={2} />
+      <path d="M180 46 Q199 24 218 46 Z" fill="#b45309" stroke="#78350f" stroke-width={2} />
+      {/* Atap limasan lumbung merah-terakota */}
+      <polygon points="8,118 120,46 232,118" fill="#c2410c" stroke="#7c2d12" stroke-width={2.6} stroke-linejoin="round" />
+      <polygon points="24,116 120,56 216,116" fill="#dc2626" />
+      {/* Jendela loteng jerami */}
+      <rect x={98} y={76} width={44} height={26} rx={3} fill="#451a03" stroke="#fef3c7" stroke-width={2} />
+      <ellipse cx={120} cy={98} rx={17} ry={6} fill="#facc15" />
+      {/* Dinding kayu lumbung */}
+      <rect x={18} y={118} width={204} height={132} fill="#f59e0b" stroke="#78350f" stroke-width={2.4} />
+      <rect x={18} y={118} width={204} height={132} fill="#dc2626" opacity={0.68} />
+      {/* Garis papan kayu */}
+      {[138, 158, 178, 198, 218, 238].map((y) => (
+        <line key={y} x1={20} y1={y} x2={220} y2={y} stroke="#7f1d1d" stroke-width={1.1} opacity={0.45} />
+      ))}
+      {/* Plang NGE TERNAK */}
+      <rect x={36} y={136} width={168} height={32} rx={5} fill="#fff6d6" stroke="#78350f" stroke-width={2.5} />
+      <text x={120} y={158} text-anchor="middle" font-size={18} font-weight={900} fill="#15803d" letter-spacing={1.6}>NGE TERNAK</text>
+      {/* Pintu kandang silang X + siluet sapi & ayam */}
+      <rect x={76} y={180} width={88} height={70} rx={3} fill="#78350f" stroke="#fef3c7" stroke-width={2.4} />
+      <line x1={78} y1={182} x2={162} y2={248} stroke="#fef3c7" stroke-width={2} opacity={0.4} />
+      <line x1={162} y1={182} x2={78} y2={248} stroke="#fef3c7" stroke-width={2} opacity={0.4} />
+      {/* Ikon hewan lucu di depan kandang */}
+      <circle cx={46} cy={222} r={16} fill="#fef3c7" stroke="#78350f" stroke-width={1.8} />
+      <text x={46} y={228} text-anchor="middle" font-size={18}>🐔</text>
+      <circle cx={194} cy={222} r={16} fill="#fef3c7" stroke="#78350f" stroke-width={1.8} />
+      <text x={194} y={228} text-anchor="middle" font-size={18}>🐄</text>
+      {/* Spanduk BARU */}
+      <g transform="rotate(4 120 112)">
+        <rect x={42} y={104} width={156} height={24} rx={4} fill="#eab308" stroke="#713f12" stroke-width={2} />
+        <text x={120} y={121} text-anchor="middle" font-size={13.5} font-weight={900} fill="#422006" letter-spacing={1.8}>GAME BARU!</text>
+      </g>
+    </svg>
+  );
+}
+
 function Street() {
   return (
     <div class="hub-street" aria-hidden="true">
@@ -99,6 +139,7 @@ interface CrossGameProfile {
   accountName?: string;
   kost?: { name: string; days: number };
   warnet?: { days: number };
+  ternak?: { level: number; stars: number };
   kudos?: number;
 }
 
@@ -129,6 +170,16 @@ function readLocalCrossGame(): CrossGameProfile {
       out.warnet = { days };
     } else if (window.localStorage?.getItem('nge-kost:warnet-cloud') === '1') {
       out.warnet = { days: 1 };
+    }
+  } catch { /* abaikan */ }
+  try {
+    const rawT = window.localStorage?.getItem('ternak:save:v1');
+    if (rawT) {
+      const parsed = JSON.parse(rawT) as { highestUnlocked?: number; stars?: number; records?: Record<string, unknown> };
+      const cleared = parsed.records ? Object.keys(parsed.records).length : 0;
+      if (cleared > 0 || (parsed.highestUnlocked ?? 1) > 1) {
+        out.ternak = { level: parsed.highestUnlocked ?? 1, stars: parsed.stars ?? 0 };
+      }
     }
   } catch { /* abaikan */ }
   return out;
@@ -175,9 +226,10 @@ export function Hub() {
       <header class="hub-head">
         <div class="hub-plate">
           <h1>{prof.accountName ? `Halo, ${prof.accountName}!` : 'Mau ngurus apa hari ini?'}</h1>
-          {(prof.kost || prof.warnet || (prof.kudos ?? 0) > 0) && (
+          {(prof.kost || prof.warnet || prof.ternak || (prof.kudos ?? 0) > 0) && (
             <div class="hub-synergy">
               {prof.kost && <span>🏠 {prof.kost.name} · Hari {prof.kost.days}</span>}
+              {prof.ternak && <span>🐄 Ternak · Lv {prof.ternak.level} (⭐{prof.ternak.stars})</span>}
               {prof.warnet && <span>🖥️ Warnet · Hari {prof.warnet.days}</span>}
               {(prof.kudos ?? 0) > 0 && <span>👍 {prof.kudos} Jempol</span>}
               {both && <strong class="syn-badge">✨ Juragan Multi-Usaha (Cabang Warnet Aktif di Peta Kost!)</strong>}
@@ -193,6 +245,14 @@ export function Hub() {
             <strong>Juragan Kost</strong>
             <span>Atur kamar, penghuni, dan uang kos.</span>
             <em class="go">Masuk</em>
+          </div>
+        </a>
+        <a class="hub-shop ternak" href="/ternak" aria-label="Main Nge-Ternak">
+          <TernakBarn />
+          <div class="hub-sign">
+            <strong>Juragan Ternak</strong>
+            <span>Siram rumput, olah panen, kurung musang!</span>
+            <em class="go new">Main</em>
           </div>
         </a>
         <a class="hub-shop warnet" href="/warnet" aria-label="Main Nge-Warnet">

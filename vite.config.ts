@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/src/ternak/')) return 'ternak';
           if (id.includes('/src/data/events/')) return 'events-data';
           if (id.includes('/src/ui/world/')) return 'world-map';
           if (id.includes('/src/ui/scene/')) return 'kost-scene';
